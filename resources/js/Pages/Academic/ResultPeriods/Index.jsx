@@ -57,6 +57,8 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
         });
     };
 
+    const normalizeDateStr = (val) => (val ? String(val).slice(0, 10) : '');
+
     const openModal = (period = null) => {
         setEditingPeriod(period);
         if (period) {
@@ -64,8 +66,8 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                 semester_id: period.semester_id,
                 period_type: period.period_type || 'monthly',
                 month_name: period.month_name,
-                fill_start_date: period.fill_start_date,
-                fill_end_date: period.fill_end_date,
+                fill_start_date: normalizeDateStr(period.fill_start_date),
+                fill_end_date: normalizeDateStr(period.fill_end_date),
                 branch_id: period.branch_id || '',
                 weeks_dates: period.weeks_dates || defaultWeeks,
             });
@@ -164,9 +166,12 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                             <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
                                 {periods.map((period) => {
                                     const now = new Date().toISOString().split('T')[0];
-                                    const isOpen = now >= period.fill_start_date && now <= period.fill_end_date;
-                                    const isPast = now > period.fill_end_date;
-                                    const isFuture = now < period.fill_start_date;
+                                    const startDate = normalizeDateStr(period.fill_start_date);
+                                    const endDate = normalizeDateStr(period.fill_end_date);
+                                    const isOpen = now >= startDate && now <= endDate;
+                                    const isPast = now > endDate;
+                                    const isFuture = now < startDate;
+                                    const yearName = period.semester?.academic_year?.name || period.semester?.academic_year?.year_name;
                                     return (
                                         <tr key={period.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/25 transition-colors">
                                             <td className="px-6 py-4 font-bold text-gray-900 dark:text-white">
@@ -176,7 +181,7 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                                                 {period.period_type === 'monthly' ? 'رصد درجات شهري' : 'موعد امتحانات'}
                                             </td>
                                             <td className="px-6 py-4 text-gray-600 dark:text-gray-400">
-                                                {period.semester?.name} ({period.semester?.academic_year?.year_name})
+                                                {period.semester?.name}{yearName ? ` (${yearName})` : ''}
                                             </td>
                                             {isAdmin && (
                                                 <td className="px-6 py-4 text-gray-600 dark:text-gray-300">
@@ -184,10 +189,10 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                                                 </td>
                                             )}
                                             <td className="px-6 py-4 text-center text-gray-600 dark:text-gray-300">
-                                                {period.fill_start_date}
+                                                {startDate}
                                             </td>
                                             <td className="px-6 py-4 text-center text-gray-600 dark:text-gray-300">
-                                                {period.fill_end_date}
+                                                {endDate}
                                             </td>
                                             <td className="px-6 py-4 text-center">
                                                 {isOpen && <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">مفتوحة للرصد</span>}
@@ -207,7 +212,7 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                                 })}
                                 {periods.length === 0 && (
                                     <tr>
-                                        <td colSpan={isAdmin ? 7 : 6} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
+                                        <td colSpan={isAdmin ? 8 : 7} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
                                             لا توجد فترات رصد مضافة حالياً.
                                         </td>
                                     </tr>
@@ -249,7 +254,10 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                             <SelectInput
                                 value={data.semester_id}
                                 onChange={val => setData('semester_id', val)}
-                                options={semesters.map(s => ({ value: s.id, label: `${s.name} (${s.academic_year?.year_name})` }))}
+                                options={semesters.map(s => {
+                                    const yName = s.academic_year?.name || s.academic_year?.year_name;
+                                    return { value: s.id, label: `${s.name}${yName ? ` (${yName})` : ''}` };
+                                })}
                                 placeholder="اختر الفصل الدراسي..."
                             />
                             {errors.semester_id && <p className="mt-1 text-sm font-bold text-red-500">{errors.semester_id}</p>}

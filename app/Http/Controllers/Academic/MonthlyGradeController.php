@@ -25,16 +25,23 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
     {
         $user = auth()->user();
         $isTeacher = $user && $user->role && $user->role->name === 'معلم';
+        $isSystemAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
         $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
 
-        $periods = ResultPeriod::where('branch_id', $user->branch_id)
-            ->where(function($q) {
+        $periodsQuery = ResultPeriod::where(function($q) {
                 $q->where('period_type', 'monthly')->orWhereNull('period_type');
             })
-            ->orderBy('fill_start_date', 'desc')
-            ->get();
+            ->orderBy('fill_start_date', 'desc');
 
-        $divisionsQuery = Division::with(['grade', 'branch'])->where('branch_id', $user->branch_id);
+        if (!$isSystemAdmin && $user?->branch_id) {
+            $periodsQuery->where('branch_id', $user->branch_id);
+        }
+        $periods = $periodsQuery->get();
+
+        $divisionsQuery = Division::with(['grade', 'branch']);
+        if (!$isSystemAdmin && $user?->branch_id) {
+            $divisionsQuery->where('branch_id', $user->branch_id);
+        }
         
         $assignedSubjects = [];
 
@@ -75,16 +82,23 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
     {
         $user = auth()->user();
         $isTeacher = $user && $user->role && $user->role->name === 'معلم';
+        $isSystemAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
         $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
 
-        $periods = ResultPeriod::where('branch_id', $user->branch_id)
-            ->where(function($q) {
+        $periodsQuery = ResultPeriod::where(function($q) {
                 $q->where('period_type', 'monthly')->orWhereNull('period_type');
             })
-            ->orderBy('fill_start_date', 'desc')
-            ->get();
+            ->orderBy('fill_start_date', 'desc');
 
-        $divisionsQuery = Division::with(['grade', 'branch'])->where('branch_id', $user->branch_id);
+        if (!$isSystemAdmin && $user?->branch_id) {
+            $periodsQuery->where('branch_id', $user->branch_id);
+        }
+        $periods = $periodsQuery->get();
+
+        $divisionsQuery = Division::with(['grade', 'branch']);
+        if (!$isSystemAdmin && $user?->branch_id) {
+            $divisionsQuery->where('branch_id', $user->branch_id);
+        }
         
         $assignedSubjects = [];
 
@@ -278,6 +292,7 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
     {
         $user = auth()->user();
         $isTeacher = $user && $user->role && $user->role->name === 'معلم';
+        $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
 
         if ($isTeacher) {
             $isAssigned = DivisionSubjectTeacher::where('division_id', $division->id)
@@ -289,9 +304,11 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
             }
         }
 
-        $today = today();
-        if ($today < $period->fill_start_date || $today > $period->fill_end_date) {
-            return 'فترة الرصد مغلقة أو غير متاحة حالياً.';
+        if (!$isAdmin) {
+            $today = today();
+            if ($today < $period->fill_start_date || $today > $period->fill_end_date) {
+                return 'فترة الرصد مغلقة أو غير متاحة حالياً.';
+            }
         }
 
         return null; // No errors
@@ -303,8 +320,11 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
             return redirect()->back()->with('error', $error);
         }
 
+        $user = auth()->user();
+        $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
+
         $weekKey = $request->input('week_key');
-        if ($weekKey && $period->weeks_dates && is_array($period->weeks_dates)) {
+        if (!$isAdmin && $weekKey && $period->weeks_dates && is_array($period->weeks_dates)) {
             preg_match('/week_(\d+)/', $weekKey, $matches);
             if (isset($matches[1])) {
                 $weekIndex = intval($matches[1]) - 1;

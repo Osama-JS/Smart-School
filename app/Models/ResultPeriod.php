@@ -17,8 +17,8 @@ class ResultPeriod extends Model
     ];
 
     protected $casts = [
-        'fill_start_date' => 'date',
-        'fill_end_date'   => 'date',
+        'fill_start_date' => 'date:Y-m-d',
+        'fill_end_date'   => 'date:Y-m-d',
         'weeks_dates'     => 'array',
     ];
 
