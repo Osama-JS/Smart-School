@@ -14,6 +14,7 @@ import SelectInput from '@/Components/SelectInput';
 import ImportModal from './Components/ImportModal';
 import ResetPasswordModal from './Components/ResetPasswordModal';
 import CredentialsPrintModal from './Components/CredentialsPrintModal';
+import BulkResetAllPasswordsModal from './Components/BulkResetAllPasswordsModal';
 
 // ─── Helper: Print Template ───────────────────────────────────────────────────
 const printCredentials = (credentialsData, logoUrl = '') => {
@@ -374,6 +375,7 @@ export default function StudentsIndex({
     const [selectedStudentIds, setSelectedStudentIds] = useState([]);
     const [isPrintingBatch, setIsPrintingBatch] = useState(false);
     const [resetPasswordStudent, setResetPasswordStudent] = useState(null);
+    const [showBulkResetAllModal, setShowBulkResetAllModal] = useState(false);
     const [printCredentialsData, setPrintCredentialsData] = useState(null);
     const [isQuickResetting, setIsQuickResetting] = useState(false);
     const lastFlashKeyRef = useRef(null);
@@ -930,74 +932,7 @@ export default function StudentsIndex({
     };
 
     const handleBulkResetPassword = () => {
-        const totalFiltered = students?.total || 0;
-        const hasSelection = selectedStudentIds.length > 0;
-        Swal.fire({
-            title: 'إعادة تعيين كلمات مرور الطلاب جماعياً',
-            html: `
-                <div dir="rtl" class="text-right space-y-4 mt-2">
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold leading-relaxed">
-                        سيتم توليد وحفظ كلمات مرور جديدة للطلاب ضمن النطاق المحدد لتكون جاهزة فوراً للطباعة في ملف PDF.
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">نطاق الطلاب المستهدفين</label>
-                        <select id="swal-student-target-scope" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-500">
-                            ${hasSelection ? `<option value="selected_only">الطلاب المحددون في الجدول فقط (${selectedStudentIds.length})</option>` : ''}
-                            <option value="all_filtered">جميع الطلاب في الفلتر الحالي (${totalFiltered})</option>
-                            <option value="missing_only">فقط الطلاب الذين ليس لديهم كلمة مرور محفوظة للطباعة</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">نمط توليد كلمة المرور</label>
-                        <select id="swal-student-password-mode" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-500" onchange="document.getElementById('swal-student-manual-wrap').style.display = this.value === 'manual' ? 'block' : 'none';">
-                            <option value="digits_6">تلقائي — 6 أرقام عشوائية لكل طالب (مثال: 347559)</option>
-                            <option value="alnum_8">تلقائي — 8 خانات حروف وأرقام لكل طالب</option>
-                            <option value="manual">كلمة مرور موحّدة يدوية للجميع</option>
-                        </select>
-                    </div>
-                    <div id="swal-student-manual-wrap" style="display:none;">
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور الموحّدة</label>
-                        <input id="swal-student-manual-password" type="text" placeholder="أدخل كلمة المرور الموحدة (4 خانات فأكثر)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-500" />
-                    </div>
-                </div>
-            `,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d97706',
-            cancelButtonColor: '#64748b',
-            confirmButtonText: 'تنفيذ إعادة التعيين',
-            cancelButtonText: 'إلغاء',
-            preConfirm: () => {
-                const target_scope = document.getElementById('swal-student-target-scope')?.value || 'all_filtered';
-                const password_mode = document.getElementById('swal-student-password-mode')?.value || 'digits_6';
-                const manual_password = document.getElementById('swal-student-manual-password')?.value || '';
-                if (password_mode === 'manual' && manual_password.trim().length < 4) {
-                    Swal.showValidationMessage('يرجى إدخال كلمة مرور موحدة لا تقل عن 4 خانات');
-                    return false;
-                }
-                return { target_scope, password_mode, manual_password: manual_password.trim() };
-            }
-        }).then((result) => {
-            if (result.isConfirmed && result.value) {
-                const payload = { ...result.value };
-                if (payload.target_scope === 'selected_only') {
-                    payload.student_ids = selectedStudentIds;
-                }
-                if (debouncedSearch) payload.search = debouncedSearch;
-                if (selectedYear) payload.academic_year_id = selectedYear;
-                if (selectedSection) payload.section_id = selectedSection;
-                if (selectedGrade) payload.grade_id = selectedGrade;
-                if (selectedDivision) payload.division_id = selectedDivision;
-                if (statusTab && statusTab !== 'all') payload.status_tab = statusTab;
-                if (transportFilter) payload.transport = transportFilter;
-                if (accountStatusFilter) payload.account_status = accountStatusFilter;
-                if (medicalFilter) payload.medical = medicalFilter;
-
-                router.post(route('academic.students.bulk-reset-password'), payload, {
-                    preserveScroll: true,
-                });
-            }
-        });
+        setShowBulkResetAllModal(true);
     };
 
     // طباعة بطاقات الطلاب المحددين
@@ -2243,6 +2178,24 @@ export default function StudentsIndex({
                 onOpenResetPassword={handleOpenResetFromPrint}
                 onQuickResetPassword={handleQuickResetFromPrint}
                 onDownloadSinglePdf={handleDownloadSingleStudentPdf}
+            />
+
+            <BulkResetAllPasswordsModal
+                isOpen={showBulkResetAllModal}
+                onClose={() => setShowBulkResetAllModal(false)}
+                totalFiltered={students?.total || 0}
+                selectedIds={selectedStudentIds}
+                filters={{
+                    search: debouncedSearch,
+                    academic_year_id: selectedYear,
+                    section_id: selectedSection,
+                    grade_id: selectedGrade,
+                    division_id: selectedDivision,
+                    status_tab: statusTab,
+                    transport: transportFilter,
+                    account_status: accountStatusFilter,
+                    medical: medicalFilter,
+                }}
             />
         </AdminLayout>
     );

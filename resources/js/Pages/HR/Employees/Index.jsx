@@ -17,6 +17,7 @@ import ResetPasswordModal from './Components/ResetPasswordModal';
 import CredentialsPrintModal from './Components/CredentialsPrintModal';
 import BulkAssignModal from './Components/BulkAssignModal';
 import BulkResetPasswordModal from './Components/BulkResetPasswordModal';
+import BulkResetAllPasswordsModal from './Components/BulkResetAllPasswordsModal';
 import BulkCredentialsPrintModal from './Components/BulkCredentialsPrintModal';
 import BulkWhatsAppModal from './Components/BulkWhatsAppModal';
 
@@ -126,6 +127,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
     const [lastSelectedId, setLastSelectedId] = useState(null);
     const [showBulkAssignModal, setShowBulkAssignModal] = useState(false);
     const [showBulkResetModal, setShowBulkResetModal] = useState(false);
+    const [showBulkResetAllModal, setShowBulkResetAllModal] = useState(false);
     const [showBulkWhatsAppModal, setShowBulkWhatsAppModal] = useState(false);
     const [bulkPrintCredentials, setBulkPrintCredentials] = useState(null);
     const [bulkProcessing, setBulkProcessing] = useState(false);
@@ -566,73 +568,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
     };
 
     const handleBulkResetAllPasswords = () => {
-        const totalFiltered = employees?.total || 0;
-        const hasSelection = selectedIds.length > 0;
-        Swal.fire({
-            title: 'إعادة تعيين كلمات مرور الموظفين جماعياً',
-            html: `
-                <div dir="rtl" class="text-right space-y-4 mt-2">
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold leading-relaxed">
-                        سيتم توليد وحفظ كلمات مرور جديدة للموظفين ضمن النطاق المحدد لتكون جاهزة فوراً للطباعة في ملف PDF.
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">نطاق الموظفين المستهدفين</label>
-                        <select id="swal-emp-target-scope" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500">
-                            ${hasSelection ? `<option value="selected_only">الموظفون المحددون في الجدول فقط (${selectedIds.length})</option>` : ''}
-                            <option value="all_filtered">جميع الموظفين في الفلتر الحالي (${totalFiltered})</option>
-                            <option value="missing_only">فقط الموظفون الذين ليس لديهم كلمة مرور محفوظة للطباعة</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">نمط توليد كلمة المرور</label>
-                        <select id="swal-emp-password-mode" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500" onchange="document.getElementById('swal-emp-manual-wrap').style.display = this.value === 'manual' ? 'block' : 'none';">
-                            <option value="digits_6">تلقائي — 6 أرقام عشوائية لكل موظف (مثال: 347559)</option>
-                            <option value="alnum_8">تلقائي — 8 خانات حروف وأرقام لكل موظف</option>
-                            <option value="manual">كلمة مرور موحّدة يدوية للجميع</option>
-                        </select>
-                    </div>
-                    <div id="swal-emp-manual-wrap" style="display:none;">
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور الموحّدة</label>
-                        <input id="swal-emp-manual-password" type="text" placeholder="أدخل كلمة المرور الموحدة (4 خانات فأكثر)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-indigo-500" />
-                    </div>
-                </div>
-            `,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d97706',
-            cancelButtonColor: '#64748b',
-            confirmButtonText: 'تنفيذ إعادة التعيين',
-            cancelButtonText: 'إلغاء',
-            preConfirm: () => {
-                const target_scope = document.getElementById('swal-emp-target-scope')?.value || 'all_filtered';
-                const password_mode = document.getElementById('swal-emp-password-mode')?.value || 'digits_6';
-                const manual_password = document.getElementById('swal-emp-manual-password')?.value || '';
-                if (password_mode === 'manual' && manual_password.trim().length < 4) {
-                    Swal.showValidationMessage('يرجى إدخال كلمة مرور موحدة لا تقل عن 4 خانات');
-                    return false;
-                }
-                return { target_scope, password_mode, manual_password: manual_password.trim() };
-            }
-        }).then((result) => {
-            if (result.isConfirmed && result.value) {
-                const payload = {
-                    ...result.value,
-                    search: searchValue || '',
-                    department_id: deptFilter || '',
-                    job_grade_id: gradeFilter || '',
-                    status: statusValue || 'all',
-                    hire_date_start: hireDateStart || '',
-                    hire_date_end: hireDateEnd || '',
-                };
-                if (payload.target_scope === 'selected_only') {
-                    payload.employee_ids = selectedIds;
-                }
-
-                router.post(route('hr.employees.bulk-reset-password'), payload, {
-                    preserveScroll: true,
-                });
-            }
-        });
+        setShowBulkResetAllModal(true);
     };
 
     const empData = employees?.data ?? [];
@@ -663,6 +599,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                 !printCredentialsData &&
                 !showBulkAssignModal &&
                 !showBulkResetModal &&
+                !showBulkResetAllModal &&
                 !showBulkWhatsAppModal &&
                 !bulkPrintCredentials
             ) {
@@ -672,7 +609,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [selectedIds.length, showImportModal, resetPasswordEmployee, printCredentialsData, showBulkAssignModal, showBulkResetModal, showBulkWhatsAppModal, bulkPrintCredentials]);
+    }, [selectedIds.length, showImportModal, resetPasswordEmployee, printCredentialsData, showBulkAssignModal, showBulkResetModal, showBulkResetAllModal, showBulkWhatsAppModal, bulkPrintCredentials]);
 
     const toggleSelectOne = (empId, event) => {
         if (event?.shiftKey && lastSelectedId !== null && lastSelectedId !== empId) {
@@ -958,6 +895,21 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                     selectedIds={selectedIds}
                     onClose={() => setShowBulkResetModal(false)}
                     onSuccess={clearSelection}
+                />
+
+                <BulkResetAllPasswordsModal
+                    isOpen={showBulkResetAllModal}
+                    onClose={() => setShowBulkResetAllModal(false)}
+                    totalFiltered={employees?.total || 0}
+                    selectedIds={selectedIds}
+                    filters={{
+                        search: searchValue,
+                        department_id: deptFilter,
+                        job_grade_id: gradeFilter,
+                        status: statusValue,
+                        hire_date_start: hireDateStart,
+                        hire_date_end: hireDateEnd,
+                    }}
                 />
 
                 <BulkCredentialsPrintModal

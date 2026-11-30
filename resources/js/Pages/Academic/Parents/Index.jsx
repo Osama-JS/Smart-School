@@ -9,6 +9,7 @@ import {
 import Swal from 'sweetalert2';
 import ResetPasswordModal from './Components/ResetPasswordModal';
 import CredentialsPrintModal from './Components/CredentialsPrintModal';
+import BulkResetAllPasswordsModal from './Components/BulkResetAllPasswordsModal';
 
 export default function ParentsIndex({ parents, sections = [], filters = {}, stats = {} }) {
     const { appLogo, flash } = usePage().props;
@@ -28,6 +29,7 @@ export default function ParentsIndex({ parents, sections = [], filters = {}, sta
     const [viewMode, setViewMode] = useState('grid'); // 'grid' or 'table'
     const [resetPasswordParent, setResetPasswordParent] = useState(null);
     const [printCredentialsData, setPrintCredentialsData] = useState(null);
+    const [showBulkResetAllModal, setShowBulkResetAllModal] = useState(false);
     const [isQuickResetting, setIsQuickResetting] = useState(false);
     const lastFlashKeyRef = useRef(null);
     const isFirstRender = useRef(true);
@@ -489,68 +491,7 @@ export default function ParentsIndex({ parents, sections = [], filters = {}, sta
     };
 
     const handleBulkResetPassword = () => {
-        const totalFiltered = parents?.total || 0;
-        Swal.fire({
-            title: 'إعادة تعيين كلمات المرور جماعياً',
-            html: `
-                <div dir="rtl" class="text-right space-y-4 mt-2">
-                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold leading-relaxed">
-                        سيتم توليد وحفظ كلمات مرور جديدة لأولياء الأمور المطابقين للفلتر الحالي (إجمالي النتائج الحالية: <strong>${totalFiltered}</strong>) لتكون جاهزة للطباعة في ملف PDF.
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">نطاق الحسابات المستهدفة</label>
-                        <select id="swal-target-scope" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-500">
-                            <option value="all_filtered">جميع أولياء الأمور في الفلتر الحالي (${totalFiltered})</option>
-                            <option value="missing_only">فقط الحسابات التي ليس لها كلمة مرور محفوظة للطباعة</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">نمط توليد كلمة المرور</label>
-                        <select id="swal-password-mode" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-500" onchange="document.getElementById('swal-manual-wrap').style.display = this.value === 'manual' ? 'block' : 'none';">
-                            <option value="digits_6">تلقائي — 6 أرقام عشوائية لكل ولي أمر (مثال: 347559)</option>
-                            <option value="alnum_8">تلقائي — 8 خانات حروف وأرقام لكل ولي أمر</option>
-                            <option value="manual">كلمة مرور موحّدة يدوية للجميع</option>
-                        </select>
-                    </div>
-                    <div id="swal-manual-wrap" style="display:none;">
-                        <label class="block text-xs font-bold text-slate-700 mb-1.5">كلمة المرور الموحّدة</label>
-                        <input id="swal-manual-password" type="text" placeholder="أدخل كلمة المرور الموحدة (4 خانات فأكثر)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:border-sky-500" />
-                    </div>
-                </div>
-            `,
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonColor: '#d97706',
-            cancelButtonColor: '#64748b',
-            confirmButtonText: 'تنفيذ إعادة التعيين',
-            cancelButtonText: 'إلغاء',
-            preConfirm: () => {
-                const target_scope = document.getElementById('swal-target-scope')?.value || 'all_filtered';
-                const password_mode = document.getElementById('swal-password-mode')?.value || 'digits_6';
-                const manual_password = document.getElementById('swal-manual-password')?.value || '';
-                if (password_mode === 'manual' && manual_password.trim().length < 4) {
-                    Swal.showValidationMessage('يرجى إدخال كلمة مرور موحدة لا تقل عن 4 خانات');
-                    return false;
-                }
-                return { target_scope, password_mode, manual_password: manual_password.trim() };
-            }
-        }).then((result) => {
-            if (result.isConfirmed && result.value) {
-                const payload = { ...result.value };
-                if (debouncedSearch) payload.search = debouncedSearch;
-                if (selectedSection) payload.section_id = selectedSection;
-                if (selectedGrade) payload.grade_id = selectedGrade;
-                if (selectedDivision) payload.division_id = selectedDivision;
-                if (childrenFilter) payload.children_filter = childrenFilter;
-                if (relationshipType) payload.relationship_type = relationshipType;
-                if (accountStatus) payload.account_status = accountStatus;
-                if (phoneStatus) payload.phone_status = phoneStatus;
-
-                router.post(route('academic.parents.bulk-reset-password'), payload, {
-                    preserveScroll: true,
-                });
-            }
-        });
+        setShowBulkResetAllModal(true);
     };
 
     const buildParentModalTarget = (parent) => {
@@ -1310,6 +1251,22 @@ export default function ParentsIndex({ parents, sections = [], filters = {}, sta
                 onOpenResetPassword={handleOpenResetFromPrint}
                 onQuickResetPassword={handleQuickResetFromPrint}
                 onDownloadSinglePdf={handleDownloadSingleParentPdf}
+            />
+
+            <BulkResetAllPasswordsModal
+                isOpen={showBulkResetAllModal}
+                onClose={() => setShowBulkResetAllModal(false)}
+                totalFiltered={parents?.total || 0}
+                filters={{
+                    search: debouncedSearch,
+                    section_id: selectedSection,
+                    grade_id: selectedGrade,
+                    division_id: selectedDivision,
+                    children_filter: childrenFilter,
+                    relationship_type: relationshipType,
+                    account_status: accountStatus,
+                    phone_status: phoneStatus,
+                }}
             />
         </AdminLayout>
     );
