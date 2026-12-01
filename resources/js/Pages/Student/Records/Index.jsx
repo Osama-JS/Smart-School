@@ -119,9 +119,9 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                 </div>
 
                 {/* Stats Dashboard */}
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
                     {/* Behavior Score Ring */}
-                    <div className="col-span-2 lg:col-span-1 bg-white dark:bg-[#1e293b] p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center row-span-1">
+                    <div className="sm:col-span-2 lg:col-span-1 bg-white dark:bg-[#1e293b] p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center row-span-1">
                         <div className="relative w-24 h-24 mb-3">
                             <svg className="w-24 h-24 -rotate-90" viewBox="0 0 90 90">
                                 <circle cx="45" cy="45" r="40" fill="none" className="stroke-slate-100 dark:stroke-slate-700" strokeWidth="6" />

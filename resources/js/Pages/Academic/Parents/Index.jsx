@@ -657,18 +657,18 @@ export default function ParentsIndex({ parents, sections = [], filters = {}, sta
                         </svg>
                     </div>
 
-                    <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+                    <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 lg:gap-6">
                         <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 bg-gradient-to-br from-primary-500 to-primary-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary-500/30">
+                            <div className="w-12 h-12 sm:w-14 sm:h-14 bg-gradient-to-br from-primary-500 to-primary-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary-500/30 shrink-0">
                                 <Users size={28} strokeWidth={1.5} />
                             </div>
                             <div>
-                                <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">أولياء الأمور</h1>
-                                <p className="text-primary-700/80 dark:text-primary-300/80 text-sm mt-1 font-semibold">إدارة حسابات وبيانات أولياء أمور الطلاب</p>
+                                <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">أولياء الأمور</h1>
+                                <p className="text-primary-700/80 dark:text-primary-300/80 text-xs sm:text-sm mt-1 font-semibold">إدارة حسابات وبيانات أولياء أمور الطلاب</p>
                             </div>
                         </div>
 
-                        <div className="flex w-full md:w-auto items-center gap-3">
+                        <div className="flex flex-wrap w-full lg:w-auto items-center gap-2 sm:gap-3">
                             {/* View Toggle */}
                             <div className="hidden md:flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
                                 <button
@@ -685,7 +685,7 @@ export default function ParentsIndex({ parents, sections = [], filters = {}, sta
                                 </button>
                             </div>
 
-                            <div className="relative flex-1 md:w-72 group">
+                            <div className="relative w-full sm:flex-1 lg:w-72 group">
                                 <Search className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary-500 transition-colors" size={18} />
                                 <input
                                     type="text"
@@ -742,7 +742,7 @@ export default function ParentsIndex({ parents, sections = [], filters = {}, sta
                 </div>
 
                 {/* Quick Summary & Filter Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                     <button
                         type="button"
                         onClick={handleResetFilters}

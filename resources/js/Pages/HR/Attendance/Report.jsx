@@ -227,7 +227,7 @@ export default function AttendanceReport({ employees, academicYears = [], isAdmi
                 {!loading && reportData && (
                     <div className="space-y-6">
                         {/* Summary Cards */}
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 print-break mb-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 print:grid-cols-4 gap-4 print-break mb-6">
                             <div className="bg-emerald-50 dark:bg-emerald-900/20 p-5 rounded-2xl border border-emerald-100 dark:border-emerald-800/30 print-border-solid">
                                 <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 print:text-black mb-1">أيام الحضور</p>
                                 <h3 className="text-2xl font-black text-emerald-700 dark:text-emerald-300 print:text-black">{reportData.summary.present}</h3>

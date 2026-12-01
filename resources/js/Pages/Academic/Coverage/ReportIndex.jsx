@@ -328,7 +328,7 @@ export default function CoverageReportIndex({ coverages, stats, teachers, filter
                 >
                     {/* KPIs */}
                     {printSettings.showKPIs && (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 print:grid-cols-4 gap-4 mb-6">
                             {[
                                 { label: 'اليوم', value: stats.today, icon: CalendarDays, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10 dark:text-emerald-400' },
                                 { label: 'هذا الأسبوع', value: stats.this_week, icon: TrendingUp, color: 'text-primary-600 bg-primary-50 dark:bg-primary-500/10 dark:text-primary-400', isBrand: true },

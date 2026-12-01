@@ -485,7 +485,7 @@ export default function MeetingsReportIndex({ meetings, stats, filters }) {
                     <div className="flex flex-col h-full bg-slate-50 dark:bg-slate-900 rounded-2xl overflow-hidden">
                         {/* Header Banner */}
                         <div 
-                            className="relative px-6 py-5 flex items-center justify-between"
+                            className="relative px-4 sm:px-6 py-4 sm:py-5 flex flex-wrap items-center justify-between gap-3"
                             style={{ backgroundColor: printSettings.brandColor }}
                         >
                             <div className="absolute inset-0 bg-black/10"></div>
@@ -518,7 +518,7 @@ export default function MeetingsReportIndex({ meetings, stats, filters }) {
 
                         <div className="p-6 space-y-8 h-[70vh] overflow-y-auto custom-scrollbar">
                             {/* Meeting Info Cards */}
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                                 <div className="bg-white dark:bg-slate-800 p-4 rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm flex items-center gap-4 group hover:shadow-md transition-shadow">
                                     <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0" style={{ backgroundColor: `${printSettings.brandColor}15`, color: printSettings.brandColor }}>
                                         <CalendarIcon size={22} />

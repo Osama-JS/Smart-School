@@ -503,15 +503,15 @@ export default function Violations({ auth, violations, types, students, staffUse
                         </svg>
                     </div>
                     
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
                         <div>
-                            <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
-                                <FileText size={28} className="text-primary-600" />
+                            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
+                                <FileText size={28} className="text-primary-600 shrink-0" />
                                 سجل المخالفات الطلابية
                             </h1>
-                            <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">تتبع المخالفات السلوكية للطلاب وإدارة إجراءاتها</p>
+                            <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-xs sm:text-sm font-semibold">تتبع المخالفات السلوكية للطلاب وإدارة إجراءاتها</p>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <Link
                                 href={route('academic.student-violations.analytics')}
                                 className="flex items-center gap-2 px-5 py-3 bg-white dark:bg-[#121820] text-primary-600 dark:text-primary-400 border border-primary-200 dark:border-primary-500/20 rounded-2xl hover:shadow-lg hover:shadow-primary-500/5 text-sm font-bold transition-all active:scale-95"

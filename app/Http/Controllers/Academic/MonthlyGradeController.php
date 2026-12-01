@@ -25,8 +25,9 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
     {
         $user = auth()->user();
         $isTeacher = $user && $user->role && $user->role->name === 'معلم';
-        $isSystemAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
-        $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
+        $isChairmanAllBranches = $user && $user->isChairman() && session('chairman_active_branch_id', 'all') === 'all';
+        $isSystemAdmin = ($user && $user->role && $user->role->name === 'مدير النظام') || $isChairmanAllBranches;
+        $isAdmin = $user && (($user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع'])) || $user->isChairman());
 
         $periodsQuery = ResultPeriod::where(function($q) {
                 $q->where('period_type', 'monthly')->orWhereNull('period_type');
@@ -82,8 +83,9 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
     {
         $user = auth()->user();
         $isTeacher = $user && $user->role && $user->role->name === 'معلم';
-        $isSystemAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
-        $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
+        $isChairmanAllBranches = $user && $user->isChairman() && session('chairman_active_branch_id', 'all') === 'all';
+        $isSystemAdmin = ($user && $user->role && $user->role->name === 'مدير النظام') || $isChairmanAllBranches;
+        $isAdmin = $user && (($user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع'])) || $user->isChairman());
 
         $periodsQuery = ResultPeriod::where(function($q) {
                 $q->where('period_type', 'monthly')->orWhereNull('period_type');
@@ -292,7 +294,7 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
     {
         $user = auth()->user();
         $isTeacher = $user && $user->role && $user->role->name === 'معلم';
-        $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
+        $isAdmin = $user && (($user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع'])) || $user->isChairman());
 
         if ($isTeacher) {
             $isAssigned = DivisionSubjectTeacher::where('division_id', $division->id)
@@ -321,7 +323,7 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
         }
 
         $user = auth()->user();
-        $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع']);
+        $isAdmin = $user && (($user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع'])) || $user->isChairman());
 
         $weekKey = $request->input('week_key');
         if (!$isAdmin && $weekKey && $period->weeks_dates && is_array($period->weeks_dates)) {

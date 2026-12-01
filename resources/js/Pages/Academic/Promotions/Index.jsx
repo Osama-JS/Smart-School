@@ -279,7 +279,7 @@ export default function PromotionsIndex({ academicYears, sections }) {
                                     required
                                 />
 
-                                <div className="grid grid-cols-3 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <SelectField
                                         label="المرحلة"
                                         value={sourceSection}
@@ -454,7 +454,7 @@ export default function PromotionsIndex({ academicYears, sections }) {
                                     required
                                 />
 
-                                <div className="grid grid-cols-3 gap-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                     <SelectField
                                         label="المرحلة"
                                         value={targetSection}

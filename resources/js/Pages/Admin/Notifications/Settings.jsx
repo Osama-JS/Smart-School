@@ -132,7 +132,7 @@ export default function NotificationSettings({ notificationTypes = [], currentSe
 
                 <form onSubmit={handleSubmit} className="space-y-6">
                     {/* Category Tabs */}
-                    <div className="flex border-b border-gray-200 dark:border-gray-700 space-x-2 rtl:space-x-reverse">
+                    <div className="flex overflow-x-auto border-b border-gray-200 dark:border-gray-700 gap-2 whitespace-nowrap pb-px">
                         <button
                             type="button"
                             onClick={() => setActiveTab('students')}

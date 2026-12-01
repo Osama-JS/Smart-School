@@ -109,7 +109,7 @@ export default function StudentTasks({ auth, tasks, stats, children, activeChild
                 </div>
 
                 {/* Stats Dashboard */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all">
                         <div className="absolute -right-4 -top-4 w-16 h-16 bg-blue-50 dark:bg-blue-900/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
                         <ListTodo className="text-blue-500 mb-2" size={28} />

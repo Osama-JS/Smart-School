@@ -13,7 +13,8 @@ class NewsController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $isSystemAdmin = $user && optional($user->role)->name === 'مدير النظام';
+        $isChairmanAllBranches = $user && $user->isChairman() && session('chairman_active_branch_id', 'all') === 'all';
+        $isSystemAdmin = ($user && optional($user->role)->name === 'مدير النظام') || $isChairmanAllBranches;
 
         $branchScope = function ($query) use ($user) {
             return $query->whereHas('author', function($q) use ($user) {
@@ -44,7 +45,7 @@ class NewsController extends Controller
         ];
 
         $user = auth()->user();
-        $canManageNews = $user ? (optional($user->role)->name === 'مدير النظام' || $user->hasPermission('إدارة الأخبار')) : false;
+        $canManageNews = $user ? (optional($user->role)->name === 'مدير النظام' || $user->isChairman() || $user->hasPermission('إدارة الأخبار')) : false;
 
         return Inertia::render('News/Index', [
             'news' => $news,
@@ -74,7 +75,7 @@ class NewsController extends Controller
     public function store(Request $request, \App\Services\NotificationService $notificationService)
     {
         $user = auth()->user();
-        abort_if(optional($user->role)->name !== 'مدير النظام' && !$user->hasPermission('إدارة الأخبار'), 403, 'غير مصرح لك بإدارة الأخبار');
+        abort_if(optional($user->role)->name !== 'مدير النظام' && !$user->isChairman() && !$user->hasPermission('إدارة الأخبار'), 403, 'غير مصرح لك بإدارة الأخبار');
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -120,7 +121,7 @@ class NewsController extends Controller
     public function update(Request $request, News $news)
     {
         $user = auth()->user();
-        abort_if(optional($user->role)->name !== 'مدير النظام' && !$user->hasPermission('إدارة الأخبار'), 403, 'غير مصرح لك بإدارة الأخبار');
+        abort_if(optional($user->role)->name !== 'مدير النظام' && !$user->isChairman() && !$user->hasPermission('إدارة الأخبار'), 403, 'غير مصرح لك بإدارة الأخبار');
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
@@ -167,7 +168,7 @@ class NewsController extends Controller
     public function destroy(News $news)
     {
         $user = auth()->user();
-        abort_if(optional($user->role)->name !== 'مدير النظام' && !$user->hasPermission('إدارة الأخبار'), 403, 'غير مصرح لك بإدارة الأخبار');
+        abort_if(optional($user->role)->name !== 'مدير النظام' && !$user->isChairman() && !$user->hasPermission('إدارة الأخبار'), 403, 'غير مصرح لك بإدارة الأخبار');
 
         if ($news->image_path) {
             Storage::disk('public')->delete($news->image_path);

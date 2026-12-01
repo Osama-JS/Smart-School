@@ -755,7 +755,7 @@ export default function BranchesIndex({ branches, users, filters }) {
                             <Compass size={14} />
                             <span>إعدادات الحضور الجغرافي الذكي</span>
                         </p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">خط العرض (Latitude)</label>
                                 <input
@@ -865,7 +865,7 @@ export default function BranchesIndex({ branches, users, filters }) {
                             <Compass size={14} />
                             <span>إعدادات الحضور الجغرافي الذكي</span>
                         </p>
-                        <div className="grid grid-cols-2 gap-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">خط العرض (Latitude)</label>
                                 <input

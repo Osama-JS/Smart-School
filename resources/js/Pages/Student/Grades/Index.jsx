@@ -250,7 +250,7 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
                                                 </div>
 
                                                 {/* Mini Stats Bar */}
-                                                <div className="mt-4 grid grid-cols-3 gap-3">
+                                                <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
                                                     <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 text-center">
                                                         <p className="text-xs text-slate-400 font-medium mb-1">أعلى درجة</p>
                                                         <p className="text-lg font-black text-emerald-600 dark:text-emerald-400">{stats.highest}</p>
@@ -385,7 +385,7 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
                                                 </div>
 
                                                 {/* Semester Mini Stats */}
-                                                <div className="mt-5 grid grid-cols-3 gap-3 relative z-10">
+                                                <div className="mt-5 grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3 relative z-10">
                                                     <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 text-center border border-white/5">
                                                         <p className="text-xs text-white/60 font-medium mb-1">المعدل</p>
                                                         <p className="text-xl font-black">{stats.avg}%</p>

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { 
-    FileText, Users, BookOpen, Map, Star, AlertTriangle, 
+import {
+    FileText, Users, BookOpen, Map, Star, AlertTriangle,
     CheckSquare, Clock, GraduationCap, Award, Eye, Calendar,
     BarChart3, Search, Settings, CalendarDays, ClipboardList, AlertOctagon, Trophy,
     Megaphone, UserCheck, ShieldAlert, Scale, Table, RefreshCcw, Pin, Sparkles, ChevronLeft, ChevronRight,
@@ -10,14 +10,14 @@ import {
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
-export default function ReportsCenter({ 
-    auth, 
-    stats, 
-    chartData: initialChartData = [], 
-    filters = {}, 
-    academicYears = [], 
-    semesters = [], 
-    userBranch 
+export default function ReportsCenter({
+    auth,
+    stats,
+    chartData: initialChartData = [],
+    filters = {},
+    academicYears = [],
+    semesters = [],
+    userBranch
 }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [pinnedReports, setPinnedReports] = useState([]);
@@ -26,14 +26,14 @@ export default function ReportsCenter({
     const [chartFilter, setChartFilter] = useState(filters.chart_period || '5days');
     const [chartData, setChartData] = useState(initialChartData);
     const [loadingChart, setLoadingChart] = useState(false);
-    
+
     // Toggle Section for School KPIs & Analytics (Hidden by default as requested)
     const [showKPIsSection, setShowKPIsSection] = useState(false);
 
     // Academic Year & Semester filter states
     const [selectedYear, setSelectedYear] = useState(filters.academic_year_id || '');
     const [selectedSemester, setSelectedSemester] = useState(filters.semester_id || '');
-    
+
     // Interactive Tour State
     const [showTour, setShowTour] = useState(false);
     const [tourStep, setTourStep] = useState(0);
@@ -134,11 +134,11 @@ export default function ReportsCenter({
     // Generate dynamic insights based on real server data
     const generateInsights = () => {
         let insights = [];
-        
+
         if (chartData && chartData.length >= 2) {
             const today = chartData[chartData.length - 1];
             const yesterday = chartData[chartData.length - 2];
-            
+
             if (today && yesterday && today.student_absences > yesterday.student_absences) {
                 const diff = today.student_absences - yesterday.student_absences;
                 const percent = Math.round((diff / (yesterday.student_absences || 1)) * 100);
@@ -163,7 +163,7 @@ export default function ReportsCenter({
                 });
             }
         }
-        
+
         if (stats?.followup_books_today > 0) {
             insights.push({
                 type: 'info',
@@ -175,7 +175,7 @@ export default function ReportsCenter({
                 glow: 'shadow-blue-500/20'
             });
         }
-        
+
         if (stats?.classroom_visits_this_week > 0) {
             insights.push({
                 type: 'info',
@@ -225,7 +225,7 @@ export default function ReportsCenter({
     const togglePin = (e, report, category) => {
         e.preventDefault();
         e.stopPropagation();
-        
+
         let newPinned;
         if (pinnedReports.find(r => r.name === report.name)) {
             newPinned = pinnedReports.filter(r => r.name !== report.name);
@@ -246,10 +246,10 @@ export default function ReportsCenter({
     // Calculate real dynamic rates based on actual database totals
     const studentAbsenceCount = stats?.student_absences_today || 0;
     const totalStudents = stats?.total_students || 0;
-    const studentAttendanceRate = totalStudents > 0 
+    const studentAttendanceRate = totalStudents > 0
         ? Math.max(0, Math.round(((totalStudents - studentAbsenceCount) / totalStudents) * 100))
         : 100;
-    const studentAbsenceRate = totalStudents > 0 
+    const studentAbsenceRate = totalStudents > 0
         ? Math.round((studentAbsenceCount / totalStudents) * 100)
         : 0;
 
@@ -369,7 +369,7 @@ export default function ReportsCenter({
         },
         {
             title: 'تقارير الشؤون الطبية والعيادة المدرسية 🩺',
-            icon: Stethoscope, 
+            icon: Stethoscope,
             color: 'from-rose-500 to-rose-700',
             reports: [
                 {
@@ -476,13 +476,13 @@ export default function ReportsCenter({
     return (
         <AdminLayout activeMenu="التقارير">
             <Head title="مركز التقارير" />
-            
+
             <div className="max-w-7xl mx-auto space-y-6">
-                
+
                 {/* 1. Header Banner with Branch Isolation Badge & Year/Semester Selectors */}
                 <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
                     <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
+
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div>
                             <div className="flex flex-wrap items-center gap-2 mb-2">
@@ -498,7 +498,7 @@ export default function ReportsCenter({
                                 منصة تحليلية موحدة لاستعراض ومتابعة تقارير المدرسة وإدارتها بدقة وسرعة في إطار فرعك
                             </p>
                         </div>
-                        
+
                         <div className="flex flex-wrap items-center gap-3">
                             {/* Academic Year Selector */}
                             {academicYears.length > 0 && (
@@ -547,7 +547,7 @@ export default function ReportsCenter({
                                     onChange={(e) => setSearchQuery(e.target.value)}
                                 />
                                 {searchQuery && (
-                                    <button 
+                                    <button
                                         type="button"
                                         onClick={() => setSearchQuery('')}
                                         className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-400 hover:text-slate-600 transition-all"
@@ -596,7 +596,7 @@ export default function ReportsCenter({
                             <div className={`w-10 h-10 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center ${insights[currentInsightIdx % insights.length].color} shadow-sm flex-shrink-0`}>
                                 {React.createElement(insights[currentInsightIdx % insights.length].icon, { size: 20, strokeWidth: 2.5 })}
                             </div>
-                            
+
                             <div className="flex-1 overflow-hidden">
                                 <div className="flex items-center gap-2 mb-0.5">
                                     <Sparkles size={13} className={insights[currentInsightIdx % insights.length].color} />
@@ -606,11 +606,11 @@ export default function ReportsCenter({
                                     {insights[currentInsightIdx % insights.length].text}
                                 </p>
                             </div>
-                            
+
                             {/* Carousel Controls */}
                             {insights.length > 1 && (
                                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 bg-white/60 dark:bg-slate-800/60 backdrop-blur-md rounded-lg p-1 border border-white/20">
-                                    <button 
+                                    <button
                                         onClick={() => setCurrentInsightIdx(prev => prev === 0 ? insights.length - 1 : prev - 1)}
                                         className={`w-7 h-7 rounded-md flex items-center justify-center hover:bg-white dark:hover:bg-slate-700 transition-colors ${insights[currentInsightIdx % insights.length].color}`}
                                     >
@@ -619,7 +619,7 @@ export default function ReportsCenter({
                                     <div className="text-[11px] font-bold text-slate-500 px-1 w-7 text-center" dir="ltr">
                                         {(currentInsightIdx % insights.length) + 1}/{insights.length}
                                     </div>
-                                    <button 
+                                    <button
                                         onClick={() => setCurrentInsightIdx(prev => (prev + 1) % insights.length)}
                                         className={`w-7 h-7 rounded-md flex items-center justify-center hover:bg-white dark:hover:bg-slate-700 transition-colors ${insights[currentInsightIdx % insights.length].color}`}
                                     >
@@ -663,10 +663,10 @@ export default function ReportsCenter({
                     {showKPIsSection && (
                         <div className="p-6 border-t border-slate-200/60 dark:border-slate-800/60 space-y-6 animate-in fade-in duration-300">
                             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                                
+
                                 {/* Real Dynamic KPIs Bento (5 Columns) */}
-                                <div className="lg:col-span-5 grid grid-cols-2 gap-4">
-                                    
+                                <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+
                                     {/* 1. Student Absences Card */}
                                     <div className="bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-700/50 rounded-2xl p-4 flex flex-col justify-between relative overflow-hidden group hover:border-red-300 transition-all">
                                         <div className="flex justify-between items-start mb-3">
@@ -687,7 +687,7 @@ export default function ReportsCenter({
                                                 </span>
                                             </div>
                                             <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                                                <div 
+                                                <div
                                                     className={`h-full rounded-full transition-all duration-700 ${studentAbsenceRate > 10 ? 'bg-red-500' : 'bg-emerald-500'}`}
                                                     style={{ width: `${studentAttendanceRate}%` }}
                                                 ></div>
@@ -715,7 +715,7 @@ export default function ReportsCenter({
                                                 </span>
                                             </div>
                                             <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                                                <div 
+                                                <div
                                                     className={`h-full rounded-full transition-all duration-700 ${teacherAbsenceCount > 0 ? 'bg-orange-500' : 'bg-emerald-500'}`}
                                                     style={{ width: `${teacherAttendanceRate}%` }}
                                                 ></div>
@@ -743,7 +743,7 @@ export default function ReportsCenter({
                                                 </span>
                                             </div>
                                             <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                                                <div 
+                                                <div
                                                     className="h-full rounded-full bg-primary-500 transition-all duration-700"
                                                     style={{ width: `${followupRate}%` }}
                                                 ></div>
@@ -771,7 +771,7 @@ export default function ReportsCenter({
                                                 </span>
                                             </div>
                                             <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
-                                                <div 
+                                                <div
                                                     className="h-full rounded-full bg-emerald-500 transition-all duration-700"
                                                     style={{ width: `${visitRate}%` }}
                                                 ></div>
@@ -788,25 +788,25 @@ export default function ReportsCenter({
                                             <h3 className="text-base font-black text-slate-800 dark:text-white">منحنى الحضور والغياب للفرع</h3>
                                             <p className="text-xs text-slate-500 dark:text-slate-400">استعراض حركة غياب الطلاب والمعلمين حسب الفترة الزمنية المحددة</p>
                                         </div>
-                                        
+
                                         {/* Accurate Time Period Buttons connected to Server */}
                                         <div className="flex bg-white dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
-                                            <button 
-                                                onClick={() => handleChartFilterChange('5days')} 
+                                            <button
+                                                onClick={() => handleChartFilterChange('5days')}
                                                 disabled={loadingChart}
                                                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${chartFilter === '5days' ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-primary-600'}`}
                                             >
                                                 آخر 5 أيام
                                             </button>
-                                            <button 
-                                                onClick={() => handleChartFilterChange('week')} 
+                                            <button
+                                                onClick={() => handleChartFilterChange('week')}
                                                 disabled={loadingChart}
                                                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${chartFilter === 'week' ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-primary-600'}`}
                                             >
                                                 أسبوع (7 أيام)
                                             </button>
-                                            <button 
-                                                onClick={() => handleChartFilterChange('month')} 
+                                            <button
+                                                onClick={() => handleChartFilterChange('month')}
                                                 disabled={loadingChart}
                                                 className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${chartFilter === 'month' ? 'bg-primary-500 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:text-primary-600'}`}
                                             >
@@ -814,7 +814,7 @@ export default function ReportsCenter({
                                             </button>
                                         </div>
                                     </div>
-                                    
+
                                     <div className="relative w-full h-60" dir="ltr">
                                         {loadingChart && (
                                             <div className="absolute inset-0 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xs flex items-center justify-center z-10 rounded-xl">
@@ -824,26 +824,26 @@ export default function ReportsCenter({
                                         <ResponsiveContainer width="100%" height="100%">
                                             <BarChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-                                                <XAxis dataKey="name" tick={{fill: '#64748b', fontSize: 11, fontWeight: 600}} axisLine={false} tickLine={false} />
-                                                <YAxis tick={{fill: '#64748b', fontSize: 11, fontWeight: 600}} axisLine={false} tickLine={false} allowDecimals={false} />
-                                                <Tooltip 
-                                                    contentStyle={{borderRadius: '12px', border: '1px solid #e2e8f0', fontWeight: 'bold', fontSize: '12px'}}
-                                                    cursor={{fill: '#f1f5f9'}}
+                                                <XAxis dataKey="name" tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                                                <YAxis tick={{ fill: '#64748b', fontSize: 11, fontWeight: 600 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                                                <Tooltip
+                                                    contentStyle={{ borderRadius: '12px', border: '1px solid #e2e8f0', fontWeight: 'bold', fontSize: '12px' }}
+                                                    cursor={{ fill: '#f1f5f9' }}
                                                 />
-                                                <Legend wrapperStyle={{paddingTop: '8px', fontWeight: 'bold', fontSize: '12px'}} iconType="circle" />
-                                                <Bar 
-                                                    dataKey="student_absences" 
-                                                    name="غياب الطلاب" 
-                                                    fill="#ef4444" 
-                                                    radius={[4, 4, 0, 0]} 
-                                                    barSize={chartFilter === 'month' ? 8 : 18} 
+                                                <Legend wrapperStyle={{ paddingTop: '8px', fontWeight: 'bold', fontSize: '12px' }} iconType="circle" />
+                                                <Bar
+                                                    dataKey="student_absences"
+                                                    name="غياب الطلاب"
+                                                    fill="#ef4444"
+                                                    radius={[4, 4, 0, 0]}
+                                                    barSize={chartFilter === 'month' ? 8 : 18}
                                                 />
-                                                <Bar 
-                                                    dataKey="teacher_absences" 
-                                                    name="غياب المعلمين" 
-                                                    fill="#f97316" 
-                                                    radius={[4, 4, 0, 0]} 
-                                                    barSize={chartFilter === 'month' ? 8 : 18} 
+                                                <Bar
+                                                    dataKey="teacher_absences"
+                                                    name="غياب المعلمين"
+                                                    fill="#f97316"
+                                                    radius={[4, 4, 0, 0]}
+                                                    barSize={chartFilter === 'month' ? 8 : 18}
                                                 />
                                             </BarChart>
                                         </ResponsiveContainer>
@@ -873,27 +873,28 @@ export default function ReportsCenter({
                                         const originalReport = originalCategory?.reports.find(r => r.name === report.name);
                                         const ReportIcon = originalReport?.icon || FileText;
                                         return (
-                                        <Link
-                                            key={idx}
-                                            href={report.url}
-                                            onClick={() => handleReportClick(report, { color: report.categoryColor })}
-                                            className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl hover:bg-white dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/50 transition-all group"
-                                        >
-                                            <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${report.categoryColor || 'from-slate-500 to-slate-700'} flex items-center justify-center text-white shrink-0`}>
-                                                <ReportIcon size={16} />
-                                            </div>
-                                            <div className="flex-1 overflow-hidden">
-                                                <h4 className="font-bold text-slate-800 dark:text-white truncate group-hover:text-primary-600 transition-colors text-xs">{report.name}</h4>
-                                            </div>
-                                            <button 
-                                                onClick={(e) => togglePin(e, report, { color: report.categoryColor })}
-                                                className="w-7 h-7 flex items-center justify-center text-yellow-500 hover:bg-yellow-100 dark:hover:bg-yellow-500/20 rounded-lg transition-colors"
-                                                title="إلغاء التثبيت"
+                                            <Link
+                                                key={idx}
+                                                href={report.url}
+                                                onClick={() => handleReportClick(report, { color: report.categoryColor })}
+                                                className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl hover:bg-white dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/50 transition-all group"
                                             >
-                                                <Pin size={14} className="fill-current" />
-                                            </button>
-                                        </Link>
-                                    )})}
+                                                <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${report.categoryColor || 'from-slate-500 to-slate-700'} flex items-center justify-center text-white shrink-0`}>
+                                                    <ReportIcon size={16} />
+                                                </div>
+                                                <div className="flex-1 overflow-hidden">
+                                                    <h4 className="font-bold text-slate-800 dark:text-white truncate group-hover:text-primary-600 transition-colors text-xs">{report.name}</h4>
+                                                </div>
+                                                <button
+                                                    onClick={(e) => togglePin(e, report, { color: report.categoryColor })}
+                                                    className="w-7 h-7 flex items-center justify-center text-yellow-500 hover:bg-yellow-100 dark:hover:bg-yellow-500/20 rounded-lg transition-colors"
+                                                    title="إلغاء التثبيت"
+                                                >
+                                                    <Pin size={14} className="fill-current" />
+                                                </button>
+                                            </Link>
+                                        )
+                                    })}
                                 </div>
                             </div>
                         )}
@@ -913,23 +914,24 @@ export default function ReportsCenter({
                                         const originalReport = originalCategory?.reports.find(r => r.name === report.name);
                                         const ReportIcon = originalReport?.icon || FileText;
                                         return (
-                                        <Link
-                                            key={idx}
-                                            href={report.url}
-                                            className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-2xl hover:bg-white dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/50 transition-all group"
-                                        >
-                                            <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${report.categoryColor || 'from-slate-500 to-slate-700'} flex items-center justify-center text-white shrink-0`}>
-                                                <ReportIcon size={15} />
-                                            </div>
-                                            <div className="flex-1 overflow-hidden">
-                                                <h4 className="font-bold text-slate-800 dark:text-white truncate group-hover:text-primary-600 transition-colors text-xs">{report.name}</h4>
-                                                <p className="text-[11px] text-slate-500 truncate">{report.description}</p>
-                                            </div>
-                                            <div className="w-6 h-6 flex items-center justify-center text-slate-400 group-hover:text-primary-500 transition-colors">
-                                                <span className="rtl:-scale-x-100 inline-block font-black">&rarr;</span>
-                                            </div>
-                                        </Link>
-                                    )})}
+                                            <Link
+                                                key={idx}
+                                                href={report.url}
+                                                className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/50 p-2.5 rounded-2xl hover:bg-white dark:hover:bg-slate-800 border border-slate-200/60 dark:border-slate-700/50 transition-all group"
+                                            >
+                                                <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${report.categoryColor || 'from-slate-500 to-slate-700'} flex items-center justify-center text-white shrink-0`}>
+                                                    <ReportIcon size={15} />
+                                                </div>
+                                                <div className="flex-1 overflow-hidden">
+                                                    <h4 className="font-bold text-slate-800 dark:text-white truncate group-hover:text-primary-600 transition-colors text-xs">{report.name}</h4>
+                                                    <p className="text-[11px] text-slate-500 truncate">{report.description}</p>
+                                                </div>
+                                                <div className="w-6 h-6 flex items-center justify-center text-slate-400 group-hover:text-primary-500 transition-colors">
+                                                    <span className="rtl:-scale-x-100 inline-block font-black">&rarr;</span>
+                                                </div>
+                                            </Link>
+                                        )
+                                    })}
                                 </div>
                             </div>
                         )}
@@ -941,11 +943,11 @@ export default function ReportsCenter({
                     {reportCategories.map((category, catIdx) => {
                         const filteredReports = category.reports.filter(report => {
                             const matchesPermission = hasPermission(report.permission);
-                            const matchesSearch = report.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-                                                  report.description.toLowerCase().includes(searchQuery.toLowerCase());
+                            const matchesSearch = report.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                                report.description.toLowerCase().includes(searchQuery.toLowerCase());
                             return matchesPermission && matchesSearch;
                         });
-                        
+
                         if (filteredReports.length === 0) return null;
 
                         return (
@@ -964,53 +966,53 @@ export default function ReportsCenter({
                                         </p>
                                     </div>
                                 </div>
-                                
+
                                 {/* Category Reports Cards */}
                                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
                                     {filteredReports.map((report, idx) => {
                                         const isPinned = pinnedReports.some(r => r.name === report.name);
                                         return (
-                                        <Link
-                                            key={idx}
-                                            href={report.url}
-                                            onClick={() => handleReportClick(report, category)}
-                                            className="group relative bg-white dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 hover:border-primary-300 dark:hover:border-primary-700/60 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-md flex flex-col justify-between"
-                                        >
-                                            <div>
-                                                <div className="flex justify-between items-start mb-4">
-                                                    <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 group-hover:text-white transition-colors duration-300 relative overflow-hidden border border-slate-200/50 dark:border-slate-700">
-                                                        <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-br ${category.color} transition-opacity duration-300`}></div>
-                                                        <report.icon size={20} strokeWidth={2} className="relative z-10" />
-                                                    </div>
-                                                    
-                                                    <div className="flex items-center gap-1.5">
-                                                        <button
-                                                            onClick={(e) => togglePin(e, report, category)}
-                                                            className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${isPinned ? 'text-yellow-500 bg-yellow-50 dark:bg-yellow-500/10' : 'text-slate-300 dark:text-slate-600 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10'}`}
-                                                            title={isPinned ? 'إلغاء التثبيت' : 'تثبيت التقرير'}
-                                                        >
-                                                            <Pin size={15} className={isPinned ? 'fill-current' : ''} />
-                                                        </button>
-                                                        <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 opacity-0 group-hover:opacity-100 group-hover:bg-primary-50 group-hover:text-primary-600 transition-all">
-                                                            <span className="rtl:-scale-x-100 inline-block font-black text-xs">&rarr;</span>
+                                            <Link
+                                                key={idx}
+                                                href={report.url}
+                                                onClick={() => handleReportClick(report, category)}
+                                                className="group relative bg-white dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 hover:border-primary-300 dark:hover:border-primary-700/60 rounded-2xl p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-md flex flex-col justify-between"
+                                            >
+                                                <div>
+                                                    <div className="flex justify-between items-start mb-4">
+                                                        <div className="w-11 h-11 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500 group-hover:text-white transition-colors duration-300 relative overflow-hidden border border-slate-200/50 dark:border-slate-700">
+                                                            <div className={`absolute inset-0 opacity-0 group-hover:opacity-100 bg-gradient-to-br ${category.color} transition-opacity duration-300`}></div>
+                                                            <report.icon size={20} strokeWidth={2} className="relative z-10" />
+                                                        </div>
+
+                                                        <div className="flex items-center gap-1.5">
+                                                            <button
+                                                                onClick={(e) => togglePin(e, report, category)}
+                                                                className={`w-8 h-8 rounded-lg flex items-center justify-center transition-all ${isPinned ? 'text-yellow-500 bg-yellow-50 dark:bg-yellow-500/10' : 'text-slate-300 dark:text-slate-600 hover:text-yellow-500 hover:bg-yellow-50 dark:hover:bg-yellow-500/10'}`}
+                                                                title={isPinned ? 'إلغاء التثبيت' : 'تثبيت التقرير'}
+                                                            >
+                                                                <Pin size={15} className={isPinned ? 'fill-current' : ''} />
+                                                            </button>
+                                                            <div className="w-8 h-8 rounded-lg bg-slate-50 dark:bg-slate-800 flex items-center justify-center text-slate-400 opacity-0 group-hover:opacity-100 group-hover:bg-primary-50 group-hover:text-primary-600 transition-all">
+                                                                <span className="rtl:-scale-x-100 inline-block font-black text-xs">&rarr;</span>
+                                                            </div>
                                                         </div>
                                                     </div>
+
+                                                    <h3 className="text-base font-bold text-slate-800 dark:text-white mb-1.5 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
+                                                        {report.name}
+                                                    </h3>
+                                                    <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
+                                                        {report.description}
+                                                    </p>
                                                 </div>
 
-                                                <h3 className="text-base font-bold text-slate-800 dark:text-white mb-1.5 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors">
-                                                    {report.name}
-                                                </h3>
-                                                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed font-medium">
-                                                    {report.description}
-                                                </p>
-                                            </div>
-
-                                            <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] font-bold text-primary-600 dark:text-primary-400">
-                                                <span>فتح التقرير</span>
-                                                <span className="rtl:-scale-x-100">&larr;</span>
-                                            </div>
-                                        </Link>
-                                    );
+                                                <div className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px] font-bold text-primary-600 dark:text-primary-400">
+                                                    <span>فتح التقرير</span>
+                                                    <span className="rtl:-scale-x-100">&larr;</span>
+                                                </div>
+                                            </Link>
+                                        );
                                     })}
                                 </div>
                             </div>
@@ -1030,22 +1032,22 @@ export default function ReportsCenter({
                                 <X size={18} />
                             </button>
                         </div>
-                        
+
                         {/* Body */}
                         <div className="p-8 text-center relative overflow-hidden">
                             <div className={`mx-auto w-20 h-20 rounded-2xl ${tourSteps[tourStep].bg} ${tourSteps[tourStep].color} flex items-center justify-center mb-6 shadow-inner`}>
                                 {React.createElement(tourSteps[tourStep].icon, { size: 40, strokeWidth: 1.8 })}
                             </div>
-                            
+
                             <h2 className="text-xl font-black text-slate-800 dark:text-white mb-3">
                                 {tourSteps[tourStep].title}
                             </h2>
-                            
+
                             <p className="text-slate-500 dark:text-slate-400 font-medium text-sm leading-relaxed">
                                 {tourSteps[tourStep].desc}
                             </p>
                         </div>
-                        
+
                         {/* Footer */}
                         <div className="bg-slate-50 dark:bg-slate-800/50 p-5 flex items-center justify-between">
                             <div className="flex gap-1.5" dir="ltr">
@@ -1053,17 +1055,17 @@ export default function ReportsCenter({
                                     <div key={i} className={`h-1.5 rounded-full transition-all ${i === tourStep ? 'w-5 bg-primary-500' : 'w-1.5 bg-slate-300 dark:bg-slate-700'}`}></div>
                                 ))}
                             </div>
-                            
+
                             <div className="flex gap-2">
                                 {tourStep > 0 && (
-                                    <button 
+                                    <button
                                         onClick={() => setTourStep(prev => prev - 1)}
                                         className="px-4 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
                                     >
                                         السابق
                                     </button>
                                 )}
-                                <button 
+                                <button
                                     onClick={nextTourStep}
                                     className="px-5 py-2 rounded-xl bg-primary-500 hover:bg-primary-600 text-white text-xs font-bold transition-colors shadow-sm"
                                 >

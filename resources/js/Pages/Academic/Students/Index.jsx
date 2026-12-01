@@ -1258,7 +1258,7 @@ export default function StudentsIndex({
                 </div>
 
                 {/* 2. بطاقات مؤشرات حالة القيد التفاعلية (Interactive KPI Status Cards) */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5 relative z-10">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-3.5 relative z-10">
                     {[
                         {
                             id: 'all',
@@ -1931,7 +1931,7 @@ export default function StudentsIndex({
 
             {/* 6. شريط العمليات الجماعية العائم عند التحديد (Floating Bulk Actions Bar) */}
             {selectedStudentIds.length > 0 && (
-                <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white px-5 py-3 rounded-3xl shadow-2xl border border-slate-700/60 flex flex-wrap items-center gap-3 animate-fade-in max-w-3xl w-[94%] sm:w-auto justify-between">
+                <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-md text-white px-4 sm:px-5 py-3 rounded-3xl shadow-2xl border border-slate-700/60 flex flex-wrap items-center gap-3 animate-fade-in max-w-3xl w-[94%] sm:w-auto justify-between">
                     <div className="flex items-center gap-2.5">
                         <span className="w-7 h-7 rounded-full bg-primary-500 text-white font-mono font-black text-xs flex items-center justify-center shadow-inner">
                             {selectedStudentIds.length}

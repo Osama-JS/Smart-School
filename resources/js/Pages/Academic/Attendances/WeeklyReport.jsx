@@ -422,7 +422,7 @@ export default function WeeklyReport({ students, weekDays = {}, divisionInfo, gr
                                     إخفاء المنتظمين
                                 </button>
 
-                                <div className="flex items-center rounded-xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm">
+                                <div className="flex flex-wrap items-center rounded-xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm">
                                     <span className="px-3 py-2 text-sm font-bold text-slate-500 bg-slate-100 border-l border-slate-200">الغياب:</span>
                                     <button 
                                         onClick={() => setMinAbsences(minAbsences === 1 ? 0 : 1)}

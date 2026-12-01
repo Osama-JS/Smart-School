@@ -544,7 +544,7 @@ export default function FollowupBooksReport({
                 >
                             {/* Executive KPI Summary Cards */}
                             {printSettings.showKPIs && sortedTeachers.length > 0 && (
-                                <div className="grid grid-cols-4 gap-3 mb-8">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-3 mb-8">
                                     <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3 shadow-sm print:shadow-none print:border-slate-300 relative overflow-hidden">
                                         <div className="absolute top-0 right-0 bottom-0 w-1 opacity-80" style={{ backgroundColor: printSettings.brandColor }}></div>
                                         <div className="w-9 h-9 rounded-lg flex items-center justify-center mr-1" style={{ backgroundColor: `${printSettings.brandColor}15`, color: printSettings.brandColor }}>

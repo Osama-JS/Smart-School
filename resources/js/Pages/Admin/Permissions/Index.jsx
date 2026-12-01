@@ -274,7 +274,7 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                         <h1 className="text-2xl md:text-3xl font-black text-dark-900 dark:text-white tracking-tight">إدارة الأدوار والصلاحيات</h1>
                         <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">تحديد ما يستطيع كل دور رؤيته وفعله داخل النظام</p>
                     </div>
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                         <button onClick={() => setShowAddModule(true)}
                             className="flex items-center gap-2 px-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-700 text-sm font-bold transition-all active:scale-95">
                             <FolderSymlink size={16} />

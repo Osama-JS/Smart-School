@@ -705,7 +705,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
             )}
 
             {/* Header Banner - Developed and Premium styled in Brand colors (Styled like Staff Directory) */}
-            <div className="relative bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 mb-5 sm:mb-8 shadow-sm dark:shadow-none no-print bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px] z-40">
+            <div className="relative bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-2xl sm:rounded-3xl p-4 sm:p-6 md:p-8 mb-5 sm:mb-8 shadow-sm dark:shadow-none no-print bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px] z-10">
                 <div className="absolute top-0 right-0 left-0 h-1 rounded-t-3xl bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
 
                 {/* Visual geometric lines */}
@@ -717,16 +717,16 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                     </svg>
                 </div>
 
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
-                    <div>
-                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-805 dark:text-white tracking-tight">إدارة المستخدمين</h1>
-                        <p className="text-primary-705/80 dark:text-primary-300/80 mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold">التحكم الكامل في حسابات دخول النظام وصلاحياتها</p>
+                <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6">
+                    <div className="min-w-0">
+                        <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight">إدارة المستخدمين</h1>
+                        <p className="text-primary-700/80 dark:text-primary-300/80 mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold">التحكم الكامل في حسابات دخول النظام وصلاحياتها</p>
                     </div>
 
-                    {/* Buttons on Left in RTL */}
-                    <div className="flex items-center gap-2 sm:gap-3 self-end sm:self-auto flex-wrap" ref={columnToggleRef}>
-                        {/* View Mode Toggle (Grid vs Table) */}
-                        <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900/50 rounded-2xl p-1 border border-slate-200/50 dark:border-slate-800">
+                    {/* Buttons toolbar — responsive wrapping on mobile, tablet, desktop */}
+                    <div className="flex items-center gap-2 sm:gap-2.5 w-full lg:w-auto justify-start lg:justify-end flex-wrap" ref={columnToggleRef}>
+                        {/* View Mode Toggle (Grid vs Table) — desktop/tablet */}
+                        <div className="hidden md:flex items-center gap-1 bg-slate-100 dark:bg-slate-900/50 rounded-2xl p-1 border border-slate-200/50 dark:border-slate-800">
                             <button
                                 type="button"
                                 onClick={() => setViewMode('table')}
@@ -756,7 +756,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                             type="button"
                             onClick={exportToExcel}
                             disabled={isExporting}
-                            className={`flex items-center justify-center p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#121820] text-slate-550 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:border-primary-300 shadow-sm transition-all min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 ${isExporting ? 'opacity-50 cursor-not-allowed' : ''}`}
+                            className={`flex items-center justify-center p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#121820] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:border-primary-300 shadow-sm transition-all min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0 ${isExporting ? 'opacity-50 cursor-not-allowed' : ''}`}
                             title="تصدير كملف Excel"
                         >
                             {isExporting ? <RotateCcw size={16} className="animate-spin" /> : <Download size={16} />}
@@ -766,18 +766,18 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                         <button
                             type="button"
                             onClick={triggerPrint}
-                            className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#121820] text-slate-550 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:border-primary-300 shadow-sm transition-all min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0"
+                            className="flex items-center justify-center p-2.5 sm:p-3 rounded-xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#121820] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:border-primary-300 shadow-sm transition-all min-w-[40px] min-h-[40px] sm:min-w-0 sm:min-h-0"
                             title="طباعة أو تصدير PDF"
                         >
                             <Printer size={16} />
                         </button>
 
-                        {/* Columns Selector Dropdown */}
-                        <div className="relative">
+                        {/* Columns Selector Dropdown (hidden on small mobile where card view is used) */}
+                        <div className="relative hidden md:block">
                             <button onClick={() => setShowColumnToggle(!showColumnToggle)}
-                                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold shadow-sm transition-all shrink-0 min-h-[40px] sm:min-h-0 ${showColumnToggle
+                                className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2.5 sm:py-3 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold shadow-sm transition-all shrink-0 min-h-[40px] sm:min-h-0 ${showColumnToggle
                                     ? 'bg-primary-50 dark:bg-primary-500/10 border-primary-300 dark:border-primary-500/30 text-primary-700 dark:text-primary-400'
-                                    : 'bg-white dark:bg-[#121820] border-slate-200 dark:border-slate-800 text-dark-800 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:border-primary-300'
+                                    : 'bg-white dark:bg-[#121820] border-slate-200 dark:border-slate-800 text-dark-900 dark:text-slate-100 hover:bg-slate-50 dark:hover:bg-slate-900/50 hover:border-primary-300'
                                     }`}>
                                 <UsersIcon size={16} className={showColumnToggle ? 'text-primary-500' : 'text-slate-500 dark:text-slate-400'} />
                                 <span>الأعمدة</span>
@@ -855,7 +855,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
 
             {/* Stats Cards Section */}
             {stats && (
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-5 sm:mb-8">
+                <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-5 sm:mb-8">
                     {statsItems.map((stat, index) => (
                         <div key={index} className={`bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/80 p-3.5 sm:p-4 lg:p-5 rounded-2xl sm:rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:hover:shadow-none hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-3 sm:gap-4 relative overflow-hidden group cursor-default bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px] ${stat.hoverBorder}`}>
                             {/* Glowing ambient light */}
@@ -864,10 +864,10 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
 
                             <div className="relative z-10 flex items-start justify-between gap-3">
                                 <div className="min-w-0">
-                                    <p className="text-[10px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 truncate">{stat.title}</p>
+                                    <p className="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400 truncate">{stat.title}</p>
                                     <h3 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 leading-none font-mono tracking-tight">{stat.value}</h3>
                                 </div>
-                                <div className={`relative h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl ${stat.iconBg} flex items-center justify-center shrink-0 border border-transparent dark:border-white/5 transition-all duration-350 group-hover:scale-110 group-hover:-rotate-3`}>
+                                <div className={`relative h-9 w-9 sm:h-11 sm:w-11 rounded-xl sm:rounded-2xl ${stat.iconBg} flex items-center justify-center shrink-0 border border-transparent dark:border-white/5 transition-all duration-300 group-hover:scale-110 group-hover:-rotate-3`}>
                                     {/* Double ring hover overlay */}
                                     <span className={`absolute inset-0 rounded-2xl border ${stat.ringColor} scale-100 group-hover:scale-125 opacity-0 group-hover:opacity-100 transition-all duration-300`} />
                                     <stat.icon size={16} className="sm:w-5 sm:h-5" strokeWidth={2.5} />
@@ -879,12 +879,12 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                                 <div className="w-full bg-slate-100/80 dark:bg-slate-950 h-1.5 rounded-full overflow-hidden">
                                     <div className={`h-full rounded-full transition-all duration-1000 ease-out ${stat.progressColor}`} style={{ width: stat.progressWidth }} />
                                 </div>
-                                <div className="flex items-center justify-between text-[10px] font-bold">
-                                    <div className={`inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full border ${stat.badgeClass}`}>
+                                <div className="flex items-center justify-between flex-wrap gap-1.5 text-[10px] font-bold">
+                                    <div className={`inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full border shrink-0 ${stat.badgeClass}`}>
                                         {stat.badgeIcon}
                                         <span>{stat.badgeText}</span>
                                     </div>
-                                    <span className="text-slate-400 dark:text-slate-505">{stat.subText}</span>
+                                    <span className="text-slate-400 dark:text-slate-500 truncate">{stat.subText}</span>
                                 </div>
                             </div>
                         </div>
@@ -1083,41 +1083,42 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                     </div>
                 ) : (
                     <>
-                        {viewMode === 'grid' ? (
-                            <div className="p-3 sm:p-4 lg:p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
+                        {/* Mobile Cards View (always shown on < md) OR Desktop Grid View */}
+                        <div className={viewMode === 'grid' ? 'block' : 'block md:hidden'}>
+                            <div className="p-3 sm:p-4 lg:p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4 lg:gap-6">
                                 {usersData.map(user => {
                                     const isAdmin = user.role?.includes('مدير');
                                     const isTeacher = user.role?.includes('معلم');
                                     const isSelected = selectedUsers.includes(user.id);
                                     return (
-                                        <div key={user.id} className={`relative bg-white dark:bg-slate-900/40 border rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.01)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:hover:shadow-none hover:-translate-y-1.5 transition-all duration-300 group ${isSelected ? 'border-primary-500 dark:border-primary-600 bg-primary-50/10 dark:bg-primary-950/10' : 'border-slate-100 dark:border-slate-800/80'}`}>
+                                        <div key={user.id} className={`relative bg-white dark:bg-slate-900/40 border rounded-2xl sm:rounded-3xl p-4 sm:p-5 shadow-[0_4px_20px_rgba(0,0,0,0.01)] hover:shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:hover:shadow-none md:hover:-translate-y-1.5 transition-all duration-300 group ${isSelected ? 'border-primary-500 dark:border-primary-600 bg-primary-50/10 dark:bg-primary-950/10' : 'border-slate-100 dark:border-slate-800/80'}`}>
                                             {/* Ambient Glow */}
                                             <div className="absolute -left-6 -top-6 w-20 h-20 bg-primary-500/5 rounded-full blur-xl group-hover:scale-150 transition-all duration-500 pointer-events-none" />
 
                                             {/* Card Header: Checkbox, Role & Quick Status Toggle & Actions */}
                                             <div className="flex items-center justify-between gap-2 mb-4">
-                                                <div className="flex items-center gap-2">
+                                                <div className="flex items-center gap-2 min-w-0">
                                                     <input type="checkbox"
-                                                        className="w-4 h-4 text-primary-600 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-primary-500/20 cursor-pointer no-print"
+                                                        className="w-4 h-4 text-primary-600 rounded border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 focus:ring-primary-500/20 cursor-pointer no-print shrink-0"
                                                         checked={isSelected}
                                                         onChange={() => toggleUser(user.id)}
                                                     />
                                                     {isAdmin ? (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-dark-900 dark:bg-slate-900 text-white dark:text-slate-100 text-[10.5px] font-bold border border-dark-900 dark:border-slate-800">
-                                                            <Shield size={10} className="text-primary-400" /> {user.role}
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-dark-900 dark:bg-slate-900 text-white dark:text-slate-100 text-[10.5px] font-bold border border-dark-900 dark:border-slate-800 truncate">
+                                                            <Shield size={10} className="text-primary-400 shrink-0" /> <span className="truncate">{user.role}</span>
                                                         </span>
                                                     ) : isTeacher ? (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-50 dark:bg-primary-950/20 text-primary-700 dark:text-primary-300 text-[10.5px] font-bold border border-primary-200/50 dark:border-primary-800/40">
-                                                            <ShieldCheck size={10} /> {user.role}
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary-50 dark:bg-primary-950/20 text-primary-700 dark:text-primary-300 text-[10.5px] font-bold border border-primary-200/50 dark:border-primary-800/40 truncate">
+                                                            <ShieldCheck size={10} className="shrink-0" /> <span className="truncate">{user.role}</span>
                                                         </span>
                                                     ) : (
-                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 text-[10.5px] font-bold border border-slate-200/60 dark:border-slate-800/50">
-                                                            <ShieldCheck size={10} /> {user.role}
+                                                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 text-[10.5px] font-bold border border-slate-200/60 dark:border-slate-800/50 truncate">
+                                                            <ShieldCheck size={10} className="shrink-0" /> <span className="truncate">{user.role}</span>
                                                         </span>
                                                     )}
                                                 </div>
 
-                                                <div className="flex items-center gap-2 no-print">
+                                                <div className="flex items-center gap-1.5 no-print shrink-0">
                                                     {/* Quick Status Toggle inside Grid Card */}
                                                     <button onClick={() => toggleUserStatus(user)} title="اضغط لتغيير الحالة فورياً" className="transition-all hover:scale-105 shrink-0 cursor-pointer">
                                                         {user.is_active ? (
@@ -1147,29 +1148,29 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                                                         <span className="absolute bottom-0 left-0 w-4 h-4 bg-primary-500 border-2 border-white dark:border-slate-900 rounded-full shadow-sm" />
                                                     )}
                                                 </div>
-                                                <div>
-                                                    <h4 className="font-black text-dark-900 dark:text-white text-[15px] leading-snug group-hover:text-primary-700 dark:group-hover:text-primary-405 transition-colors">{user.name}</h4>
-                                                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono mt-0.5 block">@{user.username}</span>
+                                                <div className="min-w-0 w-full">
+                                                    <h4 className="font-black text-dark-900 dark:text-white text-[15px] leading-snug group-hover:text-primary-700 dark:group-hover:text-primary-400 transition-colors truncate">{user.name}</h4>
+                                                    <span className="text-[11px] text-slate-400 dark:text-slate-500 font-mono mt-0.5 block truncate">@{user.username}</span>
                                                 </div>
                                             </div>
 
                                             {/* Card Footer Details */}
                                             <div className="border-t border-slate-100/70 dark:border-slate-800/60 pt-4 mt-2 space-y-2">
-                                                <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300">
-                                                    <span className="text-slate-400 dark:text-slate-500">الفرع:</span>
-                                                    <div className="flex items-center gap-1">
-                                                        <Store size={12} className="text-slate-400" />
-                                                        <span>{user.branch}</span>
+                                                <div className="flex items-center justify-between text-xs font-bold text-slate-600 dark:text-slate-300 gap-2">
+                                                    <span className="text-slate-400 dark:text-slate-500 shrink-0">الفرع:</span>
+                                                    <div className="flex items-center gap-1 min-w-0">
+                                                        <Store size={12} className="text-slate-400 shrink-0" />
+                                                        <span className="truncate">{user.branch}</span>
                                                     </div>
                                                 </div>
-                                                <div className="flex items-center justify-between text-[11px] text-slate-650 dark:text-slate-355">
-                                                    <span className="text-slate-400 dark:text-slate-500">آخر ظهور:</span>
-                                                    <span className={user.last_login === 'نشط الآن' ? 'text-primary-600 dark:text-primary-400 font-bold' : ''}>{user.last_login}</span>
+                                                <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 gap-2">
+                                                    <span className="text-slate-400 dark:text-slate-500 shrink-0">آخر ظهور:</span>
+                                                    <span className={`truncate ${user.last_login === 'نشط الآن' ? 'text-primary-600 dark:text-primary-400 font-bold' : ''}`}>{user.last_login}</span>
                                                 </div>
                                                 {user.device && user.device !== '—' && (
-                                                    <div className="flex items-center justify-between text-[11px] text-slate-650 dark:text-slate-350">
-                                                        <span className="text-slate-400 dark:text-slate-500">الجهاز:</span>
-                                                        <span className="text-slate-400/90 dark:text-slate-500 font-medium font-mono">{user.device}</span>
+                                                    <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 gap-2">
+                                                        <span className="text-slate-400 dark:text-slate-500 shrink-0">الجهاز:</span>
+                                                        <span className="text-slate-400/90 dark:text-slate-500 font-medium font-mono truncate">{user.device}</span>
                                                     </div>
                                                 )}
                                             </div>
@@ -1177,9 +1178,12 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                                     );
                                 })}
                             </div>
-                        ) : (
-                            <div className="overflow-x-auto -mx-0 sm:mx-0">
-                                <table className="w-full text-right border-collapse min-w-[640px]">
+                        </div>
+
+                        {/* Desktop Table View (hidden on < md unless printing) */}
+                        {viewMode === 'table' && (
+                            <div className="hidden md:block overflow-x-auto">
+                                <table className="w-full text-right border-collapse">
                                     <thead>
                                         <tr className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100/80 dark:border-slate-800/85">
                                             <th className="px-3 sm:px-6 py-3 sm:py-4 text-[10px] sm:text-xs font-black text-slate-550 dark:text-slate-400 uppercase tracking-wider text-center w-10 sm:w-12 no-print">
@@ -1344,9 +1348,9 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                 )}
             </div>
 
-            {/* Floating Bulk Actions Bar */}
+            {/* Floating Bulk Actions Bar (floats above mobile bottom nav on < md) */}
             {selectedUsers.length > 0 && (
-                <div className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-dark-900 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col sm:flex-row items-center gap-3 sm:gap-6 animate-slide-up border border-dark-800 max-w-2xl w-[calc(100%-2rem)] sm:w-auto" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
+                <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-dark-900 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col sm:flex-row items-center gap-3 sm:gap-6 animate-slide-up border border-dark-800 max-w-2xl w-[calc(100%-1.5rem)] sm:w-auto" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
                     <div className="flex items-center gap-2 shrink-0 sm:border-l sm:border-white/10 sm:pl-4">
                         <span className="h-6 w-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-bold font-mono">
                             {selectedUsers.length}

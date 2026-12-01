@@ -514,8 +514,8 @@ export default function ReportDesignSettings({ design }) {
                                         <span className="text-[10px] text-emerald-600 font-bold bg-emerald-50 px-2 py-0.5 rounded-full">معتمد للطباعة</span>
                                     </div>
 
-                                    <div className="border border-slate-200 rounded-xl overflow-hidden">
-                                        <table className="w-full text-right text-[11px]">
+                                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                                        <table className="w-full min-w-[420px] text-right text-[11px]">
                                             <thead>
                                                 <tr style={{ backgroundColor: data.default_brand_color, color: 'white' }}>
                                                     <th className="p-2 text-center w-8">م</th>
@@ -555,7 +555,7 @@ export default function ReportDesignSettings({ design }) {
                                 <div className="mt-8 pt-4 border-t border-slate-200">
                                     {/* Signatures & Stamp */}
                                     {data.show_signatures && (
-                                        <div className="grid grid-cols-3 gap-4 mb-6 text-center text-[10px]">
+                                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-6 text-center text-[10px]">
                                             
                                             {/* Sig 1 */}
                                             {data.sig1_active ? (

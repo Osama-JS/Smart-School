@@ -415,7 +415,7 @@ export default function AdministrativeRequests({ employeesData, kpis, department
         <ReportPrintLayout title={printSettings.title} printSettings={printSettings} setPrintSettings={setPrintSettings} onPrint={handlePrintClick} onDownloadPdf={handleDownloadPDF} isGeneratingPdf={isGeneratingPdf} startDate={startDate} endDate={endDate}>
 
                     {printSettings.showKPIs && sortedEmployeesData.length > 0 && (
-                        <div className="grid grid-cols-4 gap-3 mb-8">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-3 mb-8">
                             {/* Card 1 */}
                             <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3 shadow-sm print:shadow-none print:border-slate-300 relative overflow-hidden">
                                 <div className="absolute top-0 right-0 bottom-0 w-1 opacity-80" style={{ backgroundColor: printSettings.brandColor }}></div>

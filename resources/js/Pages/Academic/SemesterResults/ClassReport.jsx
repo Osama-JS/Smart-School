@@ -499,7 +499,7 @@ export default function ClassReport({
                     >
                         {/* KPI Metrics Grid */}
                         {printSettings?.showKPIs !== false && (
-                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4 print:mb-3">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 print:grid-cols-4 gap-3 mb-4 print:mb-3">
                                 <div className="bg-white dark:bg-slate-800 rounded-xl px-4 py-3 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group print:border-black print:rounded-none">
                                     <div className="absolute top-0 right-0 w-1.5 h-full bg-blue-500 brand-bg"></div>
                                     <p className="text-xs font-bold text-slate-500 dark:text-slate-400 mb-1 print:text-black">إجمالي الطلاب</p>

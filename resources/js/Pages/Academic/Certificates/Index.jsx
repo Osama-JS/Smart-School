@@ -259,7 +259,7 @@ export default function CertificatesIndex({
 
                 {/* KPI Summary Cards */}
                 {divisionId && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-xs flex items-center justify-between gap-3">
                             <div>
                                 <div className="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي طلاب الشعبة</div>

@@ -794,7 +794,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                 )}
 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
+                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-4 sm:p-6 md:p-8 mb-6 md:mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
                     <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
                     
                     {/* Visual geometric lines */}
@@ -806,19 +806,19 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                         </svg>
                     </div>
                     
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
                         <div>
-                            <h1 className="text-2xl md:text-3xl font-black text-slate-805 dark:text-white tracking-tight">دليل الموظفين الإداريين</h1>
-                            <p className="text-primary-705/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">إدارة ومتابعة الهيكل التنظيمي لجميع موظفي المدرسة</p>
+                            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight">دليل الموظفين الإداريين</h1>
+                            <p className="text-primary-700/80 dark:text-primary-300/80 mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold">إدارة ومتابعة الهيكل التنظيمي لجميع موظفي المدرسة</p>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
                             <button onClick={() => exportToExcel()} disabled={isExporting}
-                                className="flex items-center justify-center p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-850 text-slate-650 dark:text-slate-300 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-primary-600 transition-colors shadow-sm disabled:opacity-50"
+                                className="flex items-center justify-center p-2.5 sm:p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-primary-600 transition-colors shadow-sm disabled:opacity-50"
                                 title="تصدير إكسيل">
                                 {isExporting ? <RotateCcw size={18} className="animate-spin" /> : <Download size={18} />}
                             </button>
                             <button onClick={handlePrint}
-                                className="flex items-center justify-center p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-850 text-slate-650 dark:text-slate-300 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-primary-600 transition-colors shadow-sm"
+                                className="flex items-center justify-center p-2.5 sm:p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-primary-600 transition-colors shadow-sm"
                                 title="طباعة الكشف">
                                 <Printer size={18} />
                             </button>
@@ -826,7 +826,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                 <>
                                     <button
                                         onClick={handleBulkResetAllPasswords}
-                                        className="flex items-center gap-2 px-4 py-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 text-amber-700 dark:text-amber-300 rounded-2xl hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors shadow-sm font-bold text-sm"
+                                        className="flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200/80 dark:border-amber-500/20 text-amber-700 dark:text-amber-300 rounded-2xl hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors shadow-sm font-bold text-xs sm:text-sm"
                                         title="إعادة تعيين كلمات المرور لجميع الموظفين في الفلتر الحالي"
                                     >
                                         <KeyRound size={17} />
@@ -834,7 +834,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                     </button>
                                     <button
                                         onClick={handleDownloadCredentialsPdf}
-                                        className="flex items-center gap-2 px-4 py-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 rounded-2xl hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors shadow-sm font-bold text-sm"
+                                        className="flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200/80 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-300 rounded-2xl hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors shadow-sm font-bold text-xs sm:text-sm"
                                         title="طباعة اسم المستخدم وكلمة المرور لجميع الموظفين (PDF)"
                                     >
                                         <Printer size={17} />
@@ -843,11 +843,11 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                 </>
                             )}
                             <button onClick={() => setShowImportModal(true)}
-                                className="flex items-center gap-2 px-5 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-850 text-slate-650 dark:text-slate-300 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-[#5b8a2d] transition-colors shadow-sm font-bold text-sm">
+                                className="flex items-center gap-2 px-3.5 sm:px-5 py-2.5 sm:py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-[#5b8a2d] transition-colors shadow-sm font-bold text-xs sm:text-sm">
                                 <Upload size={18} />
                                 <span className="hidden sm:inline">استيراد</span>
                             </button>
-                            <Link href={route('hr.employees.create')} className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white rounded-2xl hover:shadow-lg hover:shadow-primary-500/10 text-sm font-bold transition-all active:scale-95">
+                            <Link href={route('hr.employees.create')} className="flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white rounded-2xl hover:shadow-lg hover:shadow-primary-500/10 text-xs sm:text-sm font-bold transition-all active:scale-95">
                                 <Plus size={18} />
                                 <span>إضافة موظف جديد</span>
                             </Link>
@@ -929,9 +929,9 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
 
                 {/* Stats Dashboard */}
                 {stats && (
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                         {statCards.map((stat, index) => (
-                            <div key={index} className={`bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/80 p-5 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:hover:shadow-none hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group cursor-default bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px] ${stat.hoverBorder}`}>
+                            <div key={index} className={`bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/80 p-4 sm:p-5 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:hover:shadow-none hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group cursor-default bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px] ${stat.hoverBorder}`}>
                                 {/* Glowing ambient light */}
                                 <div className={`absolute -left-6 -top-6 w-24 h-24 ${stat.glowBg} rounded-full blur-xl group-hover:scale-150 transition-all duration-500 pointer-events-none`} />
                                 <div className={`absolute top-0 right-0 left-0 h-1 bg-transparent ${stat.topLineHover} transition-colors`} />
@@ -953,12 +953,12 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                     <div className="w-full bg-slate-100/80 dark:bg-slate-950 h-1.5 rounded-full overflow-hidden">
                                         <div className={`h-full rounded-full transition-all duration-1000 ease-out ${stat.progressColor}`} style={{ width: stat.progressWidth }} />
                                     </div>
-                                    <div className="flex items-center justify-between text-[10px] font-bold">
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5 text-[10px] font-bold">
                                         <div className={`inline-flex items-center gap-0.5 px-2.5 py-1 rounded-full border ${stat.badgeClass}`}>
                                             {stat.badgeIcon}
                                             <span>{stat.badgeText}</span>
                                         </div>
-                                        <span className="text-slate-400 dark:text-slate-505">{stat.subText}</span>
+                                        <span className="text-slate-400 dark:text-slate-500">{stat.subText}</span>
                                     </div>
                                 </div>
                             </div>
@@ -967,10 +967,10 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                 )}
 
                 {/* Search & Filter Panel */}
-                <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl p-5 shadow-sm relative z-40">
+                <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm relative z-10">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="relative flex-1 max-w-md group">
-                            <Search size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-405 group-focus-within:text-primary-500 transition-colors" />
+                            <Search size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary-500 transition-colors" />
                             <input 
                                 ref={searchInputRef}
                                 type="text" 
@@ -991,14 +991,14 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                             )}
                         </div>
 
-                        <div className="flex items-center gap-3 flex-wrap">
-                            {/* Grid / Table Toggle */}
-                            <div className="flex bg-slate-50 dark:bg-slate-950 p-1 border border-slate-200 dark:border-slate-800 rounded-2xl">
+                        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                            {/* Grid / Table Toggle (desktop only; mobile always uses cards) */}
+                            <div className="hidden md:flex bg-slate-50 dark:bg-slate-950 p-1 border border-slate-200 dark:border-slate-800 rounded-2xl">
                                 <button onClick={() => setViewMode('table')}
                                     className={`p-2 rounded-xl transition-all ${
                                         viewMode === 'table'
                                             ? 'bg-white dark:bg-slate-900 text-primary-500 dark:text-primary-400 shadow-sm'
-                                            : 'text-slate-450 hover:text-slate-600 dark:hover:text-slate-300'
+                                            : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
                                     }`}
                                     title="عرض الجدول">
                                     <List size={18} />
@@ -1007,14 +1007,14 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                     className={`p-2 rounded-xl transition-all ${
                                         viewMode === 'grid'
                                             ? 'bg-white dark:bg-slate-900 text-primary-500 dark:text-primary-400 shadow-sm'
-                                            : 'text-slate-450 hover:text-slate-600 dark:hover:text-slate-300'
+                                            : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
                                     }`}
                                     title="عرض البطاقات">
                                     <LayoutGrid size={18} />
                                 </button>
                             </div>
 
-                            <div className="relative" ref={columnToggleRef}>
+                            <div className="relative hidden md:block" ref={columnToggleRef}>
                                 <button onClick={() => setShowColumnToggle(!showColumnToggle)}
                                     className={`flex items-center gap-2 px-5 py-3 rounded-2xl text-sm font-bold shadow-sm transition-all border ${
                                         showColumnToggle
@@ -1203,9 +1203,11 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                         <p className="font-bold">لا يوجد موظفون مطابقون للبحث والتصفية الحالية</p>
                         <p className="text-xs text-slate-400 mt-1">جرّب تغيير فلاتر التصفية في اللوحة المتقدمة</p>
                     </div>
-                ) : viewMode === 'table' ? (
-                    /* ── Table View ── */
-                    <div className="bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden animate-fade-in">
+                ) : (
+                    <>
+                    {/* ── Table View (desktop) ── */}
+                    {viewMode === 'table' && (
+                    <div className="hidden md:block bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden animate-fade-in">
                         <div className="overflow-x-auto">
                             <table className="w-full text-right border-collapse">
                                 <thead>
@@ -1378,10 +1380,10 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                         </div>
                         <Pagination data={employees} />
                     </div>
-                ) : (
-                    /* ── Grid View ── */
-                    <div className="space-y-6 animate-fade-in">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-6">
+                    )}
+                    {/* ── Grid View (desktop when grid selected, always on mobile) ── */}
+                    <div className={`${viewMode === 'grid' ? 'block' : 'block md:hidden'} space-y-6 animate-fade-in`}>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-6">
                             {empData.map((emp) => {
                                 const isSelected = selectedIds.includes(emp.id);
                                 return (
@@ -1482,12 +1484,13 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                             <Pagination data={employees} />
                         </div>
                     </div>
+                    </>
                 )}
             </div>
 
             {/* Floating Bulk Action Bar */}
             {selectedIds.length > 0 && (
-                <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-5xl print:hidden animate-slide-up">
+                <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[95%] max-w-5xl print:hidden animate-slide-up">
                     <div className="bg-slate-900/95 dark:bg-slate-800/95 backdrop-blur-xl text-white rounded-3xl shadow-2xl border border-slate-700/80 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
                         <div className="flex items-center gap-2.5">
                             <span className="px-3 py-1 rounded-xl bg-primary-500 text-white text-xs font-black">

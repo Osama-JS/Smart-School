@@ -157,8 +157,10 @@ Route::middleware('auth')->group(function () {
 
         // ── Traffic Analytics ──
         Route::get('/admin/traffic-analytics', [\App\Http\Controllers\Admin\TrafficAnalyticsController::class, 'index'])->name('admin.traffic.index');
+    });
 
-        // ── Branches ──
+    // ── Branches Management (System Admin & Board Chairman) ──
+    Route::middleware([\App\Http\Middleware\BranchManagementAccess::class])->group(function () {
         Route::get('/hr/branches', [\App\Http\Controllers\HR\BranchController::class, 'index'])->name('hr.branches');
         Route::post('/hr/branches', [\App\Http\Controllers\HR\BranchController::class, 'store'])->name('hr.branches.store');
         Route::put('/hr/branches/{branch}', [\App\Http\Controllers\HR\BranchController::class, 'update'])->name('hr.branches.update');
@@ -166,6 +168,26 @@ Route::middleware('auth')->group(function () {
         Route::post('/hr/branches/{branch}/assign-manager', [\App\Http\Controllers\HR\BranchController::class, 'assignManager'])->name('hr.branches.assign-manager');
         Route::post('/hr/branches/{branch}/store-manager', [\App\Http\Controllers\HR\BranchController::class, 'storeManager'])->name('hr.branches.store-manager');
         Route::put('/hr/branches/{branch}/update-manager-password', [\App\Http\Controllers\HR\BranchController::class, 'updateManagerPassword'])->name('hr.branches.update-manager-password');
+    });
+
+    // ── Board Chairman Executive Dashboard & Multi-Branch Control ──
+    Route::middleware([\App\Http\Middleware\ChairmanOnly::class])->prefix('executive')->name('executive.')->group(function () {
+        Route::get('/dashboard', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/switch-branch', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'switchBranch'])->name('switch-branch');
+        Route::get('/branches/{branch}', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'showBranch'])->name('branches.show');
+        Route::get('/report/pdf', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'exportPdf'])->name('report.pdf');
+
+        // Unified Approvals Center
+        Route::get('/approvals', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'approvals'])->name('approvals');
+        Route::post('/approvals/decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'decideApproval'])->name('approvals.decide');
+
+        // Academic Performance Comparison across Branches
+        Route::get('/academic-comparison', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'academicComparison'])->name('academic-comparison');
+        Route::get('/academic-comparison/pdf', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'exportAcademicComparisonPdf'])->name('academic-comparison.pdf');
+
+        // Official Chairman Circulars & Announcements
+        Route::get('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'announcements'])->name('announcements');
+        Route::post('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'storeAnnouncement'])->name('announcements.store');
     });
 
     // ── Academic Routes ──

@@ -65,6 +65,16 @@ class User extends Authenticatable
     }
 
     /**
+     * التحقق من أن المستخدم يحمل دور رئيس مجلس الإدارة
+     */
+    public function isChairman(): bool
+    {
+        $roleName = trim((string) ($this->role?->name ?? ''));
+
+        return in_array($roleName, ['رئيس مجلس الإدارة', 'رئيس مجلس الأدارة'], true);
+    }
+
+    /**
      * دالة برمجية للتحقق من امتلاك المستخدم لصلاحية معينة
      */
     public function hasPermission(string $permissionName): bool
@@ -77,6 +87,10 @@ class User extends Authenticatable
             if (in_array($permissionName, ['إدارة التقارير', 'عرض التقارير', 'إضافة تقرير', 'تعديل تقرير', 'إدارة قوالب التقارير'])) {
                 return false;
             }
+            return true;
+        }
+        if ($this->isChairman()) {
+            // رئيس مجلس الإدارة يملك صلاحية التعديل والاعتماد الكاملة داخل جميع الفروع
             return true;
         }
         if ($this->role->name === 'مدير عام') {

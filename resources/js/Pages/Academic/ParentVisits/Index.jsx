@@ -211,15 +211,15 @@ export default function ParentVisits({ auth, visits, students, employees, filter
                         </svg>
                     </div>
                     
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
                         <div>
-                            <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
-                                <UserPlus size={28} className="text-primary-600" />
+                            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
+                                <UserPlus size={28} className="text-primary-600 shrink-0" />
                                 زيارات أولياء الأمور
                             </h1>
-                            <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">إدارة وحجز زيارات أولياء الأمور للمدرسة ومتابعة حالتها</p>
+                            <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-xs sm:text-sm font-semibold">إدارة وحجز زيارات أولياء الأمور للمدرسة ومتابعة حالتها</p>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <Link
                                 href={route('academic.parent-visits.analytics')}
                                 className="flex items-center gap-2 px-5 py-3 bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-2xl hover:shadow-md transition-all active:scale-95 font-bold text-sm border border-slate-200 dark:border-slate-700 backdrop-blur-sm"

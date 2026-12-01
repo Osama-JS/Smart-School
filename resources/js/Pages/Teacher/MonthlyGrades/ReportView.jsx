@@ -290,7 +290,7 @@ export default function MonthlyGradesReportView({ division, subject, period, gra
                 </div>
 
                 {/* KPI Metrics Grid (PDF-style UI) */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 print:hidden">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 print:hidden">
                     <div className="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm relative overflow-hidden group">
                         <div className="absolute top-0 right-0 w-2 h-full bg-blue-500"></div>
                         <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mb-1">نسبة التغطية (الرصد)</p>

@@ -398,7 +398,7 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
 
                 {/* Stats Section */}
                 {stats && (
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                         <div className="bg-white dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/60 rounded-3xl p-6 shadow-sm relative overflow-hidden group hover:-translate-y-1 transition-transform duration-300">
                             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 rounded-full blur-3xl -z-10 group-hover:bg-blue-500/10 transition-colors" />
                             <div className="flex items-center gap-4">
@@ -1192,7 +1192,7 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
             {canManageNews && !isAddModalOpen && !editItem && (
                 <button
                     onClick={() => { reset(); setEditItem(null); setIsAddModalOpen(true); }}
-                    className="fixed bottom-8 left-8 z-[55] w-16 h-16 bg-primary-600 text-white rounded-full flex items-center justify-center shadow-[0_10px_40px_rgba(var(--color-primary-600),0.5)] hover:bg-primary-700 hover:shadow-[0_15px_50px_rgba(var(--color-primary-600),0.7)] hover:-translate-y-2 hover:scale-110 transition-all duration-300 group"
+                    className="fixed bottom-20 md:bottom-8 left-4 md:left-8 z-40 w-14 h-14 md:w-16 md:h-16 bg-primary-600 text-white rounded-full flex items-center justify-center shadow-[0_10px_40px_rgba(var(--color-primary-600),0.5)] hover:bg-primary-700 hover:shadow-[0_15px_50px_rgba(var(--color-primary-600),0.7)] hover:-translate-y-2 hover:scale-110 transition-all duration-300 group"
                     title="نشر خبر جديد"
                 >
                     <div className="absolute inset-0 rounded-full bg-white opacity-0 group-hover:animate-ping duration-1000" />

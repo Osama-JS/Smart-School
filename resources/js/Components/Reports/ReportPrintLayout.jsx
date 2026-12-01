@@ -117,8 +117,8 @@ export default function ReportPrintLayout({
                                 </div>
                             </div>
 
-                            <div className="flex gap-4">
-                                <div className="flex-1">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                                <div>
                                     <label className="block text-[13px] font-bold text-slate-700 mb-1.5">مقاس الورقة</label>
                                     <select 
                                         className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-[13px] font-semibold h-[42px] transition-all shadow-sm px-2 cursor-pointer"
@@ -134,7 +134,7 @@ export default function ReportPrintLayout({
                                         <option value="legal">Legal</option>
                                     </select>
                                 </div>
-                                <div className="flex-1">
+                                <div>
                                     <label className="block text-[13px] font-bold text-slate-700 mb-1.5">العلامة المائية</label>
                                     <select 
                                         className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-[13px] font-semibold h-[42px] transition-all shadow-sm px-2 cursor-pointer"
@@ -148,8 +148,8 @@ export default function ReportPrintLayout({
                                 </div>
                             </div>
 
-                            <div className="flex gap-4">
-                                <div className="flex-1">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                                <div>
                                     <label className="block text-[13px] font-bold text-slate-700 mb-1.5">الهوامش</label>
                                     <select 
                                         className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-[13px] font-semibold h-[42px] transition-all shadow-sm px-2 cursor-pointer"
@@ -162,7 +162,7 @@ export default function ReportPrintLayout({
                                         <option value="2cm">عريض (2cm)</option>
                                     </select>
                                 </div>
-                                <div className="flex-1">
+                                <div>
                                     <label className="block text-[13px] font-bold text-slate-700 mb-1.5">صفحات / ورقة</label>
                                     <select 
                                         className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-[13px] font-semibold h-[42px] transition-all shadow-sm px-2 cursor-pointer"
@@ -235,7 +235,7 @@ export default function ReportPrintLayout({
             </div>
 
             {/* Paper Container */}
-            <div className="flex-1 w-full overflow-x-auto print:overflow-visible flex justify-center">
+            <div className="flex-1 w-full overflow-x-auto print:overflow-visible">
                 <div 
                     data-eco={printSettings.ecoMode}
                     style={{ 
@@ -244,12 +244,12 @@ export default function ReportPrintLayout({
                         transform: `scale(${printSettings.scale})`,
                         transformOrigin: 'top center'
                     }}
-                    className={`relative bg-white border border-slate-200 w-full flex flex-col paper-container ${marginClasses} ${isGeneratingPdf ? 'shadow-none' : 'shadow-2xl'}`}
+                    className={`relative mx-auto bg-white border border-slate-200 w-full flex flex-col paper-container ${marginClasses} ${isGeneratingPdf ? 'shadow-none' : 'shadow-2xl'}`}
                 >
                     {/* Watermark Overlay */}
                     {printSettings.watermark !== 'none' && (
-                        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-5 pointer-events-none print:opacity-[0.03]">
-                            <img src={logoSrc} className="w-[400px] h-[400px] object-contain grayscale" alt="watermark" onError={(e) => { e.target.onerror = null; e.target.src = fallbackLogo }} />
+                        <div className="absolute inset-0 z-0 flex items-center justify-center opacity-5 pointer-events-none print:opacity-[0.03] overflow-hidden">
+                            <img src={logoSrc} className="w-56 h-56 sm:w-[400px] sm:h-[400px] print:w-[400px] print:h-[400px] object-contain grayscale" alt="watermark" onError={(e) => { e.target.onerror = null; e.target.src = fallbackLogo }} />
                         </div>
                     )}
 
@@ -262,34 +262,34 @@ export default function ReportPrintLayout({
                                 <div className="absolute top-0 right-0 w-24 h-24 opacity-5 pointer-events-none" style={{ background: `linear-gradient(to bottom left, ${printSettings.brandColor}, transparent)` }}></div>
                             )}
                             
-                            <div className="flex justify-between items-start pt-4">
+                            <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-4 pt-4">
                                 {/* Right side: School info & Title */}
-                                <div className="flex flex-col gap-0.5 z-10 w-[38%] pt-0.5">
+                                <div className="flex flex-col gap-0.5 z-10 w-full sm:w-[38%] print:w-[38%] pt-0.5">
                                     <div className="flex items-center gap-2 mb-1">
                                         <div className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: printSettings.brandColor }}></div>
                                         <h3 className="text-[11px] font-black text-slate-600 tracking-wide">{republic}</h3>
                                     </div>
                                     <h3 className="text-[11px] font-bold text-slate-600 pr-3.5">{ministry}</h3>
                                     <h2 className="text-lg font-black text-slate-900 mt-1.5 pr-3.5 leading-tight tracking-tight">{schoolName}</h2>
-                                    <h3 className="text-[11px] font-semibold text-slate-500 pr-3.5 flex items-center gap-1.5 mt-0.5">{branchName} <span className="w-1 h-1 rounded-full bg-slate-300"></span> {departmentName}</h3>
+                                    <h3 className="text-[11px] font-semibold text-slate-500 pr-3.5 flex items-center gap-1.5 mt-0.5 flex-wrap">{branchName} <span className="w-1 h-1 rounded-full bg-slate-300"></span> {departmentName}</h3>
                                     
                                     <div className="mt-3 pr-3 border-r-[3px] py-0.5" style={{ borderColor: printSettings.brandColor }}>
-                                        <h1 className="text-xl font-black text-slate-900 tracking-tight whitespace-nowrap leading-none">
+                                        <h1 className="text-base sm:text-xl print:text-xl font-black text-slate-900 tracking-tight sm:whitespace-nowrap print:whitespace-nowrap leading-snug">
                                             {printSettings.title}
                                         </h1>
                                     </div>
                                 </div>
 
                                 {/* Center: Logo */}
-                                <div className="flex flex-col items-center justify-start w-[24%] z-10">
-                                    <div className="w-20 h-20 bg-white flex items-center justify-center p-1 relative group">
+                                <div className="flex flex-col items-center justify-start w-full sm:w-[24%] print:w-[24%] z-10">
+                                    <div className="w-16 h-16 sm:w-20 sm:h-20 print:w-20 print:h-20 bg-white flex items-center justify-center p-1 relative group">
                                         <img src={logoSrc} alt="شعار المدرسة" className="w-full h-full object-contain filter drop-shadow-sm" onError={(e) => { e.target.onerror = null; e.target.src = fallbackLogo }} />
                                     </div>
                                 </div>
 
                                 {/* Left side: Meta details & Period */}
-                                <div className="flex flex-col items-end w-[38%] z-10">
-                                    <div className="w-full max-w-[230px] bg-slate-50/50 print:bg-transparent border border-slate-200 print:border-slate-300 rounded-lg overflow-hidden shadow-sm print:shadow-none">
+                                <div className="flex flex-col items-stretch sm:items-end print:items-end w-full sm:w-[38%] print:w-[38%] z-10">
+                                    <div className="w-full sm:max-w-[230px] print:max-w-[230px] bg-slate-50/50 print:bg-transparent border border-slate-200 print:border-slate-300 rounded-lg overflow-hidden shadow-sm print:shadow-none">
                                         <div className="h-1 w-full" style={{ backgroundColor: printSettings.brandColor }}></div>
                                         
                                         <div className="p-3 flex flex-col gap-2.5">
@@ -342,7 +342,7 @@ export default function ReportPrintLayout({
                         <div className="mt-auto pt-10 relative">
                             {/* Signatures & Stamp Grid */}
                             {showSignatures && (
-                                <div className="grid grid-cols-3 gap-6 mb-8 text-center text-xs">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-4 sm:gap-6 print:gap-6 mb-8 text-center text-xs">
                                     {reportDesign?.sig1_active ? (
                                         <div className="flex flex-col items-center justify-between border border-slate-200 rounded-xl p-3 bg-slate-50/50 min-h-[90px]">
                                             <span className="font-bold text-slate-700 pb-1 border-b border-slate-200 w-full">{reportDesign?.sig1_title || 'إعداد / المختص'}</span>

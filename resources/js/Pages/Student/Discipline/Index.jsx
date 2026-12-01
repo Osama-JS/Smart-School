@@ -49,7 +49,7 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
                 </div>
 
                 {/* Stats Dashboard */}
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-8">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
                     <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
                         <AlertTriangle className="text-emerald-500 mb-2" size={28} />
                         <p className="text-3xl font-black text-slate-800 dark:text-white">{stats.totalViolations}</p>
@@ -70,10 +70,10 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
                 </div>
 
                 {/* Tabs */}
-                <div className="flex border-b border-slate-200 dark:border-slate-700 mb-6">
+                <div className="flex overflow-x-auto border-b border-slate-200 dark:border-slate-700 mb-6 whitespace-nowrap">
                     <button
                         onClick={() => setActiveTab('violations')}
-                        className={`pb-4 px-6 font-bold text-lg border-b-2 transition-all ${
+                        className={`pb-3 sm:pb-4 px-4 sm:px-6 font-bold text-sm sm:text-lg border-b-2 transition-all shrink-0 ${
                             activeTab === 'violations' 
                             ? 'border-primary-500 text-primary-600 dark:text-primary-400' 
                             : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -86,7 +86,7 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
                     </button>
                     <button
                         onClick={() => setActiveTab('pledges')}
-                        className={`pb-4 px-6 font-bold text-lg border-b-2 transition-all ${
+                        className={`pb-3 sm:pb-4 px-4 sm:px-6 font-bold text-sm sm:text-lg border-b-2 transition-all shrink-0 ${
                             activeTab === 'pledges' 
                             ? 'border-primary-500 text-primary-600 dark:text-primary-400' 
                             : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'

@@ -831,7 +831,7 @@ export default function ShiftsIndex({ shifts, filters, stats, branches = [], isA
                             value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                         <div className="space-y-2">
                             <label className="flex items-center gap-2 text-sm font-black text-slate-700 dark:text-slate-300">
                                 <Clock size={16} className="text-blue-500" />
@@ -911,7 +911,7 @@ export default function ShiftsIndex({ shifts, filters, stats, branches = [], isA
                             value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} />
                     </div>
                     
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                         <div className="space-y-2">
                             <label className="flex items-center gap-2 text-sm font-black text-slate-700 dark:text-slate-300">
                                 <Clock size={16} className="text-blue-500" />

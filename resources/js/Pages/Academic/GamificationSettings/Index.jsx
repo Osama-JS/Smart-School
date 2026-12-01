@@ -181,10 +181,10 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-4 mb-6 border-b border-slate-200 dark:border-slate-800">
+            <div className="flex overflow-x-auto gap-2 sm:gap-4 mb-6 border-b border-slate-200 dark:border-slate-800 whitespace-nowrap">
                 <button
                     onClick={() => setActiveTab('tiers')}
-                    className={`pb-4 px-4 font-bold text-lg border-b-2 transition-colors ${
+                    className={`pb-3 sm:pb-4 px-3 sm:px-4 font-bold text-sm sm:text-lg border-b-2 transition-colors shrink-0 ${
                         activeTab === 'tiers' 
                             ? 'border-primary-500 text-primary-600 dark:text-primary-400' 
                             : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
@@ -195,7 +195,7 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
                 </button>
                 <button
                     onClick={() => setActiveTab('badges')}
-                    className={`pb-4 px-4 font-bold text-lg border-b-2 transition-colors ${
+                    className={`pb-3 sm:pb-4 px-3 sm:px-4 font-bold text-sm sm:text-lg border-b-2 transition-colors shrink-0 ${
                         activeTab === 'badges' 
                             ? 'border-primary-500 text-primary-600 dark:text-primary-400' 
                             : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'

@@ -145,11 +145,11 @@ export default function ReportsIndex({ auth, reportsToReview, stats, filters }) 
                         
                         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div>
-                                <h1 className="text-2xl md:text-3xl font-black text-slate-805 dark:text-white tracking-tight flex items-center gap-3">
-                                    <ClipboardList className="text-primary-500" size={32} />
+                                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
+                                    <ClipboardList className="text-primary-500 shrink-0" size={32} />
                                     متابعة التقارير المرفوعة
                                 </h1>
-                                <p className="text-primary-705/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">
+                                <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-xs sm:text-sm font-semibold">
                                     الإطلاع على تقارير الموظفين التابعين للفرع وإدارة عمليات المراجعة والاعتماد.
                                 </p>
                             </div>
@@ -158,7 +158,7 @@ export default function ReportsIndex({ auth, reportsToReview, stats, filters }) 
 
                     {/* Stats Cards Section */}
                     {stats && (
-                        <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
                             {statsItems.map((stat, index) => (
                                 <div key={index} className={`bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/80 p-5 rounded-3xl shadow-[0_8px_30px_rgb(0,0,0,0.015)] dark:shadow-none hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:hover:shadow-none hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between gap-4 relative overflow-hidden group cursor-default bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px] ${stat.hoverBorder}`}>
                                     <div className={`absolute -left-6 -top-6 w-24 h-24 ${stat.glowBg} rounded-full blur-xl group-hover:scale-150 transition-all duration-500 pointer-events-none`} />
@@ -192,11 +192,11 @@ export default function ReportsIndex({ auth, reportsToReview, stats, filters }) 
                     )}
 
                     {/* Filters Section */}
-                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl p-5 shadow-sm relative z-40 mb-6">
+                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl p-4 sm:p-5 shadow-sm relative z-10 mb-6">
                         <form onSubmit={applyFilters}>
                             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
                                 <div className="relative flex-1 max-w-md group">
-                                    <Search size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-405 group-focus-within:text-primary-500 transition-colors" />
+                                    <Search size={18} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary-500 transition-colors" />
                                     <input 
                                         type="text" 
                                         placeholder="ابحث باسم الموظف أو القالب..."

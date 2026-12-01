@@ -884,7 +884,7 @@ export default function UserEngagementIndex({ users, filters, stats, charts, ava
 
             {/* Floating Bulk Action Bar */}
             {selectedIds.length > 0 && (
-                <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-3xl bg-zinc-900 dark:bg-slate-800 text-white rounded-2xl px-4 py-3 shadow-2xl border border-zinc-700 flex flex-wrap items-center justify-between gap-3 print:hidden animate-slide-up">
+                <div className="fixed bottom-20 md:bottom-5 left-1/2 -translate-x-1/2 z-40 w-[94%] max-w-3xl bg-zinc-900 dark:bg-slate-800 text-white rounded-2xl px-4 py-3 shadow-2xl border border-zinc-700 flex flex-wrap items-center justify-between gap-3 print:hidden animate-slide-up">
                     <div className="flex items-center gap-2.5">
                         <span className="px-2.5 py-1 rounded-xl bg-[#84b819] text-zinc-950 font-mono font-black text-xs">
                             {selectedIds.length}

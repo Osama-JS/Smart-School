@@ -677,7 +677,7 @@ export default function TrafficIndex({
                                 <p className="text-slate-500 font-bold text-sm">لا يوجد مستخدمون نشطون مقترنون بفروع حالياً.</p>
                             </div>
                         ) : (
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-5 relative">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 sm:gap-5 relative">
                                 <div className="absolute inset-0 pointer-events-none opacity-15 dark:opacity-10 z-0 hidden lg:block">
                                     <svg width="100%" height="100%" style={{ minHeight: '200px' }}>
                                         <path d="M100 100 Q 300 50, 500 150 T 900 100" fill="none" stroke="currentColor" strokeWidth="1" className="text-primary-400" strokeDasharray="4 4" />

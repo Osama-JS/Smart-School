@@ -424,6 +424,11 @@ class UserEngagementController extends Controller
             return null;
         }
 
+        if ($user->isChairman()) {
+            $selected = request()->hasSession() ? session('chairman_active_branch_id', 'all') : 'all';
+            return ($selected && $selected !== 'all') ? (int) $selected : null;
+        }
+
         if ($user->role?->name === 'مدير النظام') {
             return (request()->hasSession() && session()->has('active_branch_id'))
                 ? (int) session('active_branch_id')

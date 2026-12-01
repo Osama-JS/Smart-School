@@ -162,7 +162,7 @@ export default function Index({ recentVisits, todayVisitsCount }) {
                     <div className="grid grid-cols-1 gap-8">
                         
                         {/* Search Section */}
-                        <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-3xl rounded-[2rem] shadow-sm border border-white/40 dark:border-slate-800/60 p-6 md:p-8 relative z-50 mb-4">
+                        <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-3xl rounded-[2rem] shadow-sm border border-white/40 dark:border-slate-800/60 p-4 sm:p-6 md:p-8 relative z-20 mb-4">
                             <h3 className="text-xl font-black text-slate-900 dark:text-white mb-6 flex items-center gap-3">
                                 <div className="p-2.5 bg-primary-50 text-primary-600 rounded-xl shadow-sm border border-primary-100/50">
                                     <Search size={20} strokeWidth={2.5} />

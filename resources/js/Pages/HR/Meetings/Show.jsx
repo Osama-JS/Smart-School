@@ -61,7 +61,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
     };
 
     const handleAttendanceChange = (id, status) => {
-        const newParticipants = attendanceForm.data.participants.map(p => 
+        const newParticipants = attendanceForm.data.participants.map(p =>
             p.id === id ? { ...p, status } : p
         );
         attendanceForm.setData('participants', newParticipants);
@@ -101,7 +101,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
     return (
         <AdminLayout user={auth.user}>
             <Head title={`الاجتماع: ${meeting.title}`} />
-            
+
             {/* Print Styles */}
             <style>
                 {`
@@ -140,33 +140,33 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
             {isLiveMode && (
                 <div className="fixed inset-0 z-50 bg-[#0b1120] flex flex-col overflow-hidden text-white print:hidden">
                     {/* Top Bar */}
-                    <div className="flex justify-between items-center p-6 border-b border-white/10 bg-white/5 backdrop-blur-xl">
-                        <div className="flex items-center gap-4">
-                            <div className="relative flex items-center justify-center w-4 h-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-4 sm:p-6 border-b border-white/10 bg-white/5 backdrop-blur-xl">
+                        <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                            <div className="relative flex items-center justify-center w-4 h-4 shrink-0">
                                 <div className="absolute w-full h-full bg-red-500 rounded-full animate-ping opacity-75"></div>
                                 <div className="relative w-2.5 h-2.5 bg-red-500 rounded-full"></div>
                             </div>
-                            <div>
-                                <h2 className="text-xl font-bold text-white tracking-tight leading-tight">{meeting.title}</h2>
+                            <div className="min-w-0">
+                                <h2 className="text-lg sm:text-xl font-bold text-white tracking-tight leading-tight truncate">{meeting.title}</h2>
                                 <p className="text-xs text-white/50 font-medium">اجتماع مباشر قيد الانعقاد</p>
                             </div>
                         </div>
-                        <div className="flex items-center gap-8">
-                            <div className="flex flex-col items-end">
+                        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4 sm:gap-8 w-full sm:w-auto">
+                            <div className="flex flex-col items-start sm:items-end">
                                 <span className="text-[10px] uppercase font-bold text-white/40 tracking-wider mb-0.5">الوقت المنقضي</span>
-                                <div className="text-4xl font-mono tracking-widest text-primary-400 font-bold leading-none">{formatTime(liveTimer)}</div>
+                                <div className="text-2xl sm:text-4xl font-mono tracking-widest text-primary-400 font-bold leading-none">{formatTime(liveTimer)}</div>
                             </div>
-                            <button onClick={() => setIsLiveMode(false)} className="bg-white/10 hover:bg-white/20 text-white px-5 py-2.5 rounded-xl font-bold transition-all border border-white/10 flex items-center gap-2">
+                            <button onClick={() => setIsLiveMode(false)} className="bg-white/10 hover:bg-white/20 text-white px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all border border-white/10 flex items-center gap-2">
                                 <Square size={16} className="fill-white/20" /> تعليق الاجتماع
                             </button>
                         </div>
                     </div>
-                    
-                    <div className="flex-1 flex overflow-hidden">
+
+                    <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden">
                         {/* Live Agendas */}
-                        <div className="flex-1 p-8 lg:p-12 overflow-y-auto custom-scrollbar relative">
+                        <div className="flex-1 p-4 sm:p-8 lg:p-12 lg:overflow-y-auto custom-scrollbar relative">
                             <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary-500/20 blur-[120px] rounded-full pointer-events-none mix-blend-screen opacity-50"></div>
-                            
+
                             <div className="relative z-10 max-w-4xl mx-auto">
                                 <h3 className="text-2xl font-black mb-8 flex items-center gap-3 text-white">
                                     <div className="w-12 h-12 rounded-2xl bg-primary-500/20 border border-primary-500/30 flex items-center justify-center text-primary-400">
@@ -176,8 +176,8 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                 </h3>
                                 <div className="space-y-4">
                                     {liveAgendas.map((agenda, idx) => (
-                                        <div 
-                                            key={idx} 
+                                        <div
+                                            key={idx}
                                             onClick={() => toggleLiveAgenda(idx)}
                                             className={`p-6 rounded-2xl border-2 cursor-pointer transition-all duration-300 flex items-start gap-5 ${agenda.completed ? 'bg-primary-500/10 border-primary-500/30 shadow-[0_0_30px_-5px_rgba(34,197,94,0.1)] translate-x-2' : 'bg-white/5 border-white/5 hover:bg-white/10 hover:border-white/20 hover:-translate-y-1'}`}
                                         >
@@ -194,7 +194,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                         </div>
 
                         {/* Live Attendance */}
-                        <div className="w-[400px] bg-[#0f172a] border-r border-white/5 flex flex-col overflow-hidden relative shadow-2xl z-20">
+                        <div className="w-full lg:w-[400px] bg-[#0f172a] border-t lg:border-t-0 lg:border-r border-white/5 flex flex-col lg:overflow-hidden relative shadow-2xl z-20 shrink-0">
                             <div className="p-6 border-b border-white/5 bg-white/5">
                                 <h3 className="text-lg font-bold flex items-center gap-2 text-white">
                                     <Users size={20} className="text-blue-400" />
@@ -211,7 +211,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                     </div>
                                 </div>
                             </div>
-                            
+
                             <div className="flex-1 overflow-y-auto custom-scrollbar p-6">
                                 <ul className="space-y-3">
                                     {meeting.participants.map((p) => {
@@ -251,25 +251,24 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                         <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600" />
                         <div className="absolute -top-32 -right-32 w-64 h-64 bg-primary-500/10 blur-[80px] rounded-full pointer-events-none" />
                         <div className="absolute -bottom-32 -left-32 w-64 h-64 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
-                        
+
                         <div className="relative z-10">
                             <Link href={route('meetings.index')} className="inline-flex items-center gap-2 text-sm font-bold text-dark-500 hover:text-primary-600 dark:text-dark-400 dark:hover:text-primary-400 transition-colors mb-6 bg-dark-50 dark:bg-dark-800/50 hover:bg-dark-100 dark:hover:bg-dark-700 px-4 py-2 rounded-xl border border-dark-200/50 dark:border-dark-700 w-fit backdrop-blur-sm">
                                 <ChevronRight size={16} /> العودة للقائمة
                             </Link>
-                            
+
                             <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
                                 <div>
                                     <div className="flex items-center gap-3 mb-4">
-                                        <span className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border shadow-sm ${
-                                            meeting.status === 'scheduled' ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 shadow-blue-500/10' :
+                                        <span className={`inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-black uppercase tracking-wider border shadow-sm ${meeting.status === 'scheduled' ? 'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400 dark:border-blue-800 shadow-blue-500/10' :
                                             meeting.status === 'completed' ? 'bg-primary-50 text-primary-700 border-primary-200 dark:bg-primary-900/30 dark:text-primary-400 dark:border-primary-800 shadow-primary-500/10' :
-                                            'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800 shadow-red-500/10'
-                                        }`}>
+                                                'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-400 dark:border-red-800 shadow-red-500/10'
+                                            }`}>
                                             {meeting.status === 'scheduled' && <Clock size={14} className="animate-pulse" />}
                                             {meeting.status === 'completed' && <CheckCircle size={14} />}
                                             {meeting.status === 'cancelled' && <XCircle size={14} />}
-                                            {meeting.status === 'scheduled' ? 'مجدول وقادم' : 
-                                             meeting.status === 'completed' ? 'مكتمل' : 'ملغي'}
+                                            {meeting.status === 'scheduled' ? 'مجدول وقادم' :
+                                                meeting.status === 'completed' ? 'مكتمل' : 'ملغي'}
                                         </span>
                                     </div>
                                     <h1 className="text-3xl md:text-4xl font-black text-dark-900 dark:text-white tracking-tight mb-4 leading-tight">
@@ -280,7 +279,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                         الموجه المسؤول: <span className="text-dark-900 dark:text-white">{meeting.supervisor?.name || 'غير محدد'}</span>
                                     </div>
                                 </div>
-                                
+
                                 <div className="flex flex-col sm:flex-row gap-3 shrink-0 pt-4 md:pt-0 border-t border-dark-100 dark:border-dark-800 md:border-0 mt-4 md:mt-0">
                                     {isSupervisor && meeting.status === 'scheduled' && (
                                         <button onClick={() => setIsLiveMode(true)} className="flex items-center justify-center gap-3 px-8 py-3.5 bg-gradient-to-l from-primary-600 to-primary-500 text-white rounded-2xl hover:from-primary-500 hover:to-primary-400 shadow-lg shadow-primary-500/30 text-sm font-black transition-all active:scale-95 group">
@@ -295,30 +294,30 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                     {/* Modern Tabs Navigation (Segmented Control) */}
                     <div className="flex justify-center mb-8">
                         <div className="inline-flex bg-dark-100/50 dark:bg-dark-900/50 p-1.5 rounded-2xl border border-dark-200/50 dark:border-dark-800 backdrop-blur-md overflow-x-auto max-w-full custom-scrollbar">
-                            <button 
-                                onClick={() => setActiveTab('overview')} 
+                            <button
+                                onClick={() => setActiveTab('overview')}
                                 className={`px-8 py-3 rounded-xl font-bold text-sm transition-all duration-300 whitespace-nowrap flex items-center gap-2 ${activeTab === 'overview' ? 'bg-white dark:bg-dark-800 text-primary-600 shadow-sm' : 'text-dark-500 hover:text-dark-900 dark:text-dark-400 dark:hover:text-white hover:bg-dark-200/50 dark:hover:bg-dark-700/50'}`}
                             >
                                 <AlertCircle size={16} className={activeTab === 'overview' ? 'text-primary-500' : ''} />
                                 نظرة عامة والخط الزمني
                             </button>
-                            <button 
-                                onClick={() => setActiveTab('agenda')} 
+                            <button
+                                onClick={() => setActiveTab('agenda')}
                                 className={`px-8 py-3 rounded-xl font-bold text-sm transition-all duration-300 whitespace-nowrap flex items-center gap-2 ${activeTab === 'agenda' ? 'bg-white dark:bg-dark-800 text-primary-600 shadow-sm' : 'text-dark-500 hover:text-dark-900 dark:text-dark-400 dark:hover:text-white hover:bg-dark-200/50 dark:hover:bg-dark-700/50'}`}
                             >
                                 <CheckSquare size={16} className={activeTab === 'agenda' ? 'text-primary-500' : ''} />
                                 الأجندة والمحاور
                             </button>
-                            <button 
-                                onClick={() => setActiveTab('outcomes')} 
+                            <button
+                                onClick={() => setActiveTab('outcomes')}
                                 className={`px-8 py-3 rounded-xl font-bold text-sm transition-all duration-300 whitespace-nowrap flex items-center gap-2 ${activeTab === 'outcomes' ? 'bg-white dark:bg-dark-800 text-primary-600 shadow-sm' : 'text-dark-500 hover:text-dark-900 dark:text-dark-400 dark:hover:text-white hover:bg-dark-200/50 dark:hover:bg-dark-700/50'}`}
                             >
                                 <FileText size={16} className={activeTab === 'outcomes' ? 'text-primary-500' : ''} />
                                 المخرجات والتوصيات
                                 {meeting.status === 'completed' && <div className="w-2 h-2 rounded-full bg-primary-500"></div>}
                             </button>
-                            <button 
-                                onClick={() => setActiveTab('attachments')} 
+                            <button
+                                onClick={() => setActiveTab('attachments')}
                                 className={`px-8 py-3 rounded-xl font-bold text-sm transition-all duration-300 whitespace-nowrap flex items-center gap-2 ${activeTab === 'attachments' ? 'bg-white dark:bg-dark-800 text-primary-600 shadow-sm' : 'text-dark-500 hover:text-dark-900 dark:text-dark-400 dark:hover:text-white hover:bg-dark-200/50 dark:hover:bg-dark-700/50'}`}
                             >
                                 <Paperclip size={16} className={activeTab === 'attachments' ? 'text-primary-500' : ''} />
@@ -334,10 +333,10 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
 
                     {/* Tabs Content */}
                     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                        
+
                         {/* Main Content Area */}
                         <div className="lg:col-span-2 space-y-6">
-                            
+
                             {/* OVERVIEW TAB */}
                             {activeTab === 'overview' && (
                                 <>
@@ -425,7 +424,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                             <p className="text-sm font-medium text-dark-500 mt-1">النقاط التي سيتم مناقشتها خلال الاجتماع</p>
                                         </div>
                                     </div>
-                                    
+
                                     <div className="space-y-4 relative before:absolute before:inset-y-0 before:right-6 before:w-0.5 before:bg-dark-100 dark:before:bg-dark-800 before:-z-10">
                                         {meeting.agendas?.map((agenda, idx) => (
                                             <div key={idx} className="flex gap-5 items-start group relative">
@@ -453,7 +452,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                             <p className="text-sm font-medium text-dark-500 mt-1">ما تم التوصل إليه والتوصيات النهائية</p>
                                         </div>
                                     </div>
-                                    
+
                                     {isCompleted ? (
                                         <div className="space-y-8">
                                             <div className="relative">
@@ -468,7 +467,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                                     </div>
                                                 </div>
                                             </div>
-                                            
+
                                             <div className="relative">
                                                 <div className="absolute -right-4 top-0 bottom-0 w-1 bg-accent-500 rounded-full"></div>
                                                 <div className="bg-gradient-to-l from-accent-50/50 to-transparent dark:from-accent-900/10 rounded-2xl p-6 border border-dark-100 dark:border-dark-800">
@@ -486,7 +485,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                         <form onSubmit={handleCompleteSubmit} className="space-y-8">
                                             <div>
                                                 <label className="block text-sm font-black text-dark-800 dark:text-dark-200 mb-3">مخرجات الاجتماع <span className="text-red-500">*</span></label>
-                                                <RichTextEditor 
+                                                <RichTextEditor
                                                     value={completionForm.data.outcomes}
                                                     onChange={val => completionForm.setData('outcomes', val)}
                                                     placeholder="اكتب ما تم التوصل إليه بشكل مفصل..."
@@ -494,7 +493,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                             </div>
                                             <div>
                                                 <label className="block text-sm font-black text-dark-800 dark:text-dark-200 mb-3">التوصيات <span className="text-red-500">*</span></label>
-                                                <RichTextEditor 
+                                                <RichTextEditor
                                                     value={completionForm.data.recommendations}
                                                     onChange={val => completionForm.setData('recommendations', val)}
                                                     placeholder="اكتب التوصيات الخاصة بهذا الاجتماع..."
@@ -530,18 +529,18 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                             <p className="text-sm font-medium text-dark-500 mt-1">الملفات والمستندات الخاصة بهذا الاجتماع</p>
                                         </div>
                                     </div>
-                                    
+
                                     {isSupervisor && (
                                         <div className="mb-8 p-6 bg-dark-50 dark:bg-dark-800/50 rounded-2xl border border-dark-100 dark:border-dark-700">
                                             <form onSubmit={handleAttachmentUpload} className="flex flex-col sm:flex-row gap-4 items-center">
                                                 <div className="flex-1 w-full">
-                                                    <input 
-                                                        type="file" 
+                                                    <input
+                                                        type="file"
                                                         id="attachment"
                                                         className="hidden"
                                                         onChange={e => attachmentForm.setData('file', e.target.files[0])}
                                                     />
-                                                    <label 
+                                                    <label
                                                         htmlFor="attachment"
                                                         className="flex items-center justify-center gap-2 w-full px-4 py-3 border-2 border-dashed border-dark-200 dark:border-dark-600 rounded-xl cursor-pointer hover:border-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/10 transition-colors text-dark-600 dark:text-dark-300"
                                                     >
@@ -551,8 +550,8 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                                         </span>
                                                     </label>
                                                 </div>
-                                                <button 
-                                                    type="submit" 
+                                                <button
+                                                    type="submit"
                                                     disabled={!attachmentForm.data.file || attachmentForm.processing}
                                                     className="w-full sm:w-auto px-6 py-3 bg-primary-600 hover:bg-primary-500 text-white rounded-xl font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 whitespace-nowrap shadow-sm"
                                                 >
@@ -615,7 +614,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                         {meeting.participants.length} مشارك
                                     </span>
                                 </div>
-                                
+
                                 {/* Visual Summary Bar */}
                                 <div className="px-6 pt-6">
                                     <div className="flex gap-2 mb-2 text-xs font-bold uppercase tracking-wider">
@@ -623,12 +622,12 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                         <div className="text-red-500 text-left">غياب ({attendanceForm.data.participants.filter(p => p.status === 'absent').length})</div>
                                     </div>
                                     <div className="h-2 flex rounded-full overflow-hidden bg-dark-100 dark:bg-dark-800">
-                                        <div 
-                                            className="bg-primary-500 h-full transition-all duration-500" 
+                                        <div
+                                            className="bg-primary-500 h-full transition-all duration-500"
                                             style={{ width: `${(attendanceForm.data.participants.filter(p => p.status === 'attended').length / Math.max(meeting.participants.length, 1)) * 100}%` }}
                                         />
-                                        <div 
-                                            className="bg-red-500 h-full transition-all duration-500" 
+                                        <div
+                                            className="bg-red-500 h-full transition-all duration-500"
                                             style={{ width: `${(attendanceForm.data.participants.filter(p => p.status === 'absent').length / Math.max(meeting.participants.length, 1)) * 100}%` }}
                                         />
                                     </div>
@@ -650,7 +649,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                                                 <div className="text-xs text-dark-500 dark:text-dark-400 truncate mt-0.5">{p.user?.employee?.job_grade?.name || 'موظف'}</div>
                                                             </div>
                                                         </div>
-                                                        
+
                                                         {isSupervisor && meeting.status === 'scheduled' ? (
                                                             <div className="flex gap-2 w-full pl-1">
                                                                 <button type="button" onClick={() => handleAttendanceChange(p.id, 'attended')} className={`flex-1 py-2 px-2 rounded-xl text-xs font-black flex justify-center items-center gap-1.5 transition-all border ${currentStatus === 'attended' ? 'bg-primary-50 dark:bg-primary-900/30 text-primary-700 dark:text-primary-400 border-primary-300 dark:border-primary-700 shadow-sm' : 'bg-white dark:bg-dark-900 text-dark-500 dark:text-dark-400 border-dark-200 dark:border-dark-700 hover:bg-dark-50 dark:hover:bg-dark-800'}`}>
@@ -701,7 +700,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                 <img src={logo_url} alt="Logo" className="h-20 w-auto object-contain" />
                             ) : (
                                 <div className="h-20 w-20 bg-primary-100 rounded-xl flex items-center justify-center border-2 border-primary-800">
-                                    <span className="text-primary-800 font-black text-xs text-center">شعار<br/>المدرسة</span>
+                                    <span className="text-primary-800 font-black text-xs text-center">شعار<br />المدرسة</span>
                                 </div>
                             )}
                             <div>
@@ -714,7 +713,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                             <p className="text-sm font-bold text-primary-800">رقم المرجع: <span className="text-primary-950 font-mono">MTG-{meeting.id.toString().padStart(4, '0')}</span></p>
                         </div>
                     </div>
-                    
+
                     <div className="text-center mb-8">
                         <h2 className="text-3xl font-black mb-3 text-primary-900 underline decoration-2 decoration-accent-500 underline-offset-8">محضر اجتماع رسمــــي</h2>
                         <h3 className="text-xl font-bold text-primary-800 bg-primary-50 inline-block px-8 py-3 rounded-xl border border-primary-200 shadow-sm">{meeting.title}</h3>
@@ -759,7 +758,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                     {/* Attendance Stats & Table */}
                     <div className="mb-8 page-break-inside-avoid">
                         <h3 className="text-xl font-black mb-4 flex items-center gap-2 text-primary-900"><span className="w-8 h-8 bg-primary-800 text-accent-400 rounded-lg flex items-center justify-center text-sm font-bold shadow-sm">2</span> إحصائيات وسجل الحضور</h3>
-                        
+
                         <div className="flex gap-4 mb-4">
                             <div className="bg-primary-50 border border-primary-200 rounded-lg px-4 py-2 flex-1 text-center">
                                 <span className="block text-sm font-bold text-primary-700">إجمالي المدعوين</span>
@@ -808,7 +807,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                             <div className="border-2 border-primary-800 rounded-xl p-6 bg-white mb-8 min-h-[150px] shadow-sm">
                                 <div className="prose max-w-none print:prose-primary text-slate-800" dangerouslySetInnerHTML={{ __html: meeting.outcomes || '<p className="text-slate-400 italic">لا توجد مخرجات مسجلة.</p>' }} />
                             </div>
-                            
+
                             <h3 className="text-xl font-black mb-4 flex items-center gap-2 text-primary-900"><span className="w-8 h-8 bg-primary-800 text-accent-400 rounded-lg flex items-center justify-center text-sm font-bold shadow-sm">4</span> التوصيات</h3>
                             <div className="border-2 border-primary-800 rounded-xl p-6 bg-primary-50/50 min-h-[150px] shadow-sm">
                                 <div className="prose max-w-none print:prose-primary text-slate-800" dangerouslySetInnerHTML={{ __html: meeting.recommendations || '<p className="text-slate-400 italic">لا توجد توصيات مسجلة.</p>' }} />

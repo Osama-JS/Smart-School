@@ -504,7 +504,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                 إعداد وتوثيق تحضير الدروس اليومية والأهداف والأنشطة والمهارات والمرفقات
                             </p>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <button
                                 onClick={() => openModal(null)}
                                 className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white rounded-2xl hover:shadow-lg hover:shadow-primary-500/10 text-sm font-bold transition-all active:scale-95"

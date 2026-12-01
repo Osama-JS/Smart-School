@@ -251,11 +251,11 @@ export default function AcademicStructureIndex({ academicYears, selectedYearId, 
                 {/* --- Content: Sections & Grades --- */}
                 {activeTab === 'sections' && (
                     <div className="bg-white/40 dark:bg-slate-900/40 backdrop-blur-xl border border-white/20 dark:border-slate-800/80 rounded-3xl shadow-sm dark:shadow-none p-6 animate-fade-in space-y-6">
-                        <div className="flex justify-between items-center">
+                        <div className="flex flex-wrap justify-between items-center gap-3">
                             <h2 className="text-xl font-black text-slate-800 dark:text-white flex items-center gap-2">
                                 <GraduationCap className="w-5 h-5 text-primary-500" /> المراحل الدراسية
                             </h2>
-                            <button onClick={() => openSectionModal()} className="flex items-center gap-2 px-6 py-3.5 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-2xl hover:from-primary-600 hover:to-primary-700 text-sm font-bold shadow-lg shadow-primary-500/10 transition-all shrink-0 active:scale-95">
+                            <button onClick={() => openSectionModal()} className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-2xl hover:from-primary-600 hover:to-primary-700 text-sm font-bold shadow-lg shadow-primary-500/10 transition-all shrink-0 active:scale-95">
                                 <Plus size={18} /> <span>إضافة مرحلة</span>
                             </button>
                         </div>
@@ -267,7 +267,7 @@ export default function AcademicStructureIndex({ academicYears, selectedYearId, 
                         ) : (
                             sections.map(section => (
                                 <div key={section.id} className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-                                    <div className="p-6 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/30">
+                                    <div className="p-4 sm:p-6 flex flex-wrap items-center justify-between gap-3 bg-slate-50/50 dark:bg-slate-800/30">
                                         <div className="flex items-center gap-4">
                                             <button onClick={() => toggleSection(section.id)} className="p-2 rounded-xl bg-white dark:bg-slate-800 shadow-sm border border-slate-100 dark:border-slate-700">
                                                 <ChevronDown className={`w-5 h-5 text-slate-600 transition-transform ${expandedSections[section.id] ? 'rotate-180' : ''}`} />

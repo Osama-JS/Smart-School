@@ -378,7 +378,7 @@ export default function Report({ summons, filters }) {
                                     {/* Sort Segmented Control */}
                                     <div className="flex flex-col gap-2">
                                         <span className="text-[12px] font-bold text-slate-400 px-1">فرز وترتيب:</span>
-                                        <div className="flex items-center bg-slate-50/80 border border-slate-200 p-1 rounded-xl shadow-inner gap-1">
+                                        <div className="flex flex-wrap items-center bg-slate-50/80 border border-slate-200 p-1 rounded-xl shadow-inner gap-1">
                                             <button 
                                                 onClick={() => setSortOrder('asc')}
                                                 className={`px-4 py-1.5 text-[13px] font-bold rounded-lg transition-all ${sortOrder === 'asc' ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/80' : 'text-slate-500 hover:text-slate-700 hover:bg-slate-100 border border-transparent'}`}
@@ -390,7 +390,7 @@ export default function Report({ summons, filters }) {
                                         </div>
                                     </div>
                                     
-                                    <label className="flex items-center justify-between cursor-pointer group p-1.5 pr-3 bg-amber-50 hover:bg-amber-100 border border-amber-100 rounded-xl transition-colors h-[40px] w-[180px]" title="الاستدعاءات التي تم توليدها بسبب مخالفة سلوكية للطالب">
+                                    <label className="flex items-center justify-between cursor-pointer group p-1.5 pr-3 bg-amber-50 hover:bg-amber-100 border border-amber-100 rounded-xl transition-colors h-[40px] w-full sm:w-[180px]" title="الاستدعاءات التي تم توليدها بسبب مخالفة سلوكية للطالب">
                                         <span className="text-[13px] font-bold text-amber-700 group-hover:text-amber-800 transition-colors flex items-center gap-1.5">
                                             <AlertCircle size={16} /> بسبب مخالفة
                                         </span>

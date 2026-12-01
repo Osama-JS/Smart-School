@@ -285,20 +285,20 @@ export default function Report({ pledges = [], stats = {}, filters = {} }) {
                     >
                         {/* KPI Summary Cards */}
                         {printSettings.showKPIs && (
-                            <div className="flex flex-wrap gap-4 mb-6">
-                                <div className="flex-1 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center shadow-sm">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-3 sm:gap-4 mb-6">
+                                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center shadow-sm">
                                     <div className="text-[10px] font-bold text-slate-500">إجمالي التعهدات</div>
                                     <div className="text-xl font-black text-slate-800">{stats.total || 0}</div>
                                 </div>
-                                <div className="flex-1 bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center shadow-sm">
+                                <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-center shadow-sm">
                                     <div className="text-[10px] font-bold text-emerald-600">مكتمل التوقيع</div>
                                     <div className="text-xl font-black text-emerald-700">{stats.fully_signed || 0}</div>
                                 </div>
-                                <div className="flex-1 bg-amber-50 border border-amber-200 rounded-xl p-3 text-center shadow-sm">
+                                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center shadow-sm">
                                     <div className="text-[10px] font-bold text-amber-600">توقيع جزئي</div>
                                     <div className="text-xl font-black text-amber-700">{stats.partially_signed || 0}</div>
                                 </div>
-                                <div className="flex-1 bg-rose-50 border border-rose-200 rounded-xl p-3 text-center shadow-sm">
+                                <div className="bg-rose-50 border border-rose-200 rounded-xl p-3 text-center shadow-sm">
                                     <div className="text-[10px] font-bold text-rose-600">غير موقع</div>
                                     <div className="text-xl font-black text-rose-700">{stats.unsigned || 0}</div>
                                 </div>
@@ -315,8 +315,8 @@ export default function Report({ pledges = [], stats = {}, filters = {} }) {
                                     </p>
                                 </div>
                             ) : (
-                                <div className="overflow-x-auto print:overflow-visible flex justify-center">
-                                    <div className="inline-block min-w-full lg:w-4/5 xl:w-5/6 bg-white rounded-xl shadow-sm border-2 border-slate-800 overflow-hidden print:shadow-none print:border-none print:w-full">
+                                <div className="overflow-x-auto print:overflow-visible">
+                                    <div className="mx-auto min-w-max lg:min-w-0 lg:w-4/5 xl:w-5/6 bg-white rounded-xl shadow-sm border-2 border-slate-800 overflow-hidden print:shadow-none print:border-none print:w-full">
                                         <table className="w-full text-right border-collapse text-sm">
                                             <thead className={`${printSettings.ecoMode ? 'bg-slate-100 text-slate-800 border-b-2 border-slate-800' : 'text-white'}`} style={!printSettings.ecoMode ? { backgroundColor: printSettings.brandColor } : {}}>
                                                 <tr>

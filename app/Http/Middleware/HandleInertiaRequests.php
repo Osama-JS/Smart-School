@@ -31,16 +31,32 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
         $isAdmin = false;
-        $isAdmin = false;
         $isSystemAdmin = false;
+        $isChairman = false;
         $userPermissions = [];
+        $chairmanActiveBranchId = null;
+        $chairmanActiveBranch = null;
+        $chairmanBranches = [];
 
         if ($user) {
             $user->loadMissing(['role.permissions', 'branch']);
             $isAdmin = $user->role && $user->role->name === 'مدير الفرع';
             $isSystemAdmin = $user->role && $user->role->name === 'مدير النظام';
+            $isChairman = $user->isChairman();
             if ($user->role) {
                 $userPermissions = $user->role->permissions->pluck('name')->toArray();
+            }
+
+            if ($isChairman) {
+                $chairmanBranches = \App\Models\Branch::select('id', 'name', 'is_active')
+                    ->orderBy('name')
+                    ->get()
+                    ->toArray();
+                $sessionBranchId = $request->session()->get('chairman_active_branch_id', 'all');
+                $chairmanActiveBranchId = ($sessionBranchId && $sessionBranchId !== 'all') ? (int) $sessionBranchId : 'all';
+                if (is_int($chairmanActiveBranchId)) {
+                    $chairmanActiveBranch = collect($chairmanBranches)->firstWhere('id', $chairmanActiveBranchId);
+                }
             }
             
             if ($user->role?->name === 'ولي أمر') {
@@ -57,6 +73,10 @@ class HandleInertiaRequests extends Middleware
             'active_child_id' => $user && $user->role?->name === 'ولي أمر' ? (session('selected_child_id') ?? $user->children->first()?->id) : null,
             'isAdmin' => $isAdmin,
             'isSystemAdmin' => $isSystemAdmin,
+            'isChairman' => $isChairman,
+            'chairmanActiveBranchId' => $chairmanActiveBranchId,
+            'chairmanActiveBranch' => $chairmanActiveBranch,
+            'chairmanBranches' => $chairmanBranches,
             'logo_url' => asset('images/logo.png') . '?v=' . (file_exists(public_path('images/logo.png')) ? filemtime(public_path('images/logo.png')) : time()),
             'reportDesign' => fn () => \App\Services\ReportDesignService::getDesignConfig($user?->branch_id),
             'flash' => [

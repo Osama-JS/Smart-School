@@ -109,7 +109,7 @@ export default function ActivityLogsIndex({ logs, filters, tables, branches = []
                 </div>
 
                 {/* Changes table */}
-                <div className="max-h-[50vh] overflow-y-auto rounded-xl border border-dark-100 dark:border-dark-700">
+                <div className="max-h-[50vh] overflow-auto rounded-xl border border-dark-100 dark:border-dark-700">
                     {allKeys.length === 0 ? (
                         <div className="p-10 text-center text-dark-400 dark:text-dark-500 bg-dark-50 dark:bg-dark-900/50 flex flex-col items-center">
                             <CheckCircle2 size={36} className="mb-3 text-emerald-500 opacity-80" />

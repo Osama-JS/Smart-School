@@ -5,20 +5,40 @@ import {
     Menu, X, BookOpen, Clock, ShieldCheck, Map, Activity,
     Home, LogOut, ChevronDown, CheckSquare, Plus, CheckCircle, Store, Sun, Moon, PanelLeftClose, PanelLeftOpen, User,
     FileText, Sliders, Layers, BarChart, UserPlus, FileSignature, ShieldAlert,
-    ListTodo, AlertTriangle, Eye, Shield, Key, HeartPulse, GraduationCap, ArrowUp, ClipboardList, Book, Newspaper, Library, Briefcase, Mail, Star, AlertCircle, Megaphone, Trophy, Medal, Database, Award
+    ListTodo, AlertTriangle, Eye, Shield, Key, HeartPulse, GraduationCap, ArrowUp, ClipboardList, Book, Newspaper, Library, Briefcase, Mail, Star, AlertCircle, Megaphone, Trophy, Medal, Database, Award, Building2, Palette, Globe
 } from 'lucide-react';
 import NotificationDropdown from '@/Components/NotificationDropdown';
 import ToastNotification from '@/Components/ToastNotification';
 
 export default function AdminLayout({ children, activeMenu = 'المستخدمون' }) {
-    const { auth, logo_url, isAdmin, isSystemAdmin, active_child_id } = usePage().props;
+    const {
+        auth,
+        logo_url,
+        isAdmin,
+        isSystemAdmin,
+        isChairman,
+        chairmanActiveBranchId,
+        chairmanActiveBranch,
+        chairmanBranches = [],
+        active_child_id,
+    } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
     const [sidebarClosing, setSidebarClosing] = useState(false);
     const [profileDropdown, setProfileDropdown] = useState(false);
+    const [branchDropdown, setBranchDropdown] = useState(false);
     const [childSwitchModal, setChildSwitchModal] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+
+    const handleChairmanSwitchBranch = (branchId, redirectTo = null) => {
+        setBranchDropdown(false);
+        router.post(
+            route('executive.switch-branch'),
+            { branch_id: branchId, redirect_to: redirectTo },
+            { preserveScroll: true }
+        );
+    };
 
     // Get current URL path from Inertia
     const { url } = usePage();
@@ -77,15 +97,16 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         return () => clearTimeout(timer);
     }, [url]); // Re-run when URL changes if needed, or rely on scroll-region
 
-    // Profile & Search dropdown close on outside click
+    // Profile, Branch & Search dropdown close on outside click
     useEffect(() => {
         const handleClick = () => {
             setProfileDropdown(false);
+            setBranchDropdown(false);
             setShowSearchDropdown(false);
         };
-        if (profileDropdown || showSearchDropdown) document.addEventListener('click', handleClick);
+        if (profileDropdown || branchDropdown || showSearchDropdown) document.addEventListener('click', handleClick);
         return () => document.removeEventListener('click', handleClick);
-    }, [profileDropdown, showSearchDropdown]);
+    }, [profileDropdown, branchDropdown, showSearchDropdown]);
 
     // Escape key to close sidebar & search
     useEffect(() => {
@@ -121,7 +142,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
     // Check if user is system admin - reading from global prop
 
     const hasPermission = (permissionName) => {
-        if (isAdmin) return true;
+        if (isAdmin || isChairman) return true;
         if (!permissionName) return true;
         return auth?.permissions?.includes(permissionName);
     };
@@ -146,6 +167,29 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
             ]
         }
     ] : [
+        ...(isChairman ? [{
+            title: 'مكتب رئيس مجلس الإدارة',
+            items: [
+                { name: 'لوحة القيادة التنفيذية', icon: LayoutDashboard, url: route('executive.dashboard') },
+                { name: 'إدارة فروع المدرسة', icon: Store, url: route('hr.branches') },
+                { name: 'مركز الاعتمادات الموحد', icon: ShieldCheck, url: route('executive.approvals') },
+                { name: 'مقارنة الأداء الأكاديمي', icon: BarChart, url: route('executive.academic-comparison') },
+                { name: 'التعميمات والقرارات', icon: Megaphone, url: route('executive.announcements') },
+                { name: 'سجل التفاعل والنشاط', icon: Users, url: route('admin.engagement.index') },
+                { name: 'إعدادات الإشعارات التلقائية', icon: Bell, url: route('admin.notifications.settings') },
+                { name: 'تصميم التقارير الرسمية', icon: Palette, url: route('reports.design-settings') },
+                { name: 'سجل النشاطات العام', icon: Activity, url: route('admin.activity-logs.index') },
+            ]
+        }, {
+            title: 'إدارة النظام والتقارير التقنية',
+            items: [
+                { name: 'إدارة الصلاحيات', icon: Shield, url: route('admin.permissions') },
+                { name: 'إعدادات النظام', icon: Settings, url: route('admin.settings') },
+                { name: 'النسخ الاحتياطي', icon: Database, url: route('admin.backups') },
+                { name: 'تقارير الأداء', icon: BarChart, url: route('admin.performance.index') },
+                { name: 'إحصائيات المرور', icon: Activity, url: route('admin.traffic.index') },
+            ]
+        }] : []),
         {
             title: 'القائمة الرئيسية',
             items: [
@@ -418,7 +462,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
 
             {/* Mobile Sidebar with animated backdrop */}
             {mobileSidebarOpen && (
-                <div className="fixed inset-0 z-40 lg:hidden">
+                <div className="fixed inset-0 z-[60] lg:hidden">
                     <div
                         className={`sidebar-backdrop ${sidebarClosing ? 'closing' : ''}`}
                         onClick={closeMobileSidebar}
@@ -507,6 +551,89 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                     </div>
 
                     <div className="flex items-center gap-1 sm:gap-2">
+                        {/* Executive Branch Switcher (Board Chairman Only) */}
+                        {isChairman && (
+                            <div className="relative">
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        setBranchDropdown(!branchDropdown);
+                                    }}
+                                    className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-black transition-all ${
+                                        chairmanActiveBranch
+                                            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300'
+                                            : 'bg-amber-50 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300'
+                                    }`}
+                                >
+                                    <Building2 size={15} />
+                                    <span className="hidden md:inline max-w-[160px] truncate">
+                                        {chairmanActiveBranch ? `فرع: ${chairmanActiveBranch.name}` : 'جميع الفروع'}
+                                    </span>
+                                    <ChevronDown size={14} />
+                                </button>
+
+                                {branchDropdown && (
+                                    <div
+                                        className="absolute left-0 top-full mt-2 w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-2 z-50 animate-scale-in"
+                                        onClick={(e) => e.stopPropagation()}
+                                    >
+                                        <div className="px-3.5 py-2 border-b border-slate-100 dark:border-slate-800">
+                                            <p className="text-[11px] font-black text-slate-400">التبديل الفوري لنطاق الفرع</p>
+                                        </div>
+                                        <button
+                                            type="button"
+                                            onClick={() => handleChairmanSwitchBranch('all', '/executive/dashboard')}
+                                            className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-bold transition-colors ${
+                                                !chairmanActiveBranch
+                                                    ? 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300'
+                                                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                            }`}
+                                        >
+                                            <span className="flex items-center gap-2">
+                                                <Globe size={14} />
+                                                جميع الفروع (النظرة الشاملة)
+                                            </span>
+                                            {!chairmanActiveBranch && <CheckCircle size={14} className="text-amber-500" />}
+                                        </button>
+                                        <div className="my-1 border-t border-slate-100 dark:border-slate-800 max-h-64 overflow-y-auto">
+                                            {chairmanBranches.map((b) => {
+                                                const active = Number(chairmanActiveBranchId) === Number(b.id);
+                                                return (
+                                                    <button
+                                                        key={b.id}
+                                                        type="button"
+                                                        onClick={() => handleChairmanSwitchBranch(b.id)}
+                                                        className={`w-full flex items-center justify-between px-3.5 py-2.5 text-xs font-bold transition-colors ${
+                                                            active
+                                                                ? 'bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
+                                                                : 'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                                        }`}
+                                                    >
+                                                        <span className="flex items-center gap-2 truncate">
+                                                            <span className={`w-2 h-2 rounded-full shrink-0 ${b.is_active ? 'bg-emerald-500' : 'bg-rose-400'}`} />
+                                                            <span className="truncate">{b.name}</span>
+                                                        </span>
+                                                        {active && <CheckCircle size={14} className="text-emerald-600 shrink-0" />}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                        <div className="pt-1 border-t border-slate-100 dark:border-slate-800 px-2">
+                                            <Link
+                                                href={route('hr.branches')}
+                                                onClick={() => setBranchDropdown(false)}
+                                                className="flex items-center justify-center gap-1.5 w-full py-2 rounded-xl text-xs font-black text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/30 transition-colors"
+                                            >
+                                                <Store size={14} />
+                                                إدارة الفروع والمدراء
+                                            </Link>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
                         {/* Theme Toggle Button */}
                         <button
                             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
@@ -655,6 +782,31 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 {/* Main Content */}
                 <main className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8 bg-[var(--surface-bg)]">
                     <div className="max-w-7xl mx-auto page-enter">
+                        {isChairman && chairmanActiveBranch && (
+                            <div className="mb-5 px-4 py-3 rounded-2xl bg-gradient-to-l from-emerald-50 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/50 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                                <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-200">
+                                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+                                    <span>
+                                        نطاق الإدارة النشط حالياً: <strong className="font-black">{chairmanActiveBranch.name}</strong> (صلاحية التعديل والاعتماد الكاملة)
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <Link
+                                        href={route('executive.branches.show', chairmanActiveBranch.id)}
+                                        className="px-3 py-1.5 rounded-xl text-xs font-black bg-white dark:bg-slate-800 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 transition-colors"
+                                    >
+                                        ملف الفرع
+                                    </Link>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleChairmanSwitchBranch('all', '/executive/dashboard')}
+                                        className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors"
+                                    >
+                                        العودة للنظرة الشاملة
+                                    </button>
+                                </div>
+                            </div>
+                        )}
                         {children}
                     </div>
                 </main>

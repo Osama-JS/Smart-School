@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             \App\Http\Middleware\CheckInstallation::class,
             \App\Http\Middleware\CheckMaintenanceMode::class,
+            \App\Http\Middleware\ApplyChairmanBranchContext::class,
             \App\Http\Middleware\EnsureActiveAcademicYear::class,
             \App\Http\Middleware\HandleInertiaRequests::class,
             \Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets::class,

@@ -331,8 +331,8 @@ export default function AppraisalsReport({ appraisals, cycles = [], departments 
                     startDate={filterData.date_from} 
                     endDate={filterData.date_to}
                 >
-                    <div className="overflow-x-auto print:overflow-visible flex justify-center">
-                        <div className="inline-block min-w-full bg-white rounded-xl shadow-sm border-2 border-slate-800 overflow-hidden print:shadow-none print:border-none print:w-full">
+                    <div className="overflow-x-auto print:overflow-visible">
+                        <div className="min-w-max lg:min-w-full bg-white rounded-xl shadow-sm border-2 border-slate-800 overflow-hidden print:shadow-none print:border-none print:w-full">
                             <table className="w-full text-right border-collapse text-sm">
                                 <thead className={`${printSettings.ecoMode ? 'bg-slate-100 text-slate-800 border-b-2 border-slate-800' : 'text-white'}`} style={!printSettings.ecoMode ? { backgroundColor: printSettings.brandColor } : {}}>
                                     <tr>

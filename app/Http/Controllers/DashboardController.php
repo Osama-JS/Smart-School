@@ -25,6 +25,9 @@ class DashboardController extends Controller
         if ($roleName === 'ولي أمر') {
             return redirect()->route('parent.dashboard');
         }
+        if ($user && $user->isChairman()) {
+            return app(\App\Http\Controllers\Executive\ChairmanDashboardController::class)->index($request);
+        }
 
         $isSystemAdmin = $roleName === 'مدير النظام';
         $branchId = $isSystemAdmin ? null : $user->branch_id;

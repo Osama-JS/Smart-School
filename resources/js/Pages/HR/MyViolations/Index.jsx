@@ -141,7 +141,7 @@ export default function MyViolations({ auth, violations, types, filters }) {
 
                 {/* Smart Filter Toolbar */}
                 <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-xl rounded-2xl border border-slate-200/60 dark:border-slate-700/60 shadow-sm p-2 flex flex-col md:flex-row items-center gap-2 sticky top-4 z-20">
-                    <div className="flex-1 w-full grid grid-cols-2 md:flex md:flex-row gap-2">
+                    <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 md:flex md:flex-row gap-2">
                         <SelectInput 
                             className="w-full md:w-48 bg-slate-50 dark:bg-slate-900/50 border-slate-200 dark:border-slate-700 !py-2 text-sm" 
                             value={filterData.violation_type_id} 

@@ -13,10 +13,17 @@ use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
+    private function canManageAllBranches(?User $user): bool
+    {
+        return (bool) ($user && (($user->role && $user->role->name === 'مدير النظام') || $user->isChairman()));
+    }
+
     public function index(Request $request)
     {
         $userAuth = auth()->user();
-        $isAdmin = $userAuth && $userAuth->role && $userAuth->role->name === 'مدير النظام';
+        $isChairmanAllBranches = $userAuth && $userAuth->isChairman() && session('chairman_active_branch_id', 'all') === 'all';
+        $isAdmin = ($userAuth && $userAuth->role && $userAuth->role->name === 'مدير النظام') || $isChairmanAllBranches;
+        $canManageAllBranches = $this->canManageAllBranches($userAuth);
 
         $query = User::with('role', 'branch');
 
@@ -101,10 +108,7 @@ class UserController extends Controller
             ];
         });
 
-        $userAuth = auth()->user();
-        $isAdmin = $userAuth && $userAuth->role && $userAuth->role->name === 'مدير النظام';
-
-        if (!$isAdmin) {
+        if (!$canManageAllBranches) {
             $roles = Role::whereNotIn('name', ['مدير النظام', 'مدير الفرع', 'مدير فرع'])
                          ->select('id', 'name')
                          ->orderBy('name')
@@ -135,15 +139,13 @@ class UserController extends Controller
             'inactive' => (clone $baseStatQuery)->where('is_active', 0)->count(),
         ];
 
-
-
         return Inertia::render('Users/Index', [
             'users'    => $users,
             'roles'    => $roles,
-            'branches' => $isAdmin ? $branches : [],
+            'branches' => $canManageAllBranches ? $branches : [],
             'filters'  => $request->only(['search', 'role_id', 'status', 'branch_id', 'created_at', 'sort_by', 'sort_dir']),
             'stats'    => $stats,
-            'isAdmin'  => $isAdmin,
+            'isAdmin'  => $canManageAllBranches,
         ]);
     }
 
@@ -163,7 +165,7 @@ class UserController extends Controller
 
     public function quickUpdate(Request $request, User $user)
     {
-        $isAdmin = auth()->user()->role && auth()->user()->role->name === 'مدير النظام';
+        $isAdmin = $this->canManageAllBranches(auth()->user());
         
         $validated = $request->validate([
             'is_active' => ['nullable', 'boolean'],
@@ -194,7 +196,7 @@ class UserController extends Controller
         $ids = $validated['ids'];
         $action = $validated['action'];
         
-        $isAdmin = auth()->user()->role && auth()->user()->role->name === 'مدير النظام';
+        $isAdmin = $this->canManageAllBranches(auth()->user());
         if (!$isAdmin) {
             // Verify all IDs belong to manager's branch
             $validIds = User::whereIn('id', $ids)->where('branch_id', auth()->user()->branch_id)->pluck('id')->toArray();
@@ -225,7 +227,7 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
-        $isAdmin = auth()->user()->role && auth()->user()->role->name === 'مدير النظام';
+        $isAdmin = $this->canManageAllBranches(auth()->user());
         
         $validated = $request->validate([
             'name'      => ['required', 'string', 'max:255'],
@@ -250,7 +252,7 @@ class UserController extends Controller
 
     public function update(Request $request, User $user)
     {
-        $isAdmin = auth()->user()->role && auth()->user()->role->name === 'مدير النظام';
+        $isAdmin = $this->canManageAllBranches(auth()->user());
         
         $validated = $request->validate([
             'name'      => ['required', 'string', 'max:255'],
@@ -293,7 +295,7 @@ class UserController extends Controller
             abort(403, 'لا يمكنك حذف حسابك الشخصي');
         }
 
-        $isAdmin = $userAuth->role && $userAuth->role->name === 'مدير الفرع';
+        $isAdmin = $this->canManageAllBranches($userAuth);
         if (!$isAdmin && $user->branch_id !== $userAuth->branch_id) {
             abort(403, 'لا يمكنك حذف مستخدم خارج فرعك');
         }
@@ -305,7 +307,7 @@ class UserController extends Controller
     public function create()
     {
         $userAuth = auth()->user();
-        $isAdmin = $userAuth && $userAuth->role && $userAuth->role->name === 'مدير النظام';
+        $isAdmin = $this->canManageAllBranches($userAuth);
         
         if (!$isAdmin) {
             $roles = Role::whereNotIn('name', ['مدير النظام', 'مدير الفرع', 'مدير فرع'])->select('id', 'name')->get();
@@ -319,7 +321,7 @@ class UserController extends Controller
     public function edit(User $user)
     {
         $userAuth = auth()->user();
-        $isAdmin = $userAuth && $userAuth->role && $userAuth->role->name === 'مدير النظام';
+        $isAdmin = $this->canManageAllBranches($userAuth);
         
         if (!$isAdmin) {
             $roles = Role::whereNotIn('name', ['مدير النظام', 'مدير عام', 'مدير فرع', 'مدير الفرع'])->select('id', 'name')->get();

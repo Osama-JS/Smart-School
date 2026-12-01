@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Head, router, useForm, Link } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { 
-    Printer, Filter, Calendar, Users, Briefcase, FileDown, Search, ArrowRight, X, 
-    AlertTriangle, ChevronDown, XCircle, Clock, CheckCircle, UserCheck, Loader2, 
-    BookOpen, Settings, Download, Eye, AlertCircle, FileText, Check, Award, Star 
+import {
+    Printer, Filter, Calendar, Users, Briefcase, FileDown, Search, ArrowRight, X,
+    AlertTriangle, ChevronDown, XCircle, Clock, CheckCircle, UserCheck, Loader2,
+    BookOpen, Settings, Download, Eye, AlertCircle, FileText, Check, Award, Star
 } from 'lucide-react';
 import Select from 'react-select';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
@@ -19,16 +19,16 @@ const formatDateStr = (dateString) => {
     return dateString;
 };
 
-export default function ClassroomVisitsReport({ 
-    auth, 
-    teachers = [], 
-    kpis = {}, 
-    departmentChartData = [], 
-    allTeachers = [], 
+export default function ClassroomVisitsReport({
+    auth,
+    teachers = [],
+    kpis = {},
+    departmentChartData = [],
+    allTeachers = [],
     allSupervisors = [],
     periodStart = '',
     periodEnd = '',
-    filters = {} 
+    filters = {}
 }) {
     const safeTeachers = Array.isArray(teachers) ? teachers : (teachers ? Object.values(teachers) : []);
     const safeAllTeachers = Array.isArray(allTeachers) ? allTeachers : (allTeachers ? Object.values(allTeachers) : []);
@@ -65,7 +65,7 @@ export default function ClassroomVisitsReport({
         try {
             const saved = localStorage.getItem('classroomVisitsReportPrintSettings');
             if (saved) return { ...defaultSettings, ...JSON.parse(saved) };
-        } catch (e) {}
+        } catch (e) { }
         return defaultSettings;
     });
 
@@ -97,7 +97,7 @@ export default function ClassroomVisitsReport({
     }
 
     const handleFilter = (e) => {
-        if(e) e.preventDefault();
+        if (e) e.preventDefault();
         router.get(route('hr.reports.classroom-visits'), {
             start_date: startDate,
             end_date: endDate,
@@ -158,7 +158,7 @@ export default function ClassroomVisitsReport({
         const today = new Date();
         let start = new Date(today);
         let end = new Date(today);
-        
+
         if (preset === 'month') {
             start.setDate(1);
         } else if (preset === 'last_month') {
@@ -168,7 +168,7 @@ export default function ClassroomVisitsReport({
         } else if (preset === 'semester') {
             start.setMonth(today.getMonth() - 4);
         }
-        
+
         const formatDate = (d) => {
             let month = '' + (d.getMonth() + 1);
             let day = '' + d.getDate();
@@ -232,7 +232,7 @@ export default function ClassroomVisitsReport({
 
             const url = route('hr.reports.classroom-visits.pdf') + '?' + params.toString();
             window.location.href = url;
-            
+
         } catch (error) {
             console.error('Error generating PDF:', error);
             alert('حدث خطأ أثناء طلب الملف.');
@@ -290,12 +290,12 @@ export default function ClassroomVisitsReport({
             <Head title="تقارير الزيارات الصفية (الموجه)" />
 
             <div className="space-y-6">
-                
+
                 {/* Header Card */}
                 <div className="print:hidden relative overflow-hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5">
                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-600 to-primary-400 z-20"></div>
                     <div className="absolute top-0 right-0 w-64 h-full bg-gradient-to-l from-primary-50 to-transparent pointer-events-none"></div>
-                    
+
                     <div className="flex items-center gap-4 relative z-10">
                         <div className="p-3.5 bg-white border border-primary-100 shadow-sm rounded-xl text-primary-600 flex-shrink-0 relative overflow-hidden group">
                             <div className="absolute inset-0 bg-primary-50 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
@@ -314,17 +314,16 @@ export default function ClassroomVisitsReport({
                 {/* Filters Section */}
                 <div className="print:hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative mb-6">
                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-600 to-primary-400"></div>
-                    
+
                     <div className="p-6">
                         <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
                             <div className="flex items-center gap-4 w-full xl:w-auto">
-                                <button 
+                                <button
                                     onClick={() => setShowFilters(!showFilters)}
-                                    className={`flex items-center gap-3 font-bold px-6 py-3 rounded-xl transition-all duration-300 w-full xl:w-auto ${
-                                        showFilters 
-                                        ? 'bg-primary-50 text-primary-700 shadow-inner' 
+                                    className={`flex items-center gap-3 font-bold px-6 py-3 rounded-xl transition-all duration-300 w-full xl:w-auto ${showFilters
+                                        ? 'bg-primary-50 text-primary-700 shadow-inner'
                                         : 'bg-slate-50 border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300'
-                                    }`}
+                                        }`}
                                 >
                                     <div className={`p-1.5 rounded-lg transition-colors ${showFilters ? 'bg-primary-100 text-primary-600' : 'bg-white shadow-sm text-slate-500'}`}>
                                         <Filter size={18} strokeWidth={2.5} />
@@ -340,7 +339,7 @@ export default function ClassroomVisitsReport({
                                     </svg>
                                 </button>
                             </div>
-                        
+
                             <div className="flex bg-slate-100/80 p-1.5 rounded-xl border border-slate-200 overflow-x-auto hide-scrollbar w-full xl:w-auto shadow-inner">
                                 <button onClick={() => setPresetDate('month')} className="whitespace-nowrap px-5 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-primary-700 hover:bg-white hover:shadow-sm transition-all focus:bg-white focus:shadow-sm focus:text-primary-700">هذا الشهر</button>
                                 <button onClick={() => setPresetDate('last_month')} className="whitespace-nowrap px-5 py-2 text-sm font-bold rounded-lg text-slate-600 hover:text-primary-700 hover:bg-white hover:shadow-sm transition-all focus:bg-white focus:shadow-sm focus:text-primary-700">الشهر الماضي</button>
@@ -364,7 +363,7 @@ export default function ClassroomVisitsReport({
                                 </button>
                             </div>
                         )}
-                    
+
                         <div className={`grid transition-all duration-300 ease-in-out ${showFilters ? 'grid-rows-[1fr] opacity-100 mt-6 pt-6 border-t border-slate-100' : 'grid-rows-[0fr] opacity-0'}`}>
                             <div className="overflow-hidden">
                                 <form onSubmit={handleFilter} className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
@@ -410,9 +409,9 @@ export default function ClassroomVisitsReport({
                                             menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
                                         />
                                     </div>
-                                    
+
                                     <div className="xl:col-span-4 flex flex-col xl:flex-row justify-between items-center gap-4 mt-2">
-                                        <div 
+                                        <div
                                             className={`flex items-center justify-between p-4 rounded-2xl border transition-all duration-300 cursor-pointer w-full xl:w-auto ${violatorsOnly ? 'bg-rose-50/50 border-rose-200 shadow-sm' : 'bg-slate-50 border-slate-200 hover:bg-slate-100'}`}
                                             onClick={() => setViolatorsOnly(!violatorsOnly)}
                                         >
@@ -426,7 +425,7 @@ export default function ClassroomVisitsReport({
                                                 </div>
                                             </div>
                                         </div>
-                                        
+
                                         <div className="flex gap-3 w-full xl:w-auto">
                                             <button
                                                 type="button"
@@ -453,7 +452,7 @@ export default function ClassroomVisitsReport({
 
                 {/* Main Content Area */}
                 <div className="flex flex-col lg:flex-row gap-8 items-start relative">
-                    
+
                     {/* Sticky Settings Sidebar */}
                     <div className="w-full lg:w-[340px] shrink-0 print:hidden lg:sticky lg:top-6 space-y-6">
                         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative">
@@ -466,18 +465,18 @@ export default function ClassroomVisitsReport({
                                     </div>
                                     إعدادات وتخصيص الطباعة
                                 </h3>
-                                
+
                                 <div className="space-y-5">
                                     <div>
                                         <label className="block text-[13px] font-bold text-slate-700 mb-1.5">عنوان التقرير</label>
-                                        <input 
-                                            type="text" 
+                                        <input
+                                            type="text"
                                             className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-sm font-semibold transition-all h-[42px] px-3 shadow-sm"
                                             value={printSettings.title}
-                                            onChange={(e) => setPrintSettings({...printSettings, title: e.target.value})}
+                                            onChange={(e) => setPrintSettings({ ...printSettings, title: e.target.value })}
                                         />
                                     </div>
-                                    
+
                                     <div>
                                         <label className="block text-[13px] font-bold text-slate-700 mb-1.5">اللون الأساسي للتقرير</label>
                                         <div className="flex items-center gap-3 bg-slate-50/50 border border-slate-200 rounded-xl p-1.5 shadow-sm focus-within:ring-2 focus-within:ring-primary-500/20 focus-within:border-primary-500 transition-all">
@@ -494,10 +493,10 @@ export default function ClassroomVisitsReport({
                                     <div className="flex gap-4">
                                         <div className="flex-1">
                                             <label className="block text-[13px] font-bold text-slate-700 mb-1.5">مقاس الورقة</label>
-                                            <select 
+                                            <select
                                                 className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-[13px] font-semibold h-[42px] transition-all shadow-sm px-2 cursor-pointer"
                                                 value={printSettings.paperSize}
-                                                onChange={(e) => setPrintSettings({...printSettings, paperSize: e.target.value})}
+                                                onChange={(e) => setPrintSettings({ ...printSettings, paperSize: e.target.value })}
                                             >
                                                 <option value="A3">A3</option>
                                                 <option value="A4">A4</option>
@@ -507,10 +506,10 @@ export default function ClassroomVisitsReport({
                                         </div>
                                         <div className="flex-1">
                                             <label className="block text-[13px] font-bold text-slate-700 mb-1.5">العلامة المائية</label>
-                                            <select 
+                                            <select
                                                 className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 text-[13px] font-semibold h-[42px] transition-all shadow-sm px-2 cursor-pointer"
                                                 value={printSettings.watermark}
-                                                onChange={(e) => setPrintSettings({...printSettings, watermark: e.target.value})}
+                                                onChange={(e) => setPrintSettings({ ...printSettings, watermark: e.target.value })}
                                             >
                                                 <option value="none">بدون</option>
                                                 <option value="confidential">سري</option>
@@ -524,13 +523,13 @@ export default function ClassroomVisitsReport({
                                             <span className="text-[13px] font-bold text-slate-700">حجم الطباعة (Scale)</span>
                                             <span className="text-[11px] font-black text-primary-700 bg-primary-100 border border-primary-200 px-2 py-0.5 rounded-md shadow-sm" dir="ltr">{Math.round(printSettings.scale * 100)}%</span>
                                         </label>
-                                        <input 
-                                            type="range" 
-                                            min="0.5" 
-                                            max="2" 
-                                            step="0.1" 
+                                        <input
+                                            type="range"
+                                            min="0.5"
+                                            max="2"
+                                            step="0.1"
                                             value={printSettings.scale}
-                                            onChange={(e) => setPrintSettings({...printSettings, scale: parseFloat(e.target.value)})}
+                                            onChange={(e) => setPrintSettings({ ...printSettings, scale: parseFloat(e.target.value) })}
                                             className="w-full h-2.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-primary-600 hover:accent-primary-700"
                                         />
                                     </div>
@@ -538,27 +537,27 @@ export default function ClassroomVisitsReport({
                                     <div className="pt-6 border-t border-slate-100 space-y-3.5">
                                         <label className="flex items-center justify-between cursor-pointer group p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition-colors">
                                             <span className="text-[14px] font-bold text-slate-700 group-hover:text-primary-700 transition-colors">اتجاه الطباعة (عرضي)</span>
-                                            <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner ${printSettings.orientation === 'landscape' ? 'bg-primary-500' : 'bg-slate-300'}`} onClick={() => setPrintSettings({...printSettings, orientation: printSettings.orientation === 'landscape' ? 'portrait' : 'landscape'})}>
+                                            <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner ${printSettings.orientation === 'landscape' ? 'bg-primary-500' : 'bg-slate-300'}`} onClick={() => setPrintSettings({ ...printSettings, orientation: printSettings.orientation === 'landscape' ? 'portrait' : 'landscape' })}>
                                                 <div className={`absolute top-1 bg-white w-4 h-4 rounded-full shadow transition-all duration-300 ${printSettings.orientation === 'landscape' ? 'left-1' : 'right-1'}`}></div>
                                             </div>
                                         </label>
                                         <label className="flex items-center justify-between cursor-pointer group p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition-colors">
                                             <span className="text-[14px] font-bold text-slate-700 group-hover:text-primary-700 transition-colors">طباعة اقتصادية</span>
-                                            <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner ${printSettings.ecoMode ? 'bg-primary-500' : 'bg-slate-300'}`} onClick={() => setPrintSettings({...printSettings, ecoMode: !printSettings.ecoMode})}>
+                                            <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner ${printSettings.ecoMode ? 'bg-primary-500' : 'bg-slate-300'}`} onClick={() => setPrintSettings({ ...printSettings, ecoMode: !printSettings.ecoMode })}>
                                                 <div className={`absolute top-1 bg-white w-4 h-4 rounded-full shadow transition-all duration-300 ${printSettings.ecoMode ? 'left-1' : 'right-1'}`}></div>
                                             </div>
                                         </label>
                                         <label className="flex items-center justify-between cursor-pointer group p-3 bg-slate-50/50 hover:bg-slate-50 border border-slate-100 rounded-xl transition-colors">
                                             <span className="text-[14px] font-bold text-slate-700 group-hover:text-primary-700 transition-colors">إظهار الإحصائيات</span>
-                                            <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner ${printSettings.showKPIs ? 'bg-primary-500' : 'bg-slate-300'}`} onClick={() => setPrintSettings({...printSettings, showKPIs: !printSettings.showKPIs})}>
+                                            <div className={`relative w-12 h-6 rounded-full transition-colors duration-300 shadow-inner ${printSettings.showKPIs ? 'bg-primary-500' : 'bg-slate-300'}`} onClick={() => setPrintSettings({ ...printSettings, showKPIs: !printSettings.showKPIs })}>
                                                 <div className={`absolute top-1 bg-white w-4 h-4 rounded-full shadow transition-all duration-300 ${printSettings.showKPIs ? 'left-1' : 'right-1'}`}></div>
                                             </div>
                                         </label>
                                     </div>
 
                                     <div className="flex flex-col gap-3 mt-6 pt-4">
-                                        <button 
-                                            onClick={handleDownloadPDF} 
+                                        <button
+                                            onClick={handleDownloadPDF}
                                             disabled={isGeneratingPdf}
                                             className={`w-full px-6 py-3.5 bg-rose-600 text-white rounded-xl transition-all font-black shadow-md flex items-center justify-center gap-2 ${isGeneratingPdf ? 'opacity-70 cursor-not-allowed' : 'hover:bg-rose-700 hover:-translate-y-0.5'}`}
                                         >
@@ -577,10 +576,10 @@ export default function ClassroomVisitsReport({
 
                     {/* Paper Document Container */}
                     <div className="flex-1 w-full overflow-x-auto print:overflow-visible flex justify-center">
-                        <div 
+                        <div
                             data-eco={printSettings.ecoMode}
-                            style={{ 
-                                maxWidth: paperDims.maxWidth, 
+                            style={{
+                                maxWidth: paperDims.maxWidth,
                                 minHeight: paperDims.minHeight,
                                 transform: `scale(${printSettings.scale})`,
                                 transformOrigin: 'top center'
@@ -600,7 +599,7 @@ export default function ClassroomVisitsReport({
                                 {!isGeneratingPdf && (
                                     <div className="absolute top-0 right-0 w-24 h-24 opacity-5 pointer-events-none" style={{ background: `linear-gradient(to bottom left, ${printSettings.brandColor}, transparent)` }}></div>
                                 )}
-                                
+
                                 <div className="flex justify-between items-start pt-4">
                                     {/* Right side: School info & Title */}
                                     <div className="flex flex-col gap-0.5 z-10 w-[38%] pt-0.5">
@@ -611,7 +610,7 @@ export default function ClassroomVisitsReport({
                                         <h3 className="text-[11px] font-bold text-slate-600 pr-3.5">وزارة التربية والتعليم والبحث العلمي</h3>
                                         <h2 className="text-lg font-black text-slate-900 mt-1.5 pr-3.5 leading-tight tracking-tight">مدارس القيم الأهلية</h2>
                                         <h3 className="text-[11px] font-semibold text-slate-500 pr-3.5 flex items-center gap-1.5 mt-0.5">المركز الرئيسي <span className="w-1 h-1 rounded-full bg-slate-300"></span> الشؤون الأكاديمية والتوجيه</h3>
-                                        
+
                                         <div className="mt-3 pr-3 border-r-[3px] py-0.5" style={{ borderColor: printSettings.brandColor }}>
                                             <h1 className="text-xl font-black text-slate-900 tracking-tight whitespace-nowrap leading-none">
                                                 {printSettings.title}
@@ -630,25 +629,25 @@ export default function ClassroomVisitsReport({
                                     <div className="flex flex-col items-end w-[38%] z-10">
                                         <div className="w-full max-w-[230px] bg-slate-50/50 print:bg-transparent border border-slate-200 print:border-slate-300 rounded-lg overflow-hidden shadow-sm print:shadow-none">
                                             <div className="h-1 w-full" style={{ backgroundColor: printSettings.brandColor }}></div>
-                                            
+
                                             <div className="p-3 flex flex-col gap-2.5">
                                                 <div className="flex justify-between items-center">
                                                     <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">رقم التقرير</span>
                                                     <span className="font-black text-slate-800 text-[11px]" dir="ltr">CV-{new Date().getFullYear().toString().substr(-2)}0{Math.floor(Math.random() * 900) + 100}</span>
                                                 </div>
-                                                
+
                                                 <div className="flex justify-between items-center">
                                                     <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">تاريخ الطباعة</span>
                                                     <span className="font-bold text-slate-800 text-[11px] font-mono tracking-wide" dir="ltr">{formatDateStr(new Date().toISOString().split('T')[0])}</span>
                                                 </div>
-                                                
+
                                                 <div className="flex justify-between items-center">
                                                     <span className="text-[10px] text-slate-500 font-bold uppercase tracking-wider">متوسط التقييم</span>
                                                     <span className="font-bold text-emerald-700 text-[11px] font-mono tracking-wide" dir="ltr">{averageScore}%</span>
                                                 </div>
 
                                                 <div className="h-px w-full bg-slate-200 print:bg-slate-300 my-0.5"></div>
-                                                
+
                                                 <div className="flex justify-between items-center">
                                                     <div className="flex items-center gap-1.5 text-slate-500">
                                                         <Calendar size={12} className="text-slate-400" />
@@ -667,7 +666,7 @@ export default function ClassroomVisitsReport({
 
                             {/* Executive KPI Summary Cards */}
                             {printSettings.showKPIs && sortedTeachers.length > 0 && (
-                                <div className="grid grid-cols-4 gap-3 mb-8">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 print:grid-cols-4 gap-3 mb-8">
                                     <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3 shadow-sm print:shadow-none print:border-slate-300 relative overflow-hidden">
                                         <div className="absolute top-0 right-0 bottom-0 w-1 opacity-80" style={{ backgroundColor: printSettings.brandColor }}></div>
                                         <div className="w-9 h-9 rounded-lg flex items-center justify-center mr-1" style={{ backgroundColor: `${printSettings.brandColor}15`, color: printSettings.brandColor }}>
@@ -678,7 +677,7 @@ export default function ClassroomVisitsReport({
                                             <p className="text-lg font-black leading-none text-slate-800">{totalVisits}</p>
                                         </div>
                                     </div>
-                                    
+
                                     <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3 shadow-sm print:shadow-none print:border-slate-300 relative overflow-hidden">
                                         <div className="absolute top-0 right-0 bottom-0 w-1 opacity-80" style={{ backgroundColor: printSettings.brandColor }}></div>
                                         <div className="w-9 h-9 rounded-lg flex items-center justify-center mr-1 bg-emerald-50 text-emerald-600">
@@ -689,7 +688,7 @@ export default function ClassroomVisitsReport({
                                             <p className="text-lg font-black leading-none text-emerald-700">{approvedVisits}</p>
                                         </div>
                                     </div>
-                                    
+
                                     <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3 shadow-sm print:shadow-none print:border-slate-300 relative overflow-hidden">
                                         <div className="absolute top-0 right-0 bottom-0 w-1 opacity-80" style={{ backgroundColor: printSettings.brandColor }}></div>
                                         <div className="w-9 h-9 rounded-lg flex items-center justify-center mr-1 bg-amber-50 text-amber-600">
@@ -700,7 +699,7 @@ export default function ClassroomVisitsReport({
                                             <p className="text-lg font-black leading-none text-amber-700">{averageScore}%</p>
                                         </div>
                                     </div>
-                                    
+
                                     <div className="bg-white border border-slate-200 rounded-xl p-3 flex items-center gap-3 shadow-sm print:shadow-none print:border-slate-300 relative overflow-hidden">
                                         <div className="absolute top-0 right-0 bottom-0 w-1 opacity-80" style={{ backgroundColor: printSettings.brandColor }}></div>
                                         <div className="w-9 h-9 rounded-lg flex items-center justify-center mr-1 bg-blue-50 text-blue-600">
@@ -713,7 +712,7 @@ export default function ClassroomVisitsReport({
                                     </div>
                                 </div>
                             )}
-                            
+
                             {/* Graphical Executive Summary (Bar Chart) */}
                             {printSettings.showKPIs && chartData.length > 0 && (
                                 <div className="mt-4 bg-white border border-slate-200 rounded-xl p-5 shadow-sm print:shadow-none print:border-slate-300 relative overflow-hidden mb-6">
@@ -727,7 +726,7 @@ export default function ClassroomVisitsReport({
                                                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                                                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{ fill: '#64748b', fontSize: 12, fontWeight: 600 }} dy={10} />
                                                 <YAxis axisLine={false} tickLine={false} tick={{ fill: '#94a3b8', fontSize: 12, fontWeight: 500 }} />
-                                                <Tooltip 
+                                                <Tooltip
                                                     cursor={{ fill: '#f8fafc' }}
                                                     contentStyle={{ borderRadius: '1rem', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)', textAlign: 'right', direction: 'rtl', padding: '12px 16px' }}
                                                     itemStyle={{ fontWeight: 'bold', fontSize: '13px', padding: '4px 0' }}
@@ -758,9 +757,9 @@ export default function ClassroomVisitsReport({
                                         </thead>
                                         <tbody>
                                             {sortedTeachers.map((teacher) => (
-                                                <TeacherVisitGroup 
-                                                    key={teacher.id} 
-                                                    teacher={teacher} 
+                                                <TeacherVisitGroup
+                                                    key={teacher.id}
+                                                    teacher={teacher}
                                                     printSettings={printSettings}
                                                 />
                                             ))}
@@ -781,7 +780,7 @@ export default function ClassroomVisitsReport({
                                 <div className="absolute top-0 left-1/2 -translate-x-1/2 w-40 h-1.5 rounded-b-lg" style={{ backgroundColor: printSettings.brandColor }}></div>
 
                                 {/* Official Signature Placeholders */}
-                                <div className="grid grid-cols-3 gap-6 mb-8 text-center print:grid">
+                                <div className="grid grid-cols-1 sm:grid-cols-3 print:grid-cols-3 gap-6 mb-8 text-center print:grid">
                                     <div>
                                         <p className="text-xs font-bold text-slate-500 mb-12">مُعد التقرير (الموجه)</p>
                                         <p className="text-sm font-black text-slate-800">....................................</p>
@@ -858,16 +857,16 @@ export default function ClassroomVisitsReport({
 const TeacherVisitGroup = ({ teacher, printSettings }) => {
     const [isExpanded, setIsExpanded] = useState(true);
     const recordsArray = Array.isArray(teacher?.records) ? teacher.records : (teacher?.records ? Object.values(teacher.records) : []);
-    
+
     const approvedCount = teacher.approved_visits || 0;
     const pendingCount = teacher.pending_visits || 0;
     const avgScore = teacher.avg_score || 0;
-    
+
     const isWarning = avgScore > 0 && avgScore < 75;
 
     return (
         <React.Fragment>
-            <tr 
+            <tr
                 className={`group cursor-pointer border-y ${isWarning ? 'bg-amber-50/30 border-amber-100 hover:bg-amber-50/60' : 'bg-slate-50/50 border-slate-100 hover:bg-slate-50'} transition-all duration-300 break-inside-avoid print:break-inside-avoid`}
                 onClick={() => setIsExpanded(!isExpanded)}
             >
@@ -877,7 +876,7 @@ const TeacherVisitGroup = ({ teacher, printSettings }) => {
                             <div className={`p-2 rounded-xl transition-transform duration-300 ${isExpanded ? 'bg-slate-200/50 rotate-180 text-slate-600' : 'bg-white shadow-sm text-slate-400 border border-slate-200 group-hover:border-slate-300'} print:hidden`}>
                                 <ChevronDown size={16} />
                             </div>
-                            
+
                             <div className="flex items-center gap-3">
                                 <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${isWarning ? 'bg-amber-100 border-amber-200 text-amber-600' : 'bg-slate-100 border-slate-200 text-slate-600'}`}>
                                     <Users size={18} />
@@ -917,8 +916,8 @@ const TeacherVisitGroup = ({ teacher, printSettings }) => {
             </tr>
 
             {recordsArray.map((record, index) => (
-                <tr 
-                    key={record.id} 
+                <tr
+                    key={record.id}
                     className={`border-b border-slate-100 hover:bg-slate-50/60 transition-colors print:border-slate-300 ${isExpanded ? '' : 'hidden print:table-row'} bg-white break-inside-avoid print:break-inside-avoid`}
                 >
                     <td className="py-3 px-4 text-slate-400 text-sm text-center font-medium">{index + 1}</td>

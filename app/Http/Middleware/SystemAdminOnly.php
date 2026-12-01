@@ -16,8 +16,11 @@ class SystemAdminOnly
     public function handle(Request $request, Closure $next): Response
     {
         $user = auth()->user();
-        if (!$user || !$user->role || $user->role->name !== 'مدير النظام') {
-            abort(403, 'غير مصرح لك بالوصول لهذه الصفحة. هذه الصفحة مخصصة لمدير النظام فقط.');
+        $isSystemAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
+        $isChairman = $user && $user->isChairman();
+
+        if (!$isSystemAdmin && !$isChairman) {
+            abort(403, 'غير مصرح لك بالوصول لهذه الصفحة. هذه الصفحة مخصصة لمدير النظام ورئيس مجلس الإدارة فقط.');
         }
 
         return $next($request);

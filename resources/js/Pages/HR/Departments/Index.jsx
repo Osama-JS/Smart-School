@@ -379,7 +379,7 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
             ) : (
                 <>
                     {/* Stats Dashboard */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
                         {statCards.map((stat, idx) => (
                             <div key={idx} className="group relative bg-white dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 rounded-[2rem] p-6 transition-all duration-300 hover:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.06)] dark:hover:shadow-none hover:-translate-y-1.5 overflow-hidden cursor-default">
                                 {/* Animated gradient accent line */}

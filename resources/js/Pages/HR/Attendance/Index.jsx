@@ -181,7 +181,7 @@ const EditModal = ({ record, onClose }) => {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4 pt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                         <div>
                             <label className="block text-xs font-bold text-slate-600 dark:text-slate-400 mb-2">وقت تسجيل الدخول</label>
                             <FlatpickrInput type="time" value={form.check_in} onChange={time => setForm({...form, check_in: time})} />

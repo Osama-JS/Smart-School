@@ -15,9 +15,9 @@ class ReportDesignSettingsController extends Controller implements \Illuminate\R
     {
         return [
             new \Illuminate\Routing\Controllers\Middleware(function ($request, $next) {
-                // Restricted to School Admin, Branch Manager, or General Director
+                // Restricted to School Admin, Branch Manager, General Director, or Board Chairman
                 $user = auth()->user();
-                if (!$user || !in_array($user->role?->name, ['مدير الفرع', 'المدير العام', 'مدير النظام'])) {
+                if (!$user || (!in_array($user->role?->name, ['مدير الفرع', 'المدير العام', 'مدير النظام']) && !$user->isChairman())) {
                     abort(403, 'غير مصرح بالوصول إلى إعدادات وتصميم تقارير المنظومة.');
                 }
                 return $next($request);

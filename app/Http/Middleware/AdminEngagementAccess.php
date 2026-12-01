@@ -16,8 +16,8 @@ class AdminEngagementAccess
     public function handle(Request $request, Closure $next): Response
     {
         $user = auth()->user();
-        
-        if (!$user || !$user->role || !in_array($user->role->name, ['مدير النظام', 'مدير الفرع'])) {
+
+        if (!$user || !$user->role || (!in_array($user->role->name, ['مدير النظام', 'مدير الفرع']) && !$user->isChairman())) {
             abort(403, 'غير مصرح لك بالوصول لهذه الصفحة.');
         }
 

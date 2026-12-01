@@ -425,12 +425,12 @@ export default function HolidaysIndex({ holidays, branches, academicYears, isAdm
                         </svg>
                     </div>
 
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
                         <div>
-                            <h1 className="text-2xl md:text-3xl font-black text-slate-805 dark:text-white tracking-tight">الإجازات الرسمية والعطلات</h1>
-                            <p className="text-primary-705/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">إدارة أيام العطل الرسمية للمؤسسة والفروع</p>
+                            <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight">الإجازات الرسمية والعطلات</h1>
+                            <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-xs sm:text-sm font-semibold">إدارة أيام العطل الرسمية للمؤسسة والفروع</p>
                         </div>
-                        <div className="flex items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                             <div className="hidden sm:flex items-center p-1 bg-white/50 dark:bg-[#121820]/50 rounded-2xl border border-primary-100 dark:border-primary-500/20 backdrop-blur-sm">
                                 <button
                                     onClick={() => setViewMode('table')}

@@ -277,7 +277,7 @@ export default function Index({
                 </div>
 
                 {/* KPI Stats */}
-                <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                     {[
                         { label: 'إجمالي السجلات', value: stats.total ?? 0, icon: Layers, color: 'text-primary-600 bg-primary-50 dark:bg-primary-500/10' },
                         { label: 'مرفوعة في الوقت', value: stats.uploaded ?? 0, icon: CheckCircle2, color: 'text-emerald-600 bg-emerald-50 dark:bg-emerald-500/10' },
