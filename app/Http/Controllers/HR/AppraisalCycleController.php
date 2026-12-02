@@ -80,18 +80,47 @@ class AppraisalCycleController extends Controller
             return;
         }
 
-        $notifiedManagerIds = [];
+        $notifiedUserIds = [];
+
+        // إشعار المدراء المباشرين إن وجدوا
         foreach ($employees as $employee) {
             if ($cycle->branch_id && $employee->user && $employee->user->branch_id !== $cycle->branch_id) {
                 continue;
             }
             $managerUser = $employee->manager?->user;
-            if ($managerUser && !in_array($managerUser->id, $notifiedManagerIds, true)) {
-                $notifiedManagerIds[] = $managerUser->id;
+            if ($managerUser && !in_array($managerUser->id, $notifiedUserIds, true)) {
+                $notifiedUserIds[] = $managerUser->id;
                 $notificationService->sendInternalNotification(
                     $managerUser->id,
-                    'دورة تقييم جديدة بانتظار تقييم المدير',
-                    "تم تفعيل دورة التقييم ({$cycle->title}) بدون مرحلة تقييم ذاتي، يرجى البدء في تقييم مرؤوسيك.",
+                    'دورة تقييم جديدة متاحة',
+                    "تم تفعيل دورة التقييم ({$cycle->title})، يمكنك الآن البدء في تقييم الموظفين.",
+                    'hr',
+                    $senderId
+                );
+            }
+        }
+
+        // إشعار مسؤولي التقييم والإدارة في الفرع حتى بدون تعيين مدير مباشر للموظف
+        $branchEvaluators = \App\Models\User::where(function ($q) use ($cycle) {
+                if ($cycle->branch_id) {
+                    $q->where('branch_id', $cycle->branch_id);
+                }
+            })
+            ->where(function ($q) {
+                $q->whereHas('role', function ($rq) {
+                    $rq->whereIn('name', ['مدير الفرع', 'مدير فرع', 'رئيس مجلس الإدارة'])
+                       ->orWhereHas('permissions', fn ($pq) => $pq->where('name', 'إدارة التقييمات الإدارية'));
+                });
+            })
+            ->get(['id']);
+
+        foreach ($branchEvaluators as $evaluatorUser) {
+            if (!in_array($evaluatorUser->id, $notifiedUserIds, true)) {
+                $notifiedUserIds[] = $evaluatorUser->id;
+                $notificationService->sendInternalNotification(
+                    $evaluatorUser->id,
+                    'دورة تقييم جديدة متاحة',
+                    "تم تفعيل دورة التقييم ({$cycle->title}) بدون مرحلة تقييم ذاتي، يمكنك الآن تقييم الموظفين واعتماد النتائج.",
                     'hr',
                     $senderId
                 );

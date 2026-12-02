@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import SelectInput from '@/Components/SelectInput';
-import { Eye, Play, Star, Clock, CheckCircle, Users, BarChart, AlertTriangle, Check, LayoutGrid, List, Sparkles, Search, Filter, ChevronDown, Award, TrendingUp, UserCheck, ShieldCheck, ArrowLeft, X } from 'lucide-react';
+import { Eye, Play, Star, Clock, CheckCircle, Users, BarChart, AlertTriangle, Check, LayoutGrid, List, Sparkles, Search, Filter, ChevronDown, Award, TrendingUp, UserCheck, ShieldCheck, ArrowLeft, X, Plus, UserPlus } from 'lucide-react';
 
 // ─── Animated Counter ─────────────────────────────────────────────────────────
 function AnimatedCounter({ value, duration = 600 }) {
@@ -130,8 +130,8 @@ function AppraisalCard({ appraisal, statusConfig, index }) {
 }
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
-export default function AppraisalsIndex({ appraisals, activeCycles }) {
-    const { auth, flash } = usePage().props;
+export default function AppraisalsIndex({ appraisals, activeCycles, employeesList = [], templatesList = [] }) {
+    const { auth, flash, isChairman } = usePage().props;
     const [processing, setProcessing] = useState(false);
     const [viewMode, setViewMode] = useState('table');
     const [filter, setFilter] = useState('all');
@@ -140,7 +140,59 @@ export default function AppraisalsIndex({ appraisals, activeCycles }) {
     const [generating, setGenerating] = useState(false);
     const [selectedCycleId, setSelectedCycleId] = useState('');
 
-    const canManage = auth?.permissions?.includes('إدارة التقييمات الإدارية') || auth?.user?.role?.name === 'مدير النظام';
+    // Quick individual appraisal modal state
+    const [showQuickModal, setShowQuickModal] = useState(false);
+    const [quickCreating, setQuickCreating] = useState(false);
+    const [quickCycleId, setQuickCycleId] = useState('');
+    const [quickEmployeeId, setQuickEmployeeId] = useState('');
+    const [quickTemplateId, setQuickTemplateId] = useState('');
+
+    const canManage =
+        auth?.permissions?.includes('إدارة التقييمات الإدارية') ||
+        auth?.user?.role?.name === 'مدير النظام' ||
+        auth?.user?.role?.name === 'مدير الفرع' ||
+        auth?.user?.role?.name === 'مدير فرع' ||
+        isChairman;
+
+    const openQuickModal = () => {
+        setQuickCycleId(activeCycles?.[0]?.id ? String(activeCycles[0].id) : '');
+        setQuickEmployeeId('');
+        setQuickTemplateId('');
+        setShowQuickModal(true);
+    };
+
+    const handleQuickEmployeeChange = (empId) => {
+        setQuickEmployeeId(empId);
+        const emp = (employeesList || []).find((e) => String(e.id) === String(empId));
+        if (emp?.job_grade_id) {
+            const matchedTpl = (templatesList || []).find((t) => String(t.job_grade_id) === String(emp.job_grade_id));
+            if (matchedTpl) {
+                setQuickTemplateId(String(matchedTpl.id));
+                return;
+            }
+        }
+        const genericTpl = (templatesList || []).find((t) => !t.job_grade_id);
+        setQuickTemplateId(genericTpl ? String(genericTpl.id) : (templatesList?.[0]?.id ? String(templatesList[0].id) : ''));
+    };
+
+    const handleQuickCreate = (e) => {
+        e.preventDefault();
+        if (!quickCycleId || !quickEmployeeId) return;
+        setQuickCreating(true);
+        router.post(
+            route('hr.appraisals.quick-create'),
+            {
+                cycle_id: quickCycleId,
+                employee_id: quickEmployeeId,
+                template_id: quickTemplateId || null,
+            },
+            {
+                preserveScroll: true,
+                onSuccess: () => setShowQuickModal(false),
+                onFinish: () => setQuickCreating(false),
+            }
+        );
+    };
 
     const startAppraisal = (cycleId) => {
         setProcessing(true);
@@ -166,8 +218,8 @@ export default function AppraisalsIndex({ appraisals, activeCycles }) {
 
     const statusConfig = {
         'pending_self': { label: 'بانتظار التقييم الذاتي', bg: 'bg-amber-50 dark:bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400', ring: 'ring-amber-200/50 dark:ring-amber-500/20', icon: Clock, dot: 'bg-amber-400', gradient: 'from-amber-400 via-amber-500 to-orange-400' },
-        'pending_manager': { label: 'بانتظار تقييم المدير', bg: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-600 dark:text-blue-400', ring: 'ring-blue-200/50 dark:ring-blue-500/20', icon: Users, dot: 'bg-blue-400', gradient: 'from-blue-400 via-blue-500 to-indigo-500' },
-        'pending_hr': { label: 'بانتظار اعتماد HR', bg: 'bg-violet-50 dark:bg-violet-500/10', text: 'text-violet-600 dark:text-violet-400', ring: 'ring-violet-200/50 dark:ring-violet-500/20', icon: ShieldCheck, dot: 'bg-violet-400', gradient: 'from-violet-400 via-violet-500 to-purple-500' },
+        'pending_manager': { label: 'بانتظار التقييم', bg: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-600 dark:text-blue-400', ring: 'ring-blue-200/50 dark:ring-blue-500/20', icon: Users, dot: 'bg-blue-400', gradient: 'from-blue-400 via-blue-500 to-indigo-500' },
+        'pending_hr': { label: 'بانتظار الاعتماد النهائي', bg: 'bg-violet-50 dark:bg-violet-500/10', text: 'text-violet-600 dark:text-violet-400', ring: 'ring-violet-200/50 dark:ring-violet-500/20', icon: ShieldCheck, dot: 'bg-violet-400', gradient: 'from-violet-400 via-violet-500 to-purple-500' },
         'completed': { label: 'مكتمل', bg: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', ring: 'ring-emerald-200/50 dark:ring-emerald-500/20', icon: CheckCircle, dot: 'bg-emerald-400', gradient: 'from-emerald-400 via-emerald-500 to-teal-500' }
     };
 
@@ -237,15 +289,24 @@ export default function AppraisalsIndex({ appraisals, activeCycles }) {
                                 </h1>
                             </div>
                             <p className="text-primary-700/70 dark:text-primary-300/60 text-sm font-semibold mr-14">
-                                التقييم الذاتي وتقييمات المدير المباشر واعتماد الموارد البشرية
+                                إدارة التقييمات الدورية للأداء الوظيفي والاعتماد النهائي
                             </p>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                            {canManage && activeCycles && activeCycles.length > 0 && (
+                                <button
+                                    onClick={openQuickModal}
+                                    className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl shadow-md shadow-emerald-500/20 text-sm font-bold transition-all active:scale-[0.97]"
+                                >
+                                    <UserPlus size={18} />
+                                    <span>تقييم موظف جديد</span>
+                                </button>
+                            )}
                             {canManage && (
                                 <button
                                     onClick={() => setShowGenerateModal(true)}
-                                    className="flex items-center gap-2.5 px-6 py-3.5 bg-gradient-to-r from-primary-600 to-violet-600 hover:from-primary-700 hover:to-violet-700 text-white rounded-2xl shadow-md shadow-primary-500/20 text-sm font-bold transition-all active:scale-[0.97] shrink-0"
+                                    className="flex items-center gap-2.5 px-5 py-3 bg-gradient-to-r from-primary-600 to-violet-600 hover:from-primary-700 hover:to-violet-700 text-white rounded-2xl shadow-md shadow-primary-500/20 text-sm font-bold transition-all active:scale-[0.97]"
                                 >
                                     <Sparkles size={18} />
                                     <span>توليد التقييمات</span>
@@ -253,7 +314,7 @@ export default function AppraisalsIndex({ appraisals, activeCycles }) {
                             )}
                             <Link
                                 href={route('hr.appraisals.dashboard')}
-                                className="flex items-center gap-2.5 px-6 py-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl shadow-sm text-sm font-bold transition-all active:scale-[0.97] shrink-0 group"
+                                className="flex items-center gap-2.5 px-5 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-2xl shadow-sm text-sm font-bold transition-all active:scale-[0.97] group"
                             >
                                 <BarChart size={18} className="text-primary-500 group-hover:scale-110 transition-transform" />
                                 <span>لوحة بيانات التقييم</span>
@@ -312,12 +373,12 @@ export default function AppraisalsIndex({ appraisals, activeCycles }) {
                             iconColor: 'text-amber-500', accent: 'from-amber-500/5 to-transparent'
                         },
                         {
-                            title: 'بانتظار المدير', value: counts.pending_manager, icon: UserCheck,
+                            title: 'بانتظار التقييم', value: counts.pending_manager, icon: UserCheck,
                             iconBg: 'bg-gradient-to-br from-blue-100 to-blue-50 dark:from-blue-500/15 dark:to-blue-500/5',
                             iconColor: 'text-blue-500', accent: 'from-blue-500/5 to-transparent'
                         },
                         {
-                            title: 'بانتظار HR', value: counts.pending_hr, icon: ShieldCheck,
+                            title: 'بانتظار الاعتماد النهائي', value: counts.pending_hr, icon: ShieldCheck,
                             iconBg: 'bg-gradient-to-br from-violet-100 to-violet-50 dark:from-violet-500/15 dark:to-violet-500/5',
                             iconColor: 'text-violet-500', accent: 'from-violet-500/5 to-transparent'
                         },
@@ -362,8 +423,8 @@ export default function AppraisalsIndex({ appraisals, activeCycles }) {
                             {[
                                 { key: 'all', label: 'الكل' },
                                 { key: 'pending_self', label: 'ذاتي' },
-                                { key: 'pending_manager', label: 'المدير' },
-                                { key: 'pending_hr', label: 'HR' },
+                                { key: 'pending_manager', label: 'قيد التقييم' },
+                                { key: 'pending_hr', label: 'الاعتماد' },
                                 { key: 'completed', label: 'مكتمل' },
                             ].map(tab => (
                                 <button
@@ -549,6 +610,96 @@ export default function AppraisalsIndex({ appraisals, activeCycles }) {
                                     <>
                                         <Play size={18} />
                                         <span>توليد التقييمات الآن</span>
+                                    </>
+                                )}
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* ── Quick Individual Appraisal Modal ── */}
+            {showQuickModal && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => !quickCreating && setShowQuickModal(false)} />
+                    <div className="relative bg-white dark:bg-slate-900 w-full max-w-md rounded-3xl shadow-2xl p-6 md:p-8 animate-slide-up border border-slate-100 dark:border-slate-800">
+                        <button onClick={() => !quickCreating && setShowQuickModal(false)} className="absolute top-4 left-4 p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 bg-slate-50 dark:bg-slate-800 rounded-xl transition-colors">
+                            <X size={20} />
+                        </button>
+
+                        <div className="flex items-center gap-4 mb-6">
+                            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-100 to-teal-200 dark:from-emerald-500/20 dark:to-teal-500/10 flex items-center justify-center shrink-0">
+                                <UserPlus size={26} className="text-emerald-600 dark:text-emerald-400" />
+                            </div>
+                            <div>
+                                <h3 className="text-xl font-black text-slate-800 dark:text-white">تقييم موظف جديد</h3>
+                                <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">اختر الموظف والدورة للبدء برصد الدرجات مباشرة</p>
+                            </div>
+                        </div>
+
+                        <form onSubmit={handleQuickCreate} className="space-y-4">
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">دورة التقييم النشطة</label>
+                                <SelectInput
+                                    value={quickCycleId}
+                                    onChange={val => setQuickCycleId(val)}
+                                    className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold dark:text-white"
+                                    disabled={quickCreating}
+                                    options={[
+                                        { value: '', label: '-- اختر الدورة --' },
+                                        ...(activeCycles || []).map(c => ({ value: String(c.id), label: c.title }))
+                                    ]}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">الموظف</label>
+                                <SelectInput
+                                    value={quickEmployeeId}
+                                    onChange={handleQuickEmployeeChange}
+                                    className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold dark:text-white"
+                                    disabled={quickCreating}
+                                    options={[
+                                        { value: '', label: '-- اختر الموظف --' },
+                                        ...(employeesList || []).map(emp => ({
+                                            value: String(emp.id),
+                                            label: `${emp.name} (${emp.job_grade_name})`
+                                        }))
+                                    ]}
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">قالب التقييم</label>
+                                <SelectInput
+                                    value={quickTemplateId}
+                                    onChange={val => setQuickTemplateId(val)}
+                                    className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold dark:text-white"
+                                    disabled={quickCreating}
+                                    options={[
+                                        { value: '', label: '-- تلقائي حسب الدرجة الوظيفية --' },
+                                        ...(templatesList || []).map(tpl => ({
+                                            value: String(tpl.id),
+                                            label: `${tpl.title} (${tpl.kpis_count || 0} معيار)`
+                                        }))
+                                    ]}
+                                />
+                            </div>
+
+                            <button
+                                type="submit"
+                                disabled={quickCreating || !quickCycleId || !quickEmployeeId}
+                                className="w-full flex items-center justify-center gap-2 px-6 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl text-sm font-bold transition-all active:scale-[0.98] disabled:opacity-50 mt-2"
+                            >
+                                {quickCreating ? (
+                                    <>
+                                        <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                                        <span>جاري التجهيز...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Play size={18} />
+                                        <span>فتح شاشة التقييم الآن</span>
                                     </>
                                 )}
                             </button>

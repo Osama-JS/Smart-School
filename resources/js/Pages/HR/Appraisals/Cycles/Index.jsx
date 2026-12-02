@@ -536,7 +536,7 @@ export default function CyclesIndex({ cycles }) {
                         </div>
 
                         {/* Type + Status */}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label className="flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2.5">
                                     <Timer size={13} className="text-primary-400" />
@@ -577,7 +577,7 @@ export default function CyclesIndex({ cycles }) {
                                 <h4 className="text-sm font-bold text-slate-800 dark:text-white flex items-center gap-2">
                                     تفعيل التقييم الذاتي
                                 </h4>
-                                <p className="text-xs text-slate-500 mt-1">يُطلب من الموظف تعبئة تقييمه لنفسه قبل أن يقوم المدير بالتقييم النهائي.</p>
+                                <p className="text-xs text-slate-500 mt-1">عند التفعيل يُطلب من الموظف تقييم نفسه أولاً؛ وعند الإيقاف يبدأ التقييم مباشرة لدى الإدارة/المقيّمين دون الحاجة لتحديد مدير مباشر.</p>
                             </div>
                             <label className="relative inline-flex items-center cursor-pointer">
                                 <input

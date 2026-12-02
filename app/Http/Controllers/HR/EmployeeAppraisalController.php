@@ -507,12 +507,15 @@ class EmployeeAppraisalController extends Controller
     {
         $user = Auth::user();
         $isSystemAdmin = $user->role && $user->role->name === 'مدير النظام';
+        $isChairman = $user->isChairman();
+        $isBranchManager = $user->role && in_array($user->role->name, ['مدير الفرع', 'مدير فرع']);
+        $canManage = $user->hasPermission('إدارة التقييمات الإدارية') || $isSystemAdmin || $isChairman || $isBranchManager;
         $branchId = $user->branch_id ?? session('branch_id');
         
         $query = EmployeeAppraisal::with(['employee.user', 'cycle', 'template', 'evaluators']);
 
         $employee = $user->employee;
-        if (!$user->hasPermission('عرض التقييمات الإدارية')) {
+        if (!$user->hasPermission('عرض التقييمات الإدارية') && !$canManage) {
             $query->where(function ($q) use ($employee, $user) {
                 if ($employee) {
                     $q->where('employee_id', $employee->id)
@@ -528,10 +531,35 @@ class EmployeeAppraisalController extends Controller
         }
 
         $appraisals = $query->latest()->get();
+
+        $employeesList = [];
+        $templatesList = [];
+        if ($canManage) {
+            $employeesQuery = Employee::with(['user:id,name,branch_id', 'jobGrade:id,name']);
+            if (!$isSystemAdmin && $branchId) {
+                $employeesQuery->whereHas('user', fn ($q) => $q->where('branch_id', $branchId));
+            }
+            $employeesList = $employeesQuery->get()
+                ->filter(fn ($e) => $e->user)
+                ->map(fn ($e) => [
+                    'id' => $e->id,
+                    'name' => $e->user->name,
+                    'job_grade_id' => $e->job_grade_id,
+                    'job_grade_name' => $e->jobGrade?->name ?? 'بدون درجة وظيفية',
+                ])
+                ->sortBy('name')
+                ->values();
+
+            $templatesList = AppraisalTemplate::withCount('kpis')
+                ->where('is_active', true)
+                ->get(['id', 'title', 'job_grade_id']);
+        }
         
         return Inertia::render('HR/Appraisals/Index', [
             'appraisals' => $appraisals,
-            'activeCycles' => AppraisalCycle::where('status', 'active')->get()
+            'activeCycles' => AppraisalCycle::where('status', 'active')->get(),
+            'employeesList' => $employeesList,
+            'templatesList' => $templatesList,
         ]);
     }
 
@@ -670,6 +698,79 @@ class EmployeeAppraisalController extends Controller
         }
 
         return redirect()->back()->with('success', "تم توليد {$generatedCount} تقييم بنجاح، وتم تخطي {$skippedCount} (موجودة مسبقاً أو بدون قالب).");
+    }
+
+    /**
+     * Quick-create or open an appraisal for a single employee directly by HR/Management
+     * without requiring direct manager setup or bulk cycle generation.
+     */
+    public function quickCreate(Request $request)
+    {
+        $validated = $request->validate([
+            'cycle_id' => 'required|exists:appraisal_cycles,id',
+            'employee_id' => 'required|exists:employees,id',
+            'template_id' => 'nullable|exists:appraisal_templates,id',
+        ], [
+            'cycle_id.required' => 'يرجى اختيار دورة التقييم.',
+            'employee_id.required' => 'يرجى اختيار الموظف.',
+        ]);
+
+        $employee = Employee::with('user')->findOrFail($validated['employee_id']);
+        $cycle = AppraisalCycle::findOrFail($validated['cycle_id']);
+
+        $existing = EmployeeAppraisal::where('employee_id', $employee->id)
+            ->where('cycle_id', $cycle->id)
+            ->first();
+
+        if ($existing) {
+            return redirect()->route('hr.appraisals.show', $existing->id)
+                ->with('success', 'تم فتح التقييم الموجود لهذا الموظف في هذه الدورة.');
+        }
+
+        $template = null;
+        if (!empty($validated['template_id'])) {
+            $template = AppraisalTemplate::with('kpis')->find($validated['template_id']);
+        }
+        if (!$template && $employee->job_grade_id) {
+            $template = AppraisalTemplate::with('kpis')
+                ->where('job_grade_id', $employee->job_grade_id)
+                ->where('is_active', true)
+                ->first();
+        }
+        if (!$template) {
+            $template = AppraisalTemplate::with('kpis')
+                ->whereNull('job_grade_id')
+                ->where('is_active', true)
+                ->first();
+        }
+        if (!$template) {
+            $template = AppraisalTemplate::with('kpis')
+                ->where('is_active', true)
+                ->first();
+        }
+
+        if (!$template) {
+            return redirect()->back()->with('error', 'لا يوجد قالب تقييم مفعّل متاح حالياً.');
+        }
+
+        $appraisal = EmployeeAppraisal::create([
+            'employee_id' => $employee->id,
+            'cycle_id' => $cycle->id,
+            'template_id' => $template->id,
+            'manager_id' => $employee->manager_id,
+            'status' => $cycle->requires_self_appraisal ? 'pending_self' : 'pending_manager',
+        ]);
+
+        foreach ($template->kpis as $kpi) {
+            $appraisal->scores()->create([
+                'kpi_id' => $kpi->id,
+            ]);
+        }
+
+        $appraisal->assignInitialEvaluators();
+
+        return redirect()->route('hr.appraisals.show', $appraisal->id)
+            ->with('success', 'تم إنشاء التقييم بنجاح، يمكنك البدء برصد الدرجات الآن.');
     }
 
     // Show Appraisal Form (Self or Manager view)
@@ -820,18 +921,37 @@ class EmployeeAppraisalController extends Controller
             'returned_at' => null,
         ]);
 
-        // Notify Manager
+        // Notify Manager or fallback to branch appraisal managers
         $appraisal->load(['employee.user', 'manager.user']);
+        $notificationService = new \App\Services\NotificationService();
+        $employeeName = $appraisal->employee->user->name ?? 'موظف';
         if ($appraisal->manager && $appraisal->manager->user) {
-            $notificationService = new \App\Services\NotificationService();
-            $employeeName = $appraisal->employee->user->name ?? 'موظف';
             $notificationService->sendInternalNotification(
                 $appraisal->manager->user->id,
-                'تقييم بانتظار الاعتماد',
-                "قام الموظف {$employeeName} بتقديم تقييمه الذاتي وهو بانتظار تقييمك.",
+                'تقييم بانتظار المراجعة والتقييم',
+                "قام الموظف {$employeeName} بتقديم تقييمه الذاتي وهو بانتظار التقييم.",
                 'hr',
                 Auth::id()
             );
+        } else {
+            $empBranchId = $appraisal->employee?->user?->branch_id;
+            $branchManagers = User::when($empBranchId, fn ($q) => $q->where('branch_id', $empBranchId))
+                ->where('id', '!=', Auth::id())
+                ->whereHas('role', function ($rq) {
+                    $rq->whereIn('name', ['مدير الفرع', 'مدير فرع', 'رئيس مجلس الإدارة'])
+                       ->orWhereHas('permissions', fn ($pq) => $pq->where('name', 'إدارة التقييمات الإدارية'));
+                })
+                ->get(['id']);
+
+            foreach ($branchManagers as $mgr) {
+                $notificationService->sendInternalNotification(
+                    $mgr->id,
+                    'تقييم بانتظار المراجعة والتقييم',
+                    "قام الموظف {$employeeName} بتقديم تقييمه الذاتي وهو بانتظار تقييم الإدارة.",
+                    'hr',
+                    Auth::id()
+                );
+            }
         }
 
         return redirect()->route('hr.appraisals.index')->with('success', 'تم تقديم التقييم الذاتي بنجاح.');
@@ -949,6 +1069,7 @@ class EmployeeAppraisalController extends Controller
             'recommended_training' => 'nullable|string|max:2000',
             'final_recommendation' => 'nullable|string|max:100',
             'force_advance_to_hr' => 'nullable|boolean',
+            'finalize_immediately' => 'nullable|boolean',
         ]);
 
         $actingRole = $access['evaluator_record']?->role_type ?? ($access['is_manager'] ? 'manager' : 'hr');
@@ -964,7 +1085,8 @@ class EmployeeAppraisalController extends Controller
             }
         }
 
-        $canForceAdvance = ($access['is_manager'] || $access['has_manage']) && (bool) ($validated['force_advance_to_hr'] ?? false);
+        $finalizeImmediately = $access['has_manage'] && (bool) ($validated['finalize_immediately'] ?? false);
+        $canForceAdvance = (($access['is_manager'] || $access['has_manage']) && (bool) ($validated['force_advance_to_hr'] ?? false)) || $finalizeImmediately;
 
         $result = $appraisal->submitEvaluatorAssessment(
             Auth::user(),
@@ -981,20 +1103,47 @@ class EmployeeAppraisalController extends Controller
             $actingRole
         );
 
+        if ($finalizeImmediately) {
+            $appraisal->refresh();
+            $appraisal->update([
+                'status' => 'completed',
+                'hr_id' => Auth::id(),
+                'hr_comments' => $validated['manager_comments'] ?? $appraisal->hr_comments,
+                'hr_signature' => ($validated['manager_signature'] ?: null) ?? $appraisal->hr_signature,
+                'final_score' => $appraisal->final_score ?? $appraisal->manager_score,
+                'return_reason' => null,
+                'returned_at' => null,
+            ]);
+
+            $appraisal->load('employee.user');
+            if ($appraisal->employee && $appraisal->employee->user) {
+                $notificationService = new \App\Services\NotificationService();
+                $notificationService->sendInternalNotification(
+                    $appraisal->employee->user->id,
+                    'الاعتماد النهائي للتقييم',
+                    "تم تقييم أدائك واعتماده نهائياً. يمكنك الآن الدخول للاطلاع على نتيجتك النهائية.",
+                    'hr',
+                    Auth::id()
+                );
+            }
+
+            return redirect()->route('hr.appraisals.index')->with('success', 'تم رصد الدرجات والاعتماد النهائي للتقييم بنجاح.');
+        }
+
         if ($result['all_submitted']) {
             $appraisal->load('employee.user');
             if ($appraisal->employee && $appraisal->employee->user) {
                 $notificationService = new \App\Services\NotificationService();
                 $notificationService->sendInternalNotification(
                     $appraisal->employee->user->id,
-                    'اكتمال تقييم المدير واللجنة',
-                    "تم استكمال تقييم أدائك، وهو الآن بانتظار الاعتماد النهائي من الموارد البشرية.",
+                    'اكتمال التقييم بانتظار الاعتماد النهائي',
+                    "تم استكمال تقييم أدائك، وهو الآن بانتظار الاعتماد النهائي.",
                     'hr',
                     Auth::id()
                 );
             }
 
-            return redirect()->route('hr.appraisals.index')->with('success', 'تم اعتماد التقييم بنجاح وتحويله إلى الموارد البشرية.');
+            return redirect()->route('hr.appraisals.index')->with('success', 'تم حفظ التقييم بنجاح وتحويله للاعتماد النهائي.');
         }
 
         return redirect()->route('hr.appraisals.show', $appraisal->id)->with(
@@ -1196,8 +1345,9 @@ class EmployeeAppraisalController extends Controller
     {
         $user = Auth::user();
         $isSystemAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
+        $isChairman = $user && $user->isChairman();
         $isBranchManager = $user && $user->role && in_array($user->role->name, ['مدير الفرع', 'مدير فرع']);
-        $hasManage = $user && ($user->hasPermission('إدارة التقييمات الإدارية') || $isSystemAdmin || $isBranchManager);
+        $hasManage = $user && ($user->hasPermission('إدارة التقييمات الإدارية') || $isSystemAdmin || $isChairman || $isBranchManager);
         $hasView = $user && ($user->hasPermission('عرض التقييمات الإدارية') || $hasManage);
         $employee = $user?->employee;
         $evaluatorRecord = $user

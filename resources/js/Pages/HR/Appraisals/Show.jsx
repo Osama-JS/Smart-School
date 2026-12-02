@@ -163,11 +163,10 @@ const RatingScaleButtons = ({ value, onChange }) => (
                     key={level.value}
                     type="button"
                     onClick={() => onChange(level.value)}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${
-                        isSelected
-                            ? level.activeClass
-                            : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-400'
-                    }`}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all flex items-center gap-1.5 ${isSelected
+                        ? level.activeClass
+                        : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-400'
+                        }`}
                 >
                     <span className="font-black">{level.value}</span>
                     <span className="text-[11px] opacity-90">{level.label}</span>
@@ -388,11 +387,10 @@ const DevelopmentPlanFields = ({ formData, setField }) => {
                                 key={option}
                                 type="button"
                                 onClick={() => setField('final_recommendation', active ? '' : option)}
-                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${
-                                    active
-                                        ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
-                                        : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-400'
-                                }`}
+                                className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all ${active
+                                    ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
+                                    : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-primary-400'
+                                    }`}
                             >
                                 {active ? '✓ ' : ''}
                                 {option}
@@ -413,7 +411,7 @@ export default function AppraisalsShow({
     availableEvaluators = [],
     currentEvaluator = null,
 }) {
-    const { auth, flash, errors } = usePage().props;
+    const { auth, flash, errors, isChairman } = usePage().props;
     const isEmployee =
         auth.user?.id === appraisal.employee?.user_id ||
         auth.user?.employee_id === appraisal.employee_id ||
@@ -426,7 +424,9 @@ export default function AppraisalsShow({
         auth.user?.permissions?.includes('إدارة التقييمات الإدارية') ||
         auth.user?.role?.name === 'مدير النظام' ||
         auth.user?.role?.name === 'مدير الفرع' ||
-        auth.user?.role?.name === 'مدير فرع';
+        auth.user?.role?.name === 'مدير فرع' ||
+        auth.user?.role?.name === 'رئيس مجلس الإدارة' ||
+        isChairman;
 
     const evaluatorsList = Array.isArray(appraisal.evaluators) ? appraisal.evaluators : [];
     const isEvaluator = Boolean(currentEvaluator);
@@ -440,6 +440,7 @@ export default function AppraisalsShow({
     const [showReturnModal, setShowReturnModal] = useState(false);
     const [showAddEvaluatorModal, setShowAddEvaluatorModal] = useState(false);
     const [scoreValidationMsg, setScoreValidationMsg] = useState('');
+    const [finalizingDirect, setFinalizingDirect] = useState(false);
 
     const { data: selfData, setData: setSelfData, post: postSelf, processing: selfProcessing } = useForm({
         scores: appraisal.scores.map((s) => ({
@@ -522,8 +523,7 @@ export default function AppraisalsShow({
         postSelf(route('hr.appraisals.submit-self', appraisal.id));
     };
 
-    const handleManagerSubmit = (e) => {
-        e.preventDefault();
+    const validateManagerScores = () => {
         const incomplete = appraisal.scores.some((orig, idx) => {
             if (!kpiAllowsRole(orig.kpi, actingRole, auth?.user)) return false;
             const val = Number(managerData.scores[idx]?.manager_score);
@@ -531,10 +531,33 @@ export default function AppraisalsShow({
         });
         if (incomplete) {
             setScoreValidationMsg('يرجى اختيار درجة التقييم (من 1 إلى 5) لجميع المعايير المخصصة لك قبل الاعتماد.');
-            return;
+            return false;
         }
         setScoreValidationMsg('');
+        return true;
+    };
+
+    const handleManagerSubmit = (e) => {
+        e.preventDefault();
+        if (!validateManagerScores()) return;
         postManager(route('hr.appraisals.submit-manager', appraisal.id), { preserveScroll: true });
+    };
+
+    const handleDirectFinalize = () => {
+        if (!validateManagerScores()) return;
+        setFinalizingDirect(true);
+        router.post(
+            route('hr.appraisals.submit-manager', appraisal.id),
+            {
+                ...managerData,
+                force_advance_to_hr: true,
+                finalize_immediately: true,
+            },
+            {
+                preserveScroll: true,
+                onFinish: () => setFinalizingDirect(false),
+            }
+        );
     };
 
     const handleHrSubmit = (e) => {
@@ -583,8 +606,8 @@ export default function AppraisalsShow({
 
     const statusConfig = {
         pending_self: { label: 'بانتظار التقييم الذاتي', bg: 'bg-amber-50 dark:bg-amber-500/10', text: 'text-amber-600 dark:text-amber-400', icon: Clock, border: 'border-amber-200 dark:border-amber-500/20' },
-        pending_manager: { label: 'بانتظار تقييم المدير', bg: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-600 dark:text-blue-400', icon: Users, border: 'border-blue-200 dark:border-blue-500/20' },
-        pending_hr: { label: 'بانتظار اعتماد HR', bg: 'bg-purple-50 dark:bg-purple-500/10', text: 'text-purple-600 dark:text-purple-400', icon: ShieldCheck, border: 'border-purple-200 dark:border-purple-500/20' },
+        pending_manager: { label: 'بانتظار التقييم', bg: 'bg-blue-50 dark:bg-blue-500/10', text: 'text-blue-600 dark:text-blue-400', icon: Users, border: 'border-blue-200 dark:border-blue-500/20' },
+        pending_hr: { label: 'بانتظار الاعتماد النهائي', bg: 'bg-purple-50 dark:bg-purple-500/10', text: 'text-purple-600 dark:text-purple-400', icon: ShieldCheck, border: 'border-purple-200 dark:border-purple-500/20' },
         completed: { label: 'مكتمل ومعتمد', bg: 'bg-emerald-50 dark:bg-emerald-500/10', text: 'text-emerald-600 dark:text-emerald-400', icon: CheckCircle, border: 'border-emerald-200 dark:border-emerald-500/20' },
     };
     const sc = statusConfig[appraisal.status] || statusConfig.pending_self;
@@ -726,13 +749,12 @@ export default function AppraisalsShow({
                                 return (
                                     <div key={step} className={`flex items-center gap-3 flex-1 ${isActive ? 'opacity-100' : isPast ? 'opacity-70' : 'opacity-40'}`}>
                                         <div
-                                            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border-2 ${
-                                                isActive
-                                                    ? config.bg + ' ' + config.border + ' ' + config.text
-                                                    : isPast
+                                            className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border-2 ${isActive
+                                                ? config.bg + ' ' + config.border + ' ' + config.text
+                                                : isPast
                                                     ? 'bg-slate-50 border-slate-200 text-slate-500'
                                                     : 'bg-transparent border-slate-200 border-dashed text-slate-400'
-                                            }`}
+                                                }`}
                                         >
                                             <StepIcon size={18} />
                                         </div>
@@ -779,11 +801,10 @@ export default function AppraisalsShow({
                                 return (
                                     <div
                                         key={ev.id}
-                                        className={`rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${
-                                            isMe
-                                                ? 'bg-primary-50/40 dark:bg-primary-500/10 border-primary-200 dark:border-primary-500/30'
-                                                : 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800'
-                                        }`}
+                                        className={`rounded-2xl p-4 border transition-all flex flex-col justify-between gap-3 ${isMe
+                                            ? 'bg-primary-50/40 dark:bg-primary-500/10 border-primary-200 dark:border-primary-500/30'
+                                            : 'bg-slate-50/70 dark:bg-slate-900/40 border-slate-200/70 dark:border-slate-800'
+                                            }`}
                                     >
                                         <div className="flex items-start justify-between gap-2">
                                             <div className="min-w-0">
@@ -913,13 +934,12 @@ export default function AppraisalsShow({
                                                 <div className="flex items-center gap-2 shrink-0">
                                                     {hasGap && (
                                                         <span
-                                                            className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${
-                                                                gap === 0
-                                                                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
-                                                                    : gap > 0
+                                                            className={`px-2.5 py-1 rounded-lg text-[10px] font-black ${gap === 0
+                                                                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+                                                                : gap > 0
                                                                     ? 'bg-blue-50 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300'
                                                                     : 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
-                                                            }`}
+                                                                }`}
                                                         >
                                                             {gap === 0 ? 'تقييم متطابق' : `فرق التقييم: ${gap > 0 ? `+${gap}` : gap}`}
                                                         </span>
@@ -1130,12 +1150,23 @@ export default function AppraisalsShow({
                                     )}
 
                                     <div className="flex flex-wrap items-center gap-3">
+                                        {isHR && (
+                                            <button
+                                                type="button"
+                                                onClick={handleDirectFinalize}
+                                                disabled={managerProcessing || finalizingDirect}
+                                                className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl font-bold text-sm transition-all flex items-center gap-2 shadow-md shadow-emerald-500/20 active:scale-95 disabled:opacity-50"
+                                            >
+                                                <CheckCircle size={16} />
+                                                {finalizingDirect ? 'جاري الاعتماد...' : 'اعتماد التقييم نهائياً مباشرة'}
+                                            </button>
+                                        )}
                                         <button
                                             type="submit"
-                                            disabled={managerProcessing}
+                                            disabled={managerProcessing || finalizingDirect}
                                             className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-2xl font-bold text-sm transition-all flex items-center gap-2 active:scale-95 disabled:opacity-50"
                                         >
-                                            <Send size={16} /> اعتماد تقييمي
+                                            <Send size={16} /> {isHR ? 'حفظ وإرسال للمراجعة' : 'اعتماد تقييمي'}
                                         </button>
                                         {canReturnToSelf && (
                                             <button
@@ -1155,11 +1186,11 @@ export default function AppraisalsShow({
                                 <div className="p-6 border-t border-slate-100 dark:border-slate-800 space-y-4">
                                     {appraisal.manager_comments && (
                                         <div className="bg-blue-50/50 dark:bg-blue-500/5 border border-blue-100 dark:border-blue-500/10 rounded-2xl p-4">
-                                            <p className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">ملاحظات المدير المباشر</p>
+                                            <p className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider mb-2">ملاحظات التقييم</p>
                                             <p className="text-sm text-slate-700 dark:text-slate-300 font-semibold whitespace-pre-wrap">{appraisal.manager_comments}</p>
                                             {appraisal.manager_score != null && (
                                                 <div className="mt-3 pt-3 border-t border-blue-100 dark:border-blue-500/10">
-                                                    <span className="text-xs font-bold text-blue-500">نتيجة تقييم المدير:</span>
+                                                    <span className="text-xs font-bold text-blue-500">نتيجة التقييم:</span>
                                                     <span className="mr-2 text-lg font-black text-blue-700 dark:text-blue-300">{appraisal.manager_score.toFixed(0)}%</span>
                                                 </div>
                                             )}
@@ -1238,7 +1269,7 @@ export default function AppraisalsShow({
                                                 onClick={() => setShowReturnModal(true)}
                                                 className="px-5 py-3 bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 rounded-2xl font-bold text-sm transition-all flex items-center gap-2"
                                             >
-                                                <RotateCcw size={16} /> إرجاع للمدير للمراجعة
+                                                <RotateCcw size={16} /> إرجاع للتقييم للمراجعة
                                             </button>
                                         )}
                                     </div>
@@ -1492,207 +1523,207 @@ export default function AppraisalsShow({
                     appraisal.manager_signature ||
                     appraisal.hr_signature ||
                     evaluatorsList.some((ev) => ev.signature)) && (
-                    <div className="mt-8 bg-white dark:bg-[#121820]/60 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden relative">
-                        <div className="absolute top-0 right-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-primary-500/20 to-transparent" />
-                        <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
-                            <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
-                                <ShieldCheck size={18} className="text-primary-500" />
-                                التواقيع والاعتمادات
-                            </h3>
-                        </div>
-                        <div className="p-6">
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                                {appraisal.cycle?.requires_self_appraisal && (
+                        <div className="mt-8 bg-white dark:bg-[#121820]/60 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden relative">
+                            <div className="absolute top-0 right-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-primary-500/20 to-transparent" />
+                            <div className="p-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50">
+                                <h3 className="font-bold text-slate-800 dark:text-white flex items-center gap-2">
+                                    <ShieldCheck size={18} className="text-primary-500" />
+                                    التواقيع والاعتمادات
+                                </h3>
+                            </div>
+                            <div className="p-6">
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    {appraisal.cycle?.requires_self_appraisal && (
+                                        <SignatureDisplay
+                                            signature={appraisal.employee_signature}
+                                            title="إقرار الموظف"
+                                            name={appraisal.employee?.user?.name}
+                                            role="الموظف المقيَّم"
+                                        />
+                                    )}
+                                    {evaluatorsList.some((ev) => ev.signature) ? (
+                                        evaluatorsList
+                                            .filter((ev) => ev.signature)
+                                            .map((ev) => (
+                                                <SignatureDisplay
+                                                    key={ev.id}
+                                                    signature={ev.signature}
+                                                    title={`توقيع ${EVALUATOR_ROLE_LABELS[ev.role_type] || ev.role_type}`}
+                                                    name={ev.user?.name}
+                                                    role={`الوزن: ${ev.weight}`}
+                                                />
+                                            ))
+                                    ) : (
+                                        <SignatureDisplay
+                                            signature={appraisal.manager_signature}
+                                            title="توقيع المقيّم"
+                                            name={appraisal.manager?.user?.name || 'الإدارة / المقيّم'}
+                                            role="المقيّم"
+                                        />
+                                    )}
                                     <SignatureDisplay
-                                        signature={appraisal.employee_signature}
-                                        title="إقرار الموظف"
-                                        name={appraisal.employee?.user?.name}
-                                        role="الموظف المقيَّم"
+                                        signature={appraisal.hr_signature}
+                                        title="الاعتماد النهائي (الموارد البشرية)"
+                                        name={appraisal.hr?.name}
+                                        role="مسؤول الموارد البشرية"
                                     />
-                                )}
-                                {evaluatorsList.some((ev) => ev.signature) ? (
-                                    evaluatorsList
-                                        .filter((ev) => ev.signature)
-                                        .map((ev) => (
-                                            <SignatureDisplay
-                                                key={ev.id}
-                                                signature={ev.signature}
-                                                title={`توقيع ${EVALUATOR_ROLE_LABELS[ev.role_type] || ev.role_type}`}
-                                                name={ev.user?.name}
-                                                role={`الوزن: ${ev.weight}`}
-                                            />
-                                        ))
-                                ) : (
-                                    <SignatureDisplay
-                                        signature={appraisal.manager_signature}
-                                        title="اعتماد المدير المباشر"
-                                        name={appraisal.manager?.user?.name}
-                                        role="المدير المباشر"
-                                    />
-                                )}
-                                <SignatureDisplay
-                                    signature={appraisal.hr_signature}
-                                    title="الاعتماد النهائي (الموارد البشرية)"
-                                    name={appraisal.hr?.name}
-                                    role="مسؤول الموارد البشرية"
-                                />
+                                </div>
                             </div>
                         </div>
-                    </div>
-                )}
+                    )}
             </div>
 
             {/* Add Participant Evaluator Modal */}
-            {showAddEvaluatorModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowAddEvaluatorModal(false)} />
-                    <div className="relative bg-white dark:bg-[#121820] rounded-3xl w-full max-w-lg p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
-                                <Users size={18} className="text-indigo-500" />
-                                إضافة مقيّم مشارك للجنة التقييم
-                            </h3>
-                            <button
-                                onClick={() => setShowAddEvaluatorModal(false)}
-                                className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600"
-                            >
-                                <X size={16} />
-                            </button>
-                        </div>
-
-                        <form onSubmit={handleAddEvaluator} className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                                    المقيّم <span className="text-rose-500">*</span>
-                                </label>
-                                <SelectInput
-                                    options={availableEvaluators.map((u) => ({
-                                        value: u.id,
-                                        label: `${u.name}${u.role_name ? ` (${u.role_name})` : ''}`,
-                                    }))}
-                                    value={evaluatorForm.data.evaluator_user_id}
-                                    onChange={(v) => evaluatorForm.setData('evaluator_user_id', v || '')}
-                                    placeholder="اختر الموجه أو المدير أو عضو اللجنة..."
-                                    required
-                                />
-                                {evaluatorForm.errors.evaluator_user_id && (
-                                    <p className="text-xs font-bold text-rose-500 mt-1">{evaluatorForm.errors.evaluator_user_id}</p>
-                                )}
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                                        الصفة في التقييم <span className="text-rose-500">*</span>
-                                    </label>
-                                    <select
-                                        value={evaluatorForm.data.role_type}
-                                        onChange={(e) => evaluatorForm.setData('role_type', e.target.value)}
-                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-400 dark:text-white"
-                                    >
-                                        {EVALUATOR_ROLE_OPTIONS.map((opt) => (
-                                            <option key={opt.value} value={opt.value}>
-                                                {opt.label}
-                                            </option>
-                                        ))}
-                                    </select>
-                                    {evaluatorForm.errors.role_type && (
-                                        <p className="text-xs font-bold text-rose-500 mt-1">{evaluatorForm.errors.role_type}</p>
-                                    )}
-                                </div>
-
-                                <div>
-                                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                                        الوزن النسبي (1 - 100) <span className="text-rose-500">*</span>
-                                    </label>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max="100"
-                                        required
-                                        value={evaluatorForm.data.weight}
-                                        onChange={(e) => evaluatorForm.setData('weight', e.target.value)}
-                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-400 dark:text-white"
-                                    />
-                                    {evaluatorForm.errors.weight && (
-                                        <p className="text-xs font-bold text-rose-500 mt-1">{evaluatorForm.errors.weight}</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="flex justify-end gap-2 pt-2">
+                {showAddEvaluatorModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                        <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowAddEvaluatorModal(false)} />
+                        <div className="relative bg-white dark:bg-[#121820] rounded-3xl w-full max-w-lg p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
+                                    <Users size={18} className="text-indigo-500" />
+                                    إضافة مقيّم مشارك للجنة التقييم
+                                </h3>
                                 <button
-                                    type="button"
                                     onClick={() => setShowAddEvaluatorModal(false)}
-                                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
+                                    className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600"
                                 >
-                                    إلغاء
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={evaluatorForm.processing}
-                                    className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black disabled:opacity-50"
-                                >
-                                    حفظ وإضافة
+                                    <X size={16} />
                                 </button>
                             </div>
-                        </form>
-                    </div>
-                </div>
-            )}
 
-            {/* Return Appraisal Modal */}
-            {showReturnModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-                    <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowReturnModal(false)} />
-                    <div className="relative bg-white dark:bg-[#121820] rounded-3xl w-full max-w-lg p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-                        <div className="flex items-center justify-between">
-                            <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
-                                <RotateCcw size={18} className="text-amber-500" />
-                                إرجاع التقييم للمراجعة
-                            </h3>
-                            <button onClick={() => setShowReturnModal(false)} className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600">
-                                <X size={16} />
-                            </button>
+                            <form onSubmit={handleAddEvaluator} className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                                        المقيّم <span className="text-rose-500">*</span>
+                                    </label>
+                                    <SelectInput
+                                        options={availableEvaluators.map((u) => ({
+                                            value: u.id,
+                                            label: `${u.name}${u.role_name ? ` (${u.role_name})` : ''}`,
+                                        }))}
+                                        value={evaluatorForm.data.evaluator_user_id}
+                                        onChange={(v) => evaluatorForm.setData('evaluator_user_id', v || '')}
+                                        placeholder="اختر الموجه أو المدير أو عضو اللجنة..."
+                                        required
+                                    />
+                                    {evaluatorForm.errors.evaluator_user_id && (
+                                        <p className="text-xs font-bold text-rose-500 mt-1">{evaluatorForm.errors.evaluator_user_id}</p>
+                                    )}
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                                            الصفة في التقييم <span className="text-rose-500">*</span>
+                                        </label>
+                                        <select
+                                            value={evaluatorForm.data.role_type}
+                                            onChange={(e) => evaluatorForm.setData('role_type', e.target.value)}
+                                            className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-400 dark:text-white"
+                                        >
+                                            {EVALUATOR_ROLE_OPTIONS.map((opt) => (
+                                                <option key={opt.value} value={opt.value}>
+                                                    {opt.label}
+                                                </option>
+                                            ))}
+                                        </select>
+                                        {evaluatorForm.errors.role_type && (
+                                            <p className="text-xs font-bold text-rose-500 mt-1">{evaluatorForm.errors.role_type}</p>
+                                        )}
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                                            الوزن النسبي (1 - 100) <span className="text-rose-500">*</span>
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min="1"
+                                            max="100"
+                                            required
+                                            value={evaluatorForm.data.weight}
+                                            onChange={(e) => evaluatorForm.setData('weight', e.target.value)}
+                                            className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-bold outline-none focus:border-indigo-400 dark:text-white"
+                                        />
+                                        {evaluatorForm.errors.weight && (
+                                            <p className="text-xs font-bold text-rose-500 mt-1">{evaluatorForm.errors.weight}</p>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="flex justify-end gap-2 pt-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowAddEvaluatorModal(false)}
+                                        className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
+                                    >
+                                        إلغاء
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={evaluatorForm.processing}
+                                        className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-black disabled:opacity-50"
+                                    >
+                                        حفظ وإضافة
+                                    </button>
+                                </div>
+                            </form>
                         </div>
-
-                        <form onSubmit={handleReturnSubmit} className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
-                                    سبب الإرجاع والتعديلات المطلوبة <span className="text-rose-500">*</span>
-                                </label>
-                                <textarea
-                                    rows={3}
-                                    required
-                                    value={returnForm.data.return_reason}
-                                    onChange={(e) => returnForm.setData('return_reason', e.target.value)}
-                                    placeholder="اكتب السبب بوضوح ليظهر للموظف أو المدير..."
-                                    className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-medium outline-none focus:border-amber-400 dark:text-white"
-                                />
-                                {returnForm.errors.return_reason && (
-                                    <p className="text-xs font-bold text-rose-500 mt-1">{returnForm.errors.return_reason}</p>
-                                )}
-                            </div>
-                            <div className="flex justify-end gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setShowReturnModal(false)}
-                                    className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
-                                >
-                                    إلغاء
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={returnForm.processing}
-                                    className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black disabled:opacity-50"
-                                >
-                                    تأكيد الإرجاع
-                                </button>
-                            </div>
-                        </form>
                     </div>
-                </div>
-            )}
+                )}
+
+                {/* Return Appraisal Modal */}
+                {showReturnModal && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                        <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowReturnModal(false)} />
+                        <div className="relative bg-white dark:bg-[#121820] rounded-3xl w-full max-w-lg p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+                            <div className="flex items-center justify-between">
+                                <h3 className="text-lg font-black text-slate-800 dark:text-white flex items-center gap-2">
+                                    <RotateCcw size={18} className="text-amber-500" />
+                                    إرجاع التقييم للمراجعة
+                                </h3>
+                                <button onClick={() => setShowReturnModal(false)} className="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-slate-600">
+                                    <X size={16} />
+                                </button>
+                            </div>
+
+                            <form onSubmit={handleReturnSubmit} className="space-y-4">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                                        سبب الإرجاع والتعديلات المطلوبة <span className="text-rose-500">*</span>
+                                    </label>
+                                    <textarea
+                                        rows={3}
+                                        required
+                                        value={returnForm.data.return_reason}
+                                        onChange={(e) => returnForm.setData('return_reason', e.target.value)}
+                                        placeholder="اكتب السبب بوضوح ليظهر للموظف أو المدير..."
+                                        className="w-full bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl px-4 py-3 text-sm font-medium outline-none focus:border-amber-400 dark:text-white"
+                                    />
+                                    {returnForm.errors.return_reason && (
+                                        <p className="text-xs font-bold text-rose-500 mt-1">{returnForm.errors.return_reason}</p>
+                                    )}
+                                </div>
+                                <div className="flex justify-end gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowReturnModal(false)}
+                                        className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-bold"
+                                    >
+                                        إلغاء
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={returnForm.processing}
+                                        className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-black disabled:opacity-50"
+                                    >
+                                        تأكيد الإرجاع
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                )}
         </AdminLayout>
     );
 }

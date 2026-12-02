@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import SelectInput from '@/Components/SelectInput';
+import PreviewTemplateModal from './PreviewTemplateModal';
 import { Plus, Edit2, Trash2, X, Save, FileSignature, Layers, Check, BarChart, ChevronDown, ChevronUp, Target, Sparkles, GripVertical, ToggleLeft, ToggleRight, Briefcase, Scale, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 // ─── Animated Counter ─────────────────────────────────────────────────────────
@@ -88,7 +89,7 @@ const getEvaluatorRoleLabel = (roleVal, jobGrades = []) => {
 };
 
 // ─── Template Card ────────────────────────────────────────────────────────────
-function TemplateCard({ template, jobGrades = [], onEdit, onDelete, index }) {
+function TemplateCard({ template, jobGrades = [], onPreview, onEdit, onDelete, index }) {
     const [expanded, setExpanded] = useState(false);
     const totalWeight = template.kpis?.reduce((sum, kpi) => sum + (parseInt(kpi.weight) || 0), 0) || 0;
 
@@ -201,7 +202,13 @@ function TemplateCard({ template, jobGrades = [], onEdit, onDelete, index }) {
                 )}
 
                 {/* Actions Row */}
-                <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-100/80 dark:border-slate-800/40">
+                <div className="flex flex-wrap items-center justify-end gap-2 pt-4 border-t border-slate-100/80 dark:border-slate-800/40">
+                    <button
+                        onClick={() => onPreview(template)}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50/70 dark:bg-indigo-500/10 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 border border-indigo-200/30 dark:border-indigo-500/10 transition-all active:scale-95"
+                    >
+                        <Eye size={13} /> معاينة
+                    </button>
                     <button
                         onClick={() => onEdit(template)}
                         className="flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-primary-600 dark:text-primary-400 bg-primary-50/70 dark:bg-primary-500/10 hover:bg-primary-100 dark:hover:bg-primary-500/20 border border-primary-200/30 dark:border-primary-500/10 transition-all active:scale-95"
@@ -229,6 +236,7 @@ export default function TemplatesIndex({ templates, jobGrades }) {
     const [showModal, setShowModal] = useState(false);
     const [editingId, setEditingId] = useState(null);
     const [filter, setFilter] = useState('all'); // all, active, inactive
+    const [previewTemplate, setPreviewTemplate] = useState(null);
 
     const { data, setData, post, put, delete: destroy, reset, errors, processing } = useForm({
         title: '',
@@ -428,6 +436,7 @@ export default function TemplatesIndex({ templates, jobGrades }) {
                                 key={template.id}
                                 template={template}
                                 jobGrades={jobGrades}
+                                onPreview={setPreviewTemplate}
                                 onEdit={openModal}
                                 onDelete={handleDelete}
                                 index={index}
@@ -666,7 +675,22 @@ export default function TemplatesIndex({ templates, jobGrades }) {
                         </div>
 
                         {/* Submit Row */}
-                        <div className="flex items-center justify-end gap-3 pt-3">
+                        <div className="flex flex-wrap items-center justify-end gap-3 pt-3">
+                            <button
+                                type="button"
+                                onClick={() => setPreviewTemplate({
+                                    title: data.title || 'معاينة القالب الجديد',
+                                    description: data.description,
+                                    is_active: data.is_active,
+                                    job_grade_id: data.job_grade_id,
+                                    job_grade: (jobGrades || []).find(g => String(g.id) === String(data.job_grade_id)) || null,
+                                    kpis: (data.kpis || []).filter(k => (k.name || '').trim() !== ''),
+                                })}
+                                className="px-5 py-3 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-500/20 rounded-xl font-bold text-sm hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-colors flex items-center gap-2 active:scale-95 mr-auto sm:mr-0"
+                            >
+                                <Eye size={16} />
+                                <span>معاينة قبل الحفظ</span>
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => setShowModal(false)}
@@ -685,6 +709,12 @@ export default function TemplatesIndex({ templates, jobGrades }) {
                         </div>
                     </form>
                 </Modal>
+
+                <PreviewTemplateModal
+                    template={previewTemplate}
+                    jobGrades={jobGrades}
+                    onClose={() => setPreviewTemplate(null)}
+                />
             </div>
         </AdminLayout>
     );
