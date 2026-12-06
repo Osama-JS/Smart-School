@@ -60,6 +60,27 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
             }
         }
 
+        $visitSummary = (clone $query)
+            ->reorder()
+            ->selectRaw('teacher_id, supervisor_id, grade_id, division_id, COUNT(*) as visits_count')
+            ->groupBy('teacher_id', 'supervisor_id', 'grade_id', 'division_id')
+            ->orderByDesc('visits_count')
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'teacher_id' => $row->teacher_id,
+                    'teacher_name' => $row->teacher?->name ?? '—',
+                    'supervisor_id' => $row->supervisor_id,
+                    'supervisor_name' => $row->supervisor?->name ?? '—',
+                    'grade_id' => $row->grade_id,
+                    'grade_name' => $row->grade?->name ?? '—',
+                    'division_id' => $row->division_id,
+                    'division_name' => $row->division?->name ?? '—',
+                    'visits_count' => (int) $row->visits_count,
+                ];
+            })
+            ->values();
+
         $visits = $query->paginate(15)->withQueryString();
         
         // جلب المعلمين فقط في نفس الفرع
@@ -89,6 +110,7 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
 
         return Inertia::render('Academic/ClassroomVisits/Index', [
             'visits' => $visits,
+            'visitSummary' => $visitSummary,
             'teachers' => $teachers,
             'supervisors' => $supervisors,
             'grades' => $grades,

@@ -132,6 +132,7 @@ class FollowupBookController extends Controller
 
         $teachersData = [];
         $deptStatsMap = [];
+        $summaryMap = [];
 
         $totalExpectedAll = 0;
         $totalPublishedAll = 0;
@@ -211,6 +212,28 @@ class FollowupBookController extends Controller
                     if ($statusCode === 'draft') $draftCount++;
                     if ($statusCode === 'missing') $missingCount++;
 
+                    $sumGradeId = $prep?->grade_id ?? $lesson->division?->grade?->id ?? 0;
+                    $sumGradeName = $prep?->grade?->name ?? $lesson->division?->grade?->name ?? 'غير محدد';
+                    $sumSubjectId = $prep?->subject_id ?? $lesson->subject_id ?? 0;
+                    $sumSubjectName = $prep?->subject?->name ?? $lesson->subject?->name ?? 'غير محدد';
+                    $sumKey = "{$teacher->id}_{$sumGradeId}_{$sumSubjectId}";
+                    if (!isset($summaryMap[$sumKey])) {
+                        $summaryMap[$sumKey] = [
+                            'teacher_id' => $teacher->id,
+                            'teacher_name' => $teacher->name,
+                            'grade_id' => $sumGradeId,
+                            'grade_name' => $sumGradeName,
+                            'subject_id' => $sumSubjectId,
+                            'subject_name' => $sumSubjectName,
+                            'expected_count' => 0,
+                            'prepared_count' => 0,
+                        ];
+                    }
+                    $summaryMap[$sumKey]['expected_count']++;
+                    if (in_array($statusCode, ['published', 'late'], true)) {
+                        $summaryMap[$sumKey]['prepared_count']++;
+                    }
+
                     $records[] = [
                         'id' => $prep ? $prep->id : 'm_' . $teacher->id . '_' . $dateStr . '_' . $lesson->id,
                         'date' => $dateStr,
@@ -253,6 +276,28 @@ class FollowupBookController extends Controller
                 if ($statusCode === 'published') $publishedCount++;
                 if ($statusCode === 'late') $lateCount++;
                 if ($statusCode === 'draft') $draftCount++;
+
+                $sumGradeId = $p->grade_id ?? 0;
+                $sumGradeName = $p->grade?->name ?? 'غير محدد';
+                $sumSubjectId = $p->subject_id ?? 0;
+                $sumSubjectName = $p->subject?->name ?? 'غير محدد';
+                $sumKey = "{$teacher->id}_{$sumGradeId}_{$sumSubjectId}";
+                if (!isset($summaryMap[$sumKey])) {
+                    $summaryMap[$sumKey] = [
+                        'teacher_id' => $teacher->id,
+                        'teacher_name' => $teacher->name,
+                        'grade_id' => $sumGradeId,
+                        'grade_name' => $sumGradeName,
+                        'subject_id' => $sumSubjectId,
+                        'subject_name' => $sumSubjectName,
+                        'expected_count' => 0,
+                        'prepared_count' => 0,
+                    ];
+                }
+                $summaryMap[$sumKey]['expected_count']++;
+                if (in_array($statusCode, ['published', 'late'], true)) {
+                    $summaryMap[$sumKey]['prepared_count']++;
+                }
 
                 $records[] = [
                     'id' => $p->id,
@@ -316,6 +361,41 @@ class FollowupBookController extends Controller
 
         $departmentChartData = array_values($deptStatsMap);
 
+        $summaryRows = collect($summaryMap)->map(function ($row) {
+            $expected = (int) $row['expected_count'];
+            $prepared = (int) $row['prepared_count'];
+            $percentage = $expected > 0 ? min(100, (int) round(($prepared / $expected) * 100)) : 0;
+
+            if ($percentage >= 100) {
+                $statusCode = 'complete';
+                $statusLabel = 'مكتمل';
+            } elseif ($percentage === 0) {
+                $statusCode = 'none';
+                $statusLabel = 'لا يوجد';
+            } else {
+                $statusCode = 'partial';
+                $statusLabel = 'مكتمل جزئياً';
+            }
+
+            return [
+                'teacher_id' => $row['teacher_id'],
+                'teacher_name' => $row['teacher_name'],
+                'grade_id' => $row['grade_id'],
+                'grade_name' => $row['grade_name'],
+                'subject_id' => $row['subject_id'],
+                'subject_name' => $row['subject_name'],
+                'expected_count' => $expected,
+                'prepared_count' => $prepared,
+                'percentage' => $percentage,
+                'status_code' => $statusCode,
+                'status' => $statusLabel,
+                'has_preparations' => $prepared > 0,
+            ];
+        })->sort(function ($a, $b) {
+            return [$a['teacher_name'], $a['grade_name'], $a['subject_name']]
+                <=> [$b['teacher_name'], $b['grade_name'], $b['subject_name']];
+        })->values()->all();
+
         $kpis = [
             'total_expected' => $totalExpectedAll,
             'total_published' => $totalPublishedAll,
@@ -337,6 +417,7 @@ class FollowupBookController extends Controller
 
         return [
             'teachersData' => $teachersData,
+            'summaryRows' => $summaryRows,
             'kpis' => $kpis,
             'departmentChartData' => $departmentChartData,
             'departments' => $departments,
@@ -353,6 +434,7 @@ class FollowupBookController extends Controller
 
         return Inertia::render('Admin/FollowupBooks/Index', [
             'teachers' => $data['teachersData'],
+            'summaryRows' => $data['summaryRows'],
             'kpis' => $data['kpis'],
             'departmentChartData' => $data['departmentChartData'],
             'departments' => $data['departments'],
@@ -376,7 +458,7 @@ class FollowupBookController extends Controller
     {
         $data = $this->getFilterData($request);
 
-        return Inertia::render('HR/Reports/FollowupBooks', [
+        return Inertia::render('HR/Reports/LessonPreparations', [
             'teachers' => $data['teachersData'],
             'kpis' => $data['kpis'],
             'departmentChartData' => $data['departmentChartData'],
@@ -400,9 +482,9 @@ class FollowupBookController extends Controller
     public function export(Request $request)
     {
         $data = $this->getFilterData($request);
-        $teachersData = $data['teachersData'];
+        $isSummary = $request->input('tab') === 'summary';
 
-        $fileName = 'teachers_preparations_report_' . date('Y-m-d') . '.csv';
+        $fileName = ($isSummary ? 'lesson_preparations_summary_' : 'teachers_preparations_report_') . date('Y-m-d') . '.csv';
 
         $headers = [
             "Content-type"        => "text/csv; charset=UTF-8",
@@ -411,6 +493,33 @@ class FollowupBookController extends Controller
             "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
             "Expires"             => "0"
         ];
+
+        if ($isSummary) {
+            $summaryRows = $data['summaryRows'];
+            $summaryColumns = ['اسم المعلم', 'الصف', 'المادة', 'النسبة', 'الحالة'];
+
+            $callback = function () use ($summaryRows, $summaryColumns) {
+                $file = fopen('php://output', 'w');
+                fputs($file, "\xEF\xBB\xBF");
+                fputcsv($file, $summaryColumns);
+
+                foreach ($summaryRows as $row) {
+                    fputcsv($file, [
+                        $row['teacher_name'],
+                        $row['grade_name'],
+                        $row['subject_name'],
+                        $row['percentage'] . '%',
+                        $row['status'],
+                    ]);
+                }
+
+                fclose($file);
+            };
+
+            return response()->stream($callback, 200, $headers);
+        }
+
+        $teachersData = $data['teachersData'];
 
         $columns = [
             'اسم المعلم',
@@ -490,7 +599,7 @@ class FollowupBookController extends Controller
                     $format = \Spatie\LaravelPdf\Enums\Format::tryFrom(strtolower($paperSize)) ?? \Spatie\LaravelPdf\Enums\Format::A4;
                 }
 
-                $pdf = \Spatie\LaravelPdf\Facades\Pdf::view('pdf.hr.followup-books', $data)
+                $pdf = \Spatie\LaravelPdf\Facades\Pdf::view('pdf.hr.lesson-preparations', $data)
                     ->format($format)
                     ->margins($margins[0], $margins[1], $margins[2] + 12, $margins[3])
                     ->footerHtml($footerHtml);
@@ -532,13 +641,13 @@ class FollowupBookController extends Controller
                                ->showBackground()
                                ->waitUntilNetworkIdle()
                                ->delay(2000);
-                })->download('followup_books_report.pdf');
+                })->download('lesson_preparations_report.pdf');
             } catch (\Throwable $e) {
                 \Log::warning('PDF generation via Browsershot failed (' . $e->getMessage() . '), falling back to printable view.');
             }
         }
 
-        return response()->view('pdf.hr.followup-books', array_merge($data, ['autoPrint' => true]), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
+        return response()->view('pdf.hr.lesson-preparations', array_merge($data, ['autoPrint' => true]), 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     public function show(Request $request, User $teacher)
@@ -663,6 +772,56 @@ class FollowupBookController extends Controller
             'periodStart' => $start->format('Y-m-d'),
             'periodEnd' => $end->format('Y-m-d'),
         ]);
+    }
+
+    public function printPreparations(Request $request, User $teacher)
+    {
+        $startDateInput = $request->query('start_date');
+        $endDateInput = $request->query('end_date');
+        $gradeId = $request->query('grade_id');
+        $subjectId = $request->query('subject_id');
+
+        if ($startDateInput && $endDateInput) {
+            $start = Carbon::parse($startDateInput)->startOfDay();
+            $end = Carbon::parse($endDateInput)->endOfDay();
+        } else {
+            $start = now()->startOfWeek(Carbon::SATURDAY)->startOfDay();
+            $end = $start->copy()->addDays(6)->endOfDay();
+        }
+
+        $preparations = LessonPreparation::with([
+            'subject:id,name',
+            'grade:id,name',
+            'division:id,name',
+            'period:id,period_name',
+            'reviewer:id,name',
+        ])
+            ->where('teacher_id', $teacher->id)
+            ->where('status', '!=', 'draft')
+            ->whereBetween('preparation_date', [$start->format('Y-m-d'), $end->format('Y-m-d')])
+            ->when($gradeId, fn ($q) => $q->where('grade_id', $gradeId))
+            ->when($subjectId, fn ($q) => $q->where('subject_id', $subjectId))
+            ->orderBy('preparation_date')
+            ->orderBy('period_id')
+            ->get();
+
+        $gradeName = $gradeId
+            ? (Grade::where('id', $gradeId)->value('name') ?: $preparations->first()?->grade?->name)
+            : null;
+        $subjectName = $subjectId
+            ? (Subject::where('id', $subjectId)->value('name') ?: $preparations->first()?->subject?->name)
+            : null;
+
+        return response()->view('pdf.hr.lesson-preparation-print', [
+            'teacher' => $teacher,
+            'preparations' => $preparations,
+            'gradeName' => $gradeName,
+            'subjectName' => $subjectName,
+            'periodStart' => $start->format('Y-m-d'),
+            'periodEnd' => $end->format('Y-m-d'),
+            'branchId' => $teacher->branch_id ?? auth()->user()?->branch_id,
+            'brandColor' => '#63a22f',
+        ], 200, ['Content-Type' => 'text/html; charset=UTF-8']);
     }
 
     public function updateSettings(Request $request)

@@ -7,10 +7,10 @@ import FlatpickrInput from '@/Components/FlatpickrInput';
 import SelectInput from '@/Components/SelectInput';
 import RichTextEditor from '@/Components/RichTextEditor';
 
-import { 
+import {
     BookOpen, Search, Filter, Plus, FileText, CheckCircle, RotateCcw,
     X, Edit, Trash2, Calendar, Clock, AlertCircle, ChevronDown, Check, Eye, MoreVertical,
-    CalendarDays, CalendarIcon, Users, GraduationCap, User, Target, Star, PenTool, MessageSquare, ListTodo, Download
+    CalendarDays, CalendarIcon, Users, GraduationCap, User, Target, Star, PenTool, MessageSquare, ListTodo, Download, BarChart
 } from 'lucide-react';
 import ExcelJS from 'exceljs';
 
@@ -100,8 +100,8 @@ function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl', icon:
                                     )}
                                 </div>
                             </div>
-                            <button 
-                                onClick={onClose} 
+                            <button
+                                onClick={onClose}
                                 className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 flex items-center justify-center transition-colors shrink-0"
                             >
                                 <X size={20} />
@@ -129,13 +129,12 @@ function Pagination({ data }) {
                 {data.links.map((link, i) => (
                     <button key={i} disabled={!link.url || link.active}
                         onClick={() => link.url && router.get(link.url, {}, { preserveScroll: true })}
-                        className={`px-3.5 py-2 text-xs font-bold rounded-xl border transition-all duration-200 ${
-                            link.active
-                                ? 'bg-primary-500 text-white border-primary-500 shadow-sm dark:bg-primary-600 dark:border-primary-600'
-                                : link.url
-                                    ? 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-primary-600 dark:hover:text-primary-400'
-                                    : 'bg-white dark:bg-slate-950 text-slate-300 dark:text-slate-650 border-slate-100 dark:border-slate-850/50 cursor-not-allowed'
-                        }`}
+                        className={`px-3.5 py-2 text-xs font-bold rounded-xl border transition-all duration-200 ${link.active
+                            ? 'bg-primary-500 text-white border-primary-500 shadow-sm dark:bg-primary-600 dark:border-primary-600'
+                            : link.url
+                                ? 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-primary-600 dark:hover:text-primary-400'
+                                : 'bg-white dark:bg-slate-950 text-slate-300 dark:text-slate-650 border-slate-100 dark:border-slate-850/50 cursor-not-allowed'
+                            }`}
                         dangerouslySetInnerHTML={{ __html: link.label }}
                     />
                 ))}
@@ -144,8 +143,9 @@ function Pagination({ data }) {
     );
 }
 
-export default function ClassroomVisitsIndex({ auth, visits, teachers, supervisors, grades, filters }) {
+export default function ClassroomVisitsIndex({ auth, visits, visitSummary = [], teachers, supervisors, grades, filters }) {
     const { flash, logo_url } = usePage().props;
+    const [activeTab, setActiveTab] = useState('list');
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false);
     const [isTeacherSignModalOpen, setIsTeacherSignModalOpen] = useState(false);
@@ -302,13 +302,14 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
     };
 
     const exportToExcel = async () => {
-        if (!visits?.data || visits.data.length === 0) {
+        const isSummary = activeTab === 'summary';
+        if (isSummary ? (!visitSummary || visitSummary.length === 0) : (!visits?.data || visits.data.length === 0)) {
             alert('لا توجد بيانات لتصديرها');
             return;
         }
 
         const workbook = new ExcelJS.Workbook();
-        const sheet = workbook.addWorksheet('الزيارات الصفية', { views: [{ rightToLeft: true }] });
+        const sheet = workbook.addWorksheet(isSummary ? 'ملخص الزيارات الصفية' : 'الزيارات الصفية', { views: [{ rightToLeft: true }] });
 
         let logoId = null;
         if (logo_url) {
@@ -334,63 +335,78 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
             }
         }
 
-        sheet.columns = [
-            { width: 25 }, // A: التاريخ
-            { width: 30 }, // B: المعلم
-            { width: 25 }, // C: الصف والشعبة
-            { width: 20 }, // D: نوع الزيارة
-            { width: 30 }, // E: الموجه
-            { width: 20 }, // F: الحالة
-        ];
-
-        if (logoId !== null) {
-            sheet.addImage(logoId, { tl: { col: 3, row: 1.1 }, ext: { width: 85, height: 85 } });
+        if (isSummary) {
+            sheet.columns = [
+                { width: 32 }, // A: اسم المعلم
+                { width: 32 }, // B: اسم الموجه
+                { width: 28 }, // C: الصف والشعبة
+                { width: 18 }, // D: عدد الزيارات
+            ];
+        } else {
+            sheet.columns = [
+                { width: 25 }, // A: التاريخ
+                { width: 30 }, // B: المعلم
+                { width: 25 }, // C: الصف والشعبة
+                { width: 20 }, // D: نوع الزيارة
+                { width: 30 }, // E: الموجه
+                { width: 20 }, // F: الحالة
+            ];
         }
 
+        if (logoId !== null) {
+            sheet.addImage(logoId, { tl: { col: isSummary ? 2 : 3, row: 1.1 }, ext: { width: 85, height: 85 } });
+        }
+
+        const lastCol = isSummary ? 'D' : 'F';
+        const leftMergeEnd = isSummary ? 'B' : 'C';
+        const rightMergeStart = isSummary ? 'C' : 'D';
+
         sheet.getRow(1).height = 10;
-        sheet.mergeCells('A1:F1');
+        sheet.mergeCells(`A1:${lastCol}1`);
         sheet.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF6B9B37' } };
 
-        sheet.mergeCells('A2:C2');
+        sheet.mergeCells(`A2:${leftMergeEnd}2`);
         const titleCell = sheet.getCell('A2');
         titleCell.value = 'مدارس القيم الأهلية';
         titleCell.font = { name: 'Segoe UI', size: 24, bold: true, color: { argb: 'FF6B9B37' } };
         titleCell.alignment = { horizontal: 'right', vertical: 'middle' };
 
-        sheet.mergeCells('A3:C3');
+        sheet.mergeCells(`A3:${leftMergeEnd}3`);
         const enTitleCell = sheet.getCell('A3');
         enTitleCell.value = 'AL QIYAM CIVEL SCHOOLS';
         enTitleCell.font = { name: 'Segoe UI', size: 16, bold: true, color: { argb: 'FF6B9B37' } };
         enTitleCell.alignment = { horizontal: 'right', vertical: 'middle' };
 
-        sheet.mergeCells('A4:C4');
+        sheet.mergeCells(`A4:${leftMergeEnd}4`);
         const subTitleCell = sheet.getCell('A4');
         subTitleCell.value = 'النظام الأكاديمي - الزيارات الصفية';
         subTitleCell.font = { name: 'Segoe UI', size: 12, bold: true, color: { argb: 'FFE32636' } };
         subTitleCell.alignment = { horizontal: 'right', vertical: 'middle' };
 
-        sheet.mergeCells('D2:F2');
-        const typeCell = sheet.getCell('D2');
-        typeCell.value = 'نوع التقرير: سجل الزيارات الصفية';
+        sheet.mergeCells(`${rightMergeStart}2:${lastCol}2`);
+        const typeCell = sheet.getCell(`${rightMergeStart}2`);
+        typeCell.value = isSummary ? 'نوع التقرير: ملخص الزيارات الصفية' : 'نوع التقرير: سجل الزيارات الصفية';
         typeCell.font = { size: 10, color: { argb: 'FF64748B' }, name: 'Segoe UI' };
         typeCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
 
         const printDate = new Date().toLocaleString('ar-EG');
-        sheet.mergeCells('D3:F3');
-        const dateCell = sheet.getCell('D3');
+        sheet.mergeCells(`${rightMergeStart}3:${lastCol}3`);
+        const dateCell = sheet.getCell(`${rightMergeStart}3`);
         dateCell.value = `تاريخ التصدير: ${printDate}`;
         dateCell.font = { size: 10, color: { argb: 'FF64748B' }, name: 'Segoe UI' };
         dateCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
 
-        sheet.mergeCells('D4:F4');
-        const statusCell = sheet.getCell('D4');
+        sheet.mergeCells(`${rightMergeStart}4:${lastCol}4`);
+        const statusCell = sheet.getCell(`${rightMergeStart}4`);
         statusCell.value = 'حالة التقرير: معتمد ✔';
         statusCell.font = { size: 11, bold: true, color: { argb: 'FF6B9B37' }, name: 'Segoe UI' };
         statusCell.alignment = { vertical: 'middle', horizontal: 'left', wrapText: true };
 
         sheet.getRow(5).height = 15;
 
-        const headers = ['التاريخ', 'المعلم', 'الصف والشعبة', 'نوع الزيارة', 'الموجه', 'الحالة'];
+        const headers = isSummary
+            ? ['اسم المعلم', 'اسم الموجه', 'الصف والشعبة', 'عدد الزيارات']
+            : ['التاريخ', 'المعلم', 'الصف والشعبة', 'نوع الزيارة', 'الموجه', 'الحالة'];
         const headerRow = sheet.addRow(headers);
         headerRow.height = 30;
 
@@ -406,47 +422,69 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
             };
         });
 
-        visits.data.forEach((visit) => {
-            const dateStr = visit.visit_date ? `${getDayName(visit.visit_date)} - ${formatDate(visit.visit_date)}` : '-';
-            const teacherStr = visit.teacher?.name || '-';
-            const gradeStr = `${visit.grade?.name || '-'} ${visit.division ? `- ${visit.division.name}` : ''}`;
-            const typeStr = visit.visit_type || '-';
-            const supervisorStr = visit.supervisor?.name || '-';
-            const statusStr = visit.is_approved ? 'معتمدة' : 'غير معتمدة';
-
-            const rowData = [
-                dateStr,
-                teacherStr,
-                gradeStr,
-                typeStr,
-                supervisorStr,
-                statusStr
-            ];
-
-            const row = sheet.addRow(rowData);
-            row.height = 35;
-            
-            row.eachCell((cell, colNumber) => {
-                cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-                cell.font = { name: 'Segoe UI', size: 10, color: { argb: 'FF212529' } };
-                cell.border = {
-                    bottom: { style: 'thin', color: { argb: 'FFDEE2E6' } },
-                    left: { style: 'thin', color: { argb: 'FFDEE2E6' } },
-                    right: { style: 'thin', color: { argb: 'FFDEE2E6' } }
-                };
-                
-                if (colNumber === 6) {
-                    cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: visit.is_approved ? 'FF15803D' : 'FFB45309' } };
-                    if (visit.is_approved) {
-                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
-                    } else {
-                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
-                    }
-                }
+        if (isSummary) {
+            visitSummary.forEach((item) => {
+                const gradeStr = `${item.grade_name || '-'} ${item.division_name && item.division_name !== '—' ? `- ${item.division_name}` : ''}`;
+                const row = sheet.addRow([
+                    item.teacher_name || '-',
+                    item.supervisor_name || '-',
+                    gradeStr,
+                    item.visits_count ?? 0,
+                ]);
+                row.height = 30;
+                row.eachCell((cell, colNumber) => {
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.font = { name: 'Segoe UI', size: 10, bold: colNumber === 4, color: { argb: 'FF212529' } };
+                    cell.border = {
+                        bottom: { style: 'thin', color: { argb: 'FFDEE2E6' } },
+                        left: { style: 'thin', color: { argb: 'FFDEE2E6' } },
+                        right: { style: 'thin', color: { argb: 'FFDEE2E6' } }
+                    };
+                });
             });
-        });
+            sheet.autoFilter = `A6:D${visitSummary.length + 6}`;
+        } else {
+            visits.data.forEach((visit) => {
+                const dateStr = visit.visit_date ? `${getDayName(visit.visit_date)} - ${formatDate(visit.visit_date)}` : '-';
+                const teacherStr = visit.teacher?.name || '-';
+                const gradeStr = `${visit.grade?.name || '-'} ${visit.division ? `- ${visit.division.name}` : ''}`;
+                const typeStr = visit.visit_type || '-';
+                const supervisorStr = visit.supervisor?.name || '-';
+                const statusStr = visit.is_approved ? 'معتمدة' : 'غير معتمدة';
 
-        sheet.autoFilter = `A6:F${visits.data.length + 6}`;
+                const rowData = [
+                    dateStr,
+                    teacherStr,
+                    gradeStr,
+                    typeStr,
+                    supervisorStr,
+                    statusStr
+                ];
+
+                const row = sheet.addRow(rowData);
+                row.height = 35;
+
+                row.eachCell((cell, colNumber) => {
+                    cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+                    cell.font = { name: 'Segoe UI', size: 10, color: { argb: 'FF212529' } };
+                    cell.border = {
+                        bottom: { style: 'thin', color: { argb: 'FFDEE2E6' } },
+                        left: { style: 'thin', color: { argb: 'FFDEE2E6' } },
+                        right: { style: 'thin', color: { argb: 'FFDEE2E6' } }
+                    };
+                    
+                    if (colNumber === 6) {
+                        cell.font = { name: 'Segoe UI', size: 10, bold: true, color: { argb: visit.is_approved ? 'FF15803D' : 'FFB45309' } };
+                        if (visit.is_approved) {
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFDCFCE7' } };
+                        } else {
+                            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEF3C7' } };
+                        }
+                    }
+                });
+            });
+            sheet.autoFilter = `A6:F${visits.data.length + 6}`;
+        }
         sheet.views = [{ state: 'frozen', ySplit: 6, rightToLeft: true }];
 
         sheet.pageSetup = {
@@ -475,7 +513,7 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
             const url = window.URL.createObjectURL(blob);
             const anchor = document.createElement('a');
             anchor.href = url;
-            anchor.download = `الزيارات_الصفية_${new Date().toISOString().split('T')[0]}.xlsx`;
+            anchor.download = `${isSummary ? 'ملخص_الزيارات_الصفية' : 'الزيارات_الصفية'}_${new Date().toISOString().split('T')[0]}.xlsx`;
             anchor.click();
             window.URL.revokeObjectURL(url);
         });
@@ -501,7 +539,7 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                 {/* Header Section */}
                 <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
                     <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
+
                     <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
                         <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
@@ -509,7 +547,7 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                             <circle cx="500" cy="160" r="6" className="fill-primary-400" />
                         </svg>
                     </div>
-                    
+
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
                             <h1 className="text-2xl md:text-3xl font-black text-slate-805 dark:text-white tracking-tight">إدارة الزيارات الصفية</h1>
@@ -540,7 +578,7 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                 {/* Filters Section */}
                 <div className="bg-white dark:bg-[#121820]/60 p-6 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm relative overflow-hidden">
                     <div className="absolute top-0 right-0 left-0 h-[1px] bg-gradient-to-r from-transparent via-primary-500/20 to-transparent" />
-                    
+
                     <div className="flex items-center gap-2 mb-4">
                         <Filter size={18} className="text-primary-500" />
                         <h3 className="font-bold text-slate-800 dark:text-white">تصفية النتائج</h3>
@@ -550,24 +588,24 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                         {/* Teacher Filter */}
                         <div className="group flex flex-col">
                             <label className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-400 uppercase tracking-wider">المعلم</label>
-                            <SelectInput 
-                                className="w-full" 
-                                value={filterData.teacher_id} 
-                                onChange={val => setFilterData({...filterData, teacher_id: val})}
+                            <SelectInput
+                                className="w-full"
+                                value={filterData.teacher_id}
+                                onChange={val => setFilterData({ ...filterData, teacher_id: val })}
                                 options={[
                                     { value: '', label: 'جميع المعلمين' },
                                     ...teachers.map(t => ({ value: t.id, label: t.name }))
                                 ]}
                             />
                         </div>
-                        
+
                         {/* Supervisor Filter */}
                         <div className="group flex flex-col">
                             <label className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-400 uppercase tracking-wider">الموجه</label>
-                            <SelectInput 
-                                className="w-full" 
-                                value={filterData.supervisor_id} 
-                                onChange={val => setFilterData({...filterData, supervisor_id: val})}
+                            <SelectInput
+                                className="w-full"
+                                value={filterData.supervisor_id}
+                                onChange={val => setFilterData({ ...filterData, supervisor_id: val })}
                                 options={[
                                     { value: '', label: 'جميع الموجهين' },
                                     ...supervisors.map(s => ({ value: s.id, label: s.name }))
@@ -578,10 +616,10 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                         {/* Grade Filter */}
                         <div className="group flex flex-col">
                             <label className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-400 uppercase tracking-wider">الصف</label>
-                            <SelectInput 
-                                className="w-full" 
-                                value={filterData.grade_id} 
-                                onChange={val => setFilterData({...filterData, grade_id: val})}
+                            <SelectInput
+                                className="w-full"
+                                value={filterData.grade_id}
+                                onChange={val => setFilterData({ ...filterData, grade_id: val })}
                                 options={[
                                     { value: '', label: 'جميع الصفوف' },
                                     ...grades.map(g => ({ value: g.id, label: g.name }))
@@ -592,28 +630,28 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                         {/* Date Range Filter */}
                         <div className="group flex flex-col">
                             <label className="mb-1.5 text-[11px] font-bold text-slate-500 dark:text-400 uppercase tracking-wider">التاريخ (من - إلى)</label>
-                            <FlatpickrInput 
+                            <FlatpickrInput
                                 type="date"
                                 options={{ mode: 'range' }}
                                 className="w-full bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700 rounded-xl !py-[11px] !text-sm transition-all hover:bg-slate-100 dark:hover:bg-slate-800/80 !pl-8"
                                 value={filterData.date_range}
-                                onChange={val => setFilterData({...filterData, date_range: val})}
+                                onChange={val => setFilterData({ ...filterData, date_range: val })}
                                 placeholder="اختر الفترة..."
                             />
                         </div>
                     </div>
 
                     <div className="flex items-center gap-3 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800/80">
-                        <button 
-                            onClick={handleFilter} 
+                        <button
+                            onClick={handleFilter}
                             className="px-6 py-2.5 bg-primary-500 hover:bg-primary-600 text-white rounded-xl font-bold flex items-center gap-2 transition-all shadow-sm hover:shadow-md hover:shadow-primary-500/20 text-sm"
                         >
                             <Filter size={16} />
                             تطبيق الفرز
                         </button>
                         {hasActiveFilters && (
-                            <button 
-                                onClick={resetFilters} 
+                            <button
+                                onClick={resetFilters}
                                 className="px-6 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-xl font-bold flex items-center gap-2 transition-all text-sm"
                             >
                                 <RotateCcw size={16} />
@@ -623,7 +661,50 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                     </div>
                 </div>
 
+                {/* Tabs Switcher */}
+                <div className="flex flex-wrap items-center gap-2 bg-white/80 dark:bg-[#121820]/70 p-2 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm w-fit">
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('list')}
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                            activeTab === 'list'
+                                ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <ListTodo size={16} />
+                        <span>سجل الزيارات</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-black ${
+                            activeTab === 'list'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}>
+                            {visits?.total ?? visits?.data?.length ?? 0}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('summary')}
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                            activeTab === 'summary'
+                                ? 'bg-primary-500 text-white shadow-md shadow-primary-500/20'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <BarChart size={16} />
+                        <span>ملخص الزيارات</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-black ${
+                            activeTab === 'summary'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}>
+                            {visitSummary.length}
+                        </span>
+                    </button>
+                </div>
+
                 {/* Table View */}
+                {activeTab === 'list' ? (
                 <div className="bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden animate-fade-in">
                     <div className="overflow-x-auto">
                         <table className="w-full text-right border-collapse">
@@ -680,18 +761,18 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                                         <Clock size={12} /> قيد المراجعة
                                                     </span>
                                                 )}
-                                                
+
                                                 <span className={`text-[10px] font-bold ${visit.teacher_signature ? 'text-emerald-500' : 'text-slate-400'}`}>
                                                     {visit.teacher_signature ? '✓ توقيع المعلم' : '× بانتظار المعلم'}
                                                 </span>
                                             </div>
                                         </td>
                                         <td className="px-6 py-4">
-                                            <ActionMenu 
-                                                visit={visit} 
-                                                onPreview={openPreviewModal} 
-                                                onEdit={openEditModal} 
-                                                onDelete={handleDelete} 
+                                            <ActionMenu
+                                                visit={visit}
+                                                onPreview={openPreviewModal}
+                                                onEdit={openEditModal}
+                                                onDelete={handleDelete}
                                                 onApprove={openApproveModal}
                                                 onTeacherSign={openTeacherSignModal}
                                                 auth={auth}
@@ -715,20 +796,97 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                         <Pagination data={visits} />
                     </div>
                 </div>
+                ) : (
+                <div className="bg-white/75 dark:bg-slate-900/75 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-3xl shadow-sm overflow-hidden animate-fade-in">
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-right border-collapse">
+                            <thead>
+                                <tr className="bg-slate-50/50 dark:bg-slate-900/50 border-b border-slate-100 dark:border-slate-800">
+                                    <th className="px-6 py-4 text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">#</th>
+                                    <th className="px-6 py-4 text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">اسم المعلم</th>
+                                    <th className="px-6 py-4 text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">اسم الموجه</th>
+                                    <th className="px-6 py-4 text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider">الصف والشعبة</th>
+                                    <th className="px-6 py-4 text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider text-center">عدد الزيارات</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                {visitSummary.map((row, idx) => (
+                                    <tr key={`${row.teacher_id}-${row.supervisor_id}-${row.grade_id}-${row.division_id}-${idx}`} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors">
+                                        <td className="px-6 py-4 text-xs font-bold text-slate-400">
+                                            {idx + 1}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-2.5">
+                                                <div className="w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-900/30 text-primary-600 flex items-center justify-center font-bold text-xs shrink-0">
+                                                    {row.teacher_name?.charAt(0)}
+                                                </div>
+                                                <span>{row.teacher_name}</span>
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 text-sm font-semibold text-slate-600 dark:text-slate-300">
+                                            {row.supervisor_name}
+                                        </td>
+                                        <td className="px-6 py-4">
+                                            <div className="flex flex-col">
+                                                <span className="font-semibold text-slate-700 dark:text-slate-300">{row.grade_name}</span>
+                                                {row.division_name && row.division_name !== '—' && (
+                                                    <span className="text-xs text-slate-500 bg-slate-100 dark:bg-slate-800 w-max px-2 py-0.5 rounded-md mt-1">
+                                                        {row.division_name}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
+                                            <span className="inline-flex items-center justify-center min-w-[2.25rem] px-3 py-1 rounded-full text-sm font-black bg-primary-50 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 border border-primary-200/70 dark:border-primary-500/25">
+                                                {row.visits_count}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))}
+                                {visitSummary.length === 0 && (
+                                    <tr>
+                                        <td colSpan="5" className="px-6 py-16 text-center">
+                                            <div className="flex flex-col items-center justify-center text-slate-400 dark:text-slate-500">
+                                                <BarChart size={48} className="mb-4 opacity-20" />
+                                                <p className="font-bold text-lg">لا توجد بيانات للملخص</p>
+                                                <p className="text-sm mt-1">لم يتم العثور على أية زيارات صفية مطابقة للفرز الحالي.</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                            {visitSummary.length > 0 && (
+                                <tfoot>
+                                    <tr className="bg-slate-50/80 dark:bg-slate-900/80 border-t border-slate-200/70 dark:border-slate-800">
+                                        <td colSpan="4" className="px-6 py-4 text-sm font-black text-slate-700 dark:text-slate-200">
+                                            إجمالي الزيارات الصفية
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
+                                            <span className="inline-flex items-center justify-center min-w-[2.5rem] px-3.5 py-1 rounded-full text-sm font-black bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/25">
+                                                {visitSummary.reduce((sum, r) => sum + (Number(r.visits_count) || 0), 0)}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            )}
+                        </table>
+                    </div>
+                </div>
+                )}
             </div>
 
             {/* Create/Edit Modal */}
-            <Modal 
-                isOpen={isCreateModalOpen} 
-                onClose={() => setIsCreateModalOpen(false)} 
-                maxWidth="max-w-2xl" 
+            <Modal
+                isOpen={isCreateModalOpen}
+                onClose={() => setIsCreateModalOpen(false)}
+                maxWidth="max-w-2xl"
                 title={selectedVisit ? 'تعديل الزيارة الصفية' : 'إضافة زيارة صفية جديدة'}
                 icon={BookOpen}
                 subtitle={selectedVisit ? 'تحديث تفاصيل الزيارة الصفية المحددة' : 'أدخل تفاصيل الزيارة الصفية ليتم إضافتها للنظام'}
             >
                 <form onSubmit={submit} className="flex flex-col h-full">
                     <div className="p-6 sm:p-8 space-y-6">
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
                                 <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
@@ -743,7 +901,7 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                         required
                                     />
                                 </div>
-                                {errors.visit_date && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.visit_date}</p>}
+                                {errors.visit_date && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12} /> {errors.visit_date}</p>}
                             </div>
 
                             <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
@@ -783,7 +941,7 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                 placeholder="-- اختر المعلم --"
                                 required
                             />
-                            {errors.teacher_id && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.teacher_id}</p>}
+                            {errors.teacher_id && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12} /> {errors.teacher_id}</p>}
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -802,9 +960,9 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                     placeholder="-- اختر الصف --"
                                     required
                                 />
-                                {errors.grade_id && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.grade_id}</p>}
+                                {errors.grade_id && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12} /> {errors.grade_id}</p>}
                             </div>
-                            
+
                             <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
                                 <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
                                     <Users size={16} className="text-primary-500" />
@@ -819,54 +977,54 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                     required
                                     disabled={!data.grade_id}
                                 />
-                                {errors.division_id && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.division_id}</p>}
+                                {errors.division_id && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12} /> {errors.division_id}</p>}
                             </div>
                         </div>
 
-                    <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
-                        <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
-                            <MessageSquare size={16} className="text-primary-500" />
-                            النقاط التي تم مناقشتها مع المعلم
-                        </label>
-                        <div className="bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm transition-all focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20">
-                            <RichTextEditor 
-                                value={data.discussed_points}
-                                onChange={content => setData('discussed_points', content)}
-                                placeholder="أدخل النقاط التي تمت مناقشتها خلال الزيارة..."
-                            />
+                        <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
+                            <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
+                                <MessageSquare size={16} className="text-primary-500" />
+                                النقاط التي تم مناقشتها مع المعلم
+                            </label>
+                            <div className="bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm transition-all focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20">
+                                <RichTextEditor
+                                    value={data.discussed_points}
+                                    onChange={content => setData('discussed_points', content)}
+                                    placeholder="أدخل النقاط التي تمت مناقشتها خلال الزيارة..."
+                                />
+                            </div>
                         </div>
-                    </div>
 
-                    <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
-                        <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
-                            <ListTodo size={16} className="text-primary-500" />
-                            الملاحظات والتوصيات
-                        </label>
-                        <div className="bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm transition-all focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20">
-                            <RichTextEditor 
-                                value={data.notes}
-                                onChange={content => setData('notes', content)}
-                                placeholder="اكتب أهم الملاحظات والتوصيات الخاصة بالمعلم..."
-                            />
+                        <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
+                            <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
+                                <ListTodo size={16} className="text-primary-500" />
+                                الملاحظات والتوصيات
+                            </label>
+                            <div className="bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden shadow-sm transition-all focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20">
+                                <RichTextEditor
+                                    value={data.notes}
+                                    onChange={content => setData('notes', content)}
+                                    placeholder="اكتب أهم الملاحظات والتوصيات الخاصة بالمعلم..."
+                                />
+                            </div>
                         </div>
-                    </div>
 
-                    <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
-                        <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
-                            <PenTool size={16} className="text-primary-500" /> توقيع الموجه 
-                            {selectedVisit && selectedVisit.supervisor_signature && (
-                                <span className="text-emerald-600 dark:text-emerald-400 font-normal text-xs mr-2 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-1 rounded-md">
-                                    (تم الإرفاق، ارسم لتغييره)
-                                </span>
-                            )}
-                        </label>
-                        <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-[#121820] shadow-sm transition-all hover:border-primary-400">
-                            <SignaturePad 
-                                onChange={(val) => setData('supervisor_signature', val)} 
-                                error={errors.supervisor_signature}
-                            />
+                        <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
+                            <label className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-white mb-3">
+                                <PenTool size={16} className="text-primary-500" /> توقيع الموجه
+                                {selectedVisit && selectedVisit.supervisor_signature && (
+                                    <span className="text-emerald-600 dark:text-emerald-400 font-normal text-xs mr-2 bg-emerald-50 dark:bg-emerald-900/20 px-2 py-1 rounded-md">
+                                        (تم الإرفاق، ارسم لتغييره)
+                                    </span>
+                                )}
+                            </label>
+                            <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-[#121820] shadow-sm transition-all hover:border-primary-400">
+                                <SignaturePad
+                                    onChange={(val) => setData('supervisor_signature', val)}
+                                    error={errors.supervisor_signature}
+                                />
+                            </div>
                         </div>
-                    </div>
 
                     </div>
                     <div className="px-6 sm:px-8 py-5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 rounded-b-[2rem]">
@@ -907,10 +1065,10 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                 <span className="block text-[11px] font-bold text-slate-400 dark:text-slate-500 mb-1 uppercase tracking-wider">الاعتماد والتقييم</span>
                                 {selectedVisit.is_approved ? (
                                     <span className="text-emerald-600 dark:text-emerald-400 font-bold text-sm flex items-center gap-1">
-                                        <CheckCircle size={14}/> معتمدة ({selectedVisit.score}%)
+                                        <CheckCircle size={14} /> معتمدة ({selectedVisit.score}%)
                                     </span>
                                 ) : (
-                                    <span className="text-amber-600 dark:text-amber-400 font-bold text-sm flex items-center gap-1"><Clock size={14}/> قيد المراجعة</span>
+                                    <span className="text-amber-600 dark:text-amber-400 font-bold text-sm flex items-center gap-1"><Clock size={14} /> قيد المراجعة</span>
                                 )}
                             </div>
                         </div>
@@ -961,10 +1119,10 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                 )}
             </Modal>
             {/* Teacher Sign Modal */}
-            <Modal 
-                isOpen={isTeacherSignModalOpen} 
-                onClose={() => setIsTeacherSignModalOpen(false)} 
-                maxWidth="max-w-lg" 
+            <Modal
+                isOpen={isTeacherSignModalOpen}
+                onClose={() => setIsTeacherSignModalOpen(false)}
+                maxWidth="max-w-lg"
                 title="توقيع المعلم"
                 icon={PenTool}
                 subtitle="يرجى مراجعة تفاصيل الزيارة قبل التوقيع"
@@ -980,8 +1138,8 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                 <PenTool size={16} className="text-primary-500" /> توقيع المعلم <span className="text-rose-500">*</span>
                             </label>
                             <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-[#121820] shadow-sm transition-all hover:border-primary-400">
-                                <SignaturePad 
-                                    onChange={(val) => setTeacherData('teacher_signature', val)} 
+                                <SignaturePad
+                                    onChange={(val) => setTeacherData('teacher_signature', val)}
                                     error={teacherErrors.teacher_signature}
                                 />
                             </div>
@@ -999,10 +1157,10 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
             </Modal>
 
             {/* Approval Modal */}
-            <Modal 
-                isOpen={isApproveModalOpen} 
-                onClose={() => setIsApproveModalOpen(false)} 
-                maxWidth="max-w-md" 
+            <Modal
+                isOpen={isApproveModalOpen}
+                onClose={() => setIsApproveModalOpen(false)}
+                maxWidth="max-w-md"
                 title="اعتماد وتقييم الزيارة"
                 icon={CheckCircle}
                 subtitle="إدخال التقييم النهائي واعتماد الزيارة"
@@ -1027,7 +1185,7 @@ export default function ClassroomVisitsIndex({ auth, visits, teachers, superviso
                                     required
                                 />
                             </div>
-                            {approveErrors.score && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12}/> {approveErrors.score}</p>}
+                            {approveErrors.score && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><X size={12} /> {approveErrors.score}</p>}
                         </div>
                     </div>
                     <div className="px-6 sm:px-8 py-5 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3 rounded-b-[2rem]">

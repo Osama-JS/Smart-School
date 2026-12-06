@@ -5,10 +5,11 @@ import Modal from '@/Components/Modal';
 import InputLabel from '@/Components/InputLabel';
 import InputError from '@/Components/InputError';
 import FlatpickrInput from '@/Components/FlatpickrInput';
-import { BookOpen, Settings, Eye, Clock, Download, Filter, Search } from 'lucide-react';
+import { BookOpen, Settings, Eye, Clock, Download, Filter, Search, Printer, BarChart } from 'lucide-react';
 import Swal from 'sweetalert2';
 
-export default function Index({ auth, teachers, timeLimit, filters = {}, options = {} }) {
+export default function Index({ auth, teachers, summaryRows = [], timeLimit, filters = {}, options = {} }) {
+    const [activeTab, setActiveTab] = useState('teachers');
     const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
 
     const { data, setData, post, processing, errors, reset } = useForm({
@@ -29,7 +30,11 @@ export default function Index({ auth, teachers, timeLimit, filters = {}, options
     };
 
     const handleExport = () => {
-        const queryParams = new URLSearchParams(filterData).toString();
+        const params = { ...filterData };
+        if (activeTab === 'summary') {
+            params.tab = 'summary';
+        }
+        const queryParams = new URLSearchParams(params).toString();
         window.location.href = `${route('admin.followup-books.export')}?${queryParams}`;
     };
 
@@ -144,7 +149,50 @@ export default function Index({ auth, teachers, timeLimit, filters = {}, options
                     </div>
                 </div>
 
-                {/* Teachers Table */}
+                {/* Tabs Switcher */}
+                <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-900 p-2 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm w-fit">
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('teachers')}
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                            activeTab === 'teachers'
+                                ? 'bg-primary-600 text-white shadow-sm shadow-primary-500/20'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <BookOpen size={16} />
+                        <span>انضباط المعلمين</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-black ${
+                            activeTab === 'teachers'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}>
+                            {teachers.length}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('summary')}
+                        className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold transition-all ${
+                            activeTab === 'summary'
+                                ? 'bg-primary-600 text-white shadow-sm shadow-primary-500/20'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <BarChart size={16} />
+                        <span>ملخص التحضير</span>
+                        <span className={`px-2 py-0.5 rounded-full text-xs font-black ${
+                            activeTab === 'summary'
+                                ? 'bg-white/20 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                        }`}>
+                            {summaryRows.length}
+                        </span>
+                    </button>
+                </div>
+
+                {/* Teachers Table / Summary Table */}
+                {activeTab === 'teachers' ? (
                 <div className="bg-white dark:bg-[#151c27] rounded-[2rem] border border-slate-200/60 dark:border-slate-800/60 shadow-xl shadow-slate-200/20 dark:shadow-black/20 overflow-hidden relative">
                     <div className="absolute inset-0 bg-gradient-to-b from-white/50 to-transparent dark:from-white/5 pointer-events-none" />
                     <div className="overflow-x-auto relative z-10">
@@ -230,6 +278,136 @@ export default function Index({ auth, teachers, timeLimit, filters = {}, options
                         </table>
                     </div>
                 </div>
+                ) : (
+                <div className="bg-white dark:bg-[#151c27] rounded-[2rem] border border-slate-200/60 dark:border-slate-800/60 shadow-xl shadow-slate-200/20 dark:shadow-black/20 overflow-hidden relative">
+                    <div className="absolute inset-0 bg-gradient-to-b from-white/50 to-transparent dark:from-white/5 pointer-events-none" />
+                    <div className="overflow-x-auto relative z-10">
+                        <table className="w-full text-sm text-right">
+                            <thead>
+                                <tr className="bg-slate-50/80 dark:bg-slate-800/50 backdrop-blur-md border-b border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300">
+                                    <th className="px-6 py-5 font-extrabold text-xs tracking-wider uppercase text-center w-14">#</th>
+                                    <th className="px-6 py-5 font-extrabold text-xs tracking-wider uppercase">اسم المعلم</th>
+                                    <th className="px-6 py-5 font-extrabold text-xs tracking-wider uppercase">الصف</th>
+                                    <th className="px-6 py-5 font-extrabold text-xs tracking-wider uppercase">المادة</th>
+                                    <th className="px-6 py-5 font-extrabold text-xs tracking-wider uppercase text-center">النسبة</th>
+                                    <th className="px-6 py-5 font-extrabold text-xs tracking-wider uppercase text-center">الحالة</th>
+                                    <th className="px-6 py-5 font-extrabold text-xs tracking-wider uppercase text-center">طباعة التحضير</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80">
+                                {summaryRows.length > 0 ? (
+                                    summaryRows.map((row, idx) => (
+                                        <tr key={`${row.teacher_id}-${row.grade_id}-${row.subject_id}-${idx}`} className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-all duration-300">
+                                            <td className="px-6 py-4 text-center text-xs font-bold text-slate-400">
+                                                {idx + 1}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex items-center gap-3">
+                                                    <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-100 to-primary-50 dark:from-primary-900/40 dark:to-primary-800/20 flex items-center justify-center text-primary-600 dark:text-primary-400 font-extrabold text-sm border border-primary-200/50 dark:border-primary-800/50 shrink-0">
+                                                        {row.teacher_name?.charAt(0)}
+                                                    </div>
+                                                    <span className="font-bold text-slate-900 dark:text-white">{row.teacher_name}</span>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 font-semibold text-slate-700 dark:text-slate-300">
+                                                {row.grade_name}
+                                            </td>
+                                            <td className="px-6 py-4 font-semibold text-slate-700 dark:text-slate-300">
+                                                {row.subject_name}
+                                            </td>
+                                            <td className="px-6 py-4">
+                                                <div className="flex flex-col items-center gap-1.5 min-w-[110px]">
+                                                    <div className="flex items-center gap-2 text-xs font-black">
+                                                        <span className={
+                                                            row.status_code === 'complete'
+                                                                ? 'text-emerald-600 dark:text-emerald-400'
+                                                                : row.status_code === 'partial'
+                                                                    ? 'text-amber-600 dark:text-amber-400'
+                                                                    : 'text-rose-600 dark:text-rose-400'
+                                                        }>
+                                                            {row.percentage}%
+                                                        </span>
+                                                        <span className="text-[11px] font-bold text-slate-400" dir="ltr">
+                                                            ({row.prepared_count}/{row.expected_count})
+                                                        </span>
+                                                    </div>
+                                                    <div className="w-full max-w-[110px] h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                                        <div
+                                                            className={`h-full rounded-full transition-all duration-500 ${
+                                                                row.status_code === 'complete'
+                                                                    ? 'bg-emerald-500'
+                                                                    : row.status_code === 'partial'
+                                                                        ? 'bg-amber-500'
+                                                                        : 'bg-rose-500'
+                                                            }`}
+                                                            style={{ width: `${row.percentage}%` }}
+                                                        />
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                {row.status_code === 'complete' && (
+                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                                                        مكتمل
+                                                    </span>
+                                                )}
+                                                {row.status_code === 'partial' && (
+                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                                                        مكتمل جزئياً
+                                                    </span>
+                                                )}
+                                                {row.status_code === 'none' && (
+                                                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-black bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30">
+                                                        لا يوجد
+                                                    </span>
+                                                )}
+                                            </td>
+                                            <td className="px-6 py-4 text-center">
+                                                {row.has_preparations ? (
+                                                    <a
+                                                        href={route('admin.followup-books.print', {
+                                                            teacher: row.teacher_id,
+                                                            grade_id: row.grade_id || undefined,
+                                                            subject_id: row.subject_id || undefined,
+                                                            start_date: filterData.start_date || undefined,
+                                                            end_date: filterData.end_date || undefined,
+                                                        })}
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary-50 dark:bg-primary-500/10 text-primary-700 dark:text-primary-300 hover:bg-primary-600 hover:text-white border border-primary-200/70 dark:border-primary-500/20 text-xs font-black transition-all shadow-sm active:scale-95"
+                                                    >
+                                                        <Printer size={14} />
+                                                        <span>طباعة التحضير</span>
+                                                    </a>
+                                                ) : (
+                                                    <button
+                                                        type="button"
+                                                        disabled
+                                                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/60 text-slate-400 border border-slate-200/60 dark:border-slate-700/50 text-xs font-bold cursor-not-allowed"
+                                                    >
+                                                        <Printer size={14} />
+                                                        <span>لا يوجد تحضير</span>
+                                                    </button>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    ))
+                                ) : (
+                                    <tr>
+                                        <td colSpan="7" className="px-6 py-24 text-center">
+                                            <div className="w-24 h-24 mx-auto bg-slate-50 dark:bg-slate-800/50 rounded-full flex items-center justify-center mb-5 border border-slate-100 dark:border-slate-700 shadow-inner">
+                                                <BarChart className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+                                            </div>
+                                            <h3 className="text-xl font-extrabold text-slate-800 dark:text-white mb-2">لا توجد بيانات للملخص</h3>
+                                            <p className="text-slate-500 dark:text-slate-400 text-sm font-medium max-w-sm mx-auto">لم يتم العثور على حصص أو تحضيرات مطابقة للفلاتر المحددة.</p>
+                                        </td>
+                                    </tr>
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                )}
 
             </div>
 

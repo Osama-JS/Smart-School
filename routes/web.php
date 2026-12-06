@@ -453,6 +453,26 @@ Route::middleware('auth')->group(function () {
     Route::post('/study-plans/{studyPlan}/comments', [\App\Http\Controllers\StudyPlanCommentController::class, 'store'])->name('study-plan-comments.store');
     Route::patch('/study-plan-comments/{studyPlanComment}/resolve', [\App\Http\Controllers\StudyPlanCommentController::class, 'resolve'])->name('study-plan-comments.resolve');
 
+    // ── Teacher & Student Evaluations (التوجيه والمتابعة) ──
+    Route::prefix('academic/evaluations')->name('academic.evaluations.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Academic\EvaluationController::class, 'index'])->name('index');
+        Route::get('/print', [\App\Http\Controllers\Academic\EvaluationController::class, 'print'])->name('print');
+
+        Route::get('/students/entry', [\App\Http\Controllers\Academic\EvaluationEntryController::class, 'studentEntry'])->name('students.entry');
+        Route::post('/students/entry', [\App\Http\Controllers\Academic\EvaluationEntryController::class, 'storeStudentEntry'])->name('students.store');
+
+        Route::get('/teachers/entry', [\App\Http\Controllers\Academic\EvaluationEntryController::class, 'teacherEntry'])->name('teachers.entry');
+        Route::post('/teachers/entry', [\App\Http\Controllers\Academic\EvaluationEntryController::class, 'storeTeacherEntry'])->name('teachers.store');
+
+        Route::post('/criteria', [\App\Http\Controllers\Academic\EvaluationSettingsController::class, 'storeCriteria'])->name('criteria.store');
+        Route::put('/criteria/{criterion}', [\App\Http\Controllers\Academic\EvaluationSettingsController::class, 'updateCriteria'])->name('criteria.update');
+        Route::patch('/criteria/{criterion}/toggle', [\App\Http\Controllers\Academic\EvaluationSettingsController::class, 'toggleCriteria'])->name('criteria.toggle');
+        Route::delete('/criteria/{criterion}', [\App\Http\Controllers\Academic\EvaluationSettingsController::class, 'destroyCriteria'])->name('criteria.destroy');
+
+        Route::post('/settings', [\App\Http\Controllers\Academic\EvaluationSettingsController::class, 'updateSettings'])->name('settings.update');
+        Route::post('/settings/reset', [\App\Http\Controllers\Academic\EvaluationSettingsController::class, 'resetSettings'])->name('settings.reset');
+    });
+
     // Teacher's Follow-up Books
     Route::get('/teacher/followup-books', [\App\Http\Controllers\Teacher\FollowupBookController::class, 'index'])->name('teacher.followup-books.index');
     Route::get('/teacher/followup-books/show', [\App\Http\Controllers\Teacher\FollowupBookController::class, 'show'])->name('teacher.followup-books.show');
@@ -467,15 +487,22 @@ Route::middleware('auth')->group(function () {
         Route::delete('/{followupBook}', [\App\Http\Controllers\Academic\FollowupBookManagementController::class, 'destroy'])->name('destroy');
     });
 
-    // Admin's Follow-up Books
+    // Admin's Lesson Preparations Discipline & Reports (Separated from Follow-up Books)
     Route::middleware('permission:إدارة دفاتر المتابعة')->group(function () {
         Route::get('/admin/followup-books/export', [\App\Http\Controllers\Admin\FollowupBookController::class, 'export'])->name('admin.followup-books.export');
         Route::get('/admin/followup-books', [\App\Http\Controllers\Admin\FollowupBookController::class, 'index'])->name('admin.followup-books.index');
-        Route::get('/hr/reports/followup-books', [\App\Http\Controllers\Admin\FollowupBookController::class, 'report'])->name('hr.reports.followup-books');
-        Route::get('/hr/reports/followup-books/pdf', [\App\Http\Controllers\Admin\FollowupBookController::class, 'downloadPdf'])->name('hr.reports.followup-books.pdf');
+        Route::get('/hr/reports/lesson-preparations', [\App\Http\Controllers\Admin\FollowupBookController::class, 'report'])->name('hr.reports.lesson-preparations');
+        Route::get('/hr/reports/lesson-preparations/pdf', [\App\Http\Controllers\Admin\FollowupBookController::class, 'downloadPdf'])->name('hr.reports.lesson-preparations.pdf');
+        Route::get('/hr/reports/lesson-preparations/export', [\App\Http\Controllers\Admin\FollowupBookController::class, 'export'])->name('hr.reports.lesson-preparations.export');
+        Route::get('/admin/followup-books/{teacher}/print', [\App\Http\Controllers\Admin\FollowupBookController::class, 'printPreparations'])->name('admin.followup-books.print');
         Route::get('/admin/followup-books/{teacher}', [\App\Http\Controllers\Admin\FollowupBookController::class, 'show'])->name('admin.followup-books.show');
         Route::post('/admin/followup-books/settings', [\App\Http\Controllers\Admin\FollowupBookController::class, 'updateSettings'])->name('admin.followup-books.settings');
     });
+
+    // Follow-up Books Official Report (Independent of Lesson Preparations)
+    Route::get('/hr/reports/followup-books', [\App\Http\Controllers\Academic\FollowupBookReportController::class, 'report'])->name('hr.reports.followup-books');
+    Route::get('/hr/reports/followup-books/pdf', [\App\Http\Controllers\Academic\FollowupBookReportController::class, 'downloadPdf'])->name('hr.reports.followup-books.pdf');
+    Route::get('/hr/reports/followup-books/export', [\App\Http\Controllers\Academic\FollowupBookReportController::class, 'export'])->name('hr.reports.followup-books.export');
 
     Route::middleware('permission:إدارة الطلاب')->group(function () {
         // Parents

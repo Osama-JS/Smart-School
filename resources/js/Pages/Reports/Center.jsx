@@ -282,10 +282,17 @@ export default function ReportsCenter({
                     permission: 'إدارة الحضور والانصراف',
                 },
                 {
-                    name: 'تقارير رفع دفتر المتابعة',
-                    description: 'متابعة انضباط المعلمين في رفع دفاتر التحضير والمتابعة والواجبات',
-                    icon: BookOpen,
+                    name: 'تقرير رفع دفاتر المتابعة',
+                    description: 'متابعة التزام المعلمين برفع دفاتر المتابعة اليومية ومصدر الرفع (التطبيق/لوحة التحكم) والتأخر والتقصير',
+                    icon: ClipboardList,
                     url: route('hr.reports.followup-books'),
+                    permission: 'إدارة دفاتر المتابعة',
+                },
+                {
+                    name: 'تقرير انضباط دفاتر التحضير',
+                    description: 'متابعة إعداد ونشر دفاتر التحضير الأسبوعية للمعلمين والمسودات والتأخر والتقصير',
+                    icon: BookOpen,
+                    url: route('hr.reports.lesson-preparations'),
                     permission: 'إدارة دفاتر المتابعة',
                 },
                 {
@@ -301,6 +308,13 @@ export default function ReportsCenter({
                     icon: Eye,
                     url: route('hr.reports.classroom-visits'),
                     permission: 'إدارة الزيارات الصفية',
+                },
+                {
+                    name: 'تقرير رفع تقييم المعلمين',
+                    description: 'متابعة التزام المشرفين برصد ورفع تقييمات المعلمين ونسبة الإنجاز لكل مشرف',
+                    icon: CheckSquare,
+                    url: route('academic.evaluations.index', { tab: 'teacher_upload_report' }),
+                    permission: null,
                 },
                 {
                     name: 'كشف تقييمات الموظفين (Appraisals)',
@@ -364,6 +378,13 @@ export default function ReportsCenter({
                     icon: Calendar,
                     url: route('academic.attendances.weekly-report'),
                     permission: 'إدارة الطلاب',
+                },
+                {
+                    name: 'تقرير رفع تقييم الطلاب',
+                    description: 'متابعة التزام المعلمين برفع تقييمات الطلاب حسب الصف والشعبة والمادة ونسبة الإنجاز',
+                    icon: Star,
+                    url: route('academic.evaluations.index', { tab: 'student_upload_report' }),
+                    permission: null,
                 }
             ]
         },

@@ -302,6 +302,8 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         {
             title: 'التوجيه والمتابعة',
             items: [
+                { name: 'التقييم', icon: Star, url: route().has('academic.evaluations.index') ? route('academic.evaluations.index') : '/academic/evaluations', permission: 'عرض التقييمات' },
+                { name: 'تقييم طلابي', icon: Star, url: route().has('academic.evaluations.students.entry') ? route('academic.evaluations.students.entry') : '/academic/evaluations/students/entry', role: 'معلم' },
                 { name: 'متابعة انضباط التحضير', icon: BookOpen, url: route('admin.followup-books.index') },
                 { name: 'إدارة ومتابعة دفاتر المتابعة', icon: ClipboardList, url: route().has('academic.followup-books.index') ? route('academic.followup-books.index') : '/academic/followup-books' },
                 { name: 'الزيارات الصفية', icon: Eye, url: route('academic.classroom-visits'), permission: 'إدارة الزيارات الصفية' },

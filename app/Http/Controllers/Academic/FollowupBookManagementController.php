@@ -264,12 +264,39 @@ class FollowupBookManagementController extends Controller
         $pendingCount = $mapped->where('status_code', 'pending')->count();
         $complianceRate = $totalCount > 0 ? (int) round((($uploadedCount + $lateCount) / $totalCount) * 100) : 100;
 
+        $teacherSummary = $mapped
+            ->groupBy('teacher_id')
+            ->map(function ($group) {
+                $first = $group->first();
+                $totalLessons = $group->count();
+                $dashboardUploads = $group->filter(fn ($r) => $r['status_code'] !== 'pending' && $r['upload_source'] !== 'app')->count();
+                $appUploads = $group->filter(fn ($r) => $r['status_code'] !== 'pending' && $r['upload_source'] === 'app')->count();
+                $lateUploads = $group->where('status_code', 'late')->count();
+                $deficitCount = $group->where('status_code', 'pending')->count();
+
+                return [
+                    'teacher_id' => $first['teacher_id'],
+                    'teacher_name' => $first['teacher_name'],
+                    'total_lessons' => $totalLessons,
+                    'dashboard_uploads' => $dashboardUploads,
+                    'app_uploads' => $appUploads,
+                    'late_uploads' => $lateUploads,
+                    'deficit_count' => $deficitCount,
+                ];
+            })
+            ->sort(function ($a, $b) {
+                return [$b['deficit_count'], $b['late_uploads'], $b['total_lessons']]
+                    <=> [$a['deficit_count'], $a['late_uploads'], $a['total_lessons']];
+            })
+            ->values();
+
         $filtered = in_array($statusFilter, ['uploaded', 'late', 'pending'], true)
             ? $mapped->where('status_code', $statusFilter)->values()
             : $mapped->values();
 
         return [
             'records' => $filtered,
+            'teacherSummary' => $teacherSummary,
             'stats' => [
                 'total' => $totalCount,
                 'uploaded' => $uploadedCount,
@@ -322,6 +349,7 @@ class FollowupBookManagementController extends Controller
 
         return Inertia::render('Academic/FollowupBooks/Index', [
             'followups' => $followups,
+            'teacherSummary' => $data['teacherSummary'],
             'stats' => $data['stats'],
             'teachers' => $teachers,
             'grades' => $grades,
@@ -352,9 +380,9 @@ class FollowupBookManagementController extends Controller
         $this->authorizeView();
 
         $data = $this->buildFilteredData($request);
-        $records = $data['records'];
+        $isSummary = $request->input('tab') === 'summary';
 
-        $fileName = 'followup_books_' . date('Y-m-d') . '.csv';
+        $fileName = ($isSummary ? 'followup_books_summary_' : 'followup_books_') . date('Y-m-d') . '.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename={$fileName}",
@@ -362,6 +390,41 @@ class FollowupBookManagementController extends Controller
             'Cache-Control' => 'must-revalidate, post-check=0, pre-check=0',
             'Expires' => '0',
         ];
+
+        if ($isSummary) {
+            $summaryRows = $data['teacherSummary'];
+            $summaryColumns = [
+                'اسم المعلم',
+                'إجمالي الحصص',
+                'إجمالي الرفع من لوحة التحكم',
+                'إجمالي الرفع من التطبيق',
+                'الرفع المتأخر',
+                'التقصير',
+            ];
+
+            $callback = function () use ($summaryRows, $summaryColumns) {
+                $file = fopen('php://output', 'w');
+                fputs($file, "\xEF\xBB\xBF");
+                fputcsv($file, $summaryColumns);
+
+                foreach ($summaryRows as $row) {
+                    fputcsv($file, [
+                        $row['teacher_name'],
+                        $row['total_lessons'],
+                        $row['dashboard_uploads'],
+                        $row['app_uploads'],
+                        $row['late_uploads'],
+                        $row['deficit_count'],
+                    ]);
+                }
+
+                fclose($file);
+            };
+
+            return response()->stream($callback, 200, $headers);
+        }
+
+        $records = $data['records'];
 
         $columns = [
             'المعلم',
