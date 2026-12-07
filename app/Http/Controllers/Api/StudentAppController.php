@@ -14,14 +14,40 @@ use App\Models\StudentAchievement;
 use Illuminate\Support\Carbon;
 class StudentAppController extends Controller
 {
+    private function authorizeStudentPermission($user, array $requiredPermissions = [], string $message = 'لا تملك صلاحية الوصول إلى هذا القسم في بوابة الطالب')
+    {
+        if (!$user || !$user->student) {
+            return response()->json(['success' => false, 'message' => 'User is not a student'], 403);
+        }
+
+        if (!$user->hasPermission('الدخول لبوابة الطالب')) {
+            return response()->json(['success' => false, 'message' => 'تم إيقاف صلاحية الدخول لبوابة الطالب'], 403);
+        }
+
+        if (!empty($requiredPermissions)) {
+            $allowed = false;
+            foreach ($requiredPermissions as $perm) {
+                if ($user->hasPermission($perm)) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (!$allowed) {
+                return response()->json(['success' => false, 'message' => $message], 403);
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Get the authenticated student's monthly grades.
      */
     public function getMonthlyGrades(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض نتائج الطلاب', 'عرض درجات الطلاب'], 'لا تملك صلاحية عرض الدرجات الشهرية')) {
+            return $denied;
         }
 
         $enrollment = Enrollment::where('student_id', $user->student->id)
@@ -124,8 +150,8 @@ class StudentAppController extends Controller
     public function getAttendance(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض حضور وغياب الطالب'], 'لا تملك صلاحية عرض حضور وغياب الطالب')) {
+            return $denied;
         }
 
         $month = $request->input('month', now()->month);
@@ -364,8 +390,8 @@ class StudentAppController extends Controller
     public function getSemesterResults(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض نتائج الطلاب'], 'لا تملك صلاحية عرض النتائج الفصلية')) {
+            return $denied;
         }
 
         $enrollment = Enrollment::where('student_id', $user->student->id)
@@ -429,8 +455,8 @@ class StudentAppController extends Controller
     public function getTimetable(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض الجدول الأسبوعي للطالب'], 'لا تملك صلاحية عرض الجدول الأسبوعي')) {
+            return $denied;
         }
 
         $enrollment = Enrollment::where('student_id', $user->student->id)
@@ -498,8 +524,8 @@ class StudentAppController extends Controller
     public function getExamSchedules(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض جدول اختبارات الطالب'], 'لا تملك صلاحية عرض جدول الاختبارات')) {
+            return $denied;
         }
 
         $enrollment = Enrollment::with('division')->where('student_id', $user->student->id)
@@ -541,8 +567,8 @@ class StudentAppController extends Controller
     public function getHomework(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض مهام وواجبات الطالب'], 'لا تملك صلاحية عرض المهام والواجبات')) {
+            return $denied;
         }
 
         $enrollment = Enrollment::where('student_id', $user->student->id)
@@ -567,8 +593,8 @@ class StudentAppController extends Controller
     public function getLibraryItems(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['الدخول للمكتبة الرقمية للطالب', 'عرض المكتبة الرقمية'], 'لا تملك صلاحية الدخول للمكتبة الرقمية')) {
+            return $denied;
         }
 
         $enrollment = Enrollment::with('division')->where('student_id', $user->student->id)
@@ -648,8 +674,8 @@ class StudentAppController extends Controller
     public function getDiscipline(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض مخالفات وتعهدات الطالب'], 'لا تملك صلاحية عرض المخالفات والتعهدات')) {
+            return $denied;
         }
 
         $studentId = $user->student->id;
@@ -729,8 +755,8 @@ class StudentAppController extends Controller
     public function signPledge(Request $request, $pledgeId)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض مخالفات وتعهدات الطالب'], 'لا تملك صلاحية توقيع التعهدات')) {
+            return $denied;
         }
 
         $pledge = StudentPledge::find($pledgeId);
@@ -773,8 +799,8 @@ class StudentAppController extends Controller
     public function getAchievements(Request $request)
     {
         $user = $request->user();
-        if (!$user->student) {
-            return response()->json(['message' => 'User is not a student'], 403);
+        if ($denied = $this->authorizeStudentPermission($user, ['عرض إنجازات الطالب'], 'لا تملك صلاحية عرض إنجازات الطالب')) {
+            return $denied;
         }
 
         $studentId = $user->student->id;

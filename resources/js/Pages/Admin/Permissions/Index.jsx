@@ -44,6 +44,136 @@ function PermissionToggle({ enabled, onChange }) {
     );
 }
 
+// ── Mobile App Permission Sub-Groups ──────────────────────────────────────────
+const MOBILE_PERMISSION_GROUPS = [
+    {
+        key: 'attendance',
+        title: 'الحضور والانصراف',
+        dotClass: 'bg-primary-500',
+        permissions: [
+            'إضافة حضور وانصراف',
+            'تسجيل حضور',
+            'عرض الحضور والانصراف',
+            'مراجعة الحضور والانصراف',
+            'إدارة الحضور والانصراف',
+        ],
+    },
+    {
+        key: 'classroom_visits',
+        title: 'الزيارات الصفية',
+        dotClass: 'bg-emerald-500',
+        permissions: [
+            'عرض الزيارات الصفية',
+            'إدارة الزيارات الصفية',
+            'إضافة زيارة صفية',
+            'تعديل زيارة صفية',
+            'حذف زيارة صفية',
+            'اعتماد زيارة صفية',
+            'عرض زياراتي الصفية',
+        ],
+    },
+    {
+        key: 'teaching',
+        title: 'الجداول والتحضير والخطط والمتابعة',
+        dotClass: 'bg-sky-500',
+        permissions: [
+            'عرض الجداول الدراسية',
+            'إدارة تحضيري للدروس',
+            'إدارة دفاتر التحضير',
+            'عرض دفاتر التحضير',
+            'عرض الخطط الدراسية',
+            'إدارة الخطط الدراسية',
+            'عرض دفاتر المتابعة',
+            'إدارة دفاتر المتابعة',
+        ],
+    },
+    {
+        key: 'academic_tracking',
+        title: 'الدرجات والغياب والتقييم',
+        dotClass: 'bg-indigo-500',
+        permissions: [
+            'إدخال الدرجات',
+            'إدخال درجات الطلاب',
+            'إدارة الدرجات',
+            'إدارة غياب الطلاب',
+            'عرض الطلاب',
+            'إدخال تقييم الطلاب',
+            'عرض التقييمات',
+        ],
+    },
+    {
+        key: 'parent_interactions',
+        title: 'استدعاءات وزيارات أولياء الأمور والانضباط',
+        dotClass: 'bg-rose-500',
+        permissions: [
+            'عرض الاستدعاءات',
+            'إضافة استدعاء',
+            'إدارة انضباط الطلاب',
+            'عرض زيارات أولياء الأمور',
+            'إضافة زيارة ولي أمر',
+            'تعديل زيارة ولي أمر',
+            'حذف زيارة ولي أمر',
+            'إدارة زيارات أولياء الأمور',
+            'تحويل الزيارة لإنجاز',
+            'إضافة إنجاز لطالب',
+            'تحويل الزيارة لمخالفة',
+            'إضافة مخالفة سلوكية',
+        ],
+    },
+    {
+        key: 'library',
+        title: 'المكتبة الرقمية',
+        dotClass: 'bg-teal-500',
+        permissions: [
+            'إضافة للمكتبة الرقمية',
+            'إدارة المكتبة الرقمية',
+        ],
+    },
+    {
+        key: 'appraisals_meetings',
+        title: 'التقييمات الإدارية والاجتماعات',
+        dotClass: 'bg-violet-500',
+        permissions: [
+            'عرض التقييمات الإدارية',
+            'إدارة التقييمات الإدارية',
+            'تحضير الاجتماع',
+            'إدارة الاجتماعات',
+        ],
+    },
+    {
+        key: 'hr_self_reports',
+        title: 'الطلبات والإجازات والسجل الذاتي والتقارير',
+        dotClass: 'bg-amber-500',
+        permissions: [
+            'إدارة الطلبات الإدارية',
+            'عرض الطلبات الإدارية',
+            'إضافة طلب إداري',
+            'عرض أرصدة الإجازات',
+            'عرض الإجازات والعطلات',
+            'إدارة الإجازات والعطلات',
+            'عرض مخالفاتي',
+            'عرض إنجازاتي',
+            'عرض التقارير',
+            'إضافة تقرير',
+        ],
+    },
+];
+
+const FALLBACK_MODULE_LABELS = {
+    mobile_app: 'صلاحيات تطبيق الجوال',
+    admin: 'الإدارة العامة',
+    hr: 'الموارد البشرية',
+    academic: 'الشؤون الأكاديمية',
+    students: 'شؤون الطلاب',
+    supervision: 'التوجيه والمتابعة',
+    reports: 'التقارير والاجتماعات',
+    communications: 'الأخبار والتواصل',
+    clinic: 'العيادة المدرسية',
+    student_portal: 'بوابة الطالب',
+    parent_portal: 'بوابة ولي الأمر',
+    general: 'صلاحيات عامة',
+};
+
 // ── Main ─────────────────────────────────────────────────────────────────────
 export default function PermissionsIndex({ roles = [], permissions = [], modules: modulesProp = [] }) {
     const { flash } = usePage().props;
@@ -78,15 +208,12 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
     // All modules from the backend (includes empty ones)
     const allModules = React.useMemo(() => modulesProp.map(m => m.key), [modulesProp]);
 
-    // قائمة الصلاحيات المرتبطة بتطبيق الجوال
-    const appPermissions = React.useMemo(() => [
-        'إضافة حضور وانصراف', 'تسجيل حضور', 'عرض الحضور والانصراف',
-        'عرض الجداول الدراسية', 'إدارة تحضيري للدروس', 'إدارة دفاتر التحضير',
-        'عرض دفاتر التحضير', 'إدارة الطلبات الإدارية', 'عرض الطلبات الإدارية',
-        'إضافة طلب إداري', 'مراجعة الحضور والانصراف', 'عرض الزيارات الصفية',
-        'إدارة الزيارات الصفية', 'إضافة زيارة صفية', 'عرض زياراتي الصفية',
-        'عرض مخالفاتي', 'عرض إنجازاتي', 'عرض التقارير', 'إضافة تقرير'
-    ], []);
+    // قائمة الصلاحيات المرتبطة بتطبيق الجوال (مشتقة من المجموعات المصنّفة)
+    const appPermissions = React.useMemo(
+        () => MOBILE_PERMISSION_GROUPS.flatMap(group => group.permissions),
+        []
+    );
+    const appPermissionSet = React.useMemo(() => new Set(appPermissions), [appPermissions]);
 
     // تجميع صلاحيات التطبيق في قسم منفصل
     const groupedPermissions = React.useMemo(() => {
@@ -97,7 +224,7 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
             const moduleItems = [];
             group.items.forEach(perm => {
                 const enriched = { ...perm, originalModule: group.module };
-                if (appPermissions.includes(perm.name)) {
+                if (appPermissionSet.has(perm.name)) {
                     mobileItems.push(enriched);
                 } else {
                     moduleItems.push(enriched);
@@ -111,10 +238,10 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
         }
 
         return result;
-    }, [permissions, appPermissions]);
+    }, [permissions, appPermissionSet]);
 
     const moduleLabels = React.useMemo(() => {
-        const map = {};
+        const map = { ...FALLBACK_MODULE_LABELS };
         modulesProp.forEach(m => { map[m.key] = m.label; });
         return map;
     }, [modulesProp]);
@@ -122,21 +249,35 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
 
     const filteredGroupedPermissions = React.useMemo(() => {
         if (!searchQuery) return groupedPermissions;
-        
+
+        const query = searchQuery.toLowerCase();
         return groupedPermissions.map(group => {
             const label = moduleLabel(group.module).toLowerCase();
-            const query = searchQuery.toLowerCase();
             const matchesModule = label.includes(query) || group.module.toLowerCase().includes(query);
-            
+
             if (matchesModule) {
                 return { ...group }; // If the section matches the search, show it with all its permissions
             }
-            
+
+            if (group.module === 'mobile_app') {
+                const matchedSubGroupPerms = new Set(
+                    MOBILE_PERMISSION_GROUPS
+                        .filter(sg => sg.title.toLowerCase().includes(query))
+                        .flatMap(sg => sg.permissions)
+                );
+                return {
+                    ...group,
+                    items: group.items.filter(
+                        item => item.name.toLowerCase().includes(query) || matchedSubGroupPerms.has(item.name)
+                    ),
+                };
+            }
+
             return {
                 ...group,
-                items: group.items.filter(item => item.name.toLowerCase().includes(query))
+                items: group.items.filter(item => item.name.toLowerCase().includes(query)),
             };
-        }).filter(group => group.items.length > 0 || moduleLabel(group.module).toLowerCase().includes(searchQuery.toLowerCase()) || group.module.toLowerCase().includes(searchQuery.toLowerCase()));
+        }).filter(group => group.items.length > 0 || moduleLabel(group.module).toLowerCase().includes(query) || group.module.toLowerCase().includes(query));
     }, [groupedPermissions, searchQuery, moduleLabels]);
 
     const totalPermissionsCount = React.useMemo(() => {
@@ -187,7 +328,7 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
     };
 
     const toggleModule = (module) => {
-        setExpandedModules(p => ({ ...p, [module]: !p[module] }));
+        setExpandedModules(p => ({ ...p, [module]: p[module] === false ? true : false }));
     };
 
     // Edit-module handlers
@@ -234,6 +375,16 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
 
     const toggleModule_perms = (module) => {
         const names = allPermsInModule(module);
+        const next = new Set(rolePerms);
+        if (names.every(n => next.has(n))) {
+            names.forEach(n => next.delete(n));
+        } else {
+            names.forEach(n => next.add(n));
+        }
+        setRolePerms(next);
+    };
+
+    const toggleSubGroupPerms = (names) => {
         const next = new Set(rolePerms);
         if (names.every(n => next.has(n))) {
             names.forEach(n => next.delete(n));
@@ -404,23 +555,99 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                 )}
                                 {filteredGroupedPermissions.map(({ module, items }) => {
                                     const isExpanded = expandedModules[module] !== false; // default open
-                                    const allSelected = allModuleSelected(module);
+                                    const allSelected = items.length > 0 && allModuleSelected(module);
+                                    const enabledInModule = items.filter(i => rolePerms.has(i.name)).length;
+                                    const isMobileModule = module === 'mobile_app';
+
+                                    const renderPermissionRow = (perm) => (
+                                        <div key={perm.name}
+                                            className="flex items-center justify-between px-4 py-3 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-colors group/perm">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate" title={perm.name}>{perm.name}</p>
+                                                {!isMobileModule && appPermissionSet.has(perm.name) && (
+                                                    <span className="flex items-center gap-1 text-[10px] bg-primary-100 dark:bg-primary-500/20 text-primary-700 dark:text-primary-400 px-1.5 py-0.5 rounded-md font-bold shrink-0" title="متاحة في تطبيق الجوال">
+                                                        <Smartphone size={10} /> تطبيق
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center gap-2 shrink-0">
+                                                <button type="button"
+                                                    title="نقل الصلاحية لقسم آخر"
+                                                    onClick={() => openEditModule(perm, perm.originalModule ?? module)}
+                                                    className="opacity-0 group-hover/perm:opacity-100 p-1 rounded-lg text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 dark:hover:text-primary-400 transition-all">
+                                                    <FolderSymlink size={13} />
+                                                </button>
+                                                <PermissionToggle
+                                                    enabled={rolePerms.has(perm.name)}
+                                                    onChange={() => togglePerm(perm.name)}
+                                                />
+                                            </div>
+                                        </div>
+                                    );
+
+                                    const mobileSubSections = isMobileModule
+                                        ? (() => {
+                                            const itemByName = new Map(items.map(i => [i.name, i]));
+                                            const assigned = new Set();
+                                            const sections = MOBILE_PERMISSION_GROUPS.map(sg => {
+                                                const sgItems = sg.permissions
+                                                    .map(name => itemByName.get(name))
+                                                    .filter(Boolean);
+                                                sgItems.forEach(i => assigned.add(i.name));
+                                                return { ...sg, items: sgItems };
+                                            }).filter(sg => sg.items.length > 0);
+
+                                            const uncategorized = items.filter(i => !assigned.has(i.name));
+                                            if (uncategorized.length > 0) {
+                                                sections.push({
+                                                    key: 'other',
+                                                    title: 'صلاحيات تطبيق أخرى',
+                                                    dotClass: 'bg-slate-400',
+                                                    items: uncategorized,
+                                                });
+                                            }
+                                            return sections;
+                                        })()
+                                        : [];
+
                                     return (
-                                        <div key={module} className="border border-slate-100 dark:border-slate-800 rounded-2xl overflow-hidden mb-4">
+                                        <div
+                                            key={module}
+                                            className={`rounded-2xl overflow-hidden mb-4 border ${
+                                                isMobileModule
+                                                    ? 'border-primary-200 dark:border-primary-500/30 shadow-xs'
+                                                    : 'border-slate-100 dark:border-slate-800'
+                                            }`}
+                                        >
+                                            {isMobileModule && (
+                                                <div className="h-1 w-full bg-gradient-to-l from-primary-700 via-primary-500 to-emerald-400" />
+                                            )}
                                             <div
-                                                className="flex items-center justify-between px-4 py-3 bg-slate-50/60 dark:bg-slate-800/40 cursor-pointer select-none"
+                                                className={`flex items-center justify-between px-4 py-3 cursor-pointer select-none ${
+                                                    isMobileModule
+                                                        ? 'bg-gradient-to-l from-primary-50/90 via-primary-50/40 to-white dark:from-primary-500/15 dark:via-slate-900 dark:to-slate-900'
+                                                        : 'bg-slate-50/60 dark:bg-slate-800/40'
+                                                }`}
                                                 onClick={() => toggleModule(module)}
                                             >
-                                                <div className="flex items-center gap-2">
-                                                    {module === 'mobile_app' ? (
-                                                        <Smartphone size={15} className="text-primary-500" />
+                                                <div className="flex items-center gap-2.5 flex-wrap">
+                                                    {isMobileModule ? (
+                                                        <div className="w-7 h-7 rounded-xl bg-primary-100 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 flex items-center justify-center shrink-0">
+                                                            <Smartphone size={15} />
+                                                        </div>
                                                     ) : (
                                                         <Shield size={15} className="text-primary-500" />
                                                     )}
-                                                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                                                    <span className={`text-sm font-black ${isMobileModule ? 'text-primary-900 dark:text-white' : 'text-slate-700 dark:text-slate-300'}`}>
                                                         {moduleLabel(module)}
                                                     </span>
-                                                    <span className="text-xs text-slate-450 dark:text-slate-500 font-bold">({items.length} صلاحية)</span>
+                                                    <span className={`text-[11px] px-2 py-0.5 rounded-lg font-bold ${
+                                                        isMobileModule
+                                                            ? 'bg-primary-100/80 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300'
+                                                            : 'text-slate-450 dark:text-slate-500'
+                                                    }`}>
+                                                        {enabledInModule} / {items.length} مفعّلة
+                                                    </span>
                                                 </div>
                                                 <div className="flex items-center gap-3">
                                                     <button
@@ -428,8 +655,8 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                                         onClick={(e) => { e.stopPropagation(); toggleModule_perms(module); }}
                                                         className={`text-xs font-bold px-2.5 py-1 rounded-xl transition-all ${
                                                             allSelected
-                                                                ? 'bg-primary-50 dark:bg-primary-500/10 text-primary-700 dark:text-primary-400 border border-primary-100 dark:border-primary-500/20'
-                                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 hover:bg-slate-200/80 dark:hover:bg-slate-700'
+                                                                ? 'bg-primary-600 text-white shadow-xs'
+                                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-slate-700'
                                                         }`}
                                                     >
                                                         {allSelected ? 'إلغاء الكل' : 'تحديد الكل'}
@@ -439,39 +666,63 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                             </div>
 
                                             {isExpanded && (
-                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 divide-y divide-slate-100/50 dark:divide-slate-800/50">
-                                                    {items.length === 0 ? (
-                                                        <div className="col-span-full py-6 text-center text-sm text-slate-400 dark:text-slate-500 bg-slate-50/30 dark:bg-slate-800/20">
-                                                            لا توجد صلاحيات في هذا القسم بعد
-                                                        </div>
-                                                    ) : (
-                                                        items.map(perm => (
-                                                            <div key={perm.name}
-                                                                className="flex items-center justify-between px-4 py-3.5 hover:bg-slate-50/30 dark:hover:bg-slate-800/20 transition-colors group/perm">
-                                                                <div className="flex items-center gap-2 min-w-0">
-                                                                    <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 truncate">{perm.name}</p>
-                                                                    {appPermissions.includes(perm.name) && (
-                                                                        <span className="flex items-center gap-1 text-[10px] bg-primary-100 dark:bg-primary-500/20 text-primary-700 dark:text-primary-400 px-1.5 py-0.5 rounded-md font-bold shrink-0" title="متاحة في تطبيق الجوال">
-                                                                            <Smartphone size={10} /> تطبيق
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-                                                                <div className="flex items-center gap-2 shrink-0">
-                                                                    <button type="button"
-                                                                        title="نقل الصلاحية لقسم آخر"
-                                                                        onClick={() => openEditModule(perm, perm.originalModule ?? module)}
-                                                                        className="opacity-0 group-hover/perm:opacity-100 p-1 rounded-lg text-slate-400 hover:text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-500/10 dark:hover:text-primary-400 transition-all">
-                                                                        <FolderSymlink size={13} />
-                                                                    </button>
-                                                                    <PermissionToggle
-                                                                        enabled={rolePerms.has(perm.name)}
-                                                                        onChange={() => togglePerm(perm.name)}
-                                                                    />
-                                                                </div>
+                                                isMobileModule ? (
+                                                    <div className="p-4 space-y-3.5 bg-slate-50/40 dark:bg-slate-900/40">
+                                                        {mobileSubSections.length === 0 ? (
+                                                            <div className="py-6 text-center text-sm text-slate-400 dark:text-slate-500">
+                                                                لا توجد صلاحيات تطبيق مطابقة للبحث
                                                             </div>
-                                                        ))
-                                                    )}
-                                                </div>
+                                                        ) : (
+                                                            mobileSubSections.map(sg => {
+                                                                const sgNames = sg.items.map(i => i.name);
+                                                                const sgEnabled = sgNames.filter(n => rolePerms.has(n)).length;
+                                                                const sgAllSelected = sgNames.length > 0 && sgEnabled === sgNames.length;
+                                                                return (
+                                                                    <div
+                                                                        key={sg.key}
+                                                                        className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 overflow-hidden"
+                                                                    >
+                                                                        <div className="flex items-center justify-between px-4 py-2.5 bg-slate-50/80 dark:bg-slate-800/50 border-b border-slate-100 dark:border-slate-800">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${sg.dotClass}`} />
+                                                                                <span className="text-xs font-black text-slate-700 dark:text-slate-200">
+                                                                                    {sg.title}
+                                                                                </span>
+                                                                                <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
+                                                                                    ({sgEnabled}/{sg.items.length})
+                                                                                </span>
+                                                                            </div>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => toggleSubGroupPerms(sgNames)}
+                                                                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded-lg transition-colors ${
+                                                                                    sgAllSelected
+                                                                                        ? 'bg-primary-50 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 border border-primary-200/70 dark:border-primary-500/30'
+                                                                                        : 'bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700 hover:border-primary-400'
+                                                                                }`}
+                                                                            >
+                                                                                {sgAllSelected ? 'إلغاء المجموعة' : 'تحديد المجموعة'}
+                                                                            </button>
+                                                                        </div>
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 divide-slate-100/60 dark:divide-slate-800/60">
+                                                                            {sg.items.map(renderPermissionRow)}
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })
+                                                        )}
+                                                    </div>
+                                                ) : (
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0 divide-y divide-slate-100/50 dark:divide-slate-800/50">
+                                                        {items.length === 0 ? (
+                                                            <div className="col-span-full py-6 text-center text-sm text-slate-400 dark:text-slate-500 bg-slate-50/30 dark:bg-slate-800/20">
+                                                                لا توجد صلاحيات في هذا القسم بعد
+                                                            </div>
+                                                        ) : (
+                                                            items.map(renderPermissionRow)
+                                                        )}
+                                                    </div>
+                                                )
                                             )}
                                         </div>
                                     );

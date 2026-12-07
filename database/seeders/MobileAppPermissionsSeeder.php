@@ -2,8 +2,9 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use App\Models\Permission;
+use App\Models\Role;
 
 class MobileAppPermissionsSeeder extends Seeder
 {
@@ -13,27 +14,39 @@ class MobileAppPermissionsSeeder extends Seeder
     public function run(): void
     {
         $permissions = [
-            // ── مراجعة الحضور والانصراف (للمدراء والوكلاء) ──
+            // ── صلاحية إدارة النظام (مستخدمة في فحوصات API تطبيق الموبايل) ──
+            ['name' => 'إدارة النظام', 'module' => 'admin'],
+
+            // ── الحضور والانصراف في تطبيق الموبايل ──
             ['name' => 'مراجعة الحضور والانصراف', 'module' => 'hr'],
-            
-            // ── عرض الإنجازات (للموظفين) ──
+            ['name' => 'تسجيل حضور', 'module' => 'hr'],
+
+            // ── الطلبات الإدارية للموظف في تطبيق الموبايل ──
+            ['name' => 'عرض الطلبات الإدارية', 'module' => 'hr'],
+            ['name' => 'إضافة طلب إداري', 'module' => 'hr'],
+
+            // ── عرض الإنجازات الذاتية وأرصدة الإجازات للموظفين ──
             ['name' => 'عرض إنجازاتي', 'module' => 'hr'],
+            ['name' => 'عرض أرصدة الإجازات', 'module' => 'hr'],
+
+            // ── رصد الدرجات الشهرية من تطبيق الموبايل ──
+            ['name' => 'إدخال درجات الطلاب', 'module' => 'academic'],
         ];
 
         foreach ($permissions as $permData) {
-            $perm = \App\Models\Permission::firstOrCreate(
+            Permission::firstOrCreate(
                 ['name' => $permData['name']],
                 ['module' => $permData['module']]
             );
-            $this->command->info("تم التأكد من وجود الصلاحية: {$permData['name']}");
+            $this->command?->info("تم التأكد من وجود الصلاحية: {$permData['name']}");
         }
 
-        // إسناد الصلاحيات الجديدة لمدير النظام تلقائياً
-        $adminRole = \App\Models\Role::where('name', 'مدير النظام')->first();
+        // إسناد جميع الصلاحيات لمدير النظام تلقائياً بدون حذف أي صلاحيات قائمة
+        $adminRole = Role::where('name', 'مدير النظام')->first();
         if ($adminRole) {
-            $allPermissionIds = \App\Models\Permission::pluck('id')->toArray();
-            $adminRole->permissions()->sync($allPermissionIds);
-            $this->command->info('تم مزامنة جميع الصلاحيات لمدير النظام بنجاح.');
+            $allPermissionIds = Permission::pluck('id')->toArray();
+            $adminRole->permissions()->syncWithoutDetaching($allPermissionIds);
+            $this->command?->info('تم مزامنة جميع الصلاحيات لمدير النظام بنجاح.');
         }
     }
 }

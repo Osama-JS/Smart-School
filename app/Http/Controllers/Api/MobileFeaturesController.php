@@ -14,6 +14,95 @@ use Illuminate\Support\Facades\Storage;
 
 class MobileFeaturesController extends Controller
 {
+    private function isStudentOrParent($user): bool
+    {
+        return in_array($user?->role?->name, ['طالب', 'ولي أمر', 'ولي امر'], true);
+    }
+
+    private function hasAnyRole($user, array $roles): bool
+    {
+        return $user?->role && in_array($user->role->name, $roles, true);
+    }
+
+    private function hasAnyPermission($user, array $permissions): bool
+    {
+        if (!$user) {
+            return false;
+        }
+        foreach ($permissions as $permission) {
+            if ($user->hasPermission($permission)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function authorizeDailyAttendance($user)
+    {
+        if (!$user || $this->isStudentOrParent($user)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بالوصول إلى الغياب المدرسي اليومي'], 403);
+        }
+        $allowedRoles = [
+            'مدير النظام', 'مدير الفرع', 'مدير فرع',
+            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
+            'معلم', 'موجه', 'اداري', 'إداري',
+            'وكيل', 'وكيل شؤون الطلاب', 'وكيل مدرسة',
+        ];
+        if (!$this->hasAnyPermission($user, ['إدارة غياب الطلاب', 'إدارة النظام']) && !$this->hasAnyRole($user, $allowedRoles)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بإدارة الغياب المدرسي اليومي'], 403);
+        }
+        return null;
+    }
+
+    private function authorizeParentInteraction($user, array $permissions, string $errorMessage)
+    {
+        if (!$user || $this->isStudentOrParent($user)) {
+            return response()->json(['success' => false, 'message' => $errorMessage], 403);
+        }
+        $staffRoles = [
+            'مدير النظام', 'مدير الفرع', 'مدير فرع',
+            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
+            'معلم', 'موجه', 'اداري', 'إداري',
+            'وكيل', 'وكيل شؤون الطلاب', 'وكيل مدرسة',
+        ];
+        if (!$this->hasAnyPermission($user, array_merge($permissions, ['إدارة النظام'])) && !$this->hasAnyRole($user, $staffRoles)) {
+            return response()->json(['success' => false, 'message' => $errorMessage], 403);
+        }
+        return null;
+    }
+
+    private function authorizeMonthlyGrades($user)
+    {
+        if (!$user || $this->isStudentOrParent($user)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بالوصول إلى رصد الدرجات الشهرية'], 403);
+        }
+        $allowedRoles = [
+            'مدير النظام', 'مدير الفرع', 'مدير فرع',
+            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
+            'معلم', 'وكيل', 'وكيل شؤون الطلاب', 'وكيل مدرسة',
+        ];
+        if (!$this->hasAnyPermission($user, ['إدخال الدرجات', 'إدارة الدرجات', 'إدخال درجات الطلاب', 'إدارة النظام']) && !$this->hasAnyRole($user, $allowedRoles)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك برصد الدرجات الشهرية'], 403);
+        }
+        return null;
+    }
+
+    private function authorizeFollowupBook($user)
+    {
+        if (!$user || $this->isStudentOrParent($user)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بالوصول إلى دفتر المتابعة'], 403);
+        }
+        $allowedRoles = [
+            'مدير النظام', 'مدير الفرع', 'مدير فرع',
+            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
+            'معلم', 'موجه',
+        ];
+        if (!$this->hasAnyPermission($user, ['إدارة دفاتر المتابعة', 'عرض دفاتر المتابعة', 'إدارة النظام']) && !$this->hasAnyRole($user, $allowedRoles)) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بالوصول إلى دفتر المتابعة'], 403);
+        }
+        return null;
+    }
+
     /**
      * Get Timetable for Teacher
      */
@@ -378,10 +467,15 @@ class MobileFeaturesController extends Controller
      */
     public function getEmployeeRequests(Request $request)
     {
-        $employee = $request->user()->employee;
+        $user = $request->user();
+        $employee = $user?->employee;
 
         if (!$employee) {
             return response()->json(['success' => false, 'message' => 'Not an employee'], 403);
+        }
+
+        if (!$this->hasAnyPermission($user, ['إدارة الطلبات الإدارية', 'عرض الطلبات الإدارية', 'إدارة النظام'])) {
+            return response()->json(['success' => false, 'message' => 'لا تملك صلاحية عرض الطلبات الإدارية'], 403);
         }
 
         $query = EmployeeRequest::where('employee_id', $employee->id)->latest();
@@ -416,10 +510,15 @@ class MobileFeaturesController extends Controller
      */
     public function storeEmployeeRequest(Request $request)
     {
-        $employee = $request->user()->employee;
+        $user = $request->user();
+        $employee = $user?->employee;
 
         if (!$employee) {
             return response()->json(['success' => false, 'message' => 'Not an employee'], 403);
+        }
+
+        if (!$this->hasAnyPermission($user, ['إدارة الطلبات الإدارية', 'إضافة طلب إداري', 'إدارة النظام'])) {
+            return response()->json(['success' => false, 'message' => 'لا تملك صلاحية إضافة طلب إداري'], 403);
         }
 
         $request->validate([
@@ -456,7 +555,13 @@ class MobileFeaturesController extends Controller
 
     public function getAttendanceReview(Request $request)
     {
-        abort_unless($request->user()->hasPermission('مراجعة الحضور والانصراف') || $request->user()->hasPermission('عرض الحضور والانصراف'), 403, 'لا تملك صلاحية مراجعة الحضور');
+        abort_unless(
+            $request->user()->hasPermission('مراجعة الحضور والانصراف')
+            || $request->user()->hasPermission('إدارة الحضور والانصراف')
+            || $request->user()->hasPermission('إدارة النظام'),
+            403,
+            'لا تملك صلاحية مراجعة حضور الموظفين'
+        );
         
         $branchId = $request->user()->branch_id;
         $date = $request->input('date', now()->format('Y-m-d'));
@@ -1193,6 +1298,9 @@ class MobileFeaturesController extends Controller
     public function getMonthlyGradesFormData(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeMonthlyGrades($user)) {
+            return $denied;
+        }
         $branchId = $user->branch_id;
         $empId = $user->employee?->id;
         $today = now()->format('Y-m-d');
@@ -1332,6 +1440,10 @@ class MobileFeaturesController extends Controller
 
     public function getMonthlyGradesStudents(Request $request)
     {
+        if ($denied = $this->authorizeMonthlyGrades($request->user())) {
+            return $denied;
+        }
+
         $request->validate([
             'division_id' => 'required|exists:divisions,id',
             'subject_id' => 'required|exists:subjects,id',
@@ -1470,6 +1582,10 @@ class MobileFeaturesController extends Controller
 
     public function saveWeeklyMonthlyGrades(Request $request)
     {
+        if ($denied = $this->authorizeMonthlyGrades($request->user())) {
+            return $denied;
+        }
+
         $request->validate([
             'division_id' => 'required|exists:divisions,id',
             'subject_id' => 'required|exists:subjects,id',
@@ -1538,6 +1654,10 @@ class MobileFeaturesController extends Controller
 
     public function submitFinalMonthlyGrades(Request $request)
     {
+        if ($denied = $this->authorizeMonthlyGrades($request->user())) {
+            return $denied;
+        }
+
         $request->validate([
             'division_id' => 'required|exists:divisions,id',
             'subject_id' => 'required|exists:subjects,id',
@@ -1951,7 +2071,7 @@ class MobileFeaturesController extends Controller
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
             ->get(['id', 'name']);
 
-        $supervisors = \App\Models\User::whereHas('role', fn($q) => $q->whereIn('name', ['موجه', 'موجه تربوي', 'مشرف تربوي', 'مدير النظام', 'وكيل']))
+        $supervisors = \App\Models\User::whereHas('role', fn($q) => $q->whereIn('name', ['موجه', 'موجه تربوي', 'مشرف تربوي', 'مدير النظام', 'مدير الفرع', 'مدير فرع', 'وكيل', 'وكيل شؤون الطلاب', 'وكيل مدرسة']))
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
             ->get(['id', 'name']);
 
@@ -2263,6 +2383,9 @@ class MobileFeaturesController extends Controller
     public function getDailyAttendancesList(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeDailyAttendance($user)) {
+            return $denied;
+        }
         $branchId = $user->branch_id;
         $date = $request->filled('date') ? $request->date : today()->toDateString();
 
@@ -2369,6 +2492,9 @@ class MobileFeaturesController extends Controller
     public function getDailyAttendanceFormData(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeDailyAttendance($user)) {
+            return $denied;
+        }
         $branchId = $user->branch_id;
 
         $grades = \App\Models\Grade::with(['divisions:id,grade_id,name'])
@@ -2385,6 +2511,10 @@ class MobileFeaturesController extends Controller
 
     public function getDailyAttendanceStudents(Request $request)
     {
+        if ($denied = $this->authorizeDailyAttendance($request->user())) {
+            return $denied;
+        }
+
         $request->validate([
             'division_id' => 'required|exists:divisions,id',
             'date' => 'nullable|date',
@@ -2427,6 +2557,10 @@ class MobileFeaturesController extends Controller
 
     public function saveDailyAttendance(Request $request)
     {
+        if ($denied = $this->authorizeDailyAttendance($request->user())) {
+            return $denied;
+        }
+
         $request->validate([
             'division_id' => 'required|exists:divisions,id',
             'date' => 'required|date',
@@ -3835,6 +3969,9 @@ class MobileFeaturesController extends Controller
     public function getTeacherParentSummons(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['عرض الاستدعاءات', 'إدارة انضباط الطلاب'], 'غير مصرح لك بعرض استدعاءات أولياء الأمور')) {
+            return $denied;
+        }
         $branchId = $user->branch_id;
 
         $summons = \App\Models\ParentSummon::with(['student.enrollments.division.grade', 'violation.violationType'])
@@ -3854,6 +3991,9 @@ class MobileFeaturesController extends Controller
     public function storeTeacherParentSummon(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['إضافة استدعاء', 'إدارة انضباط الطلاب'], 'غير مصرح لك بإضافة استدعاء ولي أمر')) {
+            return $denied;
+        }
         
         $request->validate([
             'student_id' => 'required|exists:students,id',
@@ -3884,6 +4024,9 @@ class MobileFeaturesController extends Controller
     public function getParentVisitsFormData(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['عرض زيارات أولياء الأمور', 'إضافة زيارة ولي أمر', 'إدارة زيارات أولياء الأمور'], 'غير مصرح لك بالوصول إلى بيانات زيارات أولياء الأمور')) {
+            return $denied;
+        }
         $branchId = $user->branch_id;
 
         $students = \App\Models\Student::with(['user:id,name', 'enrollments.division.grade'])
@@ -3938,6 +4081,9 @@ class MobileFeaturesController extends Controller
     public function getTeacherParentVisits(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['عرض زيارات أولياء الأمور', 'إدارة زيارات أولياء الأمور'], 'غير مصرح لك بعرض زيارات أولياء الأمور')) {
+            return $denied;
+        }
         $branchId = $user->branch_id;
 
         $query = \App\Models\ParentVisit::with(['student.user:id,name', 'student.enrollments.division.grade', 'employee:id,name'])
@@ -3990,6 +4136,9 @@ class MobileFeaturesController extends Controller
     public function storeTeacherParentVisit(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['إضافة زيارة ولي أمر', 'إدارة زيارات أولياء الأمور'], 'غير مصرح لك بتسجيل زيارة ولي أمر')) {
+            return $denied;
+        }
         
         $validated = $request->validate([
             'student_id' => 'required|exists:students,id',
@@ -4028,6 +4177,9 @@ class MobileFeaturesController extends Controller
     public function updateTeacherParentVisit(Request $request, $id)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['تعديل زيارة ولي أمر', 'إدارة زيارات أولياء الأمور'], 'غير مصرح لك بتعديل زيارة ولي أمر')) {
+            return $denied;
+        }
         $visit = \App\Models\ParentVisit::findOrFail($id);
 
         if ($visit->branch_id !== $user->branch_id && $user->role?->name !== 'مدير النظام') {
@@ -4071,6 +4223,9 @@ class MobileFeaturesController extends Controller
     public function destroyTeacherParentVisit(Request $request, $id)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['حذف زيارة ولي أمر', 'إدارة زيارات أولياء الأمور'], 'غير مصرح لك بحذف زيارة ولي أمر')) {
+            return $denied;
+        }
         $visit = \App\Models\ParentVisit::findOrFail($id);
 
         if ($visit->branch_id !== $user->branch_id && $user->role?->name !== 'مدير النظام') {
@@ -4091,6 +4246,9 @@ class MobileFeaturesController extends Controller
     public function convertParentVisitToAchievement(Request $request, $id)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['تحويل الزيارة لإنجاز', 'إضافة إنجاز لطالب', 'إدارة زيارات أولياء الأمور'], 'غير مصرح لك بتحويل الزيارة إلى إنجاز')) {
+            return $denied;
+        }
         $visit = \App\Models\ParentVisit::findOrFail($id);
 
         if ($visit->status !== 'مكتملة') {
@@ -4129,6 +4287,9 @@ class MobileFeaturesController extends Controller
     public function convertParentVisitToViolation(Request $request, $id)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['تحويل الزيارة لمخالفة', 'إضافة مخالفة سلوكية', 'إدارة زيارات أولياء الأمور'], 'غير مصرح لك بتحويل الزيارة إلى مخالفة')) {
+            return $denied;
+        }
         $visit = \App\Models\ParentVisit::findOrFail($id);
 
         if ($visit->status !== 'مكتملة') {
@@ -4199,6 +4360,9 @@ class MobileFeaturesController extends Controller
     public function getTeacherStudentsList(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeParentInteraction($user, ['عرض الطلاب', 'عرض الاستدعاءات', 'عرض زيارات أولياء الأمور'], 'غير مصرح لك بعرض قائمة الطلاب')) {
+            return $denied;
+        }
         $branchId = $user->branch_id;
 
         $students = \App\Models\Student::with(['user:id,name', 'enrollments.division.grade'])
@@ -4368,6 +4532,9 @@ class MobileFeaturesController extends Controller
     public function getTeacherFollowupBooks(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeFollowupBook($user)) {
+            return $denied;
+        }
         $teacherId = $user->id;
 
         $startDateInput = $request->query('start_date');
@@ -4467,6 +4634,9 @@ class MobileFeaturesController extends Controller
     public function storeTeacherFollowupBook(Request $request)
     {
         $user = $request->user();
+        if ($denied = $this->authorizeFollowupBook($user)) {
+            return $denied;
+        }
 
         $validated = $request->validate([
             'date' => 'required|date',

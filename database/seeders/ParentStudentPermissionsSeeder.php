@@ -32,6 +32,9 @@ class ParentStudentPermissionsSeeder extends Seeder
             ['name' => 'متابعة مخالفات وتعهدات الأبناء', 'module' => 'parent_portal'],
             ['name' => 'متابعة درجات ونتائج الأبناء', 'module' => 'parent_portal'],
             ['name' => 'متابعة سجل إنجازات الأبناء', 'module' => 'parent_portal'],
+            ['name' => 'متابعة الملف الطبي والعيادة للأبناء', 'module' => 'parent_portal'],
+            ['name' => 'متابعة استدعاءات وزيارات أولياء الأمور', 'module' => 'parent_portal'],
+            ['name' => 'الدخول للمكتبة الرقمية لولي الأمر', 'module' => 'parent_portal'],
         ];
 
         foreach ($permissions as $perm) {
@@ -56,7 +59,7 @@ class ParentStudentPermissionsSeeder extends Seeder
         $adminRole = Role::where('name', 'مدير النظام')->first();
         if ($adminRole) {
             $allPerms = Permission::pluck('id');
-            $adminRole->permissions()->sync($allPerms);
+            $adminRole->permissions()->syncWithoutDetaching($allPerms);
         }
     }
 }

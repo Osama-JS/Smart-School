@@ -17,14 +17,40 @@ use App\Models\LibraryItem;
 use Illuminate\Support\Carbon;
 class ParentAppController extends Controller
 {
+    private function authorizeParentPermission($user, array $requiredPermissions = [], string $message = 'لا تملك صلاحية الوصول إلى هذا القسم في بوابة ولي الأمر')
+    {
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+
+        if (!$user->hasPermission('الدخول لبوابة ولي الأمر')) {
+            return response()->json(['success' => false, 'message' => 'تم إيقاف صلاحية الدخول لبوابة ولي الأمر'], 403);
+        }
+
+        if (!empty($requiredPermissions)) {
+            $allowed = false;
+            foreach ($requiredPermissions as $perm) {
+                if ($user->hasPermission($perm)) {
+                    $allowed = true;
+                    break;
+                }
+            }
+            if (!$allowed) {
+                return response()->json(['success' => false, 'message' => $message], 403);
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Get the children of the authenticated parent.
      */
     public function getChildren(Request $request)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['عرض مركز التحكم الشامل لولي الأمر', 'تبديل الأبناء'], 'لا تملك صلاحية عرض قائمة الأبناء')) {
+            return $denied;
         }
 
         $children = $user->children()->withCount(['achievements', 'violations', 'pledges'])->with(['enrollments' => function($q) {
@@ -55,8 +81,8 @@ class ParentAppController extends Controller
     public function getChildAttendance(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة حضور وغياب الأبناء'], 'لا تملك صلاحية متابعة حضور وغياب الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -321,8 +347,8 @@ class ParentAppController extends Controller
     public function getChildGrades(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة درجات ونتائج الأبناء', 'عرض نتائج الطلاب'], 'لا تملك صلاحية متابعة درجات الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -426,8 +452,8 @@ class ParentAppController extends Controller
     public function getChildSemesterResults(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة درجات ونتائج الأبناء', 'عرض نتائج الطلاب'], 'لا تملك صلاحية متابعة نتائج الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -492,8 +518,8 @@ class ParentAppController extends Controller
     public function getChildTimetable(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user || !in_array($user->role?->name, ['ولي أمر', 'ولي امر'])) {
-            return response()->json(['message' => 'User is not a parent'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة الجدول الأسبوعي للأبناء'], 'لا تملك صلاحية متابعة الجدول الأسبوعي للأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -567,8 +593,8 @@ class ParentAppController extends Controller
     public function getChildExamSchedules(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user || !in_array($user->role?->name, ['ولي أمر', 'ولي امر'])) {
-            return response()->json(['message' => 'User is not a parent'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة جدول اختبارات الأبناء'], 'لا تملك صلاحية متابعة جدول اختبارات الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -616,8 +642,8 @@ class ParentAppController extends Controller
     public function getChildHomework(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user || !in_array($user->role?->name, ['ولي أمر', 'ولي امر'])) {
-            return response()->json(['message' => 'User is not a parent'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة مهام وواجبات الأبناء'], 'لا تملك صلاحية متابعة مهام وواجبات الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -648,8 +674,8 @@ class ParentAppController extends Controller
     public function getChildMedicalRecord(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user || $user->role->name !== 'ولي أمر') {
-            return response()->json(['message' => 'User is not a parent'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة الملف الطبي والعيادة للأبناء'], 'لا تملك صلاحية متابعة الملف الطبي للأبناء')) {
+            return $denied;
         }
 
         // 1. Security Check: Ensure the child belongs to this parent
@@ -683,8 +709,8 @@ class ParentAppController extends Controller
     public function getChildClinicVisits(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user || $user->role->name !== 'ولي أمر') {
-            return response()->json(['message' => 'User is not a parent'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة الملف الطبي والعيادة للأبناء'], 'لا تملك صلاحية متابعة زيارات العيادة للأبناء')) {
+            return $denied;
         }
 
         // 1. Security Check: Ensure the child belongs to this parent
@@ -721,8 +747,8 @@ class ParentAppController extends Controller
     public function updateChildMedicalRecord(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة الملف الطبي والعيادة للأبناء'], 'لا تملك صلاحية تعديل الملف الطبي للأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -765,8 +791,8 @@ class ParentAppController extends Controller
     public function getChildDiscipline(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة مخالفات وتعهدات الأبناء'], 'لا تملك صلاحية متابعة مخالفات وتعهدات الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -850,8 +876,8 @@ class ParentAppController extends Controller
     public function signChildPledge(Request $request, $student_id, $pledgeId)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة مخالفات وتعهدات الأبناء'], 'لا تملك صلاحية توقيع تعهدات الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -900,8 +926,8 @@ class ParentAppController extends Controller
     public function getChildAchievements(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة سجل إنجازات الأبناء'], 'لا تملك صلاحية متابعة سجل إنجازات الأبناء')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -966,8 +992,8 @@ class ParentAppController extends Controller
     public function getChildSummons(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة استدعاءات وزيارات أولياء الأمور'], 'لا تملك صلاحية متابعة استدعاءات أولياء الأمور')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -1007,8 +1033,8 @@ class ParentAppController extends Controller
     public function getChildLibraryItems(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['الدخول للمكتبة الرقمية لولي الأمر', 'عرض المكتبة الرقمية'], 'لا تملك صلاحية الدخول للمكتبة الرقمية')) {
+            return $denied;
         }
 
         // Verify child belongs to parent
@@ -1094,8 +1120,8 @@ class ParentAppController extends Controller
     public function getGeneralLibraryItems(Request $request)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['الدخول للمكتبة الرقمية لولي الأمر', 'عرض المكتبة الرقمية'], 'لا تملك صلاحية الدخول للمكتبة الرقمية')) {
+            return $denied;
         }
 
         $childrenIds = $user->children()->pluck('students.id')->toArray();
@@ -1163,8 +1189,8 @@ class ParentAppController extends Controller
     public function getChildVisits(Request $request, $student_id)
     {
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthorized'], 403);
+        if ($denied = $this->authorizeParentPermission($user, ['متابعة استدعاءات وزيارات أولياء الأمور'], 'لا تملك صلاحية متابعة زيارات أولياء الأمور')) {
+            return $denied;
         }
 
         // Verify child belongs to parent

@@ -140,7 +140,12 @@ class ClassAttendanceController extends Controller
 
         if (!$ownsClass) {
             $user = $request->user();
-            $isAdmin = $user->role && in_array($user->role->name, ['مدير النظام', 'وكيل شؤون الطلاب', 'موجه', 'موجه تربوي', 'مشرف تربوي']);
+            $isAdmin = $user->role && in_array($user->role->name, [
+                'مدير النظام', 'مدير الفرع', 'مدير فرع',
+                'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
+                'وكيل', 'وكيل شؤون الطلاب', 'وكيل مدرسة',
+                'موجه', 'موجه تربوي', 'مشرف تربوي',
+            ], true);
             if (!$isAdmin) {
                 return response()->json(['success' => false, 'message' => 'غير مصرح لك بتحضير هذه الحصة'], 403);
             }
@@ -228,7 +233,12 @@ class ClassAttendanceController extends Controller
 
         if (!$ownsClass) {
             $user = $request->user();
-            $isAdmin = $user->role && in_array($user->role->name, ['مدير النظام', 'وكيل شؤون الطلاب', 'موجه', 'موجه تربوي', 'مشرف تربوي']);
+            $isAdmin = $user->role && in_array($user->role->name, [
+                'مدير النظام', 'مدير الفرع', 'مدير فرع',
+                'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
+                'وكيل', 'وكيل شؤون الطلاب', 'وكيل مدرسة',
+                'موجه', 'موجه تربوي', 'مشرف تربوي',
+            ], true);
             if (!$isAdmin) {
                 return response()->json(['success' => false, 'message' => 'غير مصرح لك بتحضير هذه الحصة'], 403);
             }
