@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Head, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Plus, Edit2, Trash2, CheckCircle, X, Award, Medal, Star, Trophy, Target, Search, Layers, Briefcase, Activity } from 'lucide-react';
+import { Plus, Edit2, Trash2, CheckCircle, X, Award, Medal, Star, Trophy, Target, Search, Layers, Briefcase, Activity, Gift } from 'lucide-react';
 
 export default function StudentAchievementTypes({ achievementTypes = [] }) {
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -15,6 +15,7 @@ export default function StudentAchievementTypes({ achievementTypes = [] }) {
         category: 'أكاديمي',
         description: '',
         default_points: 0,
+        suggested_reward: '',
         is_active: true,
     });
 
@@ -29,6 +30,7 @@ export default function StudentAchievementTypes({ achievementTypes = [] }) {
                 category: type.category,
                 description: type.description || '',
                 default_points: type.default_points,
+                suggested_reward: type.suggested_reward || '',
                 is_active: type.is_active,
             });
         } else {
@@ -76,7 +78,10 @@ export default function StudentAchievementTypes({ achievementTypes = [] }) {
 
     const filteredTypes = useMemo(() => {
         return achievementTypes.filter(type => {
-            const matchesSearch = type.name.toLowerCase().includes(searchQuery.toLowerCase()) || (type.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+            const q = searchQuery.toLowerCase();
+            const matchesSearch = type.name.toLowerCase().includes(q)
+                || (type.description || '').toLowerCase().includes(q)
+                || (type.suggested_reward || '').toLowerCase().includes(q);
             const matchesCategory = activeTab === 'الكل' || type.category === activeTab;
             return matchesSearch && matchesCategory;
         });
@@ -218,9 +223,16 @@ export default function StudentAchievementTypes({ achievementTypes = [] }) {
                                     </div>
 
                                     <h3 className="text-lg font-black text-slate-800 dark:text-white mb-2 leading-tight">{type.name}</h3>
-                                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-6 line-clamp-2 h-10 leading-relaxed">
+                                    <p className="text-sm text-slate-500 dark:text-slate-400 mb-4 line-clamp-2 h-10 leading-relaxed">
                                         {type.description || 'لا يوجد وصف تفصيلي لهذا الإنجاز.'}
                                     </p>
+
+                                    {type.suggested_reward && (
+                                        <div className="mb-4 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50 text-xs font-bold max-w-full">
+                                            <Gift size={14} className="shrink-0" />
+                                            <span className="truncate">المكافأة المقترحة: {type.suggested_reward}</span>
+                                        </div>
+                                    )}
 
                                     <div className="pt-5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
                                         <div className="flex flex-col">
@@ -336,6 +348,24 @@ export default function StudentAchievementTypes({ achievementTypes = [] }) {
                                             </div>
                                             {errors.default_points && <p className="text-xs text-rose-500 font-semibold mt-1.5">{errors.default_points}</p>}
                                         </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">المكافأة المقترحة (اختياري)</label>
+                                        <div className="relative">
+                                            <input
+                                                type="text"
+                                                value={data.suggested_reward}
+                                                onChange={e => setData('suggested_reward', e.target.value)}
+                                                maxLength={255}
+                                                placeholder="مثال: شهادة تقدير، وسام التميز، جائزة عينية..."
+                                                className="w-full bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-700 rounded-2xl pr-12 pl-5 py-3.5 text-sm focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 transition-all dark:text-white outline-none"
+                                            />
+                                            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-amber-500">
+                                                <Gift size={16} />
+                                            </div>
+                                        </div>
+                                        {errors.suggested_reward && <p className="text-xs text-rose-500 font-semibold mt-1.5">{errors.suggested_reward}</p>}
                                     </div>
 
                                     <div>

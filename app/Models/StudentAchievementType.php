@@ -18,6 +18,7 @@ class StudentAchievementType extends Model
         'category',
         'description',
         'default_points',
+        'suggested_reward',
         'is_active',
     ];
 

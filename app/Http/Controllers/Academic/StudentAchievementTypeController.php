@@ -33,6 +33,7 @@ class StudentAchievementTypeController extends Controller
             'category' => 'required|string|max:100',
             'description' => 'nullable|string',
             'default_points' => 'required|integer|min:0',
+            'suggested_reward' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
 
@@ -53,6 +54,7 @@ class StudentAchievementTypeController extends Controller
             'category' => 'required|string|max:100',
             'description' => 'nullable|string',
             'default_points' => 'required|integer|min:0',
+            'suggested_reward' => 'nullable|string|max:255',
             'is_active' => 'boolean',
         ]);
 
