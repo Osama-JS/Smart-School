@@ -687,6 +687,7 @@ Route::middleware('auth')->group(function () {
             'update'  => 'hr.departments.update',
             'destroy' => 'hr.departments.destroy',
         ]);
+        Route::post('/hr/departments/{department}/transfer-employees', [\App\Http\Controllers\HR\DepartmentController::class, 'transferEmployees'])->name('hr.departments.transfer-employees');
     });
 
     Route::middleware('permission:إدارة الدرجات الوظيفية')->group(function () {

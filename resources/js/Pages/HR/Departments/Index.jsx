@@ -5,7 +5,7 @@ import SelectInput from '@/Components/SelectInput';
 import {
     Search, Plus, Building, Users, FolderTree, ChevronRight,
     ChevronDown, Edit2, Trash2, MoreVertical, X, Check, AlertTriangle, Save,
-    SlidersHorizontal, RotateCcw, Filter, Layers, Type, MapPin, Sparkles
+    SlidersHorizontal, RotateCcw, Filter, Layers, Type, MapPin, Sparkles, ArrowLeftRight
 } from 'lucide-react';
 
 // ─── Tree Node Component ───────────────────────────────────────────────────────
@@ -77,7 +77,7 @@ function Modal({ isOpen, onClose, title, children }) {
 }
 
 // ─── Action Menu ──────────────────────────────────────────────────────────────
-function ActionMenu({ dept, onEdit, onDelete, canEdit = true, canDelete = true }) {
+function ActionMenu({ dept, onEdit, onDelete, onTransfer, canEdit = true, canDelete = true }) {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
 
@@ -90,24 +90,36 @@ function ActionMenu({ dept, onEdit, onDelete, canEdit = true, canDelete = true }
     return (
         <div ref={ref} className="relative">
             <button
+                type="button"
                 onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
                 className="text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-primary-400 p-2.5 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-900/60 transition-all inline-flex border border-transparent hover:border-slate-200/50 dark:hover:border-slate-800"
             >
                 <MoreVertical size={16} />
             </button>
             {open && (
-                <div className="absolute left-0 top-full mt-1.5 w-40 bg-white dark:bg-[#121820] rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-black/60 border border-slate-100 dark:border-slate-800 z-20 overflow-hidden animate-scale-in">
+                <div className="absolute left-0 top-full mt-1.5 w-44 bg-white dark:bg-[#121820] rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-black/60 border border-slate-100 dark:border-slate-800 z-50 overflow-hidden animate-scale-in">
                     {canEdit && (
                         <button
-                            onClick={() => { onEdit(dept); setOpen(false); }}
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onEdit(dept); setOpen(false); }}
                             className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-primary-50 dark:hover:bg-primary-950/30 hover:text-primary-700 dark:hover:text-primary-400 hover:pr-5 transition-all duration-200"
                         >
                             <Edit2 size={14} className="text-primary-500" /> تعديل القسم
                         </button>
                     )}
+                    {canEdit && dept.employees_count > 0 && (
+                        <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onTransfer(dept); setOpen(false); }}
+                            className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-amber-50 dark:hover:bg-amber-950/30 hover:text-amber-700 dark:hover:text-amber-400 hover:pr-5 transition-all duration-200"
+                        >
+                            <ArrowLeftRight size={14} className="text-amber-500" /> نقل الموظفين
+                        </button>
+                    )}
                     {canDelete && (
                         <button
-                            onClick={() => { onDelete(dept); setOpen(false); }}
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); onDelete(dept); setOpen(false); }}
                             className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-accent-600 hover:bg-accent-50 dark:hover:bg-accent-950/20 hover:pr-5 transition-all duration-200"
                         >
                             <Trash2 size={14} className="text-accent-500" /> حذف القسم
@@ -164,6 +176,11 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
     const [showAdd, setShowAdd]     = useState(false);
     const [editDept, setEditDept]   = useState(null);
     const [deleteDept, setDeleteDept] = useState(null);
+    const [transferDept, setTransferDept] = useState(null);
+    const [transferTargetId, setTransferTargetId] = useState('');
+    const [transferring, setTransferring] = useState(false);
+    const [deleteTransferTargetId, setDeleteTransferTargetId] = useState('');
+    const [deleting, setDeleting] = useState(false);
     const [form, setForm]           = useState({ name: '', parent_id: '', branch_id: '' });
     const [processing, setProcessing] = useState(false);
     const searchTimeout = useRef(null);
@@ -230,6 +247,8 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
 
     const openAdd = () => { setForm({ name: '', parent_id: '', branch_id: '' }); setShowAdd(true); };
     const openEdit = (dept) => { setForm({ name: dept.name, parent_id: dept.parent_id ?? '', branch_id: dept.branch_id || '' }); setEditDept(dept); };
+    const openDelete = (dept) => { setDeleteTransferTargetId(''); setDeleteDept(dept); };
+    const openTransfer = (dept) => { setTransferTargetId(''); setTransferDept(dept); };
 
     const handleStore = (e) => {
         e.preventDefault();
@@ -248,8 +267,32 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
     };
 
     const handleDelete = () => {
+        if (!deleteDept) return;
+        setDeleting(true);
         router.delete(route('hr.departments.destroy', deleteDept.id), {
-            onFinish: () => setDeleteDept(null)
+            data: deleteTransferTargetId ? { transfer_to_department_id: deleteTransferTargetId } : {},
+            preserveScroll: false,
+            onFinish: () => {
+                setDeleting(false);
+                setDeleteDept(null);
+                setDeleteTransferTargetId('');
+            }
+        });
+    };
+
+    const handleTransfer = (e) => {
+        e.preventDefault();
+        if (!transferDept || !transferTargetId) return;
+        setTransferring(true);
+        router.post(route('hr.departments.transfer-employees', transferDept.id), {
+            target_department_id: transferTargetId,
+        }, {
+            preserveScroll: false,
+            onFinish: () => {
+                setTransferring(false);
+                setTransferDept(null);
+                setTransferTargetId('');
+            }
         });
     };
 
@@ -300,8 +343,13 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
 
             {/* Flash */}
             {flash?.success && (
-                <div className="mb-4 flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-sm font-semibold">
-                    <Check size={16} /> {flash.success}
+                <div className="mb-4 flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400 px-4 py-3 rounded-xl text-sm font-semibold">
+                    <Check size={16} className="shrink-0" /> {flash.success}
+                </div>
+            )}
+            {flash?.error && (
+                <div className="mb-4 flex items-center gap-2 bg-rose-50 border border-rose-200 text-rose-700 dark:bg-rose-500/10 dark:border-rose-500/20 dark:text-rose-400 px-4 py-3 rounded-xl text-sm font-semibold">
+                    <AlertTriangle size={16} className="shrink-0" /> {flash.error}
                 </div>
             )}
 
@@ -622,7 +670,7 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
                                 {deptData.map((dept) => (
                                     <div
                                         key={dept.id}
-                                        className="relative bg-white dark:bg-[#121820]/40 rounded-3xl border border-slate-100 dark:border-slate-800/85 p-6 shadow-sm hover:shadow-xl dark:hover:shadow-black/30 hover:-translate-y-1.5 hover:scale-[1.01] hover:border-slate-200 dark:hover:border-primary-500/20 transition-all duration-300 group"
+                                        className="relative bg-white dark:bg-[#121820]/40 rounded-3xl border border-slate-100 dark:border-slate-800/85 p-6 shadow-sm hover:shadow-xl dark:hover:shadow-black/30 hover:-translate-y-1.5 hover:scale-[1.01] hover:z-30 focus-within:z-30 hover:border-slate-200 dark:hover:border-primary-500/20 transition-all duration-300 group"
                                     >
                                         <div className="absolute inset-0 rounded-3xl overflow-hidden pointer-events-none">
                                             {/* Dot Matrix Premium Background Pattern */}
@@ -639,7 +687,7 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
                                             <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-primary-500/5 to-transparent rounded-bl-[100px] -z-0" />
                                         </div>
                                         
-                                        <div className="relative z-10 flex justify-between items-start mb-5">
+                                        <div className="relative z-30 flex justify-between items-start mb-5">
                                             <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-primary-50 to-primary-100/30 dark:from-primary-950/20 dark:to-primary-900/20 text-primary-600 dark:text-primary-400 shadow-inner border border-primary-100/30 dark:border-primary-900/20 transition-transform duration-300 group-hover:scale-105 group-hover:-rotate-3 flex items-center justify-center">
                                                 <Building size={22} strokeWidth={2.5} />
                                             </div>
@@ -647,7 +695,8 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
                                                 <ActionMenu 
                                                     dept={dept} 
                                                     onEdit={openEdit} 
-                                                    onDelete={setDeleteDept} 
+                                                    onDelete={openDelete}
+                                                    onTransfer={openTransfer}
                                                     canEdit={hasPermission('تعديل قسم')} 
                                                     canDelete={hasPermission('حذف قسم')} 
                                                 />
@@ -667,12 +716,38 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
                                                 <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-450 border border-primary-100/30 dark:border-primary-900/20 text-[10px] font-bold group-hover:bg-primary-500 dark:group-hover:bg-primary-600 group-hover:text-white dark:group-hover:text-white transition-colors duration-300"><Users size={12}/></span>
                                                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors duration-300">{dept.employees_count} موظف</span>
                                             </div>
-                                            <button
-                                                onClick={() => openEdit(dept)}
-                                                className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-primary-500 dark:hover:bg-primary-600 hover:text-white dark:hover:text-white transition-all duration-300 border border-transparent dark:border-slate-850 hover:shadow-md hover:shadow-primary-500/10 dark:hover:shadow-none hover:scale-105 active:scale-95"
-                                            >
-                                                <Edit2 size={13} />
-                                            </button>
+                                            <div className="flex items-center gap-1.5">
+                                                {hasPermission('تعديل قسم') && (
+                                                    <button
+                                                        type="button"
+                                                        title="تعديل القسم"
+                                                        onClick={() => openEdit(dept)}
+                                                        className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-primary-500 dark:hover:bg-primary-600 hover:text-white dark:hover:text-white transition-all duration-300 border border-transparent dark:border-slate-850 hover:shadow-md hover:shadow-primary-500/10 dark:hover:shadow-none hover:scale-105 active:scale-95"
+                                                    >
+                                                        <Edit2 size={13} />
+                                                    </button>
+                                                )}
+                                                {hasPermission('تعديل قسم') && dept.employees_count > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        title="نقل الموظفين"
+                                                        onClick={() => openTransfer(dept)}
+                                                        className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-amber-500 dark:hover:bg-amber-600 hover:text-white dark:hover:text-white transition-all duration-300 border border-transparent dark:border-slate-850 hover:shadow-md hover:shadow-amber-500/10 dark:hover:shadow-none hover:scale-105 active:scale-95"
+                                                    >
+                                                        <ArrowLeftRight size={13} />
+                                                    </button>
+                                                )}
+                                                {hasPermission('حذف قسم') && (
+                                                    <button
+                                                        type="button"
+                                                        title="حذف القسم"
+                                                        onClick={() => openDelete(dept)}
+                                                        className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-rose-500 dark:hover:bg-rose-600 hover:text-white dark:hover:text-white transition-all duration-300 border border-transparent dark:border-slate-850 hover:shadow-md hover:shadow-rose-500/10 dark:hover:shadow-none hover:scale-105 active:scale-95"
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </button>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
                                 ))}
@@ -803,7 +878,11 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
             </Modal>
 
             {/* ── Delete Confirm Modal ── */}
-            <Modal isOpen={!!deleteDept} onClose={() => setDeleteDept(null)} title="تأكيد الحذف">
+            <Modal
+                isOpen={!!deleteDept}
+                onClose={() => { if (!deleting) { setDeleteDept(null); setDeleteTransferTargetId(''); } }}
+                title="تأكيد الحذف"
+            >
                 <div className="flex flex-col items-center text-center gap-5">
                     <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center relative">
                         <div className="absolute inset-0 bg-rose-400 rounded-full animate-ping opacity-20"></div>
@@ -815,11 +894,100 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
                             سيتم حذف القسم "<span className="font-bold text-rose-500 mx-1">{deleteDept?.name}</span>" نهائياً.
                         </p>
                     </div>
-                    <div className="flex gap-4 w-full mt-4">
-                        <button onClick={() => setDeleteDept(null)} className="flex-1 py-3.5 text-sm font-black text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">تراجع</button>
-                        <button onClick={handleDelete} className="flex-1 py-3.5 text-sm font-black text-white bg-rose-500 hover:bg-rose-600 rounded-2xl transition-colors shadow-lg shadow-rose-500/30">نعم، احذف القسم</button>
+
+                    {(deleteDept?.employees_count > 0 || deleteDept?.children_count > 0) && (
+                        <div className="w-full text-right space-y-3 bg-amber-50/80 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-2xl p-4">
+                            <p className="text-xs font-bold text-amber-800 dark:text-amber-300 leading-relaxed">
+                                يحتوي هذا القسم حالياً على:
+                                {deleteDept?.employees_count > 0 && ` (${deleteDept.employees_count} موظف)`}
+                                {deleteDept?.employees_count > 0 && deleteDept?.children_count > 0 && ' و '}
+                                {deleteDept?.children_count > 0 && ` (${deleteDept.children_count} قسم فرعي)`}
+                                . يرجى اختيار قسم بديل لنقلهم إليه قبل الحذف:
+                            </p>
+                            <div className="space-y-1.5">
+                                <label className="block text-xs font-black text-slate-700 dark:text-slate-300">
+                                    نقل الموظفين والأقسام الفرعية إلى قسم بديل <span className="text-rose-500">*</span>
+                                </label>
+                                <SelectInput
+                                    value={deleteTransferTargetId}
+                                    onChange={(val) => setDeleteTransferTargetId(val)}
+                                    options={[
+                                        { value: '', label: '— اختر القسم البديل —' },
+                                        ...(parentOptions?.filter(p => p.id !== deleteDept?.id).map(p => ({ value: p.id, label: p.name })) || [])
+                                    ]}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex gap-4 w-full mt-2">
+                        <button
+                            type="button"
+                            disabled={deleting}
+                            onClick={() => { setDeleteDept(null); setDeleteTransferTargetId(''); }}
+                            className="flex-1 py-3.5 text-sm font-black text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+                        >
+                            تراجع
+                        </button>
+                        <button
+                            type="button"
+                            disabled={deleting || ((deleteDept?.employees_count > 0 || deleteDept?.children_count > 0) && !deleteTransferTargetId)}
+                            onClick={handleDelete}
+                            className="flex-1 py-3.5 text-sm font-black text-white bg-rose-500 hover:bg-rose-600 rounded-2xl transition-colors shadow-lg shadow-rose-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {deleting
+                                ? ((deleteDept?.employees_count > 0 || deleteDept?.children_count > 0) ? 'جاري التنفيذ...' : 'جاري الحذف...')
+                                : ((deleteDept?.employees_count > 0 || deleteDept?.children_count > 0) ? 'نقل وحذف القسم' : 'نعم، احذف القسم')}
+                        </button>
                     </div>
                 </div>
+            </Modal>
+
+            {/* ── Transfer Employees Modal ── */}
+            <Modal
+                isOpen={!!transferDept}
+                onClose={() => { if (!transferring) { setTransferDept(null); setTransferTargetId(''); } }}
+                title="نقل موظفي القسم"
+            >
+                <form onSubmit={handleTransfer} className="space-y-5">
+                    <div className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-4 text-sm font-bold text-slate-700 dark:text-slate-300">
+                        نقل جميع الموظفين (<span className="text-primary-600 dark:text-primary-400 font-black">{transferDept?.employees_count ?? 0}</span> موظف) من قسم{' '}
+                        <span className="text-slate-900 dark:text-white font-black">"{transferDept?.name}"</span> إلى:
+                    </div>
+                    <div className="space-y-2">
+                        <label className="flex items-center gap-2 text-sm font-black text-slate-700 dark:text-slate-300">
+                            <ArrowLeftRight size={16} className="text-amber-500" />
+                            القسم المستهدف <span className="text-rose-500">*</span>
+                        </label>
+                        <SelectInput
+                            value={transferTargetId}
+                            onChange={(val) => setTransferTargetId(val)}
+                            options={[
+                                { value: '', label: '— اختر القسم المستهدف —' },
+                                ...(parentOptions?.filter(p => p.id !== transferDept?.id).map(p => ({ value: p.id, label: p.name })) || [])
+                            ]}
+                        />
+                    </div>
+                    <div className="flex gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+                        <button
+                            type="submit"
+                            disabled={transferring || !transferTargetId}
+                            className="flex-[2] py-3.5 text-sm font-black flex justify-center items-center gap-2 text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 rounded-2xl disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-amber-500/25"
+                        >
+                            <ArrowLeftRight size={18} />
+                            <span>{transferring ? 'جاري النقل...' : 'نقل الموظفين'}</span>
+                        </button>
+                        <button
+                            type="button"
+                            disabled={transferring}
+                            onClick={() => { setTransferDept(null); setTransferTargetId(''); }}
+                            className="flex-1 flex justify-center items-center gap-2 py-3.5 text-sm font-black text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+                        >
+                            <X size={18} />
+                            <span>إلغاء</span>
+                        </button>
+                    </div>
+                </form>
             </Modal>
         </AdminLayout>
     );

@@ -22,14 +22,22 @@ trait BelongsToBranch
             try {
                 if (auth()->check()) {
                     $user = auth()->user();
-                    
+
+                    $from = $builder->getQuery()->from;
+                    if (is_string($from) && stripos($from, ' as ') !== false) {
+                        $parts = preg_split('/\s+as\s+/i', $from);
+                        $table = trim($parts[1]);
+                    } else {
+                        $table = is_string($from) ? $from : $builder->getModel()->getTable();
+                    }
+
                     // إذا كان مدير نظام وقام باختيار محاكاة فرع معين عبر الجلسة (Session)
                     if ($user->role && $user->role->name === 'مدير النظام' && request()->hasSession() && session()->has('active_branch_id')) {
-                        $builder->where($builder->getQuery()->from . '.branch_id', session('active_branch_id'));
+                        $builder->where($table . '.branch_id', session('active_branch_id'));
                     } 
                     // إذا لم يكن مديراً نظاماً، نقصر البيانات على فرعه الخاص به فقط
                     elseif ($user->role && $user->role->name !== 'مدير النظام') {
-                        $builder->where($builder->getQuery()->from . '.branch_id', $user->branch_id);
+                        $builder->where($table . '.branch_id', $user->branch_id);
                     }
                 }
             } finally {
