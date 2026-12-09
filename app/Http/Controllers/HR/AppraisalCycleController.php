@@ -61,7 +61,7 @@ class AppraisalCycleController extends Controller
 
     private function notifyEmployees(AppraisalCycle $cycle)
     {
-        $employees = \App\Models\Employee::with(['user', 'manager.user'])->get();
+        $employees = \App\Models\Employee::with(['user', 'manager.user', 'managers.user'])->get();
         $notificationService = new \App\Services\NotificationService();
         $senderId = \Illuminate\Support\Facades\Auth::id();
 
@@ -87,16 +87,17 @@ class AppraisalCycleController extends Controller
             if ($cycle->branch_id && $employee->user && $employee->user->branch_id !== $cycle->branch_id) {
                 continue;
             }
-            $managerUser = $employee->manager?->user;
-            if ($managerUser && !in_array($managerUser->id, $notifiedUserIds, true)) {
-                $notifiedUserIds[] = $managerUser->id;
-                $notificationService->sendInternalNotification(
-                    $managerUser->id,
-                    'دورة تقييم جديدة متاحة',
-                    "تم تفعيل دورة التقييم ({$cycle->title})، يمكنك الآن البدء في تقييم الموظفين.",
-                    'hr',
-                    $senderId
-                );
+            foreach ($employee->getAllManagerUserIds() as $managerUserId) {
+                if (!in_array($managerUserId, $notifiedUserIds, true)) {
+                    $notifiedUserIds[] = $managerUserId;
+                    $notificationService->sendInternalNotification(
+                        $managerUserId,
+                        'دورة تقييم جديدة متاحة',
+                        "تم تفعيل دورة التقييم ({$cycle->title})، يمكنك الآن البدء في تقييم الموظفين.",
+                        'hr',
+                        $senderId
+                    );
+                }
             }
         }
 

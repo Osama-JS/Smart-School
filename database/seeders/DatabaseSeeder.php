@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
         // بدون تعارض أو حذف (firstOrCreate + syncWithoutDetaching)
         $this->command->info('── المرحلة 1: الصلاحيات والأدوار ──');
         $this->call(MasterPermissionsSeeder::class);
+        $this->call(NotificationGovernanceSeeder::class);
 
         // المرحلة 2: الفروع (تعتمد عليها باقي البيانات)
         $this->command->info('── المرحلة 2: الفروع ──');

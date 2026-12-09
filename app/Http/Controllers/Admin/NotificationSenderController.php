@@ -4,13 +4,20 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
+use App\Models\Notification;
+use App\Models\NotificationSenderPolicy;
 use App\Models\User;
 use App\Models\Role;
 use App\Services\NotificationService;
+use App\Services\Notifications\AudienceResolver;
 
 class NotificationSenderController extends Controller
 {
+    public function __construct(private AudienceResolver $audienceResolver)
+    {
+    }
     /**
      * عرض صفحة إرسال الإشعارات
      */
@@ -24,15 +31,8 @@ class NotificationSenderController extends Controller
      */
     public function getUsers(Request $request)
     {
-        $query = User::query()->where('is_active', true);
-        
-        // البحث بالاسم
-        if ($request->has('search') && $request->search != '') {
-            $query->where('name', 'like', '%' . $request->search . '%');
-        }
-
-        // جلب المستخدمين مع أدوارهم لتسهيل التصفية في الواجهة
-        $users = $query->with('role:id,name')->select('id', 'name', 'role_id')->limit(50)->get();
+        $search = (string) $request->input('search', '');
+        $users = $this->audienceResolver->getSelectableUsers(auth()->user(), $search, 50);
 
         return response()->json($users);
     }
@@ -94,31 +94,77 @@ class NotificationSenderController extends Controller
      */
     public function store(Request $request, NotificationService $notificationService)
     {
+        Gate::authorize('sendDirect', Notification::class);
+
         $request->validate([
             'title' => 'required|string|max:255',
             'message' => 'required|string',
             'type' => 'required|in:general,important,warning',
             'target_type' => 'required|in:all,role,users',
-            'target_users' => 'nullable|required_if:target_type,users|array',
-            'target_role' => 'nullable|required_if:target_type,role|string',
+            'target_users' => 'nullable|required_if:target_type,users|array|min:1',
+            'target_users.*' => 'integer|exists:users,id',
+            'target_role' => 'nullable|required_if:target_type,role|string|exists:roles,name',
             'channels' => 'required|array',
             'channels.in_app' => 'boolean',
             'channels.email' => 'boolean',
             'channels.firebase' => 'boolean',
         ]);
 
+        if (!Gate::allows('targetAudience', [Notification::class, $request->target_type, $request->target_role, false])) {
+            abort(403, 'لا تملك صلاحية استهداف هذه الفئة من المستخدمين.');
+        }
+
+        if (!Gate::allows('usePriorityType', [Notification::class, $request->type])) {
+            abort(403, 'لا تملك صلاحية إرسال إشعار هام أو تحذيري.');
+        }
+
+        foreach (['email', 'firebase'] as $channel) {
+            if (!empty($request->channels[$channel]) && !Gate::allows('useChannel', [Notification::class, $channel])) {
+                abort(403, 'لا تملك صلاحية استخدام هذه القناة لإرسال الإشعارات.');
+            }
+        }
+
+        if (
+            empty($request->channels['in_app']) &&
+            empty($request->channels['email']) &&
+            empty($request->channels['firebase'])
+        ) {
+            return redirect()->back()->withErrors([
+                'channels' => 'يجب اختيار قناة إرسال واحدة على الأقل.',
+            ]);
+        }
+
         $senderId = auth()->id();
         $branchId = auth()->user()->branch_id; // Get the admin's branch ID
-        
-        $usersQuery = User::query()->where('is_active', true);
-        if ($request->target_type === 'users') {
-            $usersQuery->whereIn('id', $request->target_users);
-        } elseif ($request->target_type === 'role') {
-            $usersQuery->whereHas('role', function($q) use ($request) {
-                $q->where('name', $request->target_role);
-            });
+        $effectiveScope = $this->audienceResolver->determineEffectiveScope(auth()->user());
+        $isRestrictedScope = in_array($effectiveScope, [
+            NotificationSenderPolicy::SCOPE_OWN_SUBORDINATES,
+            NotificationSenderPolicy::SCOPE_OWN_DEPARTMENT,
+            NotificationSenderPolicy::SCOPE_OWN_CLASSES,
+        ], true);
+
+        $usersQuery = $this->audienceResolver->resolveQuery(
+            auth()->user(),
+            $request->target_type,
+            ['user_ids' => $request->target_users ?? []],
+            $request->target_role,
+            $isRestrictedScope ? $effectiveScope : 'branch',
+            $branchId !== null ? (int) $branchId : null
+        );
+
+        $resolvedTargetUserIds = (clone $usersQuery)
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+        $targetUsersCount = count($resolvedTargetUserIds);
+
+        if ($targetUsersCount === 0) {
+            return redirect()->back()->withErrors([
+                'target_users' => 'لا يوجد مستخدمون نشطون ضمن نطاق فرعك يطابقون معايير الاستهداف.',
+            ]);
         }
-        $targetUsersCount = $usersQuery->count();
+
         $sentCount = 0;
 
         // 1. إرسال الإشعار الداخلي كـ سجل واحد (Broadcast)
@@ -129,9 +175,9 @@ class NotificationSenderController extends Controller
                 $request->type,
                 $senderId,
                 $branchId,
-                $request->target_type,
-                $request->target_role,
-                $request->target_type === 'users' ? $request->target_users : null
+                $isRestrictedScope ? 'users' : $request->target_type,
+                $isRestrictedScope ? null : $request->target_role,
+                ($isRestrictedScope || $request->target_type === 'users') ? $resolvedTargetUserIds : null
             );
             $sentCount = $targetUsersCount; // Since broadcast hits all target users
         }
@@ -236,6 +282,35 @@ class NotificationSenderController extends Controller
             ];
         }
 
+        $campaignBase = \App\Models\NotificationCampaign::query()
+            ->when($branchId !== null && !auth()->user()->isChairman(), fn ($q) => $q->where('branch_id', $branchId));
+
+        $approvedCampaigns = (clone $campaignBase)
+            ->whereNotNull('submitted_at')
+            ->whereNotNull('approved_at')
+            ->select('submitted_at', 'approved_at')
+            ->get();
+
+        $avgApprovalMinutes = $approvedCampaigns->isNotEmpty()
+            ? (int) round($approvedCampaigns->avg(fn ($c) => max(0, $c->submitted_at->diffInMinutes($c->approved_at))))
+            : 0;
+
+        $channelDeliveryStats = \App\Models\NotificationDelivery::query()
+            ->whereHas('campaign', fn ($q) => $q->when($branchId !== null && !auth()->user()->isChairman(), fn ($cq) => $cq->where('branch_id', $branchId)))
+            ->selectRaw('channel, status, COUNT(*) as total')
+            ->groupBy('channel', 'status')
+            ->get()
+            ->groupBy('channel')
+            ->map(function ($rows) {
+                $map = $rows->pluck('total', 'status');
+                return [
+                    'sent' => (int) ($map['sent'] ?? 0),
+                    'failed' => (int) ($map['failed'] ?? 0),
+                    'skipped' => (int) ($map['skipped'] ?? 0),
+                    'pending' => (int) ($map['pending'] ?? 0),
+                ];
+            });
+
         $stats = [
             'total' => (clone $baseQuery)->count(),
             'automated' => (clone $baseQuery)->whereNull('sender_id')->count(),
@@ -244,6 +319,16 @@ class NotificationSenderController extends Controller
             'chart_data' => $chartData,
             'heatmap_data' => $heatmapData,
             'best_hour' => $bestHour,
+            'governance_stats' => [
+                'pending_approvals' => (clone $campaignBase)->where('status', \App\Models\NotificationCampaign::STATUS_PENDING_APPROVAL)->count(),
+                'overdue_approvals' => \App\Models\NotificationApprovalStep::overdue()
+                    ->whereHas('campaign', fn ($q) => $q->when($branchId !== null && !auth()->user()->isChairman(), fn ($cq) => $cq->where('branch_id', $branchId)))
+                    ->count(),
+                'rejected_campaigns' => (clone $campaignBase)->where('status', \App\Models\NotificationCampaign::STATUS_REJECTED)->count(),
+                'recalled_campaigns' => (clone $campaignBase)->where('status', \App\Models\NotificationCampaign::STATUS_RECALLED)->count(),
+                'avg_approval_minutes' => $avgApprovalMinutes,
+                'channel_delivery_stats' => $channelDeliveryStats,
+            ],
         ];
 
         // 2. الفلترة
@@ -261,8 +346,8 @@ class NotificationSenderController extends Controller
             $query->whereNotNull('sender_id');
         }
 
-        $search = $request->get('search', '');
-        if ($search) {
+        $search = mb_substr(trim((string) $request->get('search', '')), 0, 100);
+        if ($search !== '') {
             $query->where(function($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('message', 'like', "%{$search}%");
@@ -278,8 +363,8 @@ class NotificationSenderController extends Controller
         }
 
         // فلترة اسم المستلم
-        $receiverName = $request->get('receiver_name', '');
-        if ($receiverName) {
+        $receiverName = mb_substr(trim((string) $request->get('receiver_name', '')), 0, 100);
+        if ($receiverName !== '') {
             $userIds = \App\Models\User::where('name', 'like', "%{$receiverName}%")->pluck('id')->toArray();
             
             $query->where(function($q) use ($userIds) {
@@ -373,43 +458,18 @@ class NotificationSenderController extends Controller
      */
     private function calculateTotalTargets($notification)
     {
-        $branchId = $notification->branch_id ?? auth()->user()->branch_id;
-        
-        if ($notification->user_id) {
-            return 1;
-        } elseif ($notification->target_type === 'users' && is_array($notification->target_users)) {
-            return count($notification->target_users);
-        } elseif ($notification->target_type === 'role') {
-            return User::whereHas('role', function($q) use ($notification) {
-                $q->where('name', $notification->target_role);
-            })->where('branch_id', $branchId)->count();
-        } elseif ($notification->target_type === 'all') {
-            return User::where('branch_id', $branchId)->where('is_active', true)->count();
-        }
-        
-        return 0;
+        return $this->audienceResolver->countForNotification($notification);
     }
 
     /**
      * جلب تفاصيل قراءات إشعار معين
      */
-    public function readDetails(\App\Models\Notification $notification)
+    public function readDetails(Notification $notification)
     {
-        $branchId = $notification->branch_id ?? auth()->user()->branch_id;
-        
+        Gate::authorize('viewDetails', $notification);
+
         // 1. تحديد الجمهور المستهدف
-        $targetUsers = collect();
-        if ($notification->user_id) {
-            $targetUsers = User::where('id', $notification->user_id)->get();
-        } elseif ($notification->target_type === 'users' && is_array($notification->target_users)) {
-            $targetUsers = User::whereIn('id', $notification->target_users)->get();
-        } elseif ($notification->target_type === 'role') {
-            $targetUsers = User::whereHas('role', function($q) use ($notification) {
-                $q->where('name', $notification->target_role);
-            })->where('branch_id', $branchId)->get();
-        } elseif ($notification->target_type === 'all') {
-            $targetUsers = User::where('branch_id', $branchId)->where('is_active', true)->get();
-        }
+        $targetUsers = $this->audienceResolver->resolveForNotification($notification);
 
         // 2. جلب القراءات
         $reads = \App\Models\UserNotificationRead::where('notification_id', $notification->id)
@@ -448,23 +508,14 @@ class NotificationSenderController extends Controller
     /**
      * إعادة الإرسال لمن لم يقرأ
      */
-    public function resendToUnread(\App\Models\Notification $notification, \App\Services\NotificationService $notificationService)
+    public function resendToUnread(Notification $notification, NotificationService $notificationService)
     {
+        Gate::authorize('resend', $notification);
+
         $branchId = $notification->branch_id ?? auth()->user()->branch_id;
-        
+
         // 1. تحديد الجمهور المستهدف
-        $targetUsers = collect();
-        if ($notification->user_id) {
-            $targetUsers = User::where('id', $notification->user_id)->get();
-        } elseif ($notification->target_type === 'users' && is_array($notification->target_users)) {
-            $targetUsers = User::whereIn('id', $notification->target_users)->get();
-        } elseif ($notification->target_type === 'role') {
-            $targetUsers = User::whereHas('role', function($q) use ($notification) {
-                $q->where('name', $notification->target_role);
-            })->where('branch_id', $branchId)->get();
-        } elseif ($notification->target_type === 'all') {
-            $targetUsers = User::where('branch_id', $branchId)->where('is_active', true)->get();
-        }
+        $targetUsers = $this->audienceResolver->resolveForNotification($notification);
 
         // 2. جلب القراءات
         $reads = \App\Models\UserNotificationRead::where('notification_id', $notification->id)
@@ -507,8 +558,8 @@ class NotificationSenderController extends Controller
      */
     public function searchUsers(Request $request)
     {
-        $query = $request->get('q', '');
-        if (strlen($query) < 2) {
+        $query = mb_substr(trim((string) $request->get('q', '')), 0, 100);
+        if (mb_strlen($query) < 2) {
             return response()->json([]);
         }
 

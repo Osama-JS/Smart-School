@@ -2925,11 +2925,12 @@ class MobileFeaturesController extends Controller
              return response()->json(['success' => false, 'message' => 'المستخدم ليس موظفاً'], 403);
          }
  
-         $query = \App\Models\EmployeeAppraisal::with(['cycle', 'template.kpis', 'manager.user', 'employee.user', 'evaluators'])
+         $query = \App\Models\EmployeeAppraisal::with(['cycle', 'template.kpis', 'manager.user', 'employee.user', 'employee.managers.user', 'evaluators'])
              ->where(function ($q) use ($employee, $user, $request) {
                  $q->where('employee_id', $employee->id);
                  if ($request->input('scope') !== 'my') {
                      $q->orWhere('manager_id', $employee->id)
+                       ->orWhereHas('employee', fn ($empQ) => $empQ->managedBy($employee->id))
                        ->orWhereHas('evaluators', fn ($eq) => $eq->where('evaluator_user_id', $user->id));
                  }
              });
@@ -2995,6 +2996,15 @@ class MobileFeaturesController extends Controller
                  'completed' => 'معتمد ومكتمل',
              ];
  
+             $managerNames = $appraisal->employee?->managers
+                 ?->map(fn ($m) => $m->user?->name)
+                 ->filter()
+                 ->values()
+                 ->all() ?? [];
+             if (empty($managerNames) && $appraisal->manager?->user?->name) {
+                 $managerNames = [$appraisal->manager->user->name];
+             }
+
              return [
                  'id' => $appraisal->id,
                  'cycle_id' => $appraisal->cycle_id,
@@ -3012,7 +3022,8 @@ class MobileFeaturesController extends Controller
                  'manager_score' => $appraisal->manager_score,
                  'final_score' => $appraisal->final_score,
                  'grade' => $grade,
-                 'manager_name' => $appraisal->manager?->user?->name ?? 'الإدارة',
+                 'manager_name' => !empty($managerNames) ? implode('، ', $managerNames) : 'الإدارة',
+                 'manager_names' => $managerNames,
                  'created_at' => $appraisal->created_at?->format('Y-m-d'),
              ];
          });
@@ -3049,6 +3060,7 @@ class MobileFeaturesController extends Controller
              'scores.evaluatorScores.evaluator.user:id,name',
              'evaluators.user:id,name',
              'employee.user',
+             'employee.managers.user',
              'employee.department',
              'employee.jobGrade',
              'hr'
@@ -3058,7 +3070,7 @@ class MobileFeaturesController extends Controller
          $appraisal->load(['evaluators.user:id,name', 'scores.evaluatorScores.evaluator.user:id,name']);
 
          $isEmployee = ($employee && $appraisal->employee_id === $employee->id);
-         $isManager = ($employee && $appraisal->manager_id === $employee->id);
+         $isManager = ($employee && ($appraisal->manager_id === $employee->id || ($appraisal->employee && $appraisal->employee->isManagedBy($employee->id))));
          $isEvaluator = $appraisal->evaluators->contains('evaluator_user_id', $user->id);
 
          if (!$isEmployee && !$isManager && !$isEvaluator && !$user->hasPermission('عرض التقييمات الإدارية')) {

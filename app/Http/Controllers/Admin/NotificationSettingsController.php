@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Notification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use App\Models\Setting;
 
@@ -39,6 +41,16 @@ class NotificationSettingsController extends Controller
                 'category' => 'students',
                 'supported_channels' => ['firebase', 'in_app'],
                 'default_channels' => ['firebase', 'in_app'],
+                'supports_approval' => true,
+            ],
+            [
+                'key' => 'parent_summon',
+                'name' => 'إشعار استدعاء ولي الأمر',
+                'description' => 'إرسال إشعار لولي الأمر عند إصدار طلب استدعاء رسمي لحضور المدرسة.',
+                'category' => 'students',
+                'supported_channels' => ['firebase', 'in_app'],
+                'default_channels' => ['firebase', 'in_app'],
+                'supports_approval' => true,
             ],
             [
                 'key' => 'grades',
@@ -47,6 +59,7 @@ class NotificationSettingsController extends Controller
                 'category' => 'students',
                 'supported_channels' => ['firebase', 'in_app'],
                 'default_channels' => ['firebase', 'in_app'],
+                'supports_approval' => true,
             ],
 
             // ─── 2. قسم شؤون الموظفين والمعلمين ───
@@ -81,6 +94,7 @@ class NotificationSettingsController extends Controller
                 'category' => 'employees',
                 'supported_channels' => ['firebase', 'in_app'],
                 'default_channels' => ['firebase', 'in_app'],
+                'supports_approval' => true,
             ],
             [
                 'key' => 'meeting',
@@ -98,6 +112,8 @@ class NotificationSettingsController extends Controller
      */
     public function index()
     {
+        Gate::authorize('manageSettings', Notification::class);
+
         $types = $this->getAvailableNotificationTypes();
 
         $settings = [];
@@ -116,6 +132,7 @@ class NotificationSettingsController extends Controller
             $settings[$key] = [
                 'enabled' => $enabled,
                 'channels' => $channels,
+                'requires_approval' => filter_var(Setting::get("auto_notify_{$key}_requires_approval", false), FILTER_VALIDATE_BOOLEAN),
             ];
         }
 
@@ -130,17 +147,23 @@ class NotificationSettingsController extends Controller
      */
     public function update(Request $request)
     {
+        Gate::authorize('manageSettings', Notification::class);
+
         $request->validate([
             'settings' => 'required|array',
             'settings.*.enabled' => 'required|boolean',
             'settings.*.channels' => 'nullable|array',
             'settings.*.channels.*' => 'in:firebase,in_app,email',
+            'settings.*.requires_approval' => 'nullable|boolean',
         ]);
 
         foreach ($request->input('settings') as $key => $data) {
             Setting::set("auto_notify_{$key}_enabled", $data['enabled'] ? '1' : '0', 'boolean');
             $channels = $data['channels'] ?? ['firebase', 'in_app'];
             Setting::set("auto_notify_{$key}_channels", json_encode(array_values($channels)), 'json');
+            if (array_key_exists('requires_approval', $data)) {
+                Setting::set("auto_notify_{$key}_requires_approval", !empty($data['requires_approval']) ? '1' : '0', 'boolean');
+            }
         }
 
         return back()->with('success', 'تم حفظ وتحديث إعدادات الإشعارات التلقائية بنجاح.');

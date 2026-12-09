@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Head, router, Link } from '@inertiajs/react';
+import { Head, router, Link, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import { 
     Search, Filter, Bell, User, Clock, 
@@ -15,6 +15,9 @@ import Select from 'react-select';
 import AsyncSelect from 'react-select/async';
 
 export default function GlobalMonitor({ notifications, stats, filters, roles = [] }) {
+    const { auth, isSystemAdmin, isChairman } = usePage().props;
+    const canManageSettings = isSystemAdmin || isChairman || auth?.permissions?.includes('إدارة إعدادات الإشعارات التلقائية');
+    const canResend = isSystemAdmin || isChairman || auth?.permissions?.includes('إعادة إرسال إشعار');
     const [search, setSearch] = useState(filters.search || '');
     const [type, setType] = useState(filters.type || 'all');
     const [source, setSource] = useState(filters.source || 'all');
@@ -286,18 +289,52 @@ export default function GlobalMonitor({ notifications, stats, filters, roles = [
                             </div>
 
                             <div className="flex gap-2 p-1.5 bg-slate-100/50 dark:bg-slate-900/50 rounded-2xl border border-slate-200/50 dark:border-slate-800/50 backdrop-blur-xl shrink-0 flex-wrap">
+                                <Link href={route('admin.notifications.campaigns.index')} className="flex items-center gap-2 px-5 py-3 rounded-xl font-black text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-300">
+                                    <Bell size={18} /> الحملات والطلبات
+                                </Link>
+                                <Link href={route('admin.notifications.approvals.index')} className="flex items-center gap-2 px-5 py-3 rounded-xl font-black text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-300">
+                                    <Shield size={18} /> صندوق الاعتمادات
+                                </Link>
                                 <Link href={route('admin.notifications.send')} className="flex items-center gap-2 px-6 py-3 rounded-xl font-black text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-300">
                                     <Send size={18} /> إرسال جديد
                                 </Link>
                                 <button className="flex items-center gap-2 px-8 py-3 rounded-xl font-black bg-white dark:bg-slate-800 text-primary-600 shadow-md scale-105 transition-all duration-300">
                                     <Activity size={18} /> نظرة عامة
                                 </button>
-                                <Link href={route('admin.notifications.settings')} className="flex items-center gap-2 px-6 py-3 rounded-xl font-black text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-300">
-                                    <Settings size={18} /> الإعدادات التلقائية
-                                </Link>
+                                {canManageSettings && (
+                                    <Link href={route('admin.notifications.settings')} className="flex items-center gap-2 px-6 py-3 rounded-xl font-black text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-white/50 dark:hover:bg-slate-800/50 transition-all duration-300">
+                                        <Settings size={18} /> الإعدادات التلقائية
+                                    </Link>
+                                )}
                             </div>
                         </div>
                     </div>
+
+                    {/* Governance & Channel Delivery KPI Strip */}
+                    {stats?.governance_stats && (
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+                            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-4">
+                                <div className="text-xs font-bold text-amber-700 dark:text-amber-300">طلبات قيد الاعتماد</div>
+                                <div className="text-2xl font-black text-amber-900 dark:text-white mt-1">{stats.governance_stats.pending_approvals}</div>
+                            </div>
+                            <div className="bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-2xl p-4">
+                                <div className="text-xs font-bold text-rose-700 dark:text-rose-300">اعتمادات متأخرة (SLA)</div>
+                                <div className="text-2xl font-black text-rose-900 dark:text-white mt-1">{stats.governance_stats.overdue_approvals}</div>
+                            </div>
+                            <div className="bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 rounded-2xl p-4">
+                                <div className="text-xs font-bold text-sky-700 dark:text-sky-300">متوسط زمن الاعتماد</div>
+                                <div className="text-2xl font-black text-sky-900 dark:text-white mt-1">{stats.governance_stats.avg_approval_minutes} د</div>
+                            </div>
+                            <div className="bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl p-4">
+                                <div className="text-xs font-bold text-slate-600 dark:text-slate-300">حملات مرفوضة</div>
+                                <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{stats.governance_stats.rejected_campaigns}</div>
+                            </div>
+                            <div className="bg-purple-50 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800 rounded-2xl p-4">
+                                <div className="text-xs font-bold text-purple-700 dark:text-purple-300">إشعارات مسحوبة</div>
+                                <div className="text-2xl font-black text-purple-900 dark:text-white mt-1">{stats.governance_stats.recalled_campaigns}</div>
+                            </div>
+                        </div>
+                    )}
                     
                     {/* Hyper-Modern Stats Grid */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -836,13 +873,15 @@ export default function GlobalMonitor({ notifications, stats, filters, roles = [
                                                             <Eye className="w-4 h-4" />
                                                             <span>{item.reads_count}</span>
                                                         </button>
-                                                        <button
-                                                            onClick={() => handleResend(item.id)}
-                                                            className="inline-flex items-center justify-center p-2.5 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 transition-all shadow-sm hover:shadow focus:ring-2 focus:ring-rose-100"
-                                                            title="إعادة إرسال تذكير"
-                                                        >
-                                                            <RefreshCw className="w-4 h-4" />
-                                                        </button>
+                                                        {canResend && (
+                                                            <button
+                                                                onClick={() => handleResend(item.id)}
+                                                                className="inline-flex items-center justify-center p-2.5 rounded-xl bg-white border border-gray-200 text-gray-600 hover:text-rose-600 hover:border-rose-300 hover:bg-rose-50 transition-all shadow-sm hover:shadow focus:ring-2 focus:ring-rose-100"
+                                                                title="إعادة إرسال تذكير"
+                                                            >
+                                                                <RefreshCw className="w-4 h-4" />
+                                                            </button>
+                                                        )}
                                                     </div>
                                                 </td>
                                             </tr>
@@ -921,13 +960,15 @@ export default function GlobalMonitor({ notifications, stats, filters, roles = [
                                             >
                                                 <Eye className="w-3.5 h-3.5" /> {item.reads_count}
                                             </button>
-                                            <button
-                                                onClick={() => handleResend(item.id)}
-                                                className="flex-none inline-flex items-center justify-center p-2 rounded-xl bg-gray-50 text-gray-600 hover:text-rose-600 hover:bg-rose-50 transition-all"
-                                                title="إعادة إرسال تذكير"
-                                            >
-                                                <RefreshCw className="w-3.5 h-3.5" />
-                                            </button>
+                                            {canResend && (
+                                                <button
+                                                    onClick={() => handleResend(item.id)}
+                                                    className="flex-none inline-flex items-center justify-center p-2 rounded-xl bg-gray-50 text-gray-600 hover:text-rose-600 hover:bg-rose-50 transition-all"
+                                                    title="إعادة إرسال تذكير"
+                                                >
+                                                    <RefreshCw className="w-3.5 h-3.5" />
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
                                 ))}

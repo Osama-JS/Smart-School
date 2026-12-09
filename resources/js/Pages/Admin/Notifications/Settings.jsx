@@ -55,6 +55,16 @@ export default function NotificationSettings({ notificationTypes = [], currentSe
         });
     };
 
+    const handleToggleRequiresApproval = (key) => {
+        setData('settings', {
+            ...data.settings,
+            [key]: {
+                ...data.settings[key],
+                requires_approval: !data.settings[key]?.requires_approval,
+            },
+        });
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
         post(route('admin.notifications.settings.update'), {
@@ -105,6 +115,27 @@ export default function NotificationSettings({ notificationTypes = [], currentSe
 
                     {/* Navigation Pills */}
                     <div className="flex items-center gap-2 flex-wrap">
+                        <Link
+                            href={route('admin.notifications.campaigns.index')}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 transition"
+                        >
+                            <Bell className="w-4 h-4 text-gray-500" />
+                            <span>طلبات الإشعارات</span>
+                        </Link>
+                        <Link
+                            href={route('admin.notifications.approvals.index')}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 transition"
+                        >
+                            <ShieldAlert className="w-4 h-4 text-gray-500" />
+                            <span>صندوق الاعتمادات</span>
+                        </Link>
+                        <Link
+                            href={route('admin.notifications.policies.index')}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 transition"
+                        >
+                            <SettingsIcon className="w-4 h-4 text-gray-500" />
+                            <span>سياسات الاعتماد</span>
+                        </Link>
                         <Link
                             href={route('admin.notifications.send')}
                             className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 bg-gray-100 dark:bg-gray-700/60 hover:bg-gray-200 transition"
@@ -279,6 +310,25 @@ export default function NotificationSettings({ notificationTypes = [], currentSe
                                                     <Mail className="w-3.5 h-3.5" />
                                                     <span>بريد إلكتروني (Email)</span>
                                                     {channels.includes('email') && <CheckCircle2 className="w-3.5 h-3.5 ms-1" />}
+                                                </button>
+                                            )}
+
+                                            {type.supports_approval && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleToggleRequiresApproval(type.key)}
+                                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold transition ${
+                                                        data.settings[type.key]?.requires_approval
+                                                            ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-700'
+                                                            : 'bg-gray-50 dark:bg-gray-800 text-gray-500 border-gray-200 dark:border-gray-700'
+                                                    }`}
+                                                >
+                                                    <ShieldAlert className="w-3.5 h-3.5" />
+                                                    <span>
+                                                        {data.settings[type.key]?.requires_approval
+                                                            ? 'يتطلب اعتماداً قبل الإرسال ✓'
+                                                            : 'إرسال فوري بدون اعتماد'}
+                                                    </span>
                                                 </button>
                                             )}
                                         </div>

@@ -13,10 +13,6 @@ Route::post('/install/step', [\App\Http\Controllers\InstallController::class, 'r
 // ── Public Verification ──
 Route::get('/verify/study-plan/{id}', [\App\Http\Controllers\StudyPlanVerificationController::class, 'show'])->name('verify.study-plan');
 
-Route::get('/debug-notifications', function() {
-    return \App\Models\Notification::latest()->take(5)->get();
-});
-
 // ── API Documentation (Swagger UI) ──
 Route::get('/docs/api', function () {
     return file_get_contents(public_path('docs/index.html'));
@@ -78,16 +74,82 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::prefix('admin/notifications')->group(function () {
-        Route::get('/settings', [\App\Http\Controllers\Admin\NotificationSettingsController::class, 'index'])->name('admin.notifications.settings');
-        Route::post('/settings', [\App\Http\Controllers\Admin\NotificationSettingsController::class, 'update'])->name('admin.notifications.settings.update');
-        Route::get('/send', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'create'])->name('admin.notifications.send');
-        Route::post('/send', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'store'])->name('admin.notifications.store');
-        Route::get('/users', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'getUsers'])->name('admin.notifications.users');
-        Route::get('/logs', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'logs'])->name('admin.notifications.logs');
-        Route::get('/global-monitor', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'globalMonitor'])->name('admin.notifications.global-monitor');
-        Route::get('/search-users', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'searchUsers'])->name('admin.notifications.search-users');
-        Route::get('/{notification}/read-details', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'readDetails'])->name('admin.notifications.read-details');
-        Route::post('/{notification}/resend', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'resendToUnread'])->name('admin.notifications.resend');
+        Route::middleware('permission:إدارة إعدادات الإشعارات التلقائية')->group(function () {
+            Route::get('/settings', [\App\Http\Controllers\Admin\NotificationSettingsController::class, 'index'])->name('admin.notifications.settings');
+            Route::post('/settings', [\App\Http\Controllers\Admin\NotificationSettingsController::class, 'update'])->name('admin.notifications.settings.update');
+        });
+
+        Route::middleware('permission:إرسال إشعار مباشر')->group(function () {
+            Route::get('/send', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'create'])->name('admin.notifications.send');
+            Route::post('/send', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'store'])->name('admin.notifications.store');
+        });
+
+        Route::middleware('permission:إرسال إشعار مباشر|مراقبة الإشعارات الشاملة')->group(function () {
+            Route::get('/users', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'getUsers'])->name('admin.notifications.users');
+        });
+
+        Route::middleware('permission:عرض الإشعارات المرسلة|إرسال إشعار مباشر|مراقبة الإشعارات الشاملة')->group(function () {
+            Route::get('/logs', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'logs'])->name('admin.notifications.logs');
+        });
+
+        Route::middleware('permission:مراقبة الإشعارات الشاملة')->group(function () {
+            Route::get('/global-monitor', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'globalMonitor'])->name('admin.notifications.global-monitor');
+            Route::get('/search-users', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'searchUsers'])->name('admin.notifications.search-users');
+            Route::get('/{notification}/read-details', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'readDetails'])->name('admin.notifications.read-details');
+        });
+
+        Route::middleware('permission:إعادة إرسال إشعار')->group(function () {
+            Route::post('/{notification}/resend', [\App\Http\Controllers\Admin\NotificationSenderController::class, 'resendToUnread'])->name('admin.notifications.resend');
+        });
+
+        // ── الحملات وطلبات الإشعارات ──
+        Route::middleware('permission:إنشاء إشعار|إرسال إشعار مباشر')->prefix('campaigns')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'index'])->name('admin.notifications.campaigns.index');
+            Route::get('/create', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'create'])->name('admin.notifications.campaigns.create');
+            Route::post('/', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'store'])->name('admin.notifications.campaigns.store');
+            Route::post('/preview-audience', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'previewAudience'])->name('admin.notifications.campaigns.preview');
+            Route::get('/selectable-users', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'selectableUsers'])->name('admin.notifications.campaigns.selectable-users');
+            Route::get('/{campaign}/edit', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'edit'])->name('admin.notifications.campaigns.edit');
+            Route::put('/{campaign}', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'update'])->name('admin.notifications.campaigns.update');
+            Route::post('/{campaign}/submit', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'submit'])->name('admin.notifications.campaigns.submit');
+            Route::post('/{campaign}/cancel', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'cancel'])->name('admin.notifications.campaigns.cancel');
+        });
+
+        Route::middleware('permission:سحب إشعار')->post('/campaigns/{campaign}/recall', [\App\Http\Controllers\Admin\NotificationCampaignController::class, 'recall'])
+            ->name('admin.notifications.campaigns.recall');
+
+        // ── صندوق الاعتمادات والتفويض ──
+        Route::middleware('permission:اعتماد الإشعارات|الاعتماد النهائي للإشعارات')->prefix('approvals')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'index'])->name('admin.notifications.approvals.index');
+            Route::post('/bulk-approve', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'bulkApprove'])->name('admin.notifications.approvals.bulk-approve');
+            Route::post('/{step}/approve', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'approve'])->name('admin.notifications.approvals.approve');
+            Route::post('/{step}/reject', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'reject'])->name('admin.notifications.approvals.reject');
+            Route::post('/{step}/return', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'returnForEdit'])->name('admin.notifications.approvals.return');
+            Route::post('/{step}/edit-content', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'editContent'])->name('admin.notifications.approvals.edit-content');
+        });
+
+        Route::middleware('permission:تفويض صلاحية الاعتماد')->prefix('approvals/delegations')->group(function () {
+            Route::post('/', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'storeDelegation'])->name('admin.notifications.approvals.delegations.store');
+            Route::post('/{delegation}/revoke', [\App\Http\Controllers\Admin\NotificationApprovalController::class, 'revokeDelegation'])->name('admin.notifications.approvals.delegations.revoke');
+        });
+
+        // ── سياسات المرسلين وقواعد الاعتماد والقوالب ──
+        Route::middleware('permission:إدارة سياسات الاعتماد|إدارة قوالب الإشعارات')->get('/policies', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'index'])
+            ->name('admin.notifications.policies.index');
+
+        Route::middleware('permission:إدارة سياسات الاعتماد')->prefix('policies')->group(function () {
+            Route::post('/sender/{role}', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'saveSenderPolicy'])->name('admin.notifications.policies.sender.save');
+            Route::post('/rules', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'storeRule'])->name('admin.notifications.policies.rules.store');
+            Route::put('/rules/{rule}', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'updateRule'])->name('admin.notifications.policies.rules.update');
+            Route::post('/rules/{rule}/toggle', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'toggleRule'])->name('admin.notifications.policies.rules.toggle');
+            Route::delete('/rules/{rule}', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'destroyRule'])->name('admin.notifications.policies.rules.destroy');
+        });
+
+        Route::middleware('permission:إدارة قوالب الإشعارات|إدارة سياسات الاعتماد')->prefix('policies/templates')->group(function () {
+            Route::post('/', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'storeTemplate'])->name('admin.notifications.policies.templates.store');
+            Route::put('/{template}', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'updateTemplate'])->name('admin.notifications.policies.templates.update');
+            Route::delete('/{template}', [\App\Http\Controllers\Admin\NotificationPolicyController::class, 'destroyTemplate'])->name('admin.notifications.policies.templates.destroy');
+        });
     });
 
     // ── Users ──
@@ -281,6 +343,8 @@ Route::middleware('auth')->group(function () {
     Route::middleware('permission:إدارة الزيارات الصفية')->group(function () {
         Route::get('/hr/reports/classroom-visits', [\App\Http\Controllers\Academic\ClassroomVisitReportController::class, 'report'])->name('hr.reports.classroom-visits');
         Route::get('/hr/reports/classroom-visits/pdf', [\App\Http\Controllers\Academic\ClassroomVisitReportController::class, 'downloadPdf'])->name('hr.reports.classroom-visits.pdf');
+        Route::get('/academic/classroom-visits/export-pdf', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'exportPdf'])->name('academic.classroom-visits.export-pdf');
+        Route::get('/academic/classroom-visits/{classroomVisit}/pdf', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'exportSinglePdf'])->name('academic.classroom-visits.single-pdf');
         Route::resource('/academic/classroom-visits', \App\Http\Controllers\Academic\ClassroomVisitController::class)->names([
             'index'   => 'academic.classroom-visits',
             'store'   => 'academic.classroom-visits.store',
@@ -290,6 +354,7 @@ Route::middleware('auth')->group(function () {
         
         Route::post('/academic/classroom-visits/{classroomVisit}/approve', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'approve'])->name('academic.classroom-visits.approve');
         Route::post('/academic/classroom-visits/{classroomVisit}/teacher-sign', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'teacherSign'])->name('academic.classroom-visits.teacher-sign');
+        Route::post('/academic/classroom-visits/{classroomVisit}/visiting-teacher-sign', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'visitingTeacherSign'])->name('academic.classroom-visits.visiting-teacher-sign');
     });
 
     Route::middleware('permission:عرض دفاتر التحضير')->group(function () {

@@ -14,6 +14,8 @@ use App\Models\EmployeeAchievement;
 use App\Models\EmployeeViolation;
 use App\Models\Meeting;
 use App\Models\ExamSchedule;
+use App\Models\NotificationCampaign;
+use App\Services\Notifications\CampaignWorkflowService;
 use Illuminate\Support\Facades\Log;
 
 class AutomaticNotificationService
@@ -39,6 +41,61 @@ class AutomaticNotificationService
         $channels = is_array($channelsRaw) ? $channelsRaw : (json_decode($channelsRaw, true) ?? ['firebase', 'in_app']);
 
         return in_array($channel, $channels);
+    }
+
+    /**
+     * التحقق مما إذا كان نوع الإشعار التلقائي يتطلب اعتماداً قبل الإرسال
+     */
+    public function requiresApproval(string $eventKey): bool
+    {
+        return filter_var(Setting::get("auto_notify_{$eventKey}_requires_approval", false), FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /**
+     * إنشاء وتقديم حملة إشعار تلقائي لمسار الاعتماد عند تفعيل ذلك
+     */
+    protected function queueForApproval(
+        string $eventKey,
+        string $title,
+        string $message,
+        array $targetUserIds,
+        ?int $branchId,
+        ?int $creatorId,
+        array $channels,
+        string $type = 'important'
+    ): ?NotificationCampaign {
+        $targetUserIds = array_values(array_unique(array_filter(array_map('intval', $targetUserIds))));
+        if (empty($targetUserIds)) {
+            return null;
+        }
+
+        $creator = $creatorId ? User::withoutGlobalScope('branch_isolation')->find($creatorId) : null;
+        if (!$creator) {
+            $creator = User::withoutGlobalScope('branch_isolation')
+                ->where('is_active', true)
+                ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+                ->orderBy('id')
+                ->first();
+        }
+
+        if (!$creator) {
+            return null;
+        }
+
+        $workflow = app(CampaignWorkflowService::class);
+        $campaign = $workflow->createDraft($creator, [
+            'branch_id' => $branchId ?? $creator->branch_id,
+            'source' => NotificationCampaign::SOURCE_AUTOMATIC,
+            'auto_type_key' => $eventKey,
+            'title' => $title,
+            'message' => $message,
+            'type' => $type,
+            'target_type' => 'users',
+            'target_payload' => ['user_ids' => $targetUserIds],
+            'channels' => $channels,
+        ]);
+
+        return $workflow->submit($campaign, $creator);
     }
 
     /**
@@ -248,6 +305,24 @@ class AutomaticNotificationService
             $studentName = $student->user?->name ?? 'الطالب';
             $title = "📋 إشعار تعهد سلوكي: {$studentName}";
             $body  = "تم إصدار تعهد سلوكي للطالب ({$studentName})، يرجى الاطلاع عليه وتوقيع تأكيد العلم من خلال التطبيق.";
+
+            if ($this->requiresApproval('student_pledge')) {
+                $targetUserIds = $student->parents->pluck('id')->all();
+                if ($student->user) {
+                    $targetUserIds[] = $student->user->id;
+                }
+                $this->queueForApproval(
+                    'student_pledge',
+                    $title,
+                    $body,
+                    $targetUserIds,
+                    $student->user?->branch_id ?? auth()->user()?->branch_id,
+                    auth()->id(),
+                    ['in_app' => $sendInApp, 'firebase' => $sendFirebase],
+                    'important'
+                );
+                return;
+            }
 
             // إرسال لولي الأمر
             foreach ($student->parents as $parent) {
@@ -482,6 +557,20 @@ class AutomaticNotificationService
 
             $title = "⚠️ إشعار إداري: {$typeName}";
             $body  = "نود إحاطتكم بأنه تم تسجيل إشعار إداري بتاريخ {$date}، يرجى مراجعته وتأكيد العلم عبر التطبيق.";
+
+            if ($this->requiresApproval('employee_violation')) {
+                $this->queueForApproval(
+                    'employee_violation',
+                    $title,
+                    $body,
+                    [$user->id],
+                    $user->branch_id,
+                    auth()->id(),
+                    ['in_app' => $sendInApp, 'firebase' => $sendFirebase],
+                    'warning'
+                );
+                return;
+            }
 
             if ($sendFirebase) {
                 $this->notificationService->sendFirebaseNotification($user, $title, $body, [

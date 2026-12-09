@@ -875,8 +875,10 @@ class DashboardController extends Controller
                 $q->whereHas('evaluators', fn($eq) => $eq->where('evaluator_user_id', $user->id)->where('status', 'pending'));
                 if ($empId) {
                     $q->orWhere(function ($mq) use ($empId, $user) {
-                        $mq->where('manager_id', $empId)
-                           ->whereDoesntHave('evaluators', fn($eq) => $eq->where('evaluator_user_id', $user->id)->where('status', 'submitted'));
+                        $mq->where(function ($sub) use ($empId) {
+                            $sub->where('manager_id', $empId)
+                                ->orWhereHas('employee', fn ($empQ) => $empQ->managedBy($empId));
+                        })->whereDoesntHave('evaluators', fn($eq) => $eq->where('evaluator_user_id', $user->id)->where('status', 'submitted'));
                     });
                 }
             })

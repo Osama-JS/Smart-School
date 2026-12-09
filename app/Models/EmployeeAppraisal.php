@@ -105,30 +105,70 @@ class EmployeeAppraisal extends Model
         return self::RECOMMENDATION_ALIASES[$key] ?? [$value];
     }
 
-    /**
-     * Ensure the direct manager (if assigned) is registered as a default evaluator.
-     */
-    public function ensureDefaultManagerEvaluator(): void
+    private function rebalanceManagerEvaluatorWeights(int $targetPool): void
     {
-        $this->loadMissing('manager');
-        $managerUserId = $this->manager?->user_id;
-        if (!$managerUserId) {
+        $managerEvals = $this->evaluators()
+            ->where('role_type', 'manager')
+            ->orderBy('id')
+            ->get();
+
+        $count = $managerEvals->count();
+        if ($count === 0) {
             return;
         }
 
-        $this->evaluators()->firstOrCreate(
-            ['evaluator_user_id' => $managerUserId],
-            [
-                'role_type' => 'manager',
-                'weight' => 100,
-                'status' => in_array($this->status, ['pending_hr', 'completed']) ? 'submitted' : 'pending',
-            ]
-        );
+        $base = intdiv($targetPool, $count);
+        $rem = $targetPool % $count;
+
+        foreach ($managerEvals->values() as $idx => $eval) {
+            $eval->update(['weight' => $base + ($idx < $rem ? 1 : 0)]);
+        }
     }
 
     /**
-     * Assign initial evaluators on appraisal creation: direct manager and, for teachers/supervisor KPIs,
-     * the educational supervisor (with 60/40 weighting).
+     * Ensure all direct managers (primary + additional) are registered as default evaluators.
+     */
+    public function ensureDefaultManagerEvaluator(): void
+    {
+        $this->loadMissing(['employee.managers.user', 'employee.manager.user', 'manager']);
+
+        $managerUserIds = $this->employee?->getAllManagerUserIds() ?? [];
+        if ($this->manager?->user_id && (int) $this->manager->user_id !== (int) $this->employee?->user_id) {
+            $managerUserIds[] = (int) $this->manager->user_id;
+        }
+        $managerUserIds = array_values(array_unique(array_filter(array_map('intval', $managerUserIds))));
+
+        if (empty($managerUserIds)) {
+            return;
+        }
+
+        $hasSupervisor = $this->evaluators()->where('role_type', 'supervisor')->exists();
+        $targetPool = $hasSupervisor ? 60 : 100;
+        $defaultStatus = in_array($this->status, ['pending_hr', 'completed']) ? 'submitted' : 'pending';
+        $createdAny = false;
+
+        foreach ($managerUserIds as $managerUserId) {
+            $record = $this->evaluators()->firstOrCreate(
+                ['evaluator_user_id' => $managerUserId],
+                [
+                    'role_type' => 'manager',
+                    'weight' => 100,
+                    'status' => $defaultStatus,
+                ]
+            );
+            if ($record->wasRecentlyCreated) {
+                $createdAny = true;
+            }
+        }
+
+        if ($createdAny) {
+            $this->rebalanceManagerEvaluatorWeights($targetPool);
+        }
+    }
+
+    /**
+     * Assign initial evaluators on appraisal creation: all direct managers (sharing weight evenly)
+     * and, for teachers/supervisor KPIs, the educational supervisor (60/40 split).
      */
     public function assignInitialEvaluators(): void
     {
@@ -176,8 +216,13 @@ class EmployeeAppraisal extends Model
                 ->value('id');
         }
 
-        $managerUserId = $this->manager?->user_id;
-        if (!$supervisorUserId || (int) $supervisorUserId === (int) $employeeUserId || ($managerUserId && (int) $supervisorUserId === (int) $managerUserId)) {
+        $managerUserIds = $this->evaluators()
+            ->where('role_type', 'manager')
+            ->pluck('evaluator_user_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        if (!$supervisorUserId || (int) $supervisorUserId === (int) $employeeUserId || in_array((int) $supervisorUserId, $managerUserIds, true)) {
             return;
         }
 
@@ -190,11 +235,8 @@ class EmployeeAppraisal extends Model
             ]
         );
 
-        if ($managerUserId) {
-            $managerEval = $this->evaluators()->where('evaluator_user_id', $managerUserId)->first();
-            if ($managerEval && (int) $managerEval->weight === 100) {
-                $managerEval->update(['weight' => 60]);
-            }
+        if (!empty($managerUserIds)) {
+            $this->rebalanceManagerEvaluatorWeights(60);
         }
     }
 

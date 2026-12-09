@@ -35,7 +35,7 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         $query = Employee::query()
             ->join('users', 'employees.user_id', '=', 'users.id')
             ->select('employees.*')
-            ->with(['user.role', 'user.branch', 'department', 'jobGrade']);
+            ->with(['user.role', 'user.branch', 'department', 'jobGrade', 'manager.user:id,name', 'managers.user:id,name']);
 
         // Check if not system admin, restrict to user's branch
         $user = auth()->user();
@@ -116,6 +116,7 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
                 'job_grade_id' => $emp->job_grade_id,
                 'jobGrade' => $emp->jobGrade->name ?? 'غير محدد',
                 'job_title' => $emp->job_title ?? '',
+                'managers' => $this->formatEmployeeManagersList($emp),
                 'hire_date' => $emp->hire_date ? \Carbon\Carbon::parse($emp->hire_date)->format('Y-m-d') : '—',
                 'is_active' => (bool) ($emp->user->is_active ?? true),
                 'must_change_password' => (bool) ($emp->user->must_change_password ?? false),
@@ -185,18 +186,7 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
 
         $branches = $isAdmin ? Branch::select('id', 'name')->get() : [];
 
-        $managerCandidates = Employee::with(['user:id,name', 'jobGrade:id,name,level'])
-            ->whereHas('user', fn($q) => $q->where('is_active', 1))
-            ->when(!$isAdmin, fn($q) => $q->whereHas('user', fn($q2) => $q2->where('branch_id', auth()->user()->branch_id)))
-            ->get()
-            ->map(function ($emp) {
-                return [
-                    'id' => $emp->id,
-                    'name' => $emp->user->name ?? 'غير محدد',
-                    'job_grade_id' => $emp->job_grade_id,
-                    'level' => $emp->jobGrade->level ?? 99,
-                ];
-            });
+        $managerCandidates = $this->fetchManagerCandidates($isAdmin);
 
         $shifts = \App\Models\Shift::select('id', 'name', 'start_time', 'end_time')->where('is_active', 1)->get();
 
@@ -275,6 +265,10 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'department_id' => ['nullable', 'exists:departments,id'],
             'job_grade_id' => ['nullable', 'exists:job_grades,id'],
             'manager_id' => ['nullable', 'exists:employees,id'],
+            'manager_ids' => ['nullable', 'array'],
+            'manager_ids.*' => ['integer', 'exists:employees,id'],
+            'primary_manager_id' => ['nullable', 'integer', 'exists:employees,id'],
+            'managers_submitted' => ['nullable', 'boolean'],
             'hire_date' => ['nullable', 'date'],
             'national_id' => ['nullable', 'string', 'max:50'],
             'specialization' => ['nullable', 'string', 'max:255'],
@@ -336,12 +330,19 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             }
         }
 
+        $rawManagerIds = $request->has('manager_ids')
+            ? ($validated['manager_ids'] ?? [])
+            : (!empty($validated['manager_id']) ? [(int) $validated['manager_id']] : []);
+
+        $allowedManagerIds = $this->filterValidManagerIds($rawManagerIds, (int) $user->branch_id, $isAdmin);
+        $primaryManagerId = !empty($validated['primary_manager_id']) ? (int) $validated['primary_manager_id'] : null;
+
         // إنشاء الموظف المرتبط
         $employee = Employee::create([
             'user_id' => $user->id,
             'department_id' => $validated['department_id'] ?? null,
             'job_grade_id' => $validated['job_grade_id'] ?? null,
-            'manager_id' => $validated['manager_id'] ?? null,
+            'manager_id' => $allowedManagerIds[0] ?? null,
             'hire_date' => $validated['hire_date'] ?? null,
             'national_id' => $validated['national_id'] ?? null,
             'specialization' => $validated['specialization'] ?? null,
@@ -349,6 +350,10 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'address' => $validated['address'] ?? null,
             'attachments' => !empty($attachmentsPaths) ? $attachmentsPaths : null,
         ]);
+
+        if (!empty($allowedManagerIds)) {
+            $employee->syncManagers($allowedManagerIds, $primaryManagerId);
+        }
 
         if (!empty($validated['employee_shifts'])) {
             $syncData = [];
@@ -741,7 +746,7 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
 
     public function edit(Employee $employee)
     {
-        $employee->load(['user', 'shifts']);
+        $employee->load(['user', 'shifts', 'managers.user:id,name']);
 
         $userAuth = auth()->user();
         $isAdmin = $userAuth && $userAuth->role && $userAuth->role->name === 'مدير النظام';
@@ -749,6 +754,12 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         if (!$isAdmin && $employee->user->branch_id !== $userAuth->branch_id) {
             abort(403, 'لا يمكنك تعديل موظف خارج فرعك');
         }
+
+        $employee->setAttribute('manager_ids', $employee->getAllManagerEmployeeIds());
+        $employee->setAttribute(
+            'primary_manager_id',
+            $employee->managers->firstWhere('pivot.is_primary', true)?->id ?? $employee->manager_id
+        );
 
         $departments = Department::select('id', 'name')->orderBy('name')->get();
         $jobGrades = JobGrade::select('id', 'name', 'level')->orderBy('level', 'desc')->get();
@@ -760,19 +771,7 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         }
         $branches = $isAdmin ? Branch::select('id', 'name')->get() : [];
 
-        $managerCandidates = Employee::with(['user:id,name', 'jobGrade:id,name,level'])
-            ->where('id', '!=', $employee->id) // لا يمكن للموظف أن يكون مديراً لنفسه
-            ->whereHas('user', fn($q) => $q->where('is_active', 1))
-            ->when(!$isAdmin, fn($q) => $q->whereHas('user', fn($q2) => $q2->where('branch_id', auth()->user()->branch_id)))
-            ->get()
-            ->map(function ($emp) {
-                return [
-                    'id' => $emp->id,
-                    'name' => $emp->user->name ?? 'غير محدد',
-                    'job_grade_id' => $emp->job_grade_id,
-                    'level' => $emp->jobGrade->level ?? 99,
-                ];
-            });
+        $managerCandidates = $this->fetchManagerCandidates($isAdmin, $employee->id);
 
         $shifts = \App\Models\Shift::select('id', 'name', 'start_time', 'end_time')->where('is_active', 1)->get();
 
@@ -804,6 +803,10 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'department_id' => ['nullable', 'exists:departments,id'],
             'job_grade_id' => ['nullable', 'exists:job_grades,id'],
             'manager_id' => ['nullable', 'exists:employees,id'],
+            'manager_ids' => ['nullable', 'array'],
+            'manager_ids.*' => ['integer', 'exists:employees,id'],
+            'primary_manager_id' => ['nullable', 'integer', 'exists:employees,id'],
+            'managers_submitted' => ['nullable', 'boolean'],
             'hire_date' => ['nullable', 'date'],
             'national_id' => ['nullable', 'string', 'max:50'],
             'specialization' => ['nullable', 'string', 'max:255'],
@@ -881,7 +884,6 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         $employee->update([
             'department_id' => $validated['department_id'] ?? null,
             'job_grade_id' => $validated['job_grade_id'] ?? null,
-            'manager_id' => $validated['manager_id'] ?? null,
             'hire_date' => $validated['hire_date'] ?? null,
             'national_id' => $validated['national_id'] ?? null,
             'specialization' => $validated['specialization'] ?? null,
@@ -889,6 +891,18 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'address' => $validated['address'] ?? null,
             'attachments' => !empty($attachmentsPaths) ? $attachmentsPaths : null,
         ]);
+
+        if ($request->boolean('managers_submitted') || $request->has('manager_ids')) {
+            $branchId = (int) ($employee->user->branch_id ?? 0);
+            $allowedManagerIds = $this->filterValidManagerIds($validated['manager_ids'] ?? [], $branchId, $isAdmin, $employee->id);
+            $primaryManagerId = !empty($validated['primary_manager_id']) ? (int) $validated['primary_manager_id'] : null;
+            $employee->syncManagers($allowedManagerIds, $primaryManagerId);
+        } elseif ($request->has('manager_id')) {
+            $branchId = (int) ($employee->user->branch_id ?? 0);
+            $rawIds = !empty($validated['manager_id']) ? [(int) $validated['manager_id']] : [];
+            $allowedManagerIds = $this->filterValidManagerIds($rawIds, $branchId, $isAdmin, $employee->id);
+            $employee->syncManagers($allowedManagerIds);
+        }
 
         if (array_key_exists('employee_shifts', $validated)) {
             if (empty($validated['employee_shifts'])) {
@@ -909,6 +923,83 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         }
 
         return redirect()->route('hr.employees')->with('success', 'تم تحديث بيانات الموظف بنجاح');
+    }
+
+    private function fetchManagerCandidates(bool $isAdmin, ?int $excludeEmployeeId = null)
+    {
+        return Employee::with(['user:id,name,branch_id,role_id', 'user.role:id,name', 'department:id,name', 'jobGrade:id,name,level'])
+            ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
+            ->whereHas('user', fn ($q) => $q->where('is_active', 1))
+            ->when(!$isAdmin, fn ($q) => $q->whereHas('user', fn ($q2) => $q2->where('branch_id', auth()->user()->branch_id)))
+            ->get()
+            ->map(function ($emp) {
+                return [
+                    'id' => $emp->id,
+                    'name' => $emp->user->name ?? 'غير محدد',
+                    'role_name' => $emp->user->role->name ?? '',
+                    'department_name' => $emp->department->name ?? '',
+                    'job_grade_id' => $emp->job_grade_id,
+                    'job_grade_name' => $emp->jobGrade->name ?? '',
+                    'level' => $emp->jobGrade->level ?? 99,
+                    'branch_id' => $emp->user->branch_id ?? null,
+                ];
+            })
+            ->sortBy('name')
+            ->values();
+    }
+
+    /**
+     * @param array<int|string> $rawManagerIds
+     * @return int[]
+     */
+    private function filterValidManagerIds(array $rawManagerIds, int $branchId, bool $isAdmin, ?int $excludeEmployeeId = null): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $rawManagerIds),
+            fn (int $id) => $id > 0 && ($excludeEmployeeId === null || $id !== $excludeEmployeeId)
+        )));
+
+        if (empty($ids)) {
+            return [];
+        }
+
+        $query = Employee::whereIn('id', $ids)
+            ->whereHas('user', function ($q) use ($branchId, $isAdmin) {
+                $q->where('is_active', 1);
+                if (!$isAdmin && $branchId > 0) {
+                    $q->where('branch_id', $branchId);
+                }
+            });
+
+        return $query->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+    }
+
+    /**
+     * @return array<int, array{id: int, name: string, is_primary: bool}>
+     */
+    private function formatEmployeeManagersList(Employee $emp): array
+    {
+        if ($emp->relationLoaded('managers') && $emp->managers->isNotEmpty()) {
+            return $emp->managers
+                ->map(fn ($m) => [
+                    'id' => (int) $m->id,
+                    'name' => $m->user?->name ?? 'غير محدد',
+                    'is_primary' => (bool) ($m->pivot->is_primary ?? false),
+                ])
+                ->sortByDesc('is_primary')
+                ->values()
+                ->all();
+        }
+
+        if ($emp->manager_id && $emp->manager) {
+            return [[
+                'id' => (int) $emp->manager->id,
+                'name' => $emp->manager->user?->name ?? 'غير محدد',
+                'is_primary' => true,
+            ]];
+        }
+
+        return [];
     }
 
     public function destroy(Employee $employee)

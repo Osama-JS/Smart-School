@@ -98,6 +98,22 @@ class HandleInertiaRequests extends Middleware
                 ->take(5)
                 ->get()
                 ->map(fn($n) => ['id' => $n->id, 'title' => $n->title, 'created_at' => $n->created_at]),
+            'pending_notification_approvals_count' => function () use ($user) {
+                if (!$user || (!$user->hasPermission(\App\Support\NotificationPermissions::APPROVE) && !$user->hasPermission(\App\Support\NotificationPermissions::FINAL_APPROVE))) {
+                    return 0;
+                }
+                try {
+                    $engine = app(\App\Services\Notifications\ApprovalRuleEngine::class);
+                    return \App\Models\NotificationApprovalStep::where('status', \App\Models\NotificationApprovalStep::STATUS_PENDING)
+                        ->whereHas('campaign', fn ($q) => $q->where('status', \App\Models\NotificationCampaign::STATUS_PENDING_APPROVAL))
+                        ->with(['campaign.creator.employee.manager', 'campaign.creator.employee.managers'])
+                        ->get()
+                        ->filter(fn ($step) => $engine->canUserActOnStep($user, $step, $step->campaign)['allowed'])
+                        ->count();
+                } catch (\Throwable $e) {
+                    return 0;
+                }
+            },
             'asset_url' => rtrim(asset(''), '/'),
         ];
     }

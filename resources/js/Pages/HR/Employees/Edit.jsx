@@ -4,7 +4,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import SelectInput from '@/Components/SelectInput';
 import FlatpickrInput from '@/Components/FlatpickrInput';
 import Swal from 'sweetalert2';
-import { ArrowRight, Save, User, Lock, Store, Eye, EyeOff, UserCheck, Phone, Mail, MapPin, Briefcase, Award, CreditCard, Image as ImageIcon, Paperclip, FileText, Trash2, Clock, CalendarDays, Shield, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, Save, User, Lock, Store, Eye, EyeOff, UserCheck, Phone, Mail, MapPin, Briefcase, Award, CreditCard, Image as ImageIcon, Paperclip, FileText, Trash2, Clock, CalendarDays, Shield, CheckCircle2, Star } from 'lucide-react';
 
 export default function EmployeesEdit({ employee, departments, jobGrades, roles, branches = [], isAdmin = false, managerCandidates = [], shifts = [] }) {
     const { asset_url } = usePage().props;
@@ -44,7 +44,11 @@ export default function EmployeesEdit({ employee, departments, jobGrades, roles,
         // Employee Data
         department_id: employee.department_id || '',
         job_grade_id: employee.job_grade_id || '',
-        manager_id: employee.manager_id || '',
+        manager_ids: Array.isArray(employee.manager_ids)
+            ? employee.manager_ids.map(Number)
+            : (employee.manager_id ? [Number(employee.manager_id)] : []),
+        primary_manager_id: employee.primary_manager_id || employee.manager_id || '',
+        managers_submitted: true,
         hire_date: employee.hire_date || '',
         national_id: employee.national_id || '',
         specialization: employee.specialization || '',
@@ -60,11 +64,23 @@ export default function EmployeesEdit({ employee, departments, jobGrades, roles,
         employee_shifts: initialEmployeeShifts,
     });
 
-    // Find the level of the currently selected job grade
     const selectedGradeLevel = jobGrades?.find(g => String(g.id) === String(data.job_grade_id))?.level;
-    
-    // Filter managers: their level must be less than the selected grade's level (smaller level number = higher rank)
-    const filteredManagers = managerCandidates.filter(m => selectedGradeLevel && m.level < selectedGradeLevel);
+    const filteredManagers = managerCandidates.filter(m => {
+        if (!selectedGradeLevel || !(m.level < selectedGradeLevel)) return false;
+        if (isAdmin && data.branch_id && m.branch_id && String(m.branch_id) !== String(data.branch_id)) return false;
+        return true;
+    });
+
+    const managerOptions = filteredManagers.map(m => ({ value: m.id, label: m.name }));
+
+    const handleManagersChange = (vals) => {
+        const nextIds = Array.isArray(vals) ? vals.map(Number) : [];
+        setData(prev => {
+            const currentPrimary = Number(prev.primary_manager_id);
+            const nextPrimary = nextIds.includes(currentPrimary) ? currentPrimary : (nextIds[0] || '');
+            return { ...prev, manager_ids: nextIds, primary_manager_id: nextPrimary };
+        });
+    };
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -244,22 +260,68 @@ export default function EmployeesEdit({ employee, departments, jobGrades, roles,
                                             options={jobGrades.map(g => ({ value: g.id, label: g.name }))}
                                             value={jobGrades.map(g => ({ value: g.id, label: g.name })).find(o => o.value === data.job_grade_id) || null}
                                             onChange={(selected) => {
-                                                setData(data => ({ ...data, job_grade_id: selected || '', manager_id: '' }));
+                                                const newGradeId = selected || '';
+                                                const newLevel = jobGrades?.find(g => String(g.id) === String(newGradeId))?.level;
+                                                setData(prev => {
+                                                    const nextIds = newLevel
+                                                        ? prev.manager_ids.filter(id => {
+                                                            const m = managerCandidates.find(c => Number(c.id) === Number(id));
+                                                            return m && m.level < newLevel;
+                                                        })
+                                                        : [];
+                                                    const nextPrimary = nextIds.includes(Number(prev.primary_manager_id)) ? prev.primary_manager_id : (nextIds[0] || '');
+                                                    return { ...prev, job_grade_id: newGradeId, manager_ids: nextIds, primary_manager_id: nextPrimary };
+                                                });
                                             }}
                                             placeholder="حدد الدرجة..."
                                         />
                                     </div>
 
-                                    {/* Direct Manager */}
-                                    <div>
-                                        <label className="block text-sm font-bold text-dark-900 dark:text-white mb-2">المدير المباشر (اختياري)</label>
+                                    {/* Direct Managers (Multi) */}
+                                    <div className="md:col-span-2">
+                                        <label className="block text-sm font-bold text-dark-900 dark:text-white mb-2">
+                                            المدراء المباشرون (اختياري — يمكن اختيار أكثر من مدير)
+                                        </label>
                                         <SelectInput
-                                            options={filteredManagers.map(m => ({ value: m.id, label: m.name }))}
-                                            value={filteredManagers.map(m => ({ value: m.id, label: m.name })).find(o => o.value === data.manager_id) || null}
-                                            onChange={(selected) => setData('manager_id', selected || '')}
-                                            placeholder={!data.job_grade_id ? "اختر الدرجة الوظيفية أولاً..." : (filteredManagers.length === 0 ? "لا يوجد مديرين متاحين لهذه الدرجة" : "اختر المدير المباشر...")}
-                                            disabled={!data.job_grade_id || filteredManagers.length === 0}
+                                            isMulti={true}
+                                            options={managerOptions}
+                                            value={data.manager_ids}
+                                            onChange={handleManagersChange}
+                                            placeholder={!data.job_grade_id ? "اختر الدرجة الوظيفية أولاً..." : (filteredManagers.length === 0 ? "لا يوجد مديرين متاحين لهذه الدرجة" : "اختر مديراً مباشراً أو أكثر...")}
+                                            isDisabled={!data.job_grade_id || filteredManagers.length === 0}
                                         />
+                                        {(errors.manager_ids || errors.primary_manager_id) && (
+                                            <p className="text-xs text-rose-500 mt-1">{errors.manager_ids || errors.primary_manager_id}</p>
+                                        )}
+                                        {data.manager_ids.length > 1 && (
+                                            <div className="mt-3 p-3 rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800/50 space-y-2">
+                                                <span className="text-xs font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
+                                                    <Star size={14} className="fill-amber-500 text-amber-500" />
+                                                    حدد المدير المباشر الأساسي:
+                                                </span>
+                                                <div className="flex flex-wrap gap-2">
+                                                    {data.manager_ids.map((mid) => {
+                                                        const mgr = filteredManagers.find(m => Number(m.id) === Number(mid)) || managerCandidates.find(m => Number(m.id) === Number(mid));
+                                                        const isPrimary = Number(data.primary_manager_id) === Number(mid);
+                                                        return (
+                                                            <button
+                                                                key={mid}
+                                                                type="button"
+                                                                onClick={() => setData('primary_manager_id', mid)}
+                                                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all ${
+                                                                    isPrimary
+                                                                        ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                                                                        : 'bg-white dark:bg-dark-900 text-dark-700 dark:text-dark-200 border-dark-200 dark:border-dark-700 hover:border-amber-400'
+                                                                }`}
+                                                            >
+                                                                <Star size={12} className={isPrimary ? 'fill-white' : 'text-amber-500'} />
+                                                                <span>{mgr?.name || `موظف #${mid}`}</span>
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )}
                                     </div>
 
                                     {/* Hire Date */}

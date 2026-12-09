@@ -7,9 +7,12 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
+use App\Models\Notification;
+use App\Policies\NotificationPolicy;
 use Illuminate\Auth\Events\Login;
 use App\Listeners\LogSuccessfulLogin;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -26,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Gate::policy(Notification::class, NotificationPolicy::class);
+
         Event::listen(
             Login::class,
             LogSuccessfulLogin::class,

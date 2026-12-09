@@ -21,6 +21,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         chairmanActiveBranch,
         chairmanBranches = [],
         active_child_id,
+        pending_notification_approvals_count = 0,
     } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -144,7 +145,8 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
     const hasPermission = (permissionName) => {
         if (isAdmin || isChairman) return true;
         if (!permissionName) return true;
-        return auth?.permissions?.includes(permissionName);
+        const list = String(permissionName).split('|').map((p) => p.trim()).filter(Boolean);
+        return list.some((perm) => auth?.permissions?.includes(perm));
     };
 
     const menuGroups = isSystemAdmin ? [
@@ -176,7 +178,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 { name: 'مقارنة الأداء الأكاديمي', icon: BarChart, url: route('executive.academic-comparison') },
                 { name: 'التعميمات والقرارات', icon: Megaphone, url: route('executive.announcements') },
                 { name: 'سجل التفاعل والنشاط', icon: Users, url: route('admin.engagement.index') },
-                { name: 'إعدادات الإشعارات التلقائية', icon: Bell, url: route('admin.notifications.settings') },
+                { name: 'إعدادات الإشعارات التلقائية', icon: Bell, url: route('admin.notifications.settings'), permission: 'إدارة إعدادات الإشعارات التلقائية' },
                 { name: 'تصميم التقارير الرسمية', icon: Palette, url: route('reports.design-settings') },
                 { name: 'سجل النشاطات العام', icon: Activity, url: route('admin.activity-logs.index') },
             ]
@@ -331,8 +333,11 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 { name: 'المكتبة الرقمية', icon: Library, url: route('academic.library.digital.index'), permission: 'عرض المكتبة الرقمية' },
                 { name: 'الكتب الورقية', icon: Book, url: route('academic.library.books.index'), permission: 'عرض الكتب الورقية' },
                 { name: 'استعارة الكتب', icon: BookOpen, url: route('academic.library.borrowings.index'), permission: 'عرض الاستعارات' },
-                { name: 'إرسال إشعارات', icon: Bell, url: route('admin.notifications.send'), permission: 'إدارة النظام' },
-                { name: 'مراقبة الإشعارات', icon: Eye, url: route('admin.notifications.global-monitor'), permission: 'إدارة النظام' },
+                { name: 'إنشاء إشعار وطلباتي', icon: Bell, url: route('admin.notifications.campaigns.index'), permission: 'إنشاء إشعار|إرسال إشعار مباشر' },
+                { name: 'صندوق الاعتمادات', icon: ShieldCheck, url: route('admin.notifications.approvals.index'), permission: 'اعتماد الإشعارات|الاعتماد النهائي للإشعارات', badge: pending_notification_approvals_count },
+                { name: 'إرسال إشعارات', icon: Bell, url: route('admin.notifications.send'), permission: 'إرسال إشعار مباشر' },
+                { name: 'مراقبة الإشعارات', icon: Eye, url: route('admin.notifications.global-monitor'), permission: 'مراقبة الإشعارات الشاملة' },
+                { name: 'سياسات الاعتماد', icon: Sliders, url: route('admin.notifications.policies.index'), permission: 'إدارة سياسات الاعتماد|إدارة قوالب الإشعارات' },
             ]
         },
         ...((isAdmin || isSystemAdmin) ? [{
@@ -425,7 +430,12 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                             }}
                                         >
                                             <menu.icon size={18} className="sidebar-icon" />
-                                            <span>{menu.name}</span>
+                                            <span className="flex-1">{menu.name}</span>
+                                            {menu.badge > 0 && (
+                                                <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
+                                                    {menu.badge}
+                                                </span>
+                                            )}
                                         </Link>
                                     </li>
                                 );

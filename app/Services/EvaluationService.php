@@ -259,7 +259,7 @@ class EvaluationService
      */
     public function getBranchTeachersWithSupervisors(?int $branchId): \Illuminate\Support\Collection
     {
-        return User::with(['employee.manager.user:id,name', 'role:id,name'])
+        return User::with(['employee.manager.user:id,name', 'employee.managers.user:id,name', 'role:id,name'])
             ->whereHas('role', function ($q) {
                 $q->where('name', 'like', '%معلم%')->orWhere('name', 'Teacher');
             })
@@ -267,13 +267,26 @@ class EvaluationService
             ->orderBy('name')
             ->get()
             ->map(function (User $teacher) {
-                $supervisorUser = $teacher->employee?->manager?->user;
+                $supervisors = $teacher->employee?->managers
+                    ?->map(fn ($m) => $m->user ? ['id' => (int) $m->user->id, 'name' => $m->user->name] : null)
+                    ->filter()
+                    ->values()
+                    ->all() ?? [];
+
+                $primarySupervisor = $teacher->employee?->manager?->user;
+                if (empty($supervisors) && $primarySupervisor) {
+                    $supervisors = [['id' => (int) $primarySupervisor->id, 'name' => $primarySupervisor->name]];
+                }
+
+                $joinedNames = collect($supervisors)->pluck('name')->implode('، ');
+
                 return [
                     'id' => $teacher->id,
                     'name' => $teacher->name,
                     'employee_id' => $teacher->employee?->id,
-                    'supervisor_id' => $supervisorUser?->id ?? 0,
-                    'supervisor_name' => $supervisorUser?->name ?? 'بدون مشرف',
+                    'supervisor_id' => $primarySupervisor?->id ?? ($supervisors[0]['id'] ?? 0),
+                    'supervisor_name' => $joinedNames !== '' ? $joinedNames : 'بدون مشرف',
+                    'supervisors' => $supervisors,
                 ];
             });
     }

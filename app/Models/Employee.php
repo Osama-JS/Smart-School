@@ -37,6 +37,101 @@ class Employee extends Model
         return $this->belongsTo(Employee::class, 'manager_id');
     }
 
+    public function managers()
+    {
+        return $this->belongsToMany(Employee::class, 'employee_managers', 'employee_id', 'manager_id')
+            ->withPivot('is_primary')
+            ->withTimestamps();
+    }
+
+    public function subordinates()
+    {
+        return $this->belongsToMany(Employee::class, 'employee_managers', 'manager_id', 'employee_id')
+            ->withPivot('is_primary')
+            ->withTimestamps();
+    }
+
+    public function scopeManagedBy($query, int $managerEmployeeId)
+    {
+        return $query->where(function ($q) use ($managerEmployeeId) {
+            $q->where('employees.manager_id', $managerEmployeeId)
+              ->orWhereHas('managers', function ($mq) use ($managerEmployeeId) {
+                  $mq->where('employee_managers.manager_id', $managerEmployeeId);
+              });
+        });
+    }
+
+    public function isManagedBy(int $managerEmployeeId): bool
+    {
+        if ((int) $this->manager_id === $managerEmployeeId) {
+            return true;
+        }
+
+        if ($this->relationLoaded('managers')) {
+            return $this->managers->contains('id', $managerEmployeeId);
+        }
+
+        return $this->managers()->where('employee_managers.manager_id', $managerEmployeeId)->exists();
+    }
+
+    /**
+     * @return int[]
+     */
+    public function getAllManagerEmployeeIds(): array
+    {
+        $this->loadMissing('managers:id');
+        $ids = $this->managers->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($this->manager_id) {
+            $ids[] = (int) $this->manager_id;
+        }
+
+        return array_values(array_unique(array_filter($ids, fn (int $id) => $id > 0 && $id !== (int) $this->id)));
+    }
+
+    /**
+     * @return int[]
+     */
+    public function getAllManagerUserIds(): array
+    {
+        $this->loadMissing(['managers:id,user_id', 'manager:id,user_id']);
+        $userIds = $this->managers->pluck('user_id')->map(fn ($id) => (int) $id)->all();
+        if ($this->manager?->user_id) {
+            $userIds[] = (int) $this->manager->user_id;
+        }
+
+        return array_values(array_unique(array_filter(
+            $userIds,
+            fn (int $uid) => $uid > 0 && $uid !== (int) $this->user_id
+        )));
+    }
+
+    /**
+     * @param int[] $managerIds
+     */
+    public function syncManagers(array $managerIds, ?int $primaryManagerId = null): void
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map('intval', $managerIds),
+            fn (int $id) => $id > 0 && $id !== (int) $this->id
+        )));
+
+        $primary = ($primaryManagerId && in_array($primaryManagerId, $ids, true))
+            ? $primaryManagerId
+            : ($ids[0] ?? null);
+
+        $syncPayload = [];
+        foreach ($ids as $mid) {
+            $syncPayload[$mid] = ['is_primary' => ($mid === $primary)];
+        }
+
+        $this->managers()->sync($syncPayload);
+
+        if ((int) ($this->manager_id ?? 0) !== (int) ($primary ?? 0)) {
+            $this->manager_id = $primary;
+            $this->save();
+        }
+    }
+
     public function shifts()
     {
         return $this->belongsToMany(Shift::class, 'branch_employee_shift')

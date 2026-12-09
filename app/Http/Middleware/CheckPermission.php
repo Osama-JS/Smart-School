@@ -18,7 +18,13 @@ class CheckPermission
      */
     public function handle(Request $request, Closure $next, string $permission): Response
     {
-        if (!auth()->check() || !auth()->user()->hasPermission($permission)) {
+        $permissions = array_values(array_filter(array_map('trim', explode('|', $permission))));
+        $user = auth()->user();
+        $authorized = $user !== null && collect($permissions)->contains(
+            fn (string $perm) => $user->hasPermission($perm)
+        );
+
+        if (!$authorized) {
             if ($request->expectsJson() || $request->is('api/*')) {
                 return response()->json([
                     'status' => false,

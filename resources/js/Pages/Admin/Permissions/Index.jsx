@@ -168,6 +168,7 @@ const FALLBACK_MODULE_LABELS = {
     supervision: 'التوجيه والمتابعة',
     reports: 'التقارير والاجتماعات',
     communications: 'الأخبار والتواصل',
+    notifications: 'الإشعارات والاعتمادات',
     clinic: 'العيادة المدرسية',
     student_portal: 'بوابة الطالب',
     parent_portal: 'بوابة ولي الأمر',

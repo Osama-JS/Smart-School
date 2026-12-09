@@ -6,7 +6,7 @@ import {
     CheckSquare, Clock, GraduationCap, Award, Eye, Calendar,
     BarChart3, Search, Settings, CalendarDays, ClipboardList, AlertOctagon, Trophy,
     Megaphone, UserCheck, ShieldAlert, Scale, Table, RefreshCcw, Pin, Sparkles, ChevronLeft, ChevronRight,
-    Check, X, PlayCircle, Lightbulb, ChevronDown, ChevronUp, Building2, Stethoscope, Activity, Sparkle, Palette
+    Check, X, PlayCircle, Lightbulb, ChevronDown, ChevronUp, Building2, Stethoscope, Activity, Sparkle, Palette, ArrowLeftRight
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
@@ -307,6 +307,13 @@ export default function ReportsCenter({
                     description: 'تقارير وسجلات الزيارات الصفية للموجهين وتقييم الأداء',
                     icon: Eye,
                     url: route('hr.reports.classroom-visits'),
+                    permission: 'إدارة الزيارات الصفية',
+                },
+                {
+                    name: 'ملخص الزيارات الصفية التبادلية',
+                    description: 'تقرير ملخص الزيارات الصفية التبادلية بين المعلم المستضاف والزائر والموجه مع التصدير PDF و Excel',
+                    icon: ArrowLeftRight,
+                    url: route('academic.classroom-visits', { tab: 'peer_summary' }),
                     permission: 'إدارة الزيارات الصفية',
                 },
                 {

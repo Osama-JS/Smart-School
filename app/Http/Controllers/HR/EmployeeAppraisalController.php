@@ -519,7 +519,8 @@ class EmployeeAppraisalController extends Controller
             $query->where(function ($q) use ($employee, $user) {
                 if ($employee) {
                     $q->where('employee_id', $employee->id)
-                      ->orWhere('manager_id', $employee->id);
+                      ->orWhere('manager_id', $employee->id)
+                      ->orWhereHas('employee', fn ($empQ) => $empQ->managedBy($employee->id));
                 }
                 $q->orWhereHas('evaluators', fn ($eq) => $eq->where('evaluator_user_id', $user->id));
             });
@@ -1361,7 +1362,7 @@ class EmployeeAppraisalController extends Controller
             'has_manage' => $hasManage,
             'has_view' => $hasView,
             'is_employee' => $employee && $appraisal->employee_id === $employee->id,
-            'is_manager' => $employee && $appraisal->manager_id === $employee->id,
+            'is_manager' => $employee && ((int) $appraisal->manager_id === (int) $employee->id || ($appraisal->employee && $appraisal->employee->isManagedBy($employee->id))),
             'is_evaluator' => $evaluatorRecord !== null,
             'evaluator_record' => $evaluatorRecord,
         ];

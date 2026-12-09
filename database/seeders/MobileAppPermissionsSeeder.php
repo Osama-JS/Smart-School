@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Support\NotificationPermissions;
 
 class MobileAppPermissionsSeeder extends Seeder
 {
@@ -31,6 +32,9 @@ class MobileAppPermissionsSeeder extends Seeder
 
             // ── رصد الدرجات الشهرية من تطبيق الموبايل ──
             ['name' => 'إدخال درجات الطلاب', 'module' => 'academic'],
+
+            // ── صلاحيات الإشعارات والاعتمادات في تطبيق الموبايل ──
+            ...NotificationPermissions::mobileDefaults(),
         ];
 
         foreach ($permissions as $permData) {

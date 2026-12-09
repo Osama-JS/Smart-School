@@ -19,7 +19,7 @@ class NotificationController extends Controller
         $branchId = $user->branch_id;
         $roleName = $user->role->name ?? '';
 
-        return Notification::with([
+        return Notification::notRecalled()->with([
             'sender:id,name',
             'reads' => function($q) use ($userId) {
                 $q->where('user_id', $userId);

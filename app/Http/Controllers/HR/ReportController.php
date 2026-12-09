@@ -42,7 +42,7 @@ class ReportController extends Controller implements \Illuminate\Routing\Control
         if (!$isAdmin) {
             if ($employee) {
                 $reportsQuery->whereHas('submitter.employee', function($q) use ($employee) {
-                    $q->where('manager_id', $employee->id);
+                    $q->managedBy($employee->id);
                 });
             } else {
                 $reportsQuery->where('id', 0);

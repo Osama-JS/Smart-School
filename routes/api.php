@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AttendanceApiController;
 use App\Http\Controllers\Api\MobileAuthController;
 use App\Http\Controllers\Api\MobileFeaturesController;
+use App\Http\Controllers\Api\MobileNotificationApprovalController;
 use App\Http\Controllers\Api\V1\BranchManagerController;
 use App\Http\Controllers\Api\V1\UserController;
 use App\Http\Controllers\Api\ClassAttendanceController;
@@ -40,6 +41,27 @@ Route::prefix('mobile')->group(function () {
         Route::get('/linked-accounts', [MobileAuthController::class, 'getLinkedAccounts']);
         Route::post('/switch-account/{user}', [MobileAuthController::class, 'switchAccount']);
         Route::post('/user/device-token', [\App\Http\Controllers\NotificationController::class, 'saveFcmToken']);
+
+        // Mobile Notification Approvals & Campaigns
+        Route::prefix('notifications/approvals')
+            ->middleware('permission:اعتماد الإشعارات|الاعتماد النهائي للإشعارات')
+            ->group(function () {
+                Route::get('/', [MobileNotificationApprovalController::class, 'index']);
+                Route::get('/count', [MobileNotificationApprovalController::class, 'pendingCount']);
+                Route::post('/bulk-approve', [MobileNotificationApprovalController::class, 'bulkApprove']);
+                Route::get('/{step}', [MobileNotificationApprovalController::class, 'show']);
+                Route::post('/{step}/approve', [MobileNotificationApprovalController::class, 'approve']);
+                Route::post('/{step}/reject', [MobileNotificationApprovalController::class, 'reject']);
+                Route::post('/{step}/return', [MobileNotificationApprovalController::class, 'returnForEdit']);
+            });
+
+        Route::prefix('notifications/campaigns')
+            ->middleware('permission:إنشاء إشعار|إرسال إشعار مباشر|عرض الإشعارات المرسلة')
+            ->group(function () {
+                Route::get('/', [MobileNotificationApprovalController::class, 'myCampaigns']);
+                Route::post('/preview', [MobileNotificationApprovalController::class, 'previewCampaign']);
+                Route::post('/', [MobileNotificationApprovalController::class, 'storeCampaign']);
+            });
     });
 });
 

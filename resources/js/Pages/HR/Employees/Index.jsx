@@ -1336,6 +1336,24 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                                     <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-slate-50 dark:bg-slate-850 text-slate-655 dark:text-slate-300 text-xs font-semibold border border-slate-200/60 dark:border-slate-800 w-fit">
                                                         <ShieldCheck size={11} /> {emp.jobGrade}
                                                     </span>
+                                                    {Array.isArray(emp.managers) && emp.managers.length > 0 && (
+                                                        <div className="flex flex-wrap items-center gap-1">
+                                                            {emp.managers.slice(0, 2).map((mgr) => (
+                                                                <span
+                                                                    key={mgr.id}
+                                                                    title={mgr.is_primary ? 'المدير المباشر الأساسي' : 'مدير مباشر'}
+                                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 text-[11px] font-bold border border-teal-200/60 dark:border-teal-800/60"
+                                                                >
+                                                                    <UserCheck size={10} /> {mgr.name}
+                                                                </span>
+                                                            ))}
+                                                            {emp.managers.length > 2 && (
+                                                                <span className="px-1.5 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 text-[10px] font-bold">
+                                                                    +{emp.managers.length - 2}
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 </div>
                                             </td>
                                             )}
@@ -1452,6 +1470,14 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                             <ShieldCheck size={14} className="text-slate-355 dark:text-slate-655" />
                                             <span className="font-semibold truncate">{emp.jobGrade}</span>
                                         </div>
+                                        {Array.isArray(emp.managers) && emp.managers.length > 0 && (
+                                            <div className="flex items-center gap-2 text-xs text-teal-600 dark:text-teal-400">
+                                                <UserCheck size={14} className="shrink-0" />
+                                                <span className="font-bold truncate">
+                                                    {emp.managers.map((m) => m.name).join('، ')}
+                                                </span>
+                                            </div>
+                                        )}
                                         <div className="flex items-center gap-2 text-xs text-slate-450 dark:text-slate-500 font-sans font-bold">
                                             <Calendar size={14} className="text-slate-350 dark:text-slate-655" />
                                             <span>باشر في: {emp.hire_date ?? '—'}</span>

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,17 +15,21 @@ class Notification extends Model
         'user_id', 
         'sender_id', 
         'branch_id',
+        'campaign_id',
         'title', 
         'message', 
         'type', 
         'target_type', 
         'target_role', 
         'target_users',
-        'is_read'
+        'is_read',
+        'recalled_at',
     ];
 
     protected $casts = [
         'target_users' => 'array',
+        'is_read' => 'boolean',
+        'recalled_at' => 'datetime',
     ];
 
     public function user(): BelongsTo { 
@@ -37,6 +42,14 @@ class Notification extends Model
 
     public function branch(): BelongsTo {
         return $this->belongsTo(Branch::class);
+    }
+
+    public function campaign(): BelongsTo {
+        return $this->belongsTo(NotificationCampaign::class, 'campaign_id');
+    }
+
+    public function scopeNotRecalled(Builder $query): Builder {
+        return $query->whereNull('recalled_at');
     }
 
     public function reads(): HasMany {
