@@ -3,18 +3,20 @@
 namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
-use App\Models\Employee;
 use App\Models\AcademicYear;
+use App\Models\Attendance;
+use App\Models\Employee;
+use App\Models\EmployeeRequest;
 use App\Models\Leave;
 use App\Models\LeaveType;
-use App\Models\LeaveBalance;
+use App\Services\HR\LeavePolicyService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class LeaveController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
-        public static function middleware(): array
+    public static function middleware(): array
     {
         return [
             new \Illuminate\Routing\Controllers\Middleware('permission:عرض الإجازات والعطلات', only: ['index', 'show']),
@@ -23,15 +25,16 @@ class LeaveController extends Controller implements \Illuminate\Routing\Controll
             new \Illuminate\Routing\Controllers\Middleware('permission:حذف إجازة أو عطلة', only: ['destroy']),
         ];
     }
+
     public function index(Request $request)
     {
         $user = $request->user();
         $isAdmin = $user && $user->role && in_array($user->role->name, ['مدير النظام', 'Admin']);
-        
-        $query = Leave::with(['employee.user', 'employee.jobGrade', 'leaveType']);
 
-        if (!$isAdmin) {
-            $query->whereHas('employee.user', function($q) use ($user) {
+        $query = Leave::with(['employee.user', 'employee.jobGrade', 'leaveType', 'employeeRequest.manager']);
+
+        if (! $isAdmin) {
+            $query->whereHas('employee.user', function ($q) use ($user) {
                 $q->where('branch_id', $user->branch_id);
             });
         }
@@ -44,149 +47,205 @@ class LeaveController extends Controller implements \Illuminate\Routing\Controll
             $query->where('employee_id', $request->employee_id);
         }
 
-        $leaves = $query->latest()->get()->map(function ($leave) {
-            // Find related employee request if it was created via smart approval
-            // Using a flexible date match to avoid format mismatch
-            $relatedRequest = \App\Models\EmployeeRequest::where('type', 'leave')
-                ->where('employee_id', $leave->employee_id)
+        if ($request->filled('leave_type_id')) {
+            $query->where('leave_type_id', $request->leave_type_id);
+        }
+
+        if ($request->filled('academic_year_id')) {
+            $query->where('academic_year_id', $request->academic_year_id);
+        }
+
+        $leaves = $query->latest()->get();
+
+        // Fallback batched lookup only for legacy leaves created before employee_request_id existed
+        $legacyEmployeeIds = $leaves
+            ->filter(fn ($l) => ! $l->employee_request_id)
+            ->pluck('employee_id')
+            ->unique()
+            ->values();
+
+        $legacyRequestsByEmp = $legacyEmployeeIds->isNotEmpty()
+            ? EmployeeRequest::where('type', 'leave')
                 ->where('status', 'approved')
+                ->whereIn('employee_id', $legacyEmployeeIds)
                 ->with('manager')
                 ->latest()
                 ->get()
-                ->first(function($req) use ($leave) {
-                    if (empty($req->details['start_date'])) return false;
-                    $reqStart = \Carbon\Carbon::parse($req->details['start_date'])->startOfDay();
-                    $leaveStart = \Carbon\Carbon::parse($leave->start_date)->startOfDay();
-                    return $reqStart->equalTo($leaveStart);
+                ->groupBy('employee_id')
+            : collect();
+
+        $leaves = $leaves->map(function (Leave $leave) use ($legacyRequestsByEmp) {
+            if ($leave->employeeRequest) {
+                $leave->related_request = $leave->employeeRequest;
+            } else {
+                $empReqs = $legacyRequestsByEmp->get($leave->employee_id, collect());
+                $leaveStart = Carbon::parse($leave->start_date)->startOfDay();
+                $leave->related_request = $empReqs->first(function ($req) use ($leaveStart) {
+                    if (empty($req->details['start_date'])) {
+                        return false;
+                    }
+
+                    return Carbon::parse($req->details['start_date'])->startOfDay()->equalTo($leaveStart);
                 });
-                
-            $leave->related_request = $relatedRequest;
+            }
+
             return $leave;
         });
 
-        $leaveTypes = LeaveType::where('branch_id', $user->branch_id)->get();
-        
+        $leaveTypes = LeaveType::query()
+            ->when(! $isAdmin && $user->branch_id, fn ($q) => $q->forBranchOrGlobal((int) $user->branch_id))
+            ->active()
+            ->get();
+
         $employeesQuery = Employee::query();
-        if (!$isAdmin) {
-            $employeesQuery->whereHas('user', function($q) use ($user) {
+        if (! $isAdmin) {
+            $employeesQuery->whereHas('user', function ($q) use ($user) {
                 $q->where('branch_id', $user->branch_id);
             });
         }
-        $employees = $employeesQuery->with('user:id,name')->get()->map(function($emp) {
+        $employees = $employeesQuery->with('user:id,name')->get()->map(function ($emp) {
             $parts = explode(' ', $emp->user->name ?? '', 2);
+
             return [
-                'id' => $emp->id,
+                'id'         => $emp->id,
                 'first_name' => $parts[0] ?? 'مجهول',
-                'last_name' => $parts[1] ?? '',
+                'last_name'  => $parts[1] ?? '',
             ];
         });
 
         $academicYears = AcademicYear::with('semesters')->get();
 
         return Inertia::render('HR/Leaves/Index', [
-            'leaves' => $leaves,
-            'employees' => $employees,
+            'leaves'        => $leaves,
+            'employees'     => $employees,
             'academicYears' => $academicYears,
-            'leaveTypes' => $leaveTypes,
-            'isAdmin' => $isAdmin,
-            'filters' => $request->only(['status', 'employee_id'])
+            'leaveTypes'    => $leaveTypes,
+            'isAdmin'       => $isAdmin,
+            'filters'       => $request->only(['status', 'employee_id', 'leave_type_id', 'academic_year_id']),
         ]);
     }
 
-    public function store(Request $request)
+    public function store(Request $request, LeavePolicyService $policyService)
     {
         $validated = $request->validate([
-            'employee_id' => 'required|exists:employees,id',
+            'employee_id'      => 'required|exists:employees,id',
             'academic_year_id' => 'required|exists:academic_years,id',
-            'semester_id' => 'nullable|exists:semesters,id',
-            'leave_type_id' => 'required|exists:leave_types,id',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'status' => 'required|in:pending,approved,rejected',
-            'reason' => 'nullable|string',
+            'semester_id'      => 'nullable|exists:semesters,id',
+            'leave_type_id'    => 'required|exists:leave_types,id',
+            'start_date'       => 'required|date',
+            'end_date'         => 'required|date|after_or_equal:start_date',
+            'status'           => 'required|in:pending,approved,rejected',
+            'reason'           => 'nullable|string',
+            'overflow_mode'    => 'nullable|in:within_balance,split_unpaid,exception,no_balance_required',
         ]);
 
-        $validated['start_date'] = Carbon::parse($validated['start_date'])->format('Y-m-d');
-        $validated['end_date'] = Carbon::parse($validated['end_date'])->format('Y-m-d');
+        $employee = Employee::with(['user', 'shifts'])->findOrFail($validated['employee_id']);
+        $academicYear = AcademicYear::findOrFail($validated['academic_year_id']);
 
-        $requestedDays = Carbon::parse($validated['start_date'])->diffInDays(Carbon::parse($validated['end_date'])) + 1;
-        $balance = LeaveBalance::where('employee_id', $validated['employee_id'])
-            ->where('academic_year_id', $validated['academic_year_id'])
-            ->where('leave_type_id', $validated['leave_type_id'])
-            ->first();
+        $eval = $policyService->evaluateLeaveRequest(
+            $employee,
+            [
+                'leave_type_id' => $validated['leave_type_id'],
+                'start_date'    => $validated['start_date'],
+                'end_date'      => $validated['end_date'],
+                'overflow_mode' => $validated['overflow_mode'] ?? 'within_balance',
+            ],
+            isApprovalStage: true,
+            explicitAcademicYear: $academicYear
+        );
 
-        if (!$balance) {
-            return back()->withErrors(['leave_type_id' => 'لا يوجد رصيد متاح للموظف من هذا النوع في السنة المحددة.']);
+        if (! $eval['ok']) {
+            $field = str_replace('details.', '', $eval['field'] ?? 'end_date');
+
+            return back()->withErrors([$field => $eval['error']]);
         }
 
-        $remaining = max(0, $balance->total_days - $balance->used_days);
-        if ($requestedDays > $remaining) {
-            return back()->withErrors(['end_date' => "الرصيد غير كافٍ. المتبقي: $remaining يوم، والمطلوب: $requestedDays يوم."]);
+        $normalized = $eval['normalized_details'];
+        $payload = array_merge($validated, [
+            'start_date' => $normalized['start_date'],
+            'end_date'   => $normalized['end_date'],
+        ]);
+
+        if ($policyService->hasExtendedLeaveColumns()) {
+            $payload = array_merge($payload, [
+                'counted_days' => $normalized['counted_days'],
+                'paid_days'    => $normalized['paid_days'],
+                'unpaid_days'  => $normalized['unpaid_days'],
+                'is_paid'      => $normalized['is_paid'],
+                'is_exception' => $normalized['is_exception'],
+            ]);
         }
 
-        Leave::create($validated);
+        Leave::create($payload);
 
-        // إذا تمت الموافقة على الإجازة، تحديث سجلات الحضور
         if ($validated['status'] === 'approved') {
-            $this->updateAttendanceForLeave($validated['employee_id'], $validated['start_date'], $validated['end_date']);
+            $this->updateAttendanceForLeave($employee->id, $eval['working_dates']);
         }
 
         return redirect()->back()->with('success', 'تمت إضافة إجازة الموظف بنجاح.');
     }
 
-    public function update(Request $request, Leave $leave)
+    public function update(Request $request, Leave $leave, LeavePolicyService $policyService)
     {
         if ($leave->status === 'approved') {
             return back()->with('error', 'لا يمكن تعديل إجازة تم اعتمادها مسبقاً.');
         }
 
         $validated = $request->validate([
-            'employee_id' => 'required|exists:employees,id',
+            'employee_id'      => 'required|exists:employees,id',
             'academic_year_id' => 'required|exists:academic_years,id',
-            'semester_id' => 'nullable|exists:semesters,id',
-            'leave_type_id' => 'required|exists:leave_types,id',
-            'start_date' => 'required|date',
-            'end_date' => 'required|date|after_or_equal:start_date',
-            'status' => 'required|in:pending,approved,rejected',
-            'reason' => 'nullable|string',
+            'semester_id'      => 'nullable|exists:semesters,id',
+            'leave_type_id'    => 'required|exists:leave_types,id',
+            'start_date'       => 'required|date',
+            'end_date'         => 'required|date|after_or_equal:start_date',
+            'status'           => 'required|in:pending,approved,rejected',
+            'reason'           => 'nullable|string',
+            'overflow_mode'    => 'nullable|in:within_balance,split_unpaid,exception,no_balance_required',
         ]);
 
-        $validated['start_date'] = Carbon::parse($validated['start_date'])->format('Y-m-d');
-        $validated['end_date'] = Carbon::parse($validated['end_date'])->format('Y-m-d');
+        $employee = Employee::with(['user', 'shifts'])->findOrFail($validated['employee_id']);
+        $academicYear = AcademicYear::findOrFail($validated['academic_year_id']);
 
-        $requestedDays = Carbon::parse($validated['start_date'])->diffInDays(Carbon::parse($validated['end_date'])) + 1;
-        $balance = LeaveBalance::where('employee_id', $validated['employee_id'])
-            ->where('academic_year_id', $validated['academic_year_id'])
-            ->where('leave_type_id', $validated['leave_type_id'])
-            ->first();
+        $eval = $policyService->evaluateLeaveRequest(
+            $employee,
+            [
+                'leave_type_id' => $validated['leave_type_id'],
+                'start_date'    => $validated['start_date'],
+                'end_date'      => $validated['end_date'],
+                'overflow_mode' => $validated['overflow_mode'] ?? 'within_balance',
+            ],
+            ignoreRequestId: $leave->employee_request_id,
+            ignoreLeaveId: $leave->id,
+            isApprovalStage: true,
+            explicitAcademicYear: $academicYear
+        );
 
-        if ($balance) {
-            $usedDaysWithoutCurrent = $balance->used_days;
-            if ($leave->status === 'approved' && $leave->academic_year_id == $validated['academic_year_id'] && $leave->leave_type_id == $validated['leave_type_id']) {
-                $currentDays = Carbon::parse($leave->start_date)->diffInDays(Carbon::parse($leave->end_date)) + 1;
-                $usedDaysWithoutCurrent -= $currentDays;
-            }
-            $remaining = max(0, $balance->total_days - $usedDaysWithoutCurrent);
-            if ($requestedDays > $remaining) {
-                return back()->withErrors(['end_date' => "الرصيد غير كافٍ. المتبقي: $remaining يوم، والمطلوب: $requestedDays يوم."]);
-            }
-        } else {
-             return back()->withErrors(['leave_type_id' => 'لا يوجد رصيد متاح للموظف من هذا النوع في السنة المحددة.']);
+        if (! $eval['ok']) {
+            $field = str_replace('details.', '', $eval['field'] ?? 'end_date');
+
+            return back()->withErrors([$field => $eval['error']]);
         }
 
-        $oldStatus = $leave->status;
-        $oldStart = $leave->start_date;
-        $oldEnd = $leave->end_date;
-        $oldLeaveTypeId = $leave->leave_type_id;
-        $oldAcademicYearId = $leave->academic_year_id;
+        $normalized = $eval['normalized_details'];
+        $payload = array_merge($validated, [
+            'start_date' => $normalized['start_date'],
+            'end_date'   => $normalized['end_date'],
+        ]);
 
-        $leave->update($validated);
+        if ($policyService->hasExtendedLeaveColumns()) {
+            $payload = array_merge($payload, [
+                'counted_days' => $normalized['counted_days'],
+                'paid_days'    => $normalized['paid_days'],
+                'unpaid_days'  => $normalized['unpaid_days'],
+                'is_paid'      => $normalized['is_paid'],
+                'is_exception' => $normalized['is_exception'],
+            ]);
+        }
 
-        // الرصيد (used_days) يتم حسابه تلقائياً عبر accessor في المودل فلا حاجة لتحديثه هنا
+        $leave->update($payload);
 
-        // تحديث سجلات الحضور إذا تمت الموافقة
         if ($validated['status'] === 'approved') {
-            $this->updateAttendanceForLeave($validated['employee_id'], $validated['start_date'], $validated['end_date']);
+            $this->updateAttendanceForLeave($employee->id, $eval['working_dates']);
         }
 
         return redirect()->back()->with('success', 'تم تحديث إجازة الموظف بنجاح.');
@@ -199,23 +258,24 @@ class LeaveController extends Controller implements \Illuminate\Routing\Controll
         }
 
         $leave->delete();
+
         return redirect()->back()->with('success', 'تم حذف إجازة الموظف بنجاح.');
     }
 
     /**
-     * تحديث سجلات الحضور لفترة الإجازة المعتمدة
-     * يُحوّل سجلات "غائب" أو "weekend" الموجودة إلى "leave"
-     * والسجلات غير الموجودة يتركها للتوليد التلقائي عند تحميل الصفحة
+     * تحديث سجلات الحضور لفترة الإجازة المعتمدة (أيام العمل الفعلية فقط).
+     *
+     * @param  string[]  $workingDates
      */
-    private function updateAttendanceForLeave(int $employeeId, string $startDate, string $endDate): void
+    private function updateAttendanceForLeave(int $employeeId, array $workingDates): void
     {
-        $start = Carbon::parse($startDate)->format('Y-m-d');
-        $end = Carbon::parse($endDate)->format('Y-m-d');
+        if (empty($workingDates)) {
+            return;
+        }
 
-        \App\Models\Attendance::where('employee_id', $employeeId)
-            ->whereBetween('date', [$start, $end])
-            ->whereIn('status', ['absent', 'weekend', 'excused'])
+        Attendance::where('employee_id', $employeeId)
+            ->whereIn('date', $workingDates)
+            ->whereIn('status', ['absent', 'excused'])
             ->update(['status' => 'leave']);
     }
 }
-

@@ -22,6 +22,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         chairmanBranches = [],
         active_child_id,
         pending_notification_approvals_count = 0,
+        can_review_employee_requests = false,
     } = usePage().props;
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
@@ -259,7 +260,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         {
             title: 'سير العمل والطلبات',
             items: [
-                { name: 'طلبات الموظفين', icon: Layers, url: route('hr.requests.index'), permission: 'إدارة طلبات الموظفين' },
+                { name: 'طلبات الموظفين', icon: Layers, url: route('hr.requests.index'), allowIf: Boolean(can_review_employee_requests) },
                 { name: 'إدارة القوالب', icon: Settings, url: route('reports.templates'), permission: 'إدارة قوالب التقارير' },
                 { name: 'التقارير', icon: FileText, url: route('reports.index'), permission: 'إدارة التقارير' },
                 { name: 'مركز التقارير', icon: FileText, url: route('reports.center'), permission: 'إدارة التقارير' },
@@ -369,6 +370,9 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
             if (item.role) {
                 if (item.role.startsWith('!') && auth?.user?.role?.name === item.role.substring(1)) return false;
                 if (!item.role.startsWith('!') && auth?.user?.role?.name !== item.role) return false;
+            }
+            if (item.allowIf !== undefined) {
+                return Boolean(item.allowIf);
             }
             return !item.permission || hasPermission(item.permission);
         })

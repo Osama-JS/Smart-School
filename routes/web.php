@@ -235,13 +235,20 @@ Route::middleware('auth')->group(function () {
     // ── Board Chairman Executive Dashboard & Multi-Branch Control ──
     Route::middleware([\App\Http\Middleware\ChairmanOnly::class])->prefix('executive')->name('executive.')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'index'])->name('dashboard');
-        Route::post('/switch-branch', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'switchBranch'])->name('switch-branch');
+        Route::post('/switch-branch', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'switchBranch'])
+            ->middleware('throttle:30,1')
+            ->name('switch-branch');
         Route::get('/branches/{branch}', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'showBranch'])->name('branches.show');
         Route::get('/report/pdf', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'exportPdf'])->name('report.pdf');
 
         // Unified Approvals Center
         Route::get('/approvals', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'approvals'])->name('approvals');
-        Route::post('/approvals/decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'decideApproval'])->name('approvals.decide');
+        Route::post('/approvals/decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'decideApproval'])
+            ->middleware('throttle:60,1')
+            ->name('approvals.decide');
+        Route::post('/approvals/bulk-decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'bulkDecideApproval'])
+            ->middleware('throttle:20,1')
+            ->name('approvals.bulk-decide');
 
         // Academic Performance Comparison across Branches
         Route::get('/academic-comparison', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'academicComparison'])->name('academic-comparison');
@@ -249,7 +256,9 @@ Route::middleware('auth')->group(function () {
 
         // Official Chairman Circulars & Announcements
         Route::get('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'announcements'])->name('announcements');
-        Route::post('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'storeAnnouncement'])->name('announcements.store');
+        Route::post('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'storeAnnouncement'])
+            ->middleware('throttle:10,1')
+            ->name('announcements.store');
     });
 
     // ── Academic Routes ──
@@ -990,11 +999,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('/meetings/{meeting}/attachments/{index}', [\App\Http\Controllers\HR\MeetingController::class, 'deleteAttachment'])->name('meetings.attachments.destroy');
     });
 
-    // ── Employee Requests ──
-    Route::middleware('permission:إدارة طلبات الموظفين')->group(function () {
-        Route::get('/hr/requests', [\App\Http\Controllers\HR\EmployeeRequestController::class, 'index'])->name('hr.requests.index');
-        Route::post('/hr/requests/{employeeRequest}/review', [\App\Http\Controllers\HR\EmployeeRequestController::class, 'review'])->name('hr.requests.review');
-    });
+    // ── Employee Requests (Specialist & Direct Manager Workflow) ──
+    Route::get('/hr/requests', [\App\Http\Controllers\HR\EmployeeRequestController::class, 'index'])->name('hr.requests.index');
+    Route::post('/hr/requests/{employeeRequest}/review', [\App\Http\Controllers\HR\EmployeeRequestController::class, 'review'])->name('hr.requests.review');
 
     // Employee side - accessible to all authenticated users with an employee record
     Route::get('/hr/my-requests', [\App\Http\Controllers\HR\EmployeeRequestController::class, 'myRequests'])->name('hr.my-requests.index');

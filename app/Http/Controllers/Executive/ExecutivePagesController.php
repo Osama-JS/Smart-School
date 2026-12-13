@@ -3,20 +3,24 @@
 namespace App\Http\Controllers\Executive;
 
 use App\Http\Controllers\Controller;
+use App\Jobs\Executive\SendChairmanCircularPushJob;
+use App\Models\AcademicYear;
+use App\Models\ActivityLog;
 use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeAppraisal;
 use App\Models\EmployeeRequest;
 use App\Models\Leave;
-use App\Models\MonthlyGrade;
 use App\Models\Notification;
 use App\Models\Report;
 use App\Models\Role;
-use App\Models\SemesterResult;
 use App\Models\StudyPlan;
 use App\Models\User;
+use App\Services\Executive\ChairmanApprovalService;
+use App\Services\Executive\ExecutiveCache;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Spatie\LaravelPdf\Facades\Pdf;
@@ -30,13 +34,25 @@ class ExecutivePagesController extends Controller
     {
         $branchId = $request->query('branch_id');
         $branchId = ($branchId && $branchId !== 'all') ? (int) $branchId : null;
+        $search = trim((string) $request->query('search', ''));
+        $like = $search !== '' ? "%{$search}%" : null;
 
         $branches = Branch::select('id', 'name', 'is_active')->orderBy('name')->get();
 
         // 1) Employee Requests
-        $employeeRequests = EmployeeRequest::with(['employee.user', 'branch'])
-            ->where('status', 'pending')
+        $employeeRequestsQuery = EmployeeRequest::where('status', 'pending')
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($like, function ($q) use ($like) {
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('type', 'like', $like)
+                        ->orWhere('employee_notes', 'like', $like)
+                        ->orWhereHas('employee.user', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('branch', fn ($bq) => $bq->where('name', 'like', $like));
+                });
+            });
+        $employeeRequestsCount = (clone $employeeRequestsQuery)->count();
+        $employeeRequests = (clone $employeeRequestsQuery)
+            ->with(['employee.user', 'branch'])
             ->latest()
             ->take(100)
             ->get()
@@ -53,9 +69,19 @@ class ExecutivePagesController extends Controller
             ]);
 
         // 2) Leaves
-        $leaves = Leave::with(['employee.user.branch', 'leaveType'])
-            ->where('status', 'pending')
+        $leavesQuery = Leave::where('status', 'pending')
             ->when($branchId, fn ($q) => $q->whereHas('employee.user', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->when($like, function ($q) use ($like) {
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('reason', 'like', $like)
+                        ->orWhereHas('employee.user', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('leaveType', fn ($ltq) => $ltq->where('name', 'like', $like))
+                        ->orWhereHas('employee.user.branch', fn ($bq) => $bq->where('name', 'like', $like));
+                });
+            });
+        $leavesCount = (clone $leavesQuery)->count();
+        $leaves = (clone $leavesQuery)
+            ->with(['employee.user.branch', 'leaveType'])
             ->latest()
             ->take(100)
             ->get()
@@ -75,17 +101,27 @@ class ExecutivePagesController extends Controller
                 'human_time'  => $l->created_at?->diffForHumans(),
             ]);
 
-        // 3) Employee Appraisals
-        $appraisals = EmployeeAppraisal::with(['employee.user.branch', 'cycle', 'template'])
-            ->whereIn('status', ['pending_manager', 'pending_hr'])
+        // 3) Employee Appraisals (only manager-evaluated appraisals ready for final approval)
+        $appraisalsQuery = EmployeeAppraisal::where('status', 'pending_hr')
             ->when($branchId, fn ($q) => $q->whereHas('employee.user', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->when($like, function ($q) use ($like) {
+                $q->where(function ($sub) use ($like) {
+                    $sub->whereHas('employee.user', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('cycle', fn ($cq) => $cq->where('title', 'like', $like))
+                        ->orWhereHas('template', fn ($tq) => $tq->where('title', 'like', $like))
+                        ->orWhereHas('employee.user.branch', fn ($bq) => $bq->where('name', 'like', $like));
+                });
+            });
+        $appraisalsCount = (clone $appraisalsQuery)->count();
+        $appraisals = (clone $appraisalsQuery)
+            ->with(['employee.user.branch', 'cycle', 'template'])
             ->latest()
             ->take(100)
             ->get()
             ->map(fn ($a) => [
                 'id'          => $a->id,
                 'item_type'   => 'appraisal',
-                'title'       => ($a->cycle?->name ?? 'تقييم أداء') . ($a->template ? ' — ' . $a->template->name : ''),
+                'title'       => ($a->cycle?->title ?? $a->cycle?->name ?? 'تقييم أداء') . ($a->template ? ' — ' . ($a->template->title ?? $a->template->name) : ''),
                 'person_name' => $a->employee?->user?->name ?? '—',
                 'branch_id'   => $a->employee?->user?->branch_id,
                 'branch_name' => $a->employee?->user?->branch?->name ?? 'غير محدد',
@@ -96,9 +132,19 @@ class ExecutivePagesController extends Controller
             ]);
 
         // 4) Study Plans
-        $studyPlans = StudyPlan::with(['teacher.branch', 'grade', 'subject'])
-            ->where('status', 'pending')
+        $studyPlansQuery = StudyPlan::where('status', 'pending')
             ->when($branchId, fn ($q) => $q->whereHas('teacher', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->when($like, function ($q) use ($like) {
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('title', 'like', $like)
+                        ->orWhereHas('teacher', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('subject', fn ($sq) => $sq->where('name', 'like', $like))
+                        ->orWhereHas('teacher.branch', fn ($bq) => $bq->where('name', 'like', $like));
+                });
+            });
+        $studyPlansCount = (clone $studyPlansQuery)->count();
+        $studyPlans = (clone $studyPlansQuery)
+            ->with(['teacher.branch', 'grade', 'subject'])
             ->latest()
             ->take(100)
             ->get()
@@ -115,9 +161,19 @@ class ExecutivePagesController extends Controller
             ]);
 
         // 5) Reports (including Disciplinary Council & Official Reports)
-        $reports = Report::with(['template', 'submitter.branch', 'branch'])
-            ->whereIn('status', ['pending', 'submitted'])
+        $reportsQuery = Report::whereIn('status', ['pending', 'submitted'])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($like, function ($q) use ($like) {
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('period_label', 'like', $like)
+                        ->orWhereHas('template', fn ($tq) => $tq->where('name', 'like', $like))
+                        ->orWhereHas('submitter', fn ($sq) => $sq->where('name', 'like', $like))
+                        ->orWhereHas('branch', fn ($bq) => $bq->where('name', 'like', $like));
+                });
+            });
+        $reportsCount = (clone $reportsQuery)->count();
+        $reports = (clone $reportsQuery)
+            ->with(['template', 'submitter.branch', 'branch'])
             ->latest()
             ->take(100)
             ->get()
@@ -137,6 +193,7 @@ class ExecutivePagesController extends Controller
         return Inertia::render('Executive/Approvals', [
             'branches'        => $branches,
             'selectedBranch'  => $branchId ? (string) $branchId : 'all',
+            'search'          => $search,
             'items' => [
                 'requests'    => $employeeRequests,
                 'leaves'      => $leaves,
@@ -145,18 +202,21 @@ class ExecutivePagesController extends Controller
                 'reports'     => $reports,
             ],
             'counts' => [
-                'requests'    => $employeeRequests->count(),
-                'leaves'      => $leaves->count(),
-                'appraisals'  => $appraisals->count(),
-                'study_plans' => $studyPlans->count(),
-                'reports'     => $reports->count(),
-                'total'       => $employeeRequests->count() + $leaves->count() + $appraisals->count() + $studyPlans->count() + $reports->count(),
+                'requests'    => $employeeRequestsCount,
+                'leaves'      => $leavesCount,
+                'appraisals'  => $appraisalsCount,
+                'study_plans' => $studyPlansCount,
+                'reports'     => $reportsCount,
+                'total'       => $employeeRequestsCount + $leavesCount + $appraisalsCount + $studyPlansCount + $reportsCount,
             ],
         ]);
     }
 
-    public function decideApproval(Request $request, NotificationService $notificationService)
-    {
+    public function decideApproval(
+        Request $request,
+        NotificationService $notificationService,
+        ChairmanApprovalService $approvalService
+    ) {
         $validated = $request->validate([
             'item_type' => ['required', 'in:request,leave,appraisal,study_plan,report'],
             'item_id'   => ['required', 'integer'],
@@ -166,86 +226,27 @@ class ExecutivePagesController extends Controller
 
         $chairman = auth()->user();
         $isApprove = $validated['decision'] === 'approve';
-        $notes = $validated['notes'] ?? null;
-        $targetUserId = null;
-        $notifTitle = '';
-        $notifMsg = '';
 
-        switch ($validated['item_type']) {
-            case 'request':
-                $item = EmployeeRequest::with('employee')->findOrFail($validated['item_id']);
-                $item->update([
-                    'status'        => $isApprove ? 'approved' : 'rejected',
-                    'manager_id'    => $chairman->id,
-                    'manager_notes' => $notes ?: ($isApprove ? 'تم الاعتماد من رئيس مجلس الإدارة' : 'تم الرفض من رئيس مجلس الإدارة'),
-                    'reviewed_at'   => now(),
-                ]);
-                $targetUserId = $item->employee?->user_id;
-                $notifTitle = $isApprove ? 'اعتماد طلبك الإداري' : 'رفض طلبك الإداري';
-                $notifMsg = ($isApprove ? 'تم اعتماد' : 'تم رفض') . ' ' . ($item->type_label ?? 'طلبك') . ' من قِبل رئيس مجلس الإدارة.' . ($notes ? " ملاحظة: {$notes}" : '');
-                break;
+        $result = $approvalService->decide(
+            $chairman,
+            $validated['item_type'],
+            (int) $validated['item_id'],
+            $validated['decision'],
+            $validated['notes'] ?? null
+        );
 
-            case 'leave':
-                $item = Leave::with('employee')->findOrFail($validated['item_id']);
-                $item->update([
-                    'status' => $isApprove ? 'approved' : 'rejected',
-                ]);
-                $targetUserId = $item->employee?->user_id;
-                $notifTitle = $isApprove ? 'اعتماد طلب الإجازة' : 'رفض طلب الإجازة';
-                $notifMsg = ($isApprove ? 'تم اعتماد طلب إجازتك' : 'تم رفض طلب إجازتك') . ' من قِبل رئيس مجلس الإدارة.' . ($notes ? " ملاحظة: {$notes}" : '');
-                break;
-
-            case 'appraisal':
-                $item = EmployeeAppraisal::with('employee')->findOrFail($validated['item_id']);
-                if ($isApprove) {
-                    $item->update([
-                        'status'      => 'completed',
-                        'hr_id'       => $chairman->id,
-                        'hr_comments' => $notes ?: 'تم الاعتماد النهائي من رئيس مجلس الإدارة',
-                        'final_score' => $item->final_score ?? $item->manager_score ?? $item->self_score,
-                    ]);
-                } else {
-                    $item->update([
-                        'status'        => 'returned',
-                        'return_reason' => $notes ?: 'أُعيد للمراجعة بقرار من رئيس مجلس الإدارة',
-                        'returned_at'   => now(),
-                    ]);
-                }
-                $targetUserId = $item->employee?->user_id;
-                $notifTitle = $isApprove ? 'اعتماد تقييم الأداء النهائي' : 'إعادة تقييم الأداء للمراجعة';
-                $notifMsg = ($isApprove ? 'تم اعتماد تقييمك الوظيفي نهائياً' : 'تمت إعادة تقييمك الوظيفي للمراجعة') . ' من رئيس مجلس الإدارة.';
-                break;
-
-            case 'study_plan':
-                $item = StudyPlan::findOrFail($validated['item_id']);
-                $item->update([
-                    'status'         => $isApprove ? 'approved' : 'rejected',
-                    'admin_feedback' => $notes ?: ($isApprove ? 'معتمدة من رئيس مجلس الإدارة' : 'مرفوضة للمراجعة من رئيس مجلس الإدارة'),
-                ]);
-                $targetUserId = $item->teacher_id;
-                $notifTitle = $isApprove ? 'اعتماد الخطة الدراسية' : 'ملاحظات على الخطة الدراسية';
-                $notifMsg = ($isApprove ? 'تم اعتماد خطتك الدراسية' : 'تم رفض خطتك الدراسية للمراجعة') . ' من رئيس مجلس الإدارة.' . ($notes ? " ملاحظة: {$notes}" : '');
-                break;
-
-            case 'report':
-                $item = Report::findOrFail($validated['item_id']);
-                $item->update([
-                    'status'        => $isApprove ? 'approved' : 'rejected',
-                    'reviewer_id'   => $chairman->id,
-                    'manager_notes' => $notes ?: ($isApprove ? 'معتمد من رئيس مجلس الإدارة' : 'مرفوض من رئيس مجلس الإدارة'),
-                ]);
-                $targetUserId = $item->submitter_id;
-                $notifTitle = $isApprove ? 'اعتماد التقرير المرفوع' : 'إعادة/رفض التقرير المرفوع';
-                $notifMsg = ($isApprove ? 'تم اعتماد التقرير المرفوع' : 'تم رفض التقرير المرفوع') . ' من رئيس مجلس الإدارة.' . ($notes ? " ملاحظة: {$notes}" : '');
-                break;
+        if (! $result['ok']) {
+            return redirect()->back()->with('error', $result['error']);
         }
 
-        if ($targetUserId) {
+        ExecutiveCache::forgetDashboard();
+
+        if ($result['target_user_id']) {
             try {
                 $notificationService->sendInternalNotification(
-                    $targetUserId,
-                    $notifTitle,
-                    $notifMsg,
+                    $result['target_user_id'],
+                    $result['notif_title'],
+                    $result['notif_msg'],
                     'executive_decision',
                     $chairman->id
                 );
@@ -260,6 +261,77 @@ class ExecutivePagesController extends Controller
         );
     }
 
+    public function bulkDecideApproval(
+        Request $request,
+        NotificationService $notificationService,
+        ChairmanApprovalService $approvalService
+    ) {
+        $validated = $request->validate([
+            'items'             => ['required', 'array', 'min:1', 'max:50'],
+            'items.*.item_type' => ['required', 'in:request,leave,appraisal,study_plan,report'],
+            'items.*.item_id'   => ['required', 'integer'],
+            'decision'          => ['required', 'in:approve,reject'],
+            'notes'             => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $chairman = auth()->user();
+        $isApprove = $validated['decision'] === 'approve';
+        $notes = $validated['notes'] ?? null;
+
+        $succeeded = 0;
+        $skipped = 0;
+
+        foreach ($validated['items'] as $entry) {
+            try {
+                $result = $approvalService->decide(
+                    $chairman,
+                    $entry['item_type'],
+                    (int) $entry['item_id'],
+                    $validated['decision'],
+                    $notes
+                );
+            } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+                $skipped++;
+                continue;
+            }
+
+            if (! $result['ok']) {
+                $skipped++;
+                continue;
+            }
+
+            $succeeded++;
+
+            if ($result['target_user_id']) {
+                try {
+                    $notificationService->sendInternalNotification(
+                        $result['target_user_id'],
+                        $result['notif_title'],
+                        $result['notif_msg'],
+                        'executive_decision',
+                        $chairman->id
+                    );
+                } catch (\Throwable) {
+                    // Non-blocking notification
+                }
+            }
+        }
+
+        if ($succeeded === 0) {
+            return redirect()->back()->with('error', 'لم يتم تنفيذ القرار على أي عنصر؛ ربما سبق البتّ فيها أو لم تعد مؤهلة.');
+        }
+
+        ExecutiveCache::forgetDashboard();
+
+        $actionWord = $isApprove ? 'اعتماد' : 'رفض/إعادة';
+        $message = "تم {$actionWord} ({$succeeded}) عنصر بنجاح.";
+        if ($skipped > 0) {
+            $message .= " تم تخطي ({$skipped}) عنصر غير مؤهل أو سبق البتّ فيه.";
+        }
+
+        return redirect()->back()->with('success', $message);
+    }
+
     // =========================================================================
     // 2. مقارنة الأداء الأكاديمي والنتائج بين الفروع (/executive/academic-comparison)
     // =========================================================================
@@ -269,7 +341,27 @@ class ExecutivePagesController extends Controller
             ? $request->query('term')
             : 'all';
 
-        $data = $this->buildAcademicComparisonData($termFilter);
+        $availableYears = AcademicYear::select('name')
+            ->distinct()
+            ->orderByDesc('name')
+            ->pluck('name')
+            ->values();
+
+        $rawYear = (string) $request->query('year', 'active');
+        $yearFilter = ($rawYear === 'active' || $rawYear === 'all' || $availableYears->contains($rawYear))
+            ? $rawYear
+            : 'active';
+
+        $cacheKey = ExecutiveCache::academicComparisonKey($yearFilter, $termFilter);
+        if ($request->boolean('refresh')) {
+            Cache::forget($cacheKey);
+        }
+
+        $data = Cache::remember(
+            $cacheKey,
+            ExecutiveCache::DASHBOARD_TTL_SECONDS,
+            fn () => $this->buildAcademicComparisonData($termFilter, $yearFilter, $availableYears)
+        );
 
         return Inertia::render('Executive/AcademicComparison', $data);
     }
@@ -283,67 +375,209 @@ class ExecutivePagesController extends Controller
             ? $request->query('term')
             : 'all';
 
-        $data = $this->buildAcademicComparisonData($termFilter);
+        $availableYears = AcademicYear::select('name')
+            ->distinct()
+            ->orderByDesc('name')
+            ->pluck('name')
+            ->values();
+
+        $rawYear = (string) $request->query('year', 'active');
+        $yearFilter = ($rawYear === 'active' || $rawYear === 'all' || $availableYears->contains($rawYear))
+            ? $rawYear
+            : 'active';
+
+        $data = Cache::remember(
+            ExecutiveCache::academicComparisonKey($yearFilter, $termFilter),
+            ExecutiveCache::DASHBOARD_TTL_SECONDS,
+            fn () => $this->buildAcademicComparisonData($termFilter, $yearFilter, $availableYears)
+        );
         $data['generatedAt'] = now()->format('Y-m-d H:i');
         $data['generatedBy'] = auth()->user()?->name ?? 'رئيس مجلس الإدارة';
 
         $fileName = 'executive-academic-comparison-' . now()->format('Y-m-d') . '.pdf';
         $tempPath = storage_path('app/temp-' . uniqid('exec-acad-', true) . '.pdf');
 
-        Pdf::view('pdf.executive.academic-comparison', $data)
-            ->format('A4')
-            ->landscape()
-            ->margins(10, 10, 12, 10)
-            ->save($tempPath);
+        try {
+            Pdf::view('pdf.executive.academic-comparison', $data)
+                ->format('A4')
+                ->landscape()
+                ->margins(10, 10, 12, 10)
+                ->save($tempPath);
+        } catch (\Throwable $e) {
+            if (file_exists($tempPath)) {
+                @unlink($tempPath);
+            }
+            throw $e;
+        }
 
         return response()->download($tempPath, $fileName)->deleteFileAfterSend(true);
     }
 
-    protected function buildAcademicComparisonData(string $termFilter): array
+    protected function buildAcademicComparisonData(string $termFilter, string $yearFilter, $availableYears): array
     {
         $branches = Branch::orderBy('name')->get(['id', 'name', 'is_active']);
 
-        $semResultsQuery = SemesterResult::with(['semester', 'subject', 'enrollment.division.grade'])
-            ->when($termFilter !== 'all', function ($q) use ($termFilter) {
-                $q->whereHas('semester', fn ($sq) => $sq->where('term_number', (int) $termFilter));
-            });
+        $baseSemQuery = function () use ($yearFilter, $termFilter) {
+            return DB::table('semester_results as sr')
+                ->join('semesters as sem', 'sem.id', '=', 'sr.semester_id')
+                ->join('academic_years as ay', 'ay.id', '=', 'sem.academic_year_id')
+                ->when($yearFilter === 'active', fn ($q) => $q->where('ay.is_active', true))
+                ->when($yearFilter !== 'active' && $yearFilter !== 'all', fn ($q) => $q->where('ay.name', $yearFilter))
+                ->when($termFilter !== 'all', fn ($q) => $q->where('sem.term_number', (int) $termFilter));
+        };
 
-        $semesterResults = $semResultsQuery->get();
+        // 1) Overall summary in SQL
+        $overallRow = $baseSemQuery()
+            ->select(
+                DB::raw('COUNT(*) as total_records'),
+                DB::raw('COUNT(DISTINCT sr.enrollment_id) as total_students'),
+                DB::raw('AVG(sr.semester_total) as overall_avg'),
+                DB::raw('SUM(CASE WHEN sr.semester_total >= 50 THEN 1 ELSE 0 END) as total_pass')
+            )
+            ->first();
 
-        $monthlyQuery = MonthlyGrade::with(['semester', 'subject', 'enrollment.division'])
-            ->where('is_submitted', true)
-            ->when($termFilter !== 'all', function ($q) use ($termFilter) {
-                $q->whereHas('semester', fn ($sq) => $sq->where('term_number', (int) $termFilter));
-            });
+        // 2) Branch stats in SQL
+        $branchStats = $baseSemQuery()
+            ->select(
+                'sr.branch_id',
+                DB::raw('COUNT(*) as records_count'),
+                DB::raw('COUNT(DISTINCT sr.enrollment_id) as unique_enrollments'),
+                DB::raw('AVG(sr.semester_total) as avg_score'),
+                DB::raw('SUM(CASE WHEN sr.semester_total >= 50 THEN 1 ELSE 0 END) as pass_count'),
+                DB::raw('SUM(CASE WHEN sr.semester_total >= 90 THEN 1 ELSE 0 END) as excellence_count')
+            )
+            ->groupBy('sr.branch_id')
+            ->get()
+            ->keyBy('branch_id');
 
-        $monthlyGrades = $monthlyQuery->get();
+        // 3) Grade stats in SQL
+        $gradeComparison = $baseSemQuery()
+            ->join('enrollments as en', 'en.id', '=', 'sr.enrollment_id')
+            ->join('divisions as d', 'd.id', '=', 'en.division_id')
+            ->leftJoin('grades as g', 'g.id', '=', 'd.grade_id')
+            ->select(
+                DB::raw("COALESCE(g.name, 'غير محدد') as grade_name"),
+                DB::raw('COUNT(*) as records'),
+                DB::raw('AVG(sr.semester_total) as avg_score'),
+                DB::raw('SUM(CASE WHEN sr.semester_total >= 50 THEN 1 ELSE 0 END) as pass_cnt')
+            )
+            ->groupBy('g.id', 'g.name')
+            ->orderByDesc('avg_score')
+            ->get()
+            ->map(function ($row) {
+                $cnt = (int) $row->records;
+                $pass = (int) $row->pass_cnt;
 
-        // Pre-compute monthly averages by branch
-        $monthlyByBranch = [];
-        foreach ($monthlyGrades as $mg) {
-            $bId = $mg->enrollment?->division?->branch_id;
-            if (! $bId) {
+                return [
+                    'grade_name' => $row->grade_name,
+                    'records'    => $cnt,
+                    'avg_score'  => $cnt > 0 ? round((float) $row->avg_score, 1) : 0,
+                    'pass_rate'  => $cnt > 0 ? round(($pass / $cnt) * 100, 1) : 0,
+                ];
+            })
+            ->values();
+
+        // 4) Subject stats in SQL
+        $subjectRanking = $baseSemQuery()
+            ->leftJoin('subjects as subj', 'subj.id', '=', 'sr.subject_id')
+            ->select(
+                DB::raw("COALESCE(subj.name, 'مادة غير محددة') as subject_name"),
+                DB::raw('COUNT(*) as records'),
+                DB::raw('AVG(sr.semester_total) as avg_score'),
+                DB::raw('SUM(CASE WHEN sr.semester_total >= 50 THEN 1 ELSE 0 END) as pass_cnt')
+            )
+            ->groupBy('subj.id', 'subj.name')
+            ->get()
+            ->map(function ($row) {
+                $cnt = (int) $row->records;
+                $pass = (int) $row->pass_cnt;
+
+                return [
+                    'subject_name' => $row->subject_name,
+                    'records'      => $cnt,
+                    'avg_score'    => $cnt > 0 ? round((float) $row->avg_score, 1) : 0,
+                    'pass_rate'    => $cnt > 0 ? round(($pass / $cnt) * 100, 1) : 0,
+                ];
+            })
+            ->values();
+
+        $topSubjects = $subjectRanking->sortByDesc('avg_score')->take(6)->values();
+        $lowestSubjects = $subjectRanking->sortBy('avg_score')->take(6)->values();
+
+        // 5) Stream submitted MonthlyGrades via cursor() with minimal columns
+        $monthlyQuery = DB::table('monthly_grades as mg')
+            ->join('semesters as sem', 'sem.id', '=', 'mg.semester_id')
+            ->join('academic_years as ay', 'ay.id', '=', 'sem.academic_year_id')
+            ->join('enrollments as en', 'en.id', '=', 'mg.enrollment_id')
+            ->join('divisions as d', 'd.id', '=', 'en.division_id')
+            ->leftJoin('result_periods as rp', 'rp.id', '=', 'mg.period_id')
+            ->where('mg.is_submitted', true)
+            ->when($yearFilter === 'active', fn ($q) => $q->where('ay.is_active', true))
+            ->when($yearFilter !== 'active' && $yearFilter !== 'all', fn ($q) => $q->where('ay.name', $yearFilter))
+            ->when($termFilter !== 'all', fn ($q) => $q->where('sem.term_number', (int) $termFilter))
+            ->select('d.branch_id', 'mg.scores', 'rp.month_name', 'rp.fill_start_date', 'mg.created_at');
+
+        $monthlySums = [];
+        $monthlyCounts = [];
+        $trendBuckets = [];
+        $globalMonthlySum = 0.0;
+        $globalMonthlyCount = 0;
+
+        foreach ($monthlyQuery->cursor() as $mg) {
+            $bId = (int) ($mg->branch_id ?? 0);
+            if ($bId <= 0) {
                 continue;
             }
-            $scores = $mg->scores ?? [];
-            $total = isset($scores['grand_total']) ? (float) $scores['grand_total'] : (float) array_sum(array_filter($scores, 'is_numeric'));
-            $monthlyByBranch[$bId][] = $total;
+            $scores = is_string($mg->scores)
+                ? (json_decode($mg->scores, true) ?? [])
+                : (is_array($mg->scores) ? $mg->scores : []);
+            $total = isset($scores['grand_total'])
+                ? (float) $scores['grand_total']
+                : (float) array_sum(array_filter($scores, 'is_numeric'));
+
+            $monthlySums[$bId] = ($monthlySums[$bId] ?? 0.0) + $total;
+            $monthlyCounts[$bId] = ($monthlyCounts[$bId] ?? 0) + 1;
+            $globalMonthlySum += $total;
+            $globalMonthlyCount++;
+
+            $label = $mg->month_name ?: substr((string) $mg->created_at, 0, 7);
+            $sortKey = $mg->fill_start_date ?: substr((string) $mg->created_at, 0, 10);
+            if ($label !== '') {
+                $bucketKey = "{$sortKey}|{$label}";
+                if (! isset($trendBuckets[$bucketKey])) {
+                    $trendBuckets[$bucketKey] = [
+                        'label'    => $label,
+                        'sort_key' => $sortKey,
+                        'sum'      => 0.0,
+                        'count'    => 0,
+                    ];
+                }
+                $trendBuckets[$bucketKey]['sum'] += $total;
+                $trendBuckets[$bucketKey]['count']++;
+            }
         }
 
+        usort($trendBuckets, fn (array $a, array $b) => strcmp($a['sort_key'], $b['sort_key']));
+        $monthlyTrend = array_values(array_map(fn (array $bucket) => [
+            'label'     => $bucket['label'],
+            'avg_score' => $bucket['count'] > 0 ? round($bucket['sum'] / $bucket['count'], 1) : 0,
+            'records'   => $bucket['count'],
+        ], $trendBuckets));
+
         // Branch academic comparison
-        $branchComparison = $branches->map(function ($branch) use ($semesterResults, $monthlyByBranch) {
-            $bResults = $semesterResults->where('branch_id', $branch->id);
-            $count = $bResults->count();
-            $uniqueEnrollments = $bResults->pluck('enrollment_id')->unique()->count();
-            $semAvg = $count > 0 ? round((float) $bResults->avg('semester_total'), 1) : 0;
-            $passCount = $bResults->filter(fn ($r) => (float) $r->semester_total >= 50)->count();
-            $failCount = $count - $passCount;
-            $excellenceCount = $bResults->filter(fn ($r) => (float) $r->semester_total >= 90)->count();
+        $branchComparison = $branches->map(function ($branch) use ($branchStats, $monthlySums, $monthlyCounts) {
+            $stat = $branchStats->get($branch->id);
+            $count = (int) ($stat->records_count ?? 0);
+            $uniqueEnrollments = (int) ($stat->unique_enrollments ?? 0);
+            $semAvg = $count > 0 ? round((float) $stat->avg_score, 1) : 0;
+            $passCount = (int) ($stat->pass_count ?? 0);
+            $failCount = max(0, $count - $passCount);
+            $excellenceCount = (int) ($stat->excellence_count ?? 0);
             $passRate = $count > 0 ? round(($passCount / $count) * 100, 1) : 0;
             $excellenceRate = $count > 0 ? round(($excellenceCount / $count) * 100, 1) : 0;
 
-            $mScores = $monthlyByBranch[$branch->id] ?? [];
-            $monthlyAvg = count($mScores) > 0 ? round(array_sum($mScores) / count($mScores), 1) : 0;
+            $mCnt = $monthlyCounts[$branch->id] ?? 0;
+            $monthlyAvg = $mCnt > 0 ? round($monthlySums[$branch->id] / $mCnt, 1) : 0;
 
             return [
                 'branch_id'          => $branch->id,
@@ -361,51 +595,22 @@ class ExecutivePagesController extends Controller
             ];
         })->values();
 
-        // Grade comparison across all branches
-        $gradeGroups = $semesterResults->groupBy(fn ($r) => $r->enrollment?->division?->grade?->name ?? 'غير محدد');
-        $gradeComparison = $gradeGroups->map(function ($rows, $gradeName) {
-            $cnt = $rows->count();
-            $pass = $rows->filter(fn ($r) => (float) $r->semester_total >= 50)->count();
-
-            return [
-                'grade_name' => $gradeName,
-                'records'    => $cnt,
-                'avg_score'  => $cnt > 0 ? round((float) $rows->avg('semester_total'), 1) : 0,
-                'pass_rate'  => $cnt > 0 ? round(($pass / $cnt) * 100, 1) : 0,
-            ];
-        })->sortByDesc('avg_score')->values();
-
-        // Subject ranking (highest & lowest)
-        $subjectGroups = $semesterResults->groupBy(fn ($r) => $r->subject?->name ?? 'مادة غير محددة');
-        $subjectRanking = $subjectGroups->map(function ($rows, $subjectName) {
-            $cnt = $rows->count();
-            $pass = $rows->filter(fn ($r) => (float) $r->semester_total >= 50)->count();
-
-            return [
-                'subject_name' => $subjectName,
-                'records'      => $cnt,
-                'avg_score'    => $cnt > 0 ? round((float) $rows->avg('semester_total'), 1) : 0,
-                'pass_rate'    => $cnt > 0 ? round(($pass / $cnt) * 100, 1) : 0,
-            ];
-        })->values();
-
-        $topSubjects = $subjectRanking->sortByDesc('avg_score')->take(6)->values();
-        $lowestSubjects = $subjectRanking->sortBy('avg_score')->take(6)->values();
-
-        $totalRecords = $semesterResults->count();
-        $totalPass = $semesterResults->filter(fn ($r) => (float) $r->semester_total >= 50)->count();
-        $totalFail = $totalRecords - $totalPass;
-        $allMonthlyScores = collect($monthlyByBranch)->flatten();
+        $totalRecords = (int) ($overallRow->total_records ?? 0);
+        $totalStudents = (int) ($overallRow->total_students ?? 0);
+        $totalPass = (int) ($overallRow->total_pass ?? 0);
+        $totalFail = max(0, $totalRecords - $totalPass);
 
         $topBranch = $branchComparison->where('records_count', '>', 0)->sortByDesc('semester_avg')->first();
 
         return [
             'term' => $termFilter,
+            'year' => $yearFilter,
+            'availableYears' => $availableYears,
             'summary' => [
                 'total_records'    => $totalRecords,
-                'total_students'   => $semesterResults->pluck('enrollment_id')->unique()->count(),
-                'overall_avg'      => $totalRecords > 0 ? round((float) $semesterResults->avg('semester_total'), 1) : 0,
-                'monthly_avg'      => $allMonthlyScores->isNotEmpty() ? round((float) $allMonthlyScores->avg(), 1) : 0,
+                'total_students'   => $totalStudents,
+                'overall_avg'      => $totalRecords > 0 ? round((float) $overallRow->overall_avg, 1) : 0,
+                'monthly_avg'      => $globalMonthlyCount > 0 ? round($globalMonthlySum / $globalMonthlyCount, 1) : 0,
                 'overall_pass_rate'=> $totalRecords > 0 ? round(($totalPass / $totalRecords) * 100, 1) : 0,
                 'overall_fail_rate'=> $totalRecords > 0 ? round(($totalFail / $totalRecords) * 100, 1) : 0,
                 'top_branch_name'  => $topBranch['branch_name'] ?? '—',
@@ -415,6 +620,7 @@ class ExecutivePagesController extends Controller
             'gradeComparison'  => $gradeComparison,
             'topSubjects'      => $topSubjects,
             'lowestSubjects'   => $lowestSubjects,
+            'monthlyTrend'     => $monthlyTrend,
         ];
     }
 
@@ -479,7 +685,18 @@ class ExecutivePagesController extends Controller
             'title'     => ['required', 'string', 'max:200'],
             'message'   => ['required', 'string', 'max:3000'],
             'audience'  => ['required', 'in:branch_managers,all_employees,teachers,all_users'],
-            'branch_id' => ['nullable'],
+            'branch_id' => [
+                'nullable',
+                function (string $attribute, mixed $value, \Closure $fail) {
+                    if ($value === null || $value === '' || $value === 'all') {
+                        return;
+                    }
+
+                    if (! is_numeric($value) || ! Branch::whereKey((int) $value)->exists()) {
+                        $fail('الفرع المختار غير موجود في النظام.');
+                    }
+                },
+            ],
             'send_push' => ['nullable', 'boolean'],
         ], [
             'title.required'   => 'يرجى إدخال عنوان التعميم أو القرار.',
@@ -497,15 +714,15 @@ class ExecutivePagesController extends Controller
 
         $audienceLabel = 'جميع المستخدمين';
         if ($validated['audience'] === 'branch_managers') {
-            $roleIds = Role::whereIn('name', ['مدير الفرع', 'مدير فرع', 'وكيل', 'مدير تنفيذي'])->pluck('id');
+            $roleIds = Role::leadershipIds();
             $usersQuery->whereIn('role_id', $roleIds);
             $audienceLabel = 'مدراء الفروع والقيادات';
         } elseif ($validated['audience'] === 'teachers') {
-            $roleIds = Role::where('name', 'معلم')->pluck('id');
+            $roleIds = Role::teacherIds();
             $usersQuery->whereIn('role_id', $roleIds);
             $audienceLabel = 'جميع المعلمين';
         } elseif ($validated['audience'] === 'all_employees') {
-            $excludedIds = Role::whereIn('name', ['طالب', 'ولي أمر', 'ولي امر'])->pluck('id');
+            $excludedIds = Role::nonStaffIds();
             $usersQuery->whereNotIn('role_id', $excludedIds);
             $audienceLabel = 'جميع الموظفين والمعلمين';
         }
@@ -529,22 +746,35 @@ class ExecutivePagesController extends Controller
         );
 
         if ($request->boolean('send_push', true)) {
-            foreach ($recipients as $recipient) {
-                if (! empty($recipient->fcm_token)) {
-                    try {
-                        $notificationService->sendFirebaseNotification(
-                            $recipient->fcm_token,
-                            'تعميم إداري: ' . $validated['title'],
-                            mb_substr($validated['message'], 0, 180)
-                        );
-                    } catch (\Throwable) {
-                        // Continue sending to other recipients
-                    }
+            $fcmTokens = $recipients->pluck('fcm_token')->filter()->unique()->values()->all();
+            if (! empty($fcmTokens)) {
+                $pushTitle = 'تعميم إداري: ' . $validated['title'];
+                $pushBody = mb_substr($validated['message'], 0, 180);
+
+                foreach (array_chunk($fcmTokens, 100) as $tokenChunk) {
+                    SendChairmanCircularPushJob::dispatch($tokenChunk, $pushTitle, $pushBody);
                 }
             }
         }
 
         $count = count($recipientIds);
+
+        ActivityLog::withoutEvents(function () use ($validated, $branchId, $count, $request) {
+            ActivityLog::create([
+                'user_id'    => auth()->id(),
+                'branch_id'  => $branchId,
+                'action'     => "إصدار تعميم إداري من رئيس مجلس الإدارة: {$validated['title']} ({$count} مستلم)",
+                'table_name' => 'notifications',
+                'old_values' => null,
+                'new_values' => [
+                    'title'            => $validated['title'],
+                    'audience'         => $validated['audience'],
+                    'branch_id'        => $branchId,
+                    'recipients_count' => $count,
+                    'send_push'        => $request->boolean('send_push', true),
+                ],
+            ]);
+        });
 
         return redirect()->back()->with('success', "تم إصدار وإرسال التعميم الإداري بنجاح إلى ({$count}) مستلم.");
     }

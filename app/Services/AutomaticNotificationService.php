@@ -368,9 +368,9 @@ class AutomaticNotificationService
     }
 
     /**
-     * 4. إشعار تقديم طلب جديد من موظف (لإدارة الفرع ومسؤول HR)
+     * 4. إشعار تقديم أو إحالة طلب جديد من موظف (للجهة المختصة بالمرحلة الحالية فقط)
      */
-    public function notifyNewEmployeeRequest(EmployeeRequest $request): void
+    public function notifyNewEmployeeRequest(EmployeeRequest $request, bool $isForwarded = false): void
     {
         $sendFirebase = $this->canSend('employee_request_new', 'firebase');
         $sendInApp    = $this->canSend('employee_request_new', 'in_app');
@@ -384,27 +384,24 @@ class AutomaticNotificationService
             $request->loadMissing('employee.user');
             $employeeName = $request->employee?->user?->name ?? 'أحد الموظفين';
             $typeAr = EmployeeRequest::TYPES[$request->type] ?? 'طلب إداري';
+            $stageActorAr = EmployeeRequest::STAGE_ACTOR_LABELS[$request->current_stage] ?? 'الجهة المختصة';
 
-            $title = "📥 طلب جديد بانتظار الاعتماد: {$typeAr}";
-            $body  = "قدّم الموظف ({$employeeName}) طلب ({$typeAr}) بانتظار مراجعتكم واعتماده.";
-
-            // البحث عن مدراء الفرع ومسؤولي الـ HR للفرع
-            $managers = User::where('branch_id', $request->branch_id)
-                ->whereHas('role', function($q) {
-                    $q->whereIn('name', ['مدير الفرع', 'مدير الموارد البشرية', 'مسؤول الموارد البشرية', 'مدير النظام']);
-                })->get();
-
-            if ($managers->isEmpty()) {
-                $managers = User::whereHas('role', function($q) {
-                    $q->whereIn('name', ['مدير الفرع', 'مدير النظام']);
-                })->get();
+            if ($isForwarded) {
+                $title = "📥 طلب محال من المدير المباشر بانتظار اعتماد {$stageActorAr}: {$typeAr}";
+                $body  = "وافق المدير المباشر على ({$typeAr}) للموظف ({$employeeName}) وأُحيل إليكم للمراجعة والاعتماد النهائي.";
+            } else {
+                $title = "📥 طلب جديد بانتظار ({$stageActorAr}): {$typeAr}";
+                $body  = "قدّم الموظف ({$employeeName}) ({$typeAr}) بانتظار مراجعتكم واعتماده.";
             }
 
-            foreach ($managers as $mgr) {
+            $recipients = app(\App\Services\HR\EmployeeRequestWorkflowService::class)->resolveStageRecipients($request);
+
+            foreach ($recipients as $mgr) {
                 if ($sendFirebase) {
                     $this->notificationService->sendFirebaseNotification($mgr, $title, $body, [
                         'type' => 'employee_request',
                         'request_id' => $request->id,
+                        'stage' => $request->current_stage,
                     ]);
                 }
                 if ($sendInApp) {
@@ -432,9 +429,66 @@ class AutomaticNotificationService
     }
 
     /**
+     * 4ب. إشعار الموظف بانتقال طلبه من المرحلة الأولى إلى المرحلة الثانية
+     */
+    public function notifyEmployeeRequestStageAdvanced(EmployeeRequest $request, string $fromStageLabel, string $toStageLabel, ?string $notes = null): void
+    {
+        $sendFirebase = $this->canSend('employee_request_decision', 'firebase');
+        $sendInApp    = $this->canSend('employee_request_decision', 'in_app');
+        $sendEmail    = $this->canSend('employee_request_decision', 'email');
+
+        if (!$sendFirebase && !$sendInApp && !$sendEmail) {
+            return;
+        }
+
+        try {
+            $request->loadMissing('employee.user');
+            $user = $request->employee?->user;
+            if (!$user) return;
+
+            $typeAr = EmployeeRequest::TYPES[$request->type] ?? 'الطلب';
+            $title = "🔄 تحديث مسار {$typeAr}";
+            $body  = "وافق {$fromStageLabel} على {$typeAr} الخاص بك، وأُحيل الطلب إلى ({$toStageLabel}) للاعتماد النهائي.";
+            if ($notes) {
+                $body .= " (ملاحظات: {$notes})";
+            }
+
+            if ($sendFirebase) {
+                $this->notificationService->sendFirebaseNotification($user, $title, $body, [
+                    'type' => 'employee_request_progress',
+                    'request_id' => $request->id,
+                    'stage' => $request->current_stage,
+                ]);
+            }
+
+            if ($sendInApp) {
+                $this->notificationService->sendInternalNotification(
+                    $user->id,
+                    $title,
+                    $body,
+                    'employee_request_progress',
+                    auth()->id()
+                );
+            }
+
+            if ($sendEmail && $user->email) {
+                $this->notificationService->sendEmailNotification(
+                    $user,
+                    $title,
+                    $body,
+                    'متابعة الطلب',
+                    url('/hr/my-requests')
+                );
+            }
+        } catch (\Exception $e) {
+            Log::error('AutomaticNotificationService::notifyEmployeeRequestStageAdvanced failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
      * 5. إشعار نتيجة طلب الموظف (اعتماد / رفض للموظف)
      */
-    public function notifyEmployeeRequestDecision(EmployeeRequest $request, string $decision, ?string $notes = null): void
+    public function notifyEmployeeRequestDecision(EmployeeRequest $request, string $decision, ?string $notes = null, ?string $actorStageLabel = null): void
     {
         $sendFirebase = $this->canSend('employee_request_decision', 'firebase');
         $sendInApp    = $this->canSend('employee_request_decision', 'in_app');
@@ -451,9 +505,10 @@ class AutomaticNotificationService
 
             $statusAr = ($decision === 'approved' || $decision === 'معتمد') ? 'اعتماد' : 'رفض';
             $typeAr   = EmployeeRequest::TYPES[$request->type] ?? 'الطلب';
+            $byLabel  = $actorStageLabel ?: 'الإدارة';
 
             $title = "🔔 تحديث حالة {$typeAr}";
-            $body  = "تم {$statusAr} {$typeAr} الخاص بك من قبل الإدارة.";
+            $body  = "تم {$statusAr} {$typeAr} الخاص بك من قِبل {$byLabel}.";
             if ($notes) {
                 $body .= " (ملاحظات: {$notes})";
             }

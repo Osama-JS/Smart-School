@@ -32,6 +32,10 @@ export default function LeaveBalancesIndex({ balances, academicYears, currentAca
         leave_type_ids: [],
     });
 
+    const balanceLeaveTypes = useMemo(() => (
+        (leaveTypes || []).filter(t => t.requires_balance !== false)
+    ), [leaveTypes]);
+
     const { delete: destroy, processing: deleting } = useForm();
 
     const stats = {
@@ -528,9 +532,15 @@ export default function LeaveBalancesIndex({ balances, academicYears, currentAca
                                                         <div className="flex flex-col gap-2">
                                                             <div className="flex items-center justify-between text-xs font-bold">
                                                                 <span className="text-slate-500">مستخدم: <span className="text-slate-800 dark:text-white">{balance.used_days}</span></span>
-                                                                <span className={balance.remaining_days > 0 ? 'text-emerald-500' : 'text-rose-500'}>
-                                                                    متبقي: {balance.remaining_days}
-                                                                </span>
+                                                                {balance.overdraft_days > 0 ? (
+                                                                    <span className="text-purple-600 dark:text-purple-400">
+                                                                        تجاوز استثنائي (+{balance.overdraft_days})
+                                                                    </span>
+                                                                ) : (
+                                                                    <span className={balance.remaining_days > 0 ? 'text-emerald-500' : 'text-rose-500'}>
+                                                                        {balance.remaining_days > 0 ? `متبقي: ${balance.remaining_days}` : 'مستنفد (0)'}
+                                                                    </span>
+                                                                )}
                                                             </div>
                                                             <div className="w-full bg-slate-100 dark:bg-slate-800/80 rounded-full h-2.5 overflow-hidden flex shadow-inner">
                                                                 <div 
@@ -636,12 +646,12 @@ export default function LeaveBalancesIndex({ balances, academicYears, currentAca
                                     نوع الإجازة <span className="text-rose-500">*</span>
                                 </label>
                                 <SelectInput
-                                    options={leaveTypes.map(t => ({ value: t.id, label: t.name }))}
+                                    options={balanceLeaveTypes.map(t => ({ value: t.id, label: t.name }))}
                                     value={data.leave_type_id}
                                     onChange={(val) => {
                                         setData('leave_type_id', val || '');
                                         if (!editingBalance && val) {
-                                            const selectedType = leaveTypes.find(t => t.id == val);
+                                            const selectedType = balanceLeaveTypes.find(t => t.id == val);
                                             if (selectedType && selectedType.default_days !== null && selectedType.default_days !== undefined) {
                                                 setData(prev => ({ ...prev, leave_type_id: val, total_days: selectedType.default_days }));
                                             }
@@ -650,6 +660,7 @@ export default function LeaveBalancesIndex({ balances, academicYears, currentAca
                                     placeholder="اختر النوع"
                                     disabled={!!editingBalance}
                                 />
+                                <p className="text-[11px] font-semibold text-slate-400 mt-2">تظهر هنا الأنواع المقيدة برصيد سنوي فقط (الأنواع المفتوحة مثل الإجازة بدون راتب متاحة دائماً دون رصيد).</p>
                                 {errors.leave_type_id && <p className="text-xs text-rose-500 mt-2 flex items-center gap-1"><AlertCircle size={12}/> {errors.leave_type_id}</p>}
                             </div>
 
@@ -758,7 +769,7 @@ export default function LeaveBalancesIndex({ balances, academicYears, currentAca
                                     isMulti={true}
                                     value={genData.leave_type_ids}
                                     onChange={(val) => setGenData('leave_type_ids', val)}
-                                    options={leaveTypes.map(type => ({
+                                    options={balanceLeaveTypes.map(type => ({
                                         value: type.id,
                                         label: `${type.name} (الافتراضي: ${type.default_days ?? 0} أيام)`
                                     }))}
@@ -772,7 +783,7 @@ export default function LeaveBalancesIndex({ balances, academicYears, currentAca
                                 <span className="text-sm font-bold text-slate-600 dark:text-slate-300">العدد المتوقع توليده:</span>
                                 <div className="bg-white dark:bg-slate-800 px-4 py-2 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700">
                                     <span className="text-xl font-black text-emerald-600 dark:text-emerald-400">
-                                        {(genData.employee_ids.length || employees.length) * (genData.leave_type_ids.length || leaveTypes.length)}
+                                        {(genData.employee_ids.length || employees.length) * (genData.leave_type_ids.length || balanceLeaveTypes.length)}
                                     </span>
                                 </div>
                             </div>

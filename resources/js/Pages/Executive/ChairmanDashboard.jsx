@@ -5,12 +5,15 @@ import {
     Building2, Store, Users, GraduationCap, UserCheck, ClipboardList,
     FileText, ShieldAlert, Trophy, Eye, ArrowLeft, Printer, Search,
     CheckCircle2, XCircle, Activity, Clock, LayoutGrid, List,
-    TrendingUp, Briefcase, Sparkles, Sliders, ExternalLink
+    TrendingUp, TrendingDown, Briefcase, Sparkles, Sliders, ExternalLink, RefreshCw,
+    AlertTriangle, Newspaper, BookOpen
 } from 'lucide-react';
 
 export default function ChairmanDashboard({
     period = 'month',
+    cached_at = null,
     kpis = {},
+    alerts = [],
     branchesMatrix = [],
     attendanceTrend = [],
     actionCenter = {},
@@ -21,6 +24,7 @@ export default function ChairmanDashboard({
     const [branchSearch, setBranchSearch] = useState('');
     const [branchView, setBranchView] = useState('table'); // 'table' | 'cards'
     const [actionTab, setActionTab] = useState('requests'); // 'requests' | 'reports' | 'appraisals' | 'activities'
+    const [refreshing, setRefreshing] = useState(false);
 
     useEffect(() => {
         const update = () => {
@@ -39,6 +43,19 @@ export default function ChairmanDashboard({
 
     const handlePeriodChange = (newPeriod) => {
         router.get(route('executive.dashboard'), { period: newPeriod }, { preserveScroll: true, preserveState: true });
+    };
+
+    const handleRefresh = () => {
+        router.get(
+            route('executive.dashboard'),
+            { period, refresh: 1 },
+            {
+                preserveScroll: true,
+                preserveState: true,
+                onStart: () => setRefreshing(true),
+                onFinish: () => setRefreshing(false),
+            }
+        );
     };
 
     const handleEnterBranch = (branchId, redirectTo = '/hr/employees') => {
@@ -71,6 +88,8 @@ export default function ChairmanDashboard({
         { key: 'year', label: 'العام الحالي' },
     ];
 
+    const periodLabel = periodButtons.find((p) => p.key === period)?.label || 'الشهر الحالي';
+
     const kpiCards = [
         {
             title: 'فروع المدرسة',
@@ -97,17 +116,19 @@ export default function ChairmanDashboard({
             bgSoft: 'bg-indigo-50 dark:bg-indigo-950/30 text-indigo-700 dark:text-indigo-300',
         },
         {
-            title: 'حضور الطلاب اليوم',
-            value: `${kpis.student_attendance_rate ?? 0}%`,
-            sub: 'المتوسط العام لكل الفروع',
+            title: `حضور الطلاب (${periodLabel})`,
+            value: kpis.has_student_attendance === false ? '—' : `${kpis.student_attendance_rate ?? 0}%`,
+            sub: kpis.has_student_attendance === false ? 'لا توجد سجلات رصد في هذه الفترة' : 'المتوسط العام لكل الفروع',
+            delta: kpis.student_attendance_delta ?? null,
             icon: UserCheck,
             accent: 'from-green-500 to-emerald-600',
             bgSoft: 'bg-green-50 dark:bg-green-950/30 text-green-700 dark:text-green-300',
         },
         {
-            title: 'حضور الموظفين اليوم',
-            value: `${kpis.employee_attendance_rate ?? 0}%`,
-            sub: 'نسبة الالتزام بالدوام اليومي',
+            title: `حضور الموظفين (${periodLabel})`,
+            value: kpis.has_employee_attendance === false ? '—' : `${kpis.employee_attendance_rate ?? 0}%`,
+            sub: kpis.has_employee_attendance === false ? 'لا توجد سجلات رصد في هذه الفترة' : 'نسبة الالتزام بالدوام',
+            delta: kpis.employee_attendance_delta ?? null,
             icon: Clock,
             accent: 'from-amber-500 to-orange-600',
             bgSoft: 'bg-amber-50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-300',
@@ -115,7 +136,7 @@ export default function ChairmanDashboard({
         {
             title: 'اعتمادات وطلبات معلقة',
             value: (kpis.pending_requests ?? 0) + (kpis.pending_leaves ?? 0),
-            sub: `${kpis.pending_appraisals ?? 0} تقييم • ${kpis.pending_study_plans ?? 0} خطة دراسية`,
+            sub: `حالياً: ${kpis.pending_appraisals ?? 0} تقييم • ${kpis.pending_study_plans ?? 0} خطة دراسية`,
             icon: ClipboardList,
             accent: 'from-rose-500 to-pink-600',
             bgSoft: 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300',
@@ -159,6 +180,16 @@ export default function ChairmanDashboard({
                                     <span>{timeStr}</span>
                                 </div>
                             )}
+                            <button
+                                type="button"
+                                onClick={handleRefresh}
+                                disabled={refreshing}
+                                title={cached_at ? `آخر تحديث: ${cached_at}` : 'تحديث البيانات'}
+                                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-black text-white transition-all disabled:opacity-60"
+                            >
+                                <RefreshCw size={14} className={refreshing ? 'animate-spin text-emerald-300' : 'text-emerald-300'} />
+                                <span>تحديث</span>
+                            </button>
                             <Link
                                 href={route('hr.branches')}
                                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-black shadow-md transition-all"
@@ -214,6 +245,10 @@ export default function ChairmanDashboard({
                                 <ShieldAlert size={14} className="text-rose-300" />
                                 مخالفات: <strong className="text-white">{kpis.violations_total ?? 0}</strong>
                             </span>
+                            <span className="flex items-center gap-1.5">
+                                <BookOpen size={14} className="text-violet-300" />
+                                تحضيرات بانتظار المراجعة: <strong className="text-white">{kpis.unreviewed_preparations ?? 0}</strong>
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -222,6 +257,7 @@ export default function ChairmanDashboard({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
                     {kpiCards.map((card, idx) => {
                         const Icon = card.icon;
+                        const hasDelta = card.delta !== null && card.delta !== undefined;
                         return (
                             <div
                                 key={idx}
@@ -234,8 +270,23 @@ export default function ChairmanDashboard({
                                     </div>
                                 </div>
                                 <div>
-                                    <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                                        {card.value}
+                                    <div className="flex items-baseline justify-between gap-2">
+                                        <div className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                                            {card.value}
+                                        </div>
+                                        {hasDelta && (
+                                            <span
+                                                title="مقارنة بالفترة السابقة المماثلة"
+                                                className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-black ${
+                                                    card.delta >= 0
+                                                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+                                                        : 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+                                                }`}
+                                            >
+                                                {card.delta >= 0 ? <TrendingUp size={10} /> : <TrendingDown size={10} />}
+                                                {card.delta >= 0 ? `+${card.delta}%` : `${card.delta}%`}
+                                            </span>
+                                        )}
                                     </div>
                                     <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-1">
                                         {card.sub}
@@ -245,6 +296,58 @@ export default function ChairmanDashboard({
                         );
                     })}
                 </div>
+
+                {/* Proactive Alerts */}
+                {alerts.length > 0 && (
+                    <div className="bg-white dark:bg-slate-900 rounded-3xl border border-amber-200/80 dark:border-amber-900/50 p-5 shadow-sm">
+                        <div className="flex items-center justify-between gap-2 mb-3.5">
+                            <h2 className="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
+                                <AlertTriangle size={18} className="text-amber-500" />
+                                تنبيهات تحتاج تدخلك ({alerts.length})
+                            </h2>
+                            <span className="text-[11px] font-bold text-slate-400">رصد استباقي تلقائي</span>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            {alerts.map((al) => {
+                                const styleMap = {
+                                    critical: 'bg-rose-50/70 dark:bg-rose-950/20 border-rose-200 dark:border-rose-900/60 text-rose-800 dark:text-rose-200',
+                                    warning: 'bg-amber-50/70 dark:bg-amber-950/20 border-amber-200 dark:border-amber-900/60 text-amber-800 dark:text-amber-200',
+                                    info: 'bg-sky-50/70 dark:bg-sky-950/20 border-sky-200 dark:border-sky-900/60 text-sky-800 dark:text-sky-200',
+                                };
+                                const badgeMap = {
+                                    critical: 'bg-rose-600 text-white',
+                                    warning: 'bg-amber-500 text-white',
+                                    info: 'bg-sky-600 text-white',
+                                };
+                                const labelMap = { critical: 'حرج', warning: 'تنبيه', info: 'معلومة' };
+                                return (
+                                    <div
+                                        key={al.id}
+                                        className={`rounded-2xl border p-3.5 flex items-start justify-between gap-3 ${styleMap[al.severity] || styleMap.info}`}
+                                    >
+                                        <div className="space-y-1 min-w-0">
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black ${badgeMap[al.severity] || badgeMap.info}`}>
+                                                    {labelMap[al.severity] || 'تنبيه'}
+                                                </span>
+                                                <span className="text-xs font-black">{al.title}</span>
+                                            </div>
+                                            <p className="text-[11px] font-semibold opacity-85">{al.description}</p>
+                                        </div>
+                                        {al.action_url && (
+                                            <Link
+                                                href={al.action_url}
+                                                className="shrink-0 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-current/20 text-[11px] font-black hover:opacity-90 transition-opacity"
+                                            >
+                                                {al.action_label || 'عرض'}
+                                            </Link>
+                                        )}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 {/* Branch Comparison Scorecard */}
                 <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
@@ -358,16 +461,28 @@ export default function ChairmanDashboard({
                                                     <span className="block text-[10px] font-semibold text-slate-400">{b.teachers_count} معلم</span>
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
-                                                    <div className="font-black text-slate-800 dark:text-white">{b.student_attendance_rate}%</div>
-                                                    <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-1 overflow-hidden">
-                                                        <div className="h-full bg-sky-500 rounded-full" style={{ width: `${Math.min(100, b.student_attendance_rate)}%` }} />
-                                                    </div>
+                                                    {b.has_student_attendance === false ? (
+                                                        <span className="text-[11px] font-bold text-slate-400">غير مرصود</span>
+                                                    ) : (
+                                                        <>
+                                                            <div className="font-black text-slate-800 dark:text-white">{b.student_attendance_rate}%</div>
+                                                            <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-1 overflow-hidden">
+                                                                <div className="h-full bg-sky-500 rounded-full" style={{ width: `${Math.min(100, b.student_attendance_rate)}%` }} />
+                                                            </div>
+                                                        </>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
-                                                    <div className="font-black text-slate-800 dark:text-white">{b.employee_attendance_rate}%</div>
-                                                    <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-1 overflow-hidden">
-                                                        <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, b.employee_attendance_rate)}%` }} />
-                                                    </div>
+                                                    {b.has_employee_attendance === false ? (
+                                                        <span className="text-[11px] font-bold text-slate-400">غير مرصود</span>
+                                                    ) : (
+                                                        <>
+                                                            <div className="font-black text-slate-800 dark:text-white">{b.employee_attendance_rate}%</div>
+                                                            <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full mx-auto mt-1 overflow-hidden">
+                                                                <div className="h-full bg-emerald-500 rounded-full" style={{ width: `${Math.min(100, b.employee_attendance_rate)}%` }} />
+                                                            </div>
+                                                        </>
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
                                                     <span className={`px-2.5 py-1 rounded-full font-black text-xs ${
@@ -379,7 +494,10 @@ export default function ChairmanDashboard({
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
-                                                    <span className={`px-2.5 py-1 rounded-full font-black text-xs ${getHealthBadge(b.health_score)}`}>
+                                                    <span
+                                                        title={b.health_breakdown || ''}
+                                                        className={`px-2.5 py-1 rounded-full font-black text-xs cursor-help ${getHealthBadge(b.health_score)}`}
+                                                    >
                                                         {b.health_score}%
                                                     </span>
                                                 </td>
@@ -427,7 +545,10 @@ export default function ChairmanDashboard({
                                             <h3 className="text-base font-black text-slate-800 dark:text-white">{b.name}</h3>
                                             <p className="text-xs font-semibold text-slate-500 mt-0.5">المدير: {b.manager_name}</p>
                                         </div>
-                                        <span className={`px-2.5 py-1 rounded-full text-xs font-black ${getHealthBadge(b.health_score)}`}>
+                                        <span
+                                            title={b.health_breakdown || ''}
+                                            className={`px-2.5 py-1 rounded-full text-xs font-black cursor-help ${getHealthBadge(b.health_score)}`}
+                                        >
                                             {b.health_score}%
                                         </span>
                                     </div>
@@ -551,6 +672,7 @@ export default function ChairmanDashboard({
                                 { id: 'reports', label: `أحدث التقارير (${actionCenter.recent_reports?.length || 0})` },
                                 { id: 'appraisals', label: `التقييمات (${actionCenter.pending_appraisals?.length || 0})` },
                                 { id: 'activities', label: 'سجل النشاطات' },
+                                { id: 'news', label: `أحدث الأخبار (${latestNews.length})` },
                             ].map((t) => (
                                 <button
                                     key={t.id}
@@ -661,6 +783,35 @@ export default function ChairmanDashboard({
                                         </div>
                                     </div>
                                 ))}
+                            </div>
+                        )}
+
+                        {actionTab === 'news' && (
+                            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                                {latestNews.map((item) => (
+                                    <div key={item.id} className="py-3 flex items-center justify-between gap-3 text-xs">
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                            <Newspaper size={15} className="text-emerald-600 shrink-0" />
+                                            <span className="font-black text-slate-800 dark:text-white truncate">{item.title}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            {item.category && (
+                                                <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-black">
+                                                    {item.category}
+                                                </span>
+                                            )}
+                                            <Link
+                                                href={route('news.index')}
+                                                className="px-3 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-emerald-50 text-slate-700 dark:text-slate-200 font-bold text-[11px]"
+                                            >
+                                                الأخبار
+                                            </Link>
+                                        </div>
+                                    </div>
+                                ))}
+                                {latestNews.length === 0 && (
+                                    <p className="py-8 text-center text-xs font-bold text-slate-400">لا توجد أخبار منشورة حالياً.</p>
+                                )}
                             </div>
                         )}
                     </div>

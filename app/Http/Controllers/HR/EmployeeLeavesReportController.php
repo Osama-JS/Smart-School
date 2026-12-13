@@ -93,22 +93,44 @@ class EmployeeLeavesReportController extends Controller
             }
 
             $totalLeaveDays = 0;
+            $totalPaidDays = 0;
+            $totalUnpaidDays = 0;
             $records = [];
-            
+
             foreach ($empLeaves as $leave) {
                 $start = Carbon::parse($leave->start_date);
                 $end = Carbon::parse($leave->end_date);
-                $days = $start->diffInDays($end) + 1;
+                $days = (int) ($leave->counted_days ?? ($start->diffInDays($end) + 1));
+                $paid = (int) ($leave->paid_days ?? (($leave->is_paid ?? true) ? $days : 0));
+                $unpaid = (int) ($leave->unpaid_days ?? (($leave->is_paid ?? true) ? 0 : $days));
+
                 $totalLeaveDays += $days;
+                $totalPaidDays += $paid;
+                $totalUnpaidDays += $unpaid;
+
+                $detailSummary = $start->format('Y-m-d') . ' → ' . $end->format('Y-m-d');
+                if ($unpaid > 0 && $paid > 0) {
+                    $detailSummary .= " ({$paid} مدفوع + {$unpaid} بدون راتب)";
+                } elseif ($unpaid > 0) {
+                    $detailSummary .= ' (بدون راتب)';
+                }
+                if ($leave->is_exception) {
+                    $detailSummary .= ' [استثنائية]';
+                }
 
                 $records[] = [
-                    'id' => $leave->id,
-                    'start_date' => $start->format('Y-m-d'),
-                    'end_date' => $end->format('Y-m-d'),
-                    'days' => $days,
-                    'type_name' => $leave->leaveType ? $leave->leaveType->name : 'إجازة',
-                    'status' => $leave->status,
-                    'reason' => $leave->reason ?: '',
+                    'id'           => $leave->id,
+                    'start_date'   => $start->format('Y-m-d'),
+                    'end_date'     => $end->format('Y-m-d'),
+                    'days'         => $days,
+                    'paid_days'    => $paid,
+                    'unpaid_days'  => $unpaid,
+                    'is_paid'      => $paid > 0,
+                    'is_exception' => (bool) ($leave->is_exception ?? false),
+                    'type_name'    => $leave->leaveType ? $leave->leaveType->name : 'إجازة',
+                    'status'       => $leave->status,
+                    'reason'       => $leave->reason ?: '',
+                    'details'      => $detailSummary,
                 ];
             }
 
@@ -116,10 +138,10 @@ class EmployeeLeavesReportController extends Controller
             $totalLeaveDaysAll += $totalLeaveDays;
 
             // Department Stats Aggregation
-            if (!isset($deptStatsMap[$deptName])) {
+            if (! isset($deptStatsMap[$deptName])) {
                 $deptStatsMap[$deptName] = [
-                    'name' => $deptName,
-                    'total_leaves' => 0,
+                    'name'             => $deptName,
+                    'total_leaves'     => 0,
                     'total_leave_days' => 0,
                 ];
             }
@@ -127,29 +149,49 @@ class EmployeeLeavesReportController extends Controller
             $deptStatsMap[$deptName]['total_leave_days'] += $totalLeaveDays;
 
             $teachersData[] = [
-                'id' => $emp->id,
-                'name' => $emp->name,
-                'employee_name' => $emp->name,
-                'department' => $deptName,
-                'total_leaves' => $totalCount,
+                'id'               => $emp->id,
+                'name'             => $emp->name,
+                'employee_name'    => $emp->name,
+                'department'       => $deptName,
+                'total_leaves'     => $totalCount,
+                'total_days'       => $totalLeaveDays,
                 'total_leave_days' => $totalLeaveDays,
-                'records' => $records,
+                'paid_days'        => $totalPaidDays,
+                'unpaid_days'      => $totalUnpaidDays,
+                'records'          => $records,
             ];
         }
 
         $departmentChartData = [];
+        $mostAchievingDept = '-';
+        $maxDeptLeaves = 0;
         foreach ($deptStatsMap as $deptName => $data) {
+            if ($data['total_leave_days'] > $maxDeptLeaves) {
+                $maxDeptLeaves = $data['total_leave_days'];
+                $mostAchievingDept = $deptName;
+            }
             $departmentChartData[] = [
-                'name' => $deptName,
-                'total_leaves' => $data['total_leaves'],
+                'name'             => $deptName,
+                'total_leaves'     => $data['total_leaves'],
+                'total_days'       => $data['total_leave_days'],
                 'total_leave_days' => $data['total_leave_days'],
             ];
         }
 
+        $totalPaidAll = array_sum(array_column($teachersData, 'paid_days'));
+        $totalUnpaidAll = array_sum(array_column($teachersData, 'unpaid_days'));
+        $uniqueOnLeave = count(array_filter($teachersData, fn ($t) => $t['total_leaves'] > 0));
+
         $kpis = [
-            'total_leaves' => $totalLeavesAll,
-            'total_leave_days' => $totalLeaveDaysAll,
-            'unique_employees_on_leave' => count(array_filter($teachersData, fn($t) => $t['total_leaves'] > 0)),
+            'total_leaves'              => $totalLeavesAll,
+            'total_leave_days'          => $totalLeaveDaysAll,
+            'unique_employees_on_leave' => $uniqueOnLeave,
+            'totalLeaves'               => $totalLeavesAll,
+            'totalLeaveDays'            => $totalLeaveDaysAll,
+            'totalPaidDays'             => $totalPaidAll,
+            'totalUnpaidDays'           => $totalUnpaidAll,
+            'uniqueEmployeesOnLeave'    => $uniqueOnLeave,
+            'mostAchievingDept'         => $mostAchievingDept,
         ];
 
         // All employees for filter dropdown

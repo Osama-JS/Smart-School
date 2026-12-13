@@ -5,19 +5,33 @@ import {
     BarChart3, Printer, Trophy, TrendingUp, TrendingDown,
     GraduationCap, CheckCircle2, AlertTriangle, Award, Building2
 } from 'lucide-react';
+import {
+    ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip
+} from 'recharts';
 
 export default function AcademicComparison({
     term = 'all',
+    year = 'active',
+    availableYears = [],
     summary = {},
     branchComparison = [],
     gradeComparison = [],
     topSubjects = [],
     lowestSubjects = [],
+    monthlyTrend = [],
 }) {
     const handleTermChange = (newTerm) => {
         router.get(
             route('executive.academic-comparison'),
-            { term: newTerm },
+            { term: newTerm, year },
+            { preserveState: true, preserveScroll: true }
+        );
+    };
+
+    const handleYearChange = (newYear) => {
+        router.get(
+            route('executive.academic-comparison'),
+            { term, year: newYear },
             { preserveState: true, preserveScroll: true }
         );
     };
@@ -86,6 +100,19 @@ export default function AcademicComparison({
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">
+                            <select
+                                value={year}
+                                onChange={(e) => handleYearChange(e.target.value)}
+                                className="px-3.5 py-2 rounded-xl bg-black/20 border border-white/15 text-white text-xs font-black focus:ring-0 cursor-pointer"
+                            >
+                                <option value="active" className="text-slate-900">السنة الدراسية النشطة</option>
+                                <option value="all" className="text-slate-900">جميع السنوات الدراسية</option>
+                                {availableYears.map((yr) => (
+                                    <option key={yr} value={yr} className="text-slate-900">
+                                        {yr}
+                                    </option>
+                                ))}
+                            </select>
                             <div className="flex bg-black/20 p-1 rounded-xl">
                                 {termButtons.map((b) => (
                                     <button
@@ -103,7 +130,7 @@ export default function AcademicComparison({
                                 ))}
                             </div>
                             <a
-                                href={route('executive.academic-comparison.pdf', { term })}
+                                href={route('executive.academic-comparison.pdf', { term, year })}
                                 target="_blank"
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-md transition-colors"
@@ -134,6 +161,59 @@ export default function AcademicComparison({
                             </div>
                         );
                     })}
+                </div>
+
+                {/* Monthly Academic Performance Trend Chart */}
+                <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-6 shadow-sm">
+                    <div className="flex items-center justify-between gap-2 mb-4">
+                        <h2 className="text-base font-black text-slate-800 dark:text-white flex items-center gap-2">
+                            <TrendingUp size={18} className="text-sky-600" />
+                            اتجاه الأداء الأكاديمي الشهري عبر الفترات
+                        </h2>
+                        <span className="text-[11px] font-bold text-slate-400">متوسط التقييمات الشهرية المعتمدة</span>
+                    </div>
+                    {monthlyTrend.length > 0 ? (
+                        <div className="h-64 w-full" dir="ltr">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={monthlyTrend} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                                    <defs>
+                                        <linearGradient id="acadTrendGrad" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#0284c7" stopOpacity={0.35} />
+                                            <stop offset="95%" stopColor="#0284c7" stopOpacity={0.02} />
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                                    <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#64748b' }} />
+                                    <YAxis domain={[0, 100]} tick={{ fontSize: 11, fill: '#64748b' }} />
+                                    <Tooltip
+                                        content={({ active, payload }) => {
+                                            if (!active || !payload || !payload.length) return null;
+                                            const row = payload[0].payload;
+                                            return (
+                                                <div className="rounded-xl bg-slate-900 text-white px-3 py-2 text-xs shadow-lg" dir="rtl">
+                                                    <div className="font-black">{row.label}</div>
+                                                    <div className="text-sky-300 font-bold">المتوسط: {row.avg_score}%</div>
+                                                    <div className="text-slate-300 text-[11px]">عدد السجلات: {row.records}</div>
+                                                </div>
+                                            );
+                                        }}
+                                    />
+                                    <Area
+                                        type="monotone"
+                                        dataKey="avg_score"
+                                        stroke="#0284c7"
+                                        strokeWidth={2.5}
+                                        fillOpacity={1}
+                                        fill="url(#acadTrendGrad)"
+                                    />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
+                    ) : (
+                        <p className="py-10 text-center text-xs font-bold text-slate-400">
+                            لا توجد تقييمات شهرية معتمدة كافية لرسم منحنى الاتجاه في النطاق المختار.
+                        </p>
+                    )}
                 </div>
 
                 {/* Branch Comparison Table */}

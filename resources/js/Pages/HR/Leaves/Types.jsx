@@ -17,6 +17,12 @@ export default function LeaveTypesIndex({ leaveTypes, isSystemAdmin, branches = 
         branch_id: currentBranchId || '',
         name: '',
         default_days: 0,
+        is_paid: true,
+        requires_balance: true,
+        max_days_per_request: '',
+        allow_exception: false,
+        requires_attachment: false,
+        is_active: true,
     });
 
     // KPI Stats
@@ -49,12 +55,28 @@ export default function LeaveTypesIndex({ leaveTypes, isSystemAdmin, branches = 
             setData({
                 branch_id: type.branch_id || '',
                 name: type.name,
-                default_days: type.default_days,
+                default_days: type.default_days ?? 0,
+                is_paid: type.is_paid ?? true,
+                requires_balance: type.requires_balance ?? true,
+                max_days_per_request: type.max_days_per_request ?? '',
+                allow_exception: Boolean(type.allow_exception),
+                requires_attachment: Boolean(type.requires_attachment),
+                is_active: type.is_active ?? true,
             });
         } else {
             setEditingType(null);
             reset();
-            if (currentBranchId) setData('branch_id', currentBranchId);
+            setData({
+                branch_id: currentBranchId || '',
+                name: '',
+                default_days: 0,
+                is_paid: true,
+                requires_balance: true,
+                max_days_per_request: '',
+                allow_exception: false,
+                requires_attachment: false,
+                is_active: true,
+            });
         }
         setIsModalOpen(true);
     };
@@ -294,14 +316,45 @@ export default function LeaveTypesIndex({ leaveTypes, isSystemAdmin, branches = 
                                                             عام (لجميع الفروع)
                                                         </div>
                                                     )}
+                                                    <div className="flex flex-wrap gap-1.5 mt-3">
+                                                        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${type.is_paid === false ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'}`}>
+                                                            {type.is_paid === false ? 'بدون راتب' : 'مدفوعة'}
+                                                        </span>
+                                                        <span className={`px-2 py-0.5 rounded-lg text-[10px] font-black ${type.requires_balance === false ? 'bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300' : 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/10 dark:text-indigo-300'}`}>
+                                                            {type.requires_balance === false ? 'بدون سقف رصيد' : 'برصيد سنوي'}
+                                                        </span>
+                                                        {type.allow_exception && (
+                                                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300">
+                                                                يقبل الاستثناء
+                                                            </span>
+                                                        )}
+                                                        {type.requires_attachment && (
+                                                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
+                                                                مرفق إلزامي
+                                                            </span>
+                                                        )}
+                                                        {type.is_active === false && (
+                                                            <span className="px-2 py-0.5 rounded-lg text-[10px] font-black bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                                                                موقوف
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </div>
 
                                                 <div className="relative z-10 mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                                                    <span className="text-xs font-bold text-slate-500">الرصيد الافتراضي</span>
+                                                    <span className="text-xs font-bold text-slate-500">
+                                                        {type.requires_balance === false ? 'الحد للطلب' : 'الرصيد الافتراضي'}
+                                                    </span>
                                                     <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800/50 px-3 py-1.5 rounded-xl border border-slate-100 dark:border-slate-700">
                                                         <Hash size={14} className="text-primary-500" />
-                                                        <span className="font-black text-slate-800 dark:text-white text-sm">{type.default_days}</span>
-                                                        <span className="text-xs font-bold text-slate-500">يوم</span>
+                                                        <span className="font-black text-slate-800 dark:text-white text-sm">
+                                                            {type.requires_balance === false
+                                                                ? (type.max_days_per_request ? type.max_days_per_request : 'مفتوح')
+                                                                : type.default_days}
+                                                        </span>
+                                                        {(type.requires_balance !== false || type.max_days_per_request) && (
+                                                            <span className="text-xs font-bold text-slate-500">يوم</span>
+                                                        )}
                                                     </div>
                                                 </div>
                                             </div>
@@ -334,7 +387,20 @@ export default function LeaveTypesIndex({ leaveTypes, isSystemAdmin, branches = 
                                                                     <div className={`w-8 h-8 rounded-xl ${theme.bg} ${theme.text} flex items-center justify-center shrink-0`}>
                                                                         <CalendarDays size={16} />
                                                                     </div>
-                                                                    <span className="font-bold text-slate-900 dark:text-white">{type.name}</span>
+                                                                    <div>
+                                                                        <span className="font-bold text-slate-900 dark:text-white block">{type.name}</span>
+                                                                        <div className="flex flex-wrap gap-1 mt-1">
+                                                                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${type.is_paid === false ? 'bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'}`}>
+                                                                                {type.is_paid === false ? 'بدون راتب' : 'مدفوعة'}
+                                                                            </span>
+                                                                            {type.allow_exception && (
+                                                                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300">استثنائي متاح</span>
+                                                                            )}
+                                                                            {type.requires_attachment && (
+                                                                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-50 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">مرفق إلزامي</span>
+                                                                            )}
+                                                                        </div>
+                                                                    </div>
                                                                 </div>
                                                             </td>
                                                             {isSystemAdmin && (
@@ -356,7 +422,9 @@ export default function LeaveTypesIndex({ leaveTypes, isSystemAdmin, branches = 
                                                             <td className="py-4 px-6">
                                                                 <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-black bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 text-slate-800 dark:text-slate-200">
                                                                     <Hash size={14} className="text-primary-500" />
-                                                                    {type.default_days} <span className="text-xs text-slate-500">يوم</span>
+                                                                    {type.requires_balance === false
+                                                                        ? (type.max_days_per_request ? `حد الطلب: ${type.max_days_per_request} يوم` : 'بدون سقف رصيد')
+                                                                        : <>{type.default_days} <span className="text-xs text-slate-500">يوم</span></>}
                                                                 </div>
                                                             </td>
                                                             <td className="py-4 px-6">
@@ -440,22 +508,105 @@ export default function LeaveTypesIndex({ leaveTypes, isSystemAdmin, branches = 
                                         {errors.name && <p className="text-xs text-accent-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.name}</p>}
                                     </div>
 
-                                    <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
-                                        <label className="flex items-center gap-2 text-sm font-bold text-dark-900 dark:text-white mb-2">
-                                            <Hash size={16} className="text-primary-500" />
-                                            الرصيد الافتراضي (عدد الأيام) <span className="text-accent-500">*</span>
-                                        </label>
-                                        <div className="relative">
-                                            <input
-                                                type="number"
-                                                value={data.default_days}
-                                                onChange={e => setData('default_days', e.target.value)}
-                                                className="w-full bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 shadow-sm"
-                                                required
-                                                min="0"
-                                            />
+                                    {data.requires_balance ? (
+                                        <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
+                                            <label className="flex items-center gap-2 text-sm font-bold text-dark-900 dark:text-white mb-2">
+                                                <Hash size={16} className="text-primary-500" />
+                                                الرصيد الافتراضي السنوي (أيام) <span className="text-accent-500">*</span>
+                                            </label>
+                                            <div className="relative">
+                                                <input
+                                                    type="number"
+                                                    value={data.default_days}
+                                                    onChange={e => setData('default_days', e.target.value)}
+                                                    className="w-full bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 shadow-sm"
+                                                    required
+                                                    min="0"
+                                                />
+                                            </div>
+                                            {errors.default_days && <p className="text-xs text-accent-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.default_days}</p>}
                                         </div>
-                                        {errors.default_days && <p className="text-xs text-accent-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.default_days}</p>}
+                                    ) : (
+                                        <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 transition-colors focus-within:bg-white dark:focus-within:bg-slate-800/60">
+                                            <label className="flex items-center gap-2 text-sm font-bold text-dark-900 dark:text-white mb-2">
+                                                <Hash size={16} className="text-cyan-500" />
+                                                الحد الأقصى للطلب الواحد (اختياري)
+                                            </label>
+                                            <div className="relative">
+                                                <input
+                                                    type="number"
+                                                    value={data.max_days_per_request}
+                                                    onChange={e => setData('max_days_per_request', e.target.value)}
+                                                    className="w-full bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 text-sm outline-none transition-all focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 shadow-sm"
+                                                    min="1"
+                                                    placeholder="اتركه فارغاً لبدون حد"
+                                                />
+                                            </div>
+                                            {errors.max_days_per_request && <p className="text-xs text-accent-500 mt-2 flex items-center gap-1"><X size={12}/> {errors.max_days_per_request}</p>}
+                                        </div>
+                                    )}
+                                </div>
+
+                                {/* Policy Flags */}
+                                <div className="bg-slate-50 dark:bg-slate-800/40 rounded-2xl p-5 border border-slate-100 dark:border-slate-800/60 space-y-4">
+                                    <p className="text-xs font-black text-slate-500 dark:text-slate-400">سياسات الاستحقاق والضوابط</p>
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <label className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(data.is_paid)}
+                                                onChange={e => setData('is_paid', e.target.checked)}
+                                                className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                            />
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">إجازة مدفوعة الأجر</span>
+                                        </label>
+
+                                        <label className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(data.requires_balance)}
+                                                onChange={e => setData(prev => ({
+                                                    ...prev,
+                                                    requires_balance: e.target.checked,
+                                                    default_days: e.target.checked ? prev.default_days : 0,
+                                                    allow_exception: e.target.checked ? prev.allow_exception : false,
+                                                }))}
+                                                className="rounded border-slate-300 text-primary-600 focus:ring-primary-500"
+                                            />
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">تخضع لرصيد سنوي محدد</span>
+                                        </label>
+
+                                        {data.requires_balance && (
+                                            <label className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={Boolean(data.allow_exception)}
+                                                    onChange={e => setData('allow_exception', e.target.checked)}
+                                                    className="rounded border-slate-300 text-purple-600 focus:ring-purple-500"
+                                                />
+                                                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">السماح بطلب استثنائي عند نفاد الرصيد</span>
+                                            </label>
+                                        )}
+
+                                        <label className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(data.requires_attachment)}
+                                                onChange={e => setData('requires_attachment', e.target.checked)}
+                                                className="rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                                            />
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">إلزام إرفاق مستند / تقرير طبي</span>
+                                        </label>
+
+                                        <label className="flex items-center gap-3 p-3 rounded-xl bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-700 cursor-pointer">
+                                            <input
+                                                type="checkbox"
+                                                checked={Boolean(data.is_active)}
+                                                onChange={e => setData('is_active', e.target.checked)}
+                                                className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                                            />
+                                            <span className="text-xs font-bold text-slate-800 dark:text-slate-200">النوع نشط ومتاح للموظفين</span>
+                                        </label>
                                     </div>
                                 </div>
 

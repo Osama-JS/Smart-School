@@ -21,6 +21,19 @@ class AcademicYear extends Model
         'is_active'    => 'boolean',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(function (self $academicYear) {
+            if ($academicYear->is_active) {
+                try {
+                    app(\App\Services\HR\LeavePolicyService::class)->ensureBranchBalancesForYear($academicYear);
+                } catch (\Throwable $e) {
+                    // Skip silently if tables/columns aren't migrated yet during setup
+                }
+            }
+        });
+    }
+
     // ── العلاقات ──
 
     public function branch()

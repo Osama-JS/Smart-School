@@ -3,10 +3,14 @@
 namespace App\Http\Controllers\HR;
 
 use App\Http\Controllers\Controller;
-use App\Models\EmployeeRequest;
+use App\Models\AcademicYear;
 use App\Models\Employee;
+use App\Models\EmployeeRequest;
+use App\Models\Holiday;
 use App\Models\LeaveBalance;
-use App\Models\Leave;
+use App\Services\AutomaticNotificationService;
+use App\Services\HR\EmployeeRequestWorkflowService;
+use App\Services\HR\LeavePolicyService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -14,160 +18,219 @@ use Inertia\Inertia;
 
 class EmployeeRequestController extends Controller
 {
-    // ── Admin/Manager Side: List all requests ──
-    public function index(Request $request)
-    {
+    // ── Admin/Manager/Specialist Side: List visible requests ──
+    public function index(
+        Request $request,
+        EmployeeRequestWorkflowService $workflowService,
+        LeavePolicyService $policyService
+    ) {
         $user = $request->user();
-        $isSystemAdmin = $user?->role?->name === 'مدير النظام';
+        if (! $workflowService->canAccessReviewPage($user)) {
+            abort(403, 'غير مصرح لك بمراجعة طلبات الموظفين.');
+        }
+
         $branchId = $user->branch_id ?? session('branch_id');
 
-        $query = EmployeeRequest::with(['employee.user', 'employee.jobGrade', 'manager'])
-            ->when(!$isSystemAdmin && $branchId, fn($q) => $q->where('branch_id', $branchId))
-            ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
-            ->when($request->filled('type'), fn($q) => $q->where('type', $request->type))
+        $baseQuery = $workflowService->scopeVisibleRequests(
+            EmployeeRequest::query(),
+            $user,
+            $branchId ? (int) $branchId : null
+        );
+
+        $query = (clone $baseQuery)
+            ->with(['employee.user', 'employee.jobGrade', 'employee.managers', 'manager', 'steps.actor'])
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('type'), fn ($q) => $q->where('type', $request->type))
+            ->when($request->filled('stage'), fn ($q) => $q->where('current_stage', $request->stage))
+            ->when($request->query('scope') === 'awaiting_me', fn ($q) => $workflowService->scopeAwaitingUser($q, $user))
             ->latest();
 
         $requests = $query->paginate(20)->withQueryString();
+        $requests->through(function (EmployeeRequest $req) use ($user, $workflowService) {
+            $req->setAttribute('can_review', $workflowService->canDecideStage($user, $req));
+
+            return $req;
+        });
 
         $stats = [
-            'pending'  => EmployeeRequest::when(!$isSystemAdmin && $branchId, fn($q) => $q->where('branch_id', $branchId))->where('status', 'pending')->count(),
-            'approved' => EmployeeRequest::when(!$isSystemAdmin && $branchId, fn($q) => $q->where('branch_id', $branchId))->where('status', 'approved')->count(),
-            'rejected' => EmployeeRequest::when(!$isSystemAdmin && $branchId, fn($q) => $q->where('branch_id', $branchId))->where('status', 'rejected')->count(),
+            'pending'     => (clone $baseQuery)->where('status', 'pending')->count(),
+            'approved'    => (clone $baseQuery)->where('status', 'approved')->count(),
+            'rejected'    => (clone $baseQuery)->where('status', 'rejected')->count(),
+            'awaiting_me' => $workflowService->scopeAwaitingUser(clone $baseQuery, $user)->count(),
         ];
 
-        // Fetch leave balances for employees currently displayed on this page
-        $employeeIds = collect($requests->items())->pluck('employee_id')->unique();
-        $leaveBalances = LeaveBalance::with('leaveType')
-            ->whereIn('employee_id', $employeeIds)
+        $displayedEmployees = collect($requests->items())
+            ->pluck('employee')
+            ->filter()
+            ->unique('id');
+
+        $employeeIds = $displayedEmployees->pluck('id')->values();
+        $activeYearIdsByBranch = AcademicYear::where('is_active', true)
             ->get()
-            ->groupBy('employee_id');
+            ->pluck('id', 'branch_id');
+        $fallbackActiveYear = AcademicYear::where('is_active', true)->first();
+
+        $employeeLeaveOptions = [];
+        foreach ($displayedEmployees as $emp) {
+            $emp->loadMissing('user');
+            $empYear = $emp->user?->branch_id
+                ? AcademicYear::currentForBranch($emp->user->branch_id)
+                : $fallbackActiveYear;
+            $employeeLeaveOptions[$emp->id] = $policyService->getEmployeeLeaveCatalog($emp, $empYear ?? $fallbackActiveYear);
+        }
+
+        // Active-year leave balances (legacy prop kept compatible for UI)
+        $targetYearIds = $activeYearIdsByBranch->values()->filter()->unique()->values();
+        $balances = LeaveBalance::with('leaveType')
+            ->whereIn('employee_id', $employeeIds)
+            ->when($targetYearIds->isNotEmpty(), fn ($q) => $q->whereIn('academic_year_id', $targetYearIds))
+            ->get();
+
+        $policyService->hydrateUsedDays($balances, $branchId ? (int) $branchId : null);
+        $leaveBalances = $balances->groupBy('employee_id');
 
         return Inertia::render('HR/Requests/Index', [
-            'requests'      => $requests,
-            'stats'         => $stats,
-            'types'         => EmployeeRequest::TYPES,
-            'statuses'      => EmployeeRequest::STATUSES,
-            'filters'       => $request->only(['status', 'type']),
-            'leaveBalances' => $leaveBalances,
+            'requests'             => $requests,
+            'stats'                => $stats,
+            'types'                => EmployeeRequest::TYPES,
+            'statuses'             => EmployeeRequest::STATUSES,
+            'stages'               => EmployeeRequest::STAGES,
+            'filters'              => $request->only(['status', 'type', 'stage', 'scope']),
+            'leaveBalances'        => $leaveBalances,
+            'employeeLeaveOptions' => $employeeLeaveOptions,
         ]);
     }
 
-    // ── Admin: Approve or Reject ──
-    public function review(Request $request, EmployeeRequest $employeeRequest)
-    {
+    // ── Specialist / Direct Manager: Approve or Reject ──
+    public function review(
+        Request $request,
+        EmployeeRequest $employeeRequest,
+        EmployeeRequestWorkflowService $workflowService,
+        AutomaticNotificationService $automaticNotificationService
+    ) {
+        if (! $workflowService->canDecideStage($request->user(), $employeeRequest)) {
+            abort(403, 'غير مصرح لك بالبتّ في هذا الطلب في مرحلته الحالية (' . $employeeRequest->current_stage_label . ').');
+        }
+
         $request->validate([
-            'status'           => 'required|in:approved,rejected',
-            'manager_notes'    => 'nullable|string|max:1000',
-            'manager_signature'=> 'nullable|string', // base64
-            'updated_details'  => 'nullable|array', // Allow admin to change some details (like leave_type_id)
+            'status'            => 'required|in:approved,rejected',
+            'manager_notes'     => 'required_if:status,rejected|nullable|string|max:1000',
+            'manager_signature' => 'nullable|string', // base64
+            'updated_details'   => 'nullable|array',
+        ], [
+            'manager_notes.required_if' => 'يرجى كتابة سبب الرفض.',
         ]);
 
-        if ($request->status === 'approved' && $employeeRequest->type === 'leave') {
-            $details = $request->filled('updated_details') ? array_merge($employeeRequest->details ?? [], $request->updated_details) : ($employeeRequest->details ?? []);
-            
-            $leaveTypeId = $details['leave_type_id'] ?? null;
-            $startDate = isset($details['start_date']) ? \Carbon\Carbon::parse($details['start_date']) : null;
-            $endDate = isset($details['end_date']) ? \Carbon\Carbon::parse($details['end_date']) : null;
-
-            if ($leaveTypeId && $startDate && $endDate) {
-                $requestedDays = $startDate->diffInDays($endDate) + 1;
-                
-                $academicYear = \App\Models\AcademicYear::where('is_active', true)
-                    ->where('branch_id', $employeeRequest->branch_id)
-                    ->first();
-
-                if (!$academicYear) {
-                    return back()->with('error', 'لا توجد سنة دراسية نشطة حالياً لإعتماد الطلب.');
-                }
-
-                $balance = \App\Models\LeaveBalance::where('employee_id', $employeeRequest->employee_id)
-                    ->where('academic_year_id', $academicYear->id)
-                    ->where('leave_type_id', $leaveTypeId)
-                    ->first();
-
-                if (!$balance) {
-                    return back()->with('error', 'الموظف لا يمتلك رصيد لهذا النوع من الإجازة.');
-                }
-
-                $remaining = max(0, $balance->total_days - $balance->used_days);
-                if ($requestedDays > $remaining) {
-                    return back()->with('error', "لا يمكن اعتماد الطلب. الرصيد المتبقي ({$remaining} يوم) أقل من الأيام المطلوبة ({$requestedDays} يوم).");
-                }
-            }
-        }
-
-        $employeeRequest->status       = $request->status;
-        $employeeRequest->manager_id   = $request->user()->id;
-        $employeeRequest->manager_notes= $request->manager_notes;
-        $employeeRequest->reviewed_at  = now();
-        
-        if ($request->filled('updated_details') && is_array($request->updated_details)) {
-            $employeeRequest->details = array_merge($employeeRequest->details ?? [], $request->updated_details);
-        }
-
+        $signaturePath = null;
         if ($request->filled('manager_signature') && Str::startsWith($request->manager_signature, 'data:image')) {
-            $employeeRequest->manager_signature = $this->saveBase64Signature($request->manager_signature, 'manager');
+            $signaturePath = $this->saveBase64Signature($request->manager_signature, 'manager');
         }
 
-        // Smart approval: if a leave request is approved, auto-create leave record & deduct balance
-        if ($request->status === 'approved' && $employeeRequest->type === 'leave') {
-            $this->processLeaveApproval($employeeRequest);
-        }
-
-        $employeeRequest->save();
-
-        // إرسال إشعار فوري للموظف بحالة الطلب (تطبيق الجوال، إشعار داخلي، بريد إلكتروني)
-        app(\App\Services\AutomaticNotificationService::class)->notifyEmployeeRequestDecision(
+        $result = $workflowService->decide(
+            $request->user(),
             $employeeRequest,
             $request->status,
-            $request->manager_notes
+            $request->manager_notes,
+            $signaturePath,
+            $request->filled('updated_details') && is_array($request->updated_details)
+                ? $request->updated_details
+                : null
+        );
+
+        if (! $result['ok']) {
+            return back()->with('error', $result['error']);
+        }
+
+        $updatedRequest = $result['request'];
+
+        if ($result['outcome'] === 'advanced') {
+            $automaticNotificationService->notifyEmployeeRequestStageAdvanced(
+                $updatedRequest,
+                $result['acted_stage_label'],
+                $result['next_stage_label'],
+                $request->manager_notes
+            );
+            $automaticNotificationService->notifyNewEmployeeRequest($updatedRequest, true);
+
+            return back()->with('success', 'تمت موافقة المدير المباشر وإحالة الطلب تلقائياً إلى شؤون الموظفين.');
+        }
+
+        $automaticNotificationService->notifyEmployeeRequestDecision(
+            $updatedRequest,
+            $request->status,
+            $request->manager_notes,
+            $result['acted_stage_label']
         );
 
         return back()->with('success', $request->status === 'approved' ? 'تم اعتماد الطلب بنجاح.' : 'تم رفض الطلب.');
     }
 
     // ── Employee Side: My Requests ──
-    public function myRequests(Request $request)
+    public function myRequests(Request $request, LeavePolicyService $policyService)
     {
-        $user    = $request->user();
-        $employee = Employee::where('user_id', $user->id)->first();
+        $user = $request->user();
+        $employee = Employee::with(['user', 'shifts'])->where('user_id', $user->id)->first();
 
-        if (!$employee) {
+        if (! $employee) {
             return redirect()->back()->with('error', 'لا يوجد سجل موظف مرتبط بحسابك.');
         }
 
-        $myRequests = EmployeeRequest::with(['employee.user', 'employee.jobGrade', 'manager'])
+        $myRequests = EmployeeRequest::with(['employee.user', 'employee.jobGrade', 'manager', 'steps.actor'])
             ->where('employee_id', $employee->id)
             ->latest()
             ->get();
 
-        $leaveBalances = LeaveBalance::with('leaveType')
-            ->where('employee_id', $employee->id)
-            ->get()
-            ->map(fn($b) => [
-                'id'               => $b->id,
-                'leave_type_id'    => $b->leave_type_id,
-                'leave_type_name'  => $b->leaveType?->name,
-                'total_days'       => $b->total_days,
-                'used_days'        => $b->used_days,
-                'remaining_days'   => max(0, $b->total_days - $b->used_days),
-            ]);
+        $academicYear = ($user->branch_id ? AcademicYear::currentForBranch($user->branch_id) : null)
+            ?? AcademicYear::where('is_active', true)->first();
+
+        $leaveOptions = $policyService->getEmployeeLeaveCatalog($employee, $academicYear);
+
+        $leaveBalances = collect($leaveOptions)
+            ->where('requires_balance', true)
+            ->values()
+            ->all();
+
+        $workingDays = $policyService->resolveWorkingDays($employee, $academicYear, $user->branch_id ? (int) $user->branch_id : null);
+
+        $holidays = Holiday::query()
+            ->when($user->branch_id, function ($q) use ($user) {
+                $q->where(fn ($sq) => $sq->where('branch_id', $user->branch_id)->orWhereNull('branch_id'));
+            })
+            ->when($academicYear, function ($q) use ($academicYear) {
+                $q->whereDate('end_date', '>=', $academicYear->start_date)
+                    ->whereDate('start_date', '<=', $academicYear->end_date);
+            })
+            ->get(['id', 'name', 'start_date', 'end_date'])
+            ->map(fn ($h) => [
+                'id'         => $h->id,
+                'name'       => $h->name,
+                'start_date' => $h->start_date?->format('Y-m-d'),
+                'end_date'   => $h->end_date?->format('Y-m-d'),
+            ])
+            ->values();
 
         return Inertia::render('HR/Requests/MyRequests', [
             'myRequests'    => $myRequests,
             'leaveBalances' => $leaveBalances,
+            'leaveOptions'  => $leaveOptions,
+            'workingDays'   => $workingDays,
+            'holidays'      => $holidays,
+            'academicYear'  => $academicYear ? ['id' => $academicYear->id, 'name' => $academicYear->name] : null,
             'types'         => EmployeeRequest::TYPES,
             'statuses'      => EmployeeRequest::STATUSES,
         ]);
     }
 
     // ── Employee: Submit new request ──
-    public function store(Request $request)
-    {
-        $user    = $request->user();
-        $employee = Employee::where('user_id', $user->id)->first();
+    public function store(
+        Request $request,
+        EmployeeRequestWorkflowService $workflowService,
+        LeavePolicyService $policyService
+    ) {
+        $user = $request->user();
+        $employee = Employee::with(['user', 'shifts'])->where('user_id', $user->id)->first();
 
-        if (!$employee) {
+        if (! $employee) {
             return back()->with('error', 'لا يوجد سجل موظف مرتبط بحسابك.');
         }
 
@@ -175,14 +238,19 @@ class EmployeeRequestController extends Controller
             'type'               => 'required|in:' . implode(',', array_keys(EmployeeRequest::TYPES)),
             'employee_notes'     => 'nullable|string|max:1000',
             'employee_signature' => 'required|string', // base64
+            'attachment'         => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:5120',
         ];
 
-        $messages = [];
+        $messages = [
+            'attachment.mimes' => 'المرفق يجب أن يكون بصيغة PDF أو صورة (JPG, PNG, WEBP).',
+            'attachment.max'   => 'حجم المرفق يجب ألا يتجاوز 5 ميجابايت.',
+        ];
 
         if ($request->type === 'leave') {
             $rules['details.start_date'] = 'required|date';
             $rules['details.end_date'] = 'required|date|after_or_equal:details.start_date';
             $rules['details.leave_type_id'] = 'required|exists:leave_types,id';
+            $rules['details.overflow_mode'] = 'nullable|in:within_balance,split_unpaid,exception,no_balance_required';
 
             $messages['details.start_date.required'] = 'تاريخ البداية مطلوب للإجازة.';
             $messages['details.end_date.required'] = 'تاريخ النهاية مطلوب للإجازة.';
@@ -194,93 +262,49 @@ class EmployeeRequestController extends Controller
 
         $request->validate($rules, $messages);
 
+        $details = $request->details ?? [];
+        $storedAttachmentPath = null;
+
+        if ($request->hasFile('attachment')) {
+            $storedAttachmentPath = $request->file('attachment')->store('hr/leave-attachments', 'public');
+            $details['attachment_path'] = $storedAttachmentPath;
+        }
+
         if ($request->type === 'leave') {
-            $academicYear = \App\Models\AcademicYear::where('is_active', true)
-                ->where('branch_id', $user->branch_id)
-                ->first();
+            $overflowMode = (string) ($details['overflow_mode'] ?? '');
+            if ($overflowMode === 'exception' && trim((string) $request->employee_notes) === '') {
+                if ($storedAttachmentPath) {
+                    Storage::disk('public')->delete($storedAttachmentPath);
+                }
 
-            if (!$academicYear) {
-                return back()->with('error', 'لا توجد سنة دراسية نشطة حالياً في فرعك لتقديم طلب إجازة.');
+                return back()->withErrors([
+                    'employee_notes' => 'يرجى كتابة مبررات طلب الإجازة الاستثنائية في حقل الملاحظات.',
+                ]);
             }
 
-            $leaveTypeId = $request->details['leave_type_id'];
-            $startDate = \Carbon\Carbon::parse($request->details['start_date']);
-            $endDate = \Carbon\Carbon::parse($request->details['end_date']);
-            $requestedDays = $startDate->diffInDays($endDate) + 1;
+            $eval = $policyService->evaluateLeaveRequest($employee, $details);
 
-            $balance = LeaveBalance::where('employee_id', $employee->id)
-                ->where('academic_year_id', $academicYear->id)
-                ->where('leave_type_id', $leaveTypeId)
-                ->first();
+            if (! $eval['ok']) {
+                if ($storedAttachmentPath) {
+                    Storage::disk('public')->delete($storedAttachmentPath);
+                }
 
-            if (!$balance) {
-                return back()->withErrors(['details.leave_type_id' => 'لا يوجد رصيد متاح لك من هذا النوع في السنة الدراسية الحالية.']);
+                return back()->withErrors([
+                    $eval['field'] ?? 'details.leave_type_id' => $eval['error'],
+                ]);
             }
 
-            // Check approved Leaves overlap
-            $hasOverlapLeave = Leave::where('employee_id', $employee->id)
-                ->where('status', 'approved')
-                ->where(function($query) use ($startDate, $endDate) {
-                    $query->whereBetween('start_date', [$startDate, $endDate])
-                        ->orWhereBetween('end_date', [$startDate, $endDate])
-                        ->orWhere(function($q) use ($startDate, $endDate) {
-                            $q->where('start_date', '<=', $startDate)
-                              ->where('end_date', '>=', $endDate);
-                        });
-                })->exists();
-
-            if ($hasOverlapLeave) {
-                return back()->withErrors(['details.start_date' => 'يوجد لديك إجازة معتمدة مسبقاً تتعارض مع التواريخ المطلوبة.']);
-            }
-
-            // Check pending/approved Requests overlap
-            $hasOverlapRequest = EmployeeRequest::where('employee_id', $employee->id)
-                ->where('type', 'leave')
-                ->whereIn('status', ['pending', 'approved'])
-                ->get()
-                ->contains(function($req) use ($startDate, $endDate) {
-                    if (empty($req->details['start_date']) || empty($req->details['end_date'])) return false;
-                    $reqStart = \Carbon\Carbon::parse($req->details['start_date'])->startOfDay();
-                    $reqEnd = \Carbon\Carbon::parse($req->details['end_date'])->startOfDay();
-                    $s = $startDate->copy()->startOfDay();
-                    $e = $endDate->copy()->startOfDay();
-                    return ($reqStart->between($s, $e) || $reqEnd->between($s, $e) || ($reqStart->lte($s) && $reqEnd->gte($e)));
-                });
-
-            if ($hasOverlapRequest) {
-                return back()->withErrors(['details.start_date' => 'يوجد لديك طلب إجازة آخر معلق أو معتمد يتعارض مع التواريخ المطلوبة.']);
-            }
-
-            // Calculate remaining balance considering other pending requests
-            $remaining = max(0, $balance->total_days - $balance->used_days);
-
-            $pendingRequestedDays = EmployeeRequest::where('employee_id', $employee->id)
-                ->where('type', 'leave')
-                ->where('status', 'pending')
-                ->get()
-                ->filter(function($req) use ($leaveTypeId) {
-                    return isset($req->details['leave_type_id']) && $req->details['leave_type_id'] == $leaveTypeId;
-                })
-                ->sum(function($req) {
-                    if (isset($req->details['start_date']) && isset($req->details['end_date'])) {
-                        return \Carbon\Carbon::parse($req->details['start_date'])->diffInDays(\Carbon\Carbon::parse($req->details['end_date'])) + 1;
-                    }
-                    return 0;
-                });
-
-            if ($requestedDays > ($remaining - $pendingRequestedDays)) {
-                $actualRemaining = $remaining - $pendingRequestedDays;
-                return back()->withErrors(['details.end_date' => "الرصيد غير كافٍ. المتبقي: {$actualRemaining} يوم (شامل الطلبات المعلقة)، والمطلوب: {$requestedDays} يوم."]);
-            }
+            $details = $eval['normalized_details'];
         }
 
         $newRequest = new EmployeeRequest();
         $newRequest->employee_id    = $employee->id;
         $newRequest->branch_id      = $user->branch_id;
         $newRequest->type           = $request->type;
-        $newRequest->details        = $request->details ?? [];
+        $newRequest->details        = $details;
         $newRequest->employee_notes = $request->employee_notes;
         $newRequest->status         = 'pending';
+        $newRequest->current_stage  = $workflowService->resolveInitialStage($employee, $request->type);
 
         if ($request->filled('employee_signature') && Str::startsWith($request->employee_signature, 'data:image')) {
             $newRequest->employee_signature = $this->saveBase64Signature($request->employee_signature, 'employee');
@@ -288,62 +312,25 @@ class EmployeeRequestController extends Controller
 
         $newRequest->save();
 
-        // إشعار فوري لمدير الفرع والـ HR بوجود طلب جديد بانتظار الاعتماد
-        app(\App\Services\AutomaticNotificationService::class)->notifyNewEmployeeRequest($newRequest);
+        // إشعار فوري للجهة المختصة بالمرحلة الأولى (المدير المباشر / الصيانة / المشتريات / الحسابات / شؤون الموظفين)
+        app(AutomaticNotificationService::class)->notifyNewEmployeeRequest($newRequest);
 
-        return back()->with('success', 'تم تقديم طلبك بنجاح وهو الآن قيد المراجعة.');
-    }
+        $stageLabel = EmployeeRequest::STAGES[$newRequest->current_stage] ?? 'قيد المراجعة';
 
-    // ── Private Helpers ──
-    private function processLeaveApproval(EmployeeRequest $employeeRequest): void
-    {
-        $details = $employeeRequest->details ?? [];
-        if (empty($details['start_date']) || empty($details['end_date'])) {
-            return;
-        }
-
-        $academicYear = \App\Models\AcademicYear::where('is_active', true)
-            ->where('branch_id', $employeeRequest->branch_id)
-            ->first();
-
-        $startDate = \Carbon\Carbon::parse($details['start_date'])->format('Y-m-d');
-        $endDate = \Carbon\Carbon::parse($details['end_date'])->format('Y-m-d');
-
-        // Create leave record
-        Leave::create([
-            'employee_id'      => $employeeRequest->employee_id,
-            'leave_type_id'    => $details['leave_type_id'] ?? null,
-            'academic_year_id' => $academicYear ? $academicYear->id : null,
-            'start_date'       => $startDate,
-            'end_date'         => $endDate,
-            'reason'           => $employeeRequest->employee_notes ?? 'طلب إجازة معتمد',
-            'status'           => 'approved',
-        ]);
-
-        $this->updateAttendanceForLeave($employeeRequest->employee_id, $startDate, $endDate);
-    }
-
-    private function updateAttendanceForLeave(int $employeeId, string $startDate, string $endDate): void
-    {
-        $start = \Carbon\Carbon::parse($startDate)->format('Y-m-d');
-        $end = \Carbon\Carbon::parse($endDate)->format('Y-m-d');
-
-        \App\Models\Attendance::where('employee_id', $employeeId)
-            ->whereBetween('date', [$start, $end])
-            ->whereIn('status', ['absent', 'weekend', 'excused'])
-            ->update(['status' => 'leave']);
+        return back()->with('success', "تم تقديم طلبك بنجاح ({$stageLabel}).");
     }
 
     private function saveBase64Signature(string $base64String, string $prefix): ?string
     {
-        if (!preg_match('/^data:image\/(\w+);base64,/', $base64String, $type)) {
+        if (! preg_match('/^data:image\/(\w+);base64,/', $base64String, $type)) {
             return null;
         }
-        $data     = substr($base64String, strpos($base64String, ',') + 1);
-        $ext      = strtolower($type[1]);
-        $decoded  = base64_decode($data);
+        $data = substr($base64String, strpos($base64String, ',') + 1);
+        $ext = strtolower($type[1]);
+        $decoded = base64_decode($data);
         $fileName = 'employee-requests/signatures/' . $prefix . '_' . uniqid() . '.' . $ext;
         Storage::disk('public')->put($fileName, $decoded);
+
         return $fileName;
     }
 }

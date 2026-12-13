@@ -22,21 +22,36 @@ use App\Models\StudentAchievement;
 use App\Models\StudentViolation;
 use App\Models\StudyPlan;
 use App\Models\User;
+use App\Services\Executive\ExecutiveCache;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 use Spatie\LaravelPdf\Facades\Pdf;
 
 class ChairmanDashboardController extends Controller
 {
+    protected array $columnCache = [];
+
     public function index(Request $request)
     {
         $period = in_array($request->query('period'), ['today', 'week', 'month', 'year'], true)
             ? $request->query('period')
             : 'month';
 
-        $data = $this->buildExecutiveMetrics($period);
+        $cacheKey = ExecutiveCache::dashboardKey($period);
+        if ($request->boolean('refresh')) {
+            Cache::forget($cacheKey);
+        }
+
+        $data = Cache::remember(
+            $cacheKey,
+            ExecutiveCache::DASHBOARD_TTL_SECONDS,
+            fn () => $this->buildExecutiveMetrics($period)
+        );
 
         return Inertia::render('Executive/ChairmanDashboard', $data);
     }
@@ -49,9 +64,11 @@ class ChairmanDashboardController extends Controller
         ]);
 
         $rawBranchId = $validated['branch_id'];
+        $previousBranchId = $request->session()->get('chairman_active_branch_id', 'all');
 
         if ($rawBranchId === 'all' || $rawBranchId === '' || $rawBranchId === null) {
             $request->session()->put('chairman_active_branch_id', 'all');
+            $this->logBranchSwitch($previousBranchId, null, 'جميع الفروع');
             $message = 'تم التبديل إلى النظرة الشاملة لجميع الفروع.';
             $target = $this->sanitizeRedirect($validated['redirect_to'] ?? null) ?? route('executive.dashboard');
 
@@ -60,6 +77,7 @@ class ChairmanDashboardController extends Controller
 
         $branch = Branch::findOrFail((int) $rawBranchId);
         $request->session()->put('chairman_active_branch_id', $branch->id);
+        $this->logBranchSwitch($previousBranchId, $branch, $branch->name);
 
         $redirectTo = $this->sanitizeRedirect($validated['redirect_to'] ?? null);
         $message = "تم تفعيل نطاق إدارة فرع: {$branch->name} بصلاحية التعديل والاعتماد الكاملة.";
@@ -71,26 +89,42 @@ class ChairmanDashboardController extends Controller
         return redirect()->back()->with('success', $message);
     }
 
+    protected function logBranchSwitch(mixed $previousBranchId, ?Branch $branch, string $targetLabel): void
+    {
+        $userId = auth()->id();
+        if (! $userId) {
+            return;
+        }
+
+        ActivityLog::withoutEvents(function () use ($userId, $previousBranchId, $branch, $targetLabel) {
+            ActivityLog::create([
+                'user_id'    => $userId,
+                'branch_id'  => $branch?->id,
+                'action'     => "تبديل نطاق فرع رئيس مجلس الإدارة إلى: {$targetLabel}",
+                'table_name' => 'branches',
+                'old_values' => ['chairman_active_branch_id' => $previousBranchId],
+                'new_values' => ['chairman_active_branch_id' => $branch ? $branch->id : 'all'],
+            ]);
+        });
+    }
+
     public function showBranch(Branch $branch)
     {
         $branch->load('manager');
         $today = Carbon::today();
         $monthStart = Carbon::now()->startOfMonth();
 
-        $studentRoleIds = Role::where('name', 'طالب')->pluck('id');
-        $teacherRoleIds = Role::where('name', 'معلم')->pluck('id');
+        $studentRoleIds = Role::studentIds();
+        $teacherRoleIds = Role::teacherIds();
 
-        $branchStudentIds = User::where('branch_id', $branch->id)
-            ->whereIn('role_id', $studentRoleIds)
-            ->pluck('id');
-
-        $studentsCount = $branchStudentIds->count();
+        $studentsCount = $this->activeEnrolledStudentUsersQuery($branch->id)->count();
         $teachersCount = User::where('branch_id', $branch->id)
+            ->where('is_active', true)
             ->whereIn('role_id', $teacherRoleIds)
             ->count();
 
         $employeesQuery = Employee::with(['user.role', 'department', 'jobGrade'])
-            ->whereHas('user', fn ($q) => $q->where('branch_id', $branch->id));
+            ->whereHas('user', fn ($q) => $q->where('branch_id', $branch->id)->where('is_active', true));
         $employeesCount = (clone $employeesQuery)->count();
         $employees = (clone $employeesQuery)
             ->latest()
@@ -106,9 +140,9 @@ class ChairmanDashboardController extends Controller
                 'is_active'  => (bool) ($emp->user?->is_active ?? true),
             ]);
 
-        $divisions = Division::with(['grade'])
+        $divisions = $this->activeDivisionsQuery($branch->id)
+            ->with(['grade'])
             ->withCount(['enrollments' => fn ($q) => $q->where('status', 'active')])
-            ->where('branch_id', $branch->id)
             ->orderBy('grade_id')
             ->get()
             ->map(fn ($div) => [
@@ -118,22 +152,41 @@ class ChairmanDashboardController extends Controller
                 'students_count' => $div->enrollments_count ?? 0,
             ]);
 
-        // Today Attendance
-        $empAttTotal = Attendance::where('branch_id', $branch->id)->whereDate('date', $today)->count();
-        $empAttPresent = Attendance::where('branch_id', $branch->id)->whereDate('date', $today)->whereIn('status', ['present', 'late'])->count();
+        // Today Attendance (single aggregated SQL query each, avoiding whereIn on all student IDs)
+        $empAttAgg = DB::table('attendances')
+            ->where('branch_id', $branch->id)
+            ->whereDate('date', $today)
+            ->select(
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+            )
+            ->first();
+        $empAttTotal = (int) ($empAttAgg->total ?? 0);
+        $empAttPresent = (int) ($empAttAgg->present_cnt ?? 0);
         $empAttendanceRate = $empAttTotal > 0 ? round(($empAttPresent / $empAttTotal) * 100, 1) : 0;
 
-        $stuAttTotal = $branchStudentIds->isNotEmpty()
-            ? AttendanceLog::whereDate('attendance_date', $today)->whereIn('user_id', $branchStudentIds)->count()
-            : 0;
-        $stuAttPresent = $branchStudentIds->isNotEmpty()
-            ? AttendanceLog::whereDate('attendance_date', $today)->whereIn('user_id', $branchStudentIds)->whereIn('status', ['present', 'late'])->count()
-            : 0;
+        $stuAttQuery = DB::table('attendance_logs')
+            ->join('users', 'users.id', '=', 'attendance_logs.user_id')
+            ->where('users.branch_id', $branch->id)
+            ->where('users.is_active', true)
+            ->whereIn('users.role_id', $studentRoleIds)
+            ->whereDate('attendance_logs.attendance_date', $today);
+        $this->applyActiveEnrollmentExists($stuAttQuery);
+        $stuAttAgg = $stuAttQuery
+            ->select(
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN attendance_logs.status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+            )
+            ->first();
+        $stuAttTotal = (int) ($stuAttAgg->total ?? 0);
+        $stuAttPresent = (int) ($stuAttAgg->present_cnt ?? 0);
         $stuAttendanceRate = $stuAttTotal > 0 ? round(($stuAttPresent / $stuAttTotal) * 100, 1) : 0;
 
-        $pendingRequests = EmployeeRequest::with(['employee.user'])
-            ->where('branch_id', $branch->id)
-            ->where('status', 'pending')
+        $pendingRequestsQuery = EmployeeRequest::where('branch_id', $branch->id)
+            ->where('status', 'pending');
+        $pendingRequestsCount = (clone $pendingRequestsQuery)->count();
+        $pendingRequests = (clone $pendingRequestsQuery)
+            ->with(['employee.user'])
             ->latest()
             ->take(15)
             ->get()
@@ -198,7 +251,7 @@ class ChairmanDashboardController extends Controller
                 'divisions_count'          => $divisions->count(),
                 'employee_attendance_rate' => $empAttendanceRate,
                 'student_attendance_rate'  => $stuAttendanceRate,
-                'pending_requests_count'   => $pendingRequests->count(),
+                'pending_requests_count'   => $pendingRequestsCount,
                 'pending_leaves_count'     => $pendingLeavesCount,
                 'classroom_visits_month'   => $classroomVisitsCount,
                 'violations_month'         => $violationsCount,
@@ -221,18 +274,29 @@ class ChairmanDashboardController extends Controller
             ? $request->query('period')
             : 'month';
 
-        $data = $this->buildExecutiveMetrics($period);
+        $data = Cache::remember(
+            ExecutiveCache::dashboardKey($period),
+            ExecutiveCache::DASHBOARD_TTL_SECONDS,
+            fn () => $this->buildExecutiveMetrics($period)
+        );
         $data['generatedAt'] = now()->format('Y-m-d H:i');
         $data['generatedBy'] = auth()->user()?->name ?? 'رئيس مجلس الإدارة';
 
         $fileName = 'executive-branches-report-' . now()->format('Y-m-d') . '.pdf';
         $tempPath = storage_path('app/temp-' . uniqid('exec-report-', true) . '.pdf');
 
-        Pdf::view('pdf.executive.branches-summary', $data)
-            ->format('A4')
-            ->landscape()
-            ->margins(10, 10, 12, 10)
-            ->save($tempPath);
+        try {
+            Pdf::view('pdf.executive.branches-summary', $data)
+                ->format('A4')
+                ->landscape()
+                ->margins(10, 10, 12, 10)
+                ->save($tempPath);
+        } catch (\Throwable $e) {
+            if (file_exists($tempPath)) {
+                @unlink($tempPath);
+            }
+            throw $e;
+        }
 
         return response()->download($tempPath, $fileName)->deleteFileAfterSend(true);
     }
@@ -247,84 +311,219 @@ class ChairmanDashboardController extends Controller
             default => $today->copy()->startOfMonth(),
         };
 
-        $studentRoleIds = Role::where('name', 'طالب')->pluck('id');
-        $teacherRoleIds = Role::where('name', 'معلم')->pluck('id');
-        $managerRoleIds = Role::whereIn('name', ['مدير الفرع', 'مدير فرع'])->pluck('id');
+        $studentRoleIds = Role::studentIds();
+        $teacherRoleIds = Role::teacherIds();
+        $managerRoleIds = Role::branchManagerIds();
 
         $branches = Branch::with('manager')->orderBy('name')->get();
         $totalBranches = $branches->count();
         $activeBranches = $branches->where('is_active', true)->count();
 
-        $totalStudents = User::whereIn('role_id', $studentRoleIds)->count();
-        $totalTeachers = User::whereIn('role_id', $teacherRoleIds)->count();
-        $totalEmployees = Employee::count();
-        $totalManagers = $managerRoleIds->isNotEmpty() ? User::whereIn('role_id', $managerRoleIds)->count() : 0;
-        $totalDivisions = Division::count();
+        // Batch per-branch counts (eliminates N+1 queries)
+        $studentsByBranch = $this->activeEnrolledStudentUsersQuery()
+            ->select('users.branch_id', DB::raw('COUNT(DISTINCT users.id) as cnt'))
+            ->groupBy('users.branch_id')
+            ->pluck('cnt', 'branch_id');
+        $totalStudents = (int) $studentsByBranch->sum();
 
-        // Today global attendance
-        $empAttTotalAll = Attendance::whereDate('date', $today)->count();
-        $empAttPresentAll = Attendance::whereDate('date', $today)->whereIn('status', ['present', 'late'])->count();
+        $teachersByBranch = $teacherRoleIds->isNotEmpty()
+            ? DB::table('users')
+                ->where('is_active', true)
+                ->whereIn('role_id', $teacherRoleIds)
+                ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('branch_id')
+                ->pluck('cnt', 'branch_id')
+            : collect();
+        $totalTeachers = (int) $teachersByBranch->sum();
+
+        $employeesByBranch = DB::table('employees')
+            ->join('users', 'users.id', '=', 'employees.user_id')
+            ->where('users.is_active', true)
+            ->select('users.branch_id', DB::raw('COUNT(DISTINCT employees.id) as cnt'))
+            ->groupBy('users.branch_id')
+            ->pluck('cnt', 'branch_id');
+        $totalEmployees = (int) $employeesByBranch->sum();
+
+        $totalManagers = $managerRoleIds->isNotEmpty()
+            ? User::where('is_active', true)->whereIn('role_id', $managerRoleIds)->count()
+            : 0;
+
+        $divisionsByBranch = $this->activeDivisionsQuery()
+            ->select('divisions.branch_id', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('divisions.branch_id')
+            ->pluck('cnt', 'branch_id');
+        $totalDivisions = (int) $divisionsByBranch->sum();
+
+        // Period-aligned attendance grouped by branch
+        $sinceDateStr = $sinceDate->toDateString();
+        $todayStr = $today->toDateString();
+
+        $empAttByBranch = DB::table('attendances')
+            ->whereDate('date', '>=', $sinceDateStr)
+            ->whereDate('date', '<=', $todayStr)
+            ->select(
+                'branch_id',
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+            )
+            ->groupBy('branch_id')
+            ->get()
+            ->keyBy('branch_id');
+
+        $empAttTotalAll = (int) $empAttByBranch->sum('total');
+        $empAttPresentAll = (int) $empAttByBranch->sum('present_cnt');
         $globalEmpAttRate = $empAttTotalAll > 0 ? round(($empAttPresentAll / $empAttTotalAll) * 100, 1) : 0;
 
-        $allStudentIds = User::whereIn('role_id', $studentRoleIds)->pluck('id');
-        $stuAttTotalAll = $allStudentIds->isNotEmpty()
-            ? AttendanceLog::whereDate('attendance_date', $today)->whereIn('user_id', $allStudentIds)->count()
-            : 0;
-        $stuAttPresentAll = $allStudentIds->isNotEmpty()
-            ? AttendanceLog::whereDate('attendance_date', $today)->whereIn('user_id', $allStudentIds)->whereIn('status', ['present', 'late'])->count()
-            : 0;
+        $stuAttByBranch = collect();
+        if ($studentRoleIds->isNotEmpty()) {
+            $stuAttQuery = DB::table('attendance_logs')
+                ->join('users', 'users.id', '=', 'attendance_logs.user_id')
+                ->where('users.is_active', true)
+                ->whereIn('users.role_id', $studentRoleIds)
+                ->whereDate('attendance_logs.attendance_date', '>=', $sinceDateStr)
+                ->whereDate('attendance_logs.attendance_date', '<=', $todayStr);
+            $this->applyActiveEnrollmentExists($stuAttQuery);
+            $stuAttByBranch = $stuAttQuery
+                ->select(
+                    'users.branch_id',
+                    DB::raw('COUNT(*) as total'),
+                    DB::raw("SUM(CASE WHEN attendance_logs.status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+                )
+                ->groupBy('users.branch_id')
+                ->get()
+                ->keyBy('branch_id');
+        }
+
+        $stuAttTotalAll = (int) $stuAttByBranch->sum('total');
+        $stuAttPresentAll = (int) $stuAttByBranch->sum('present_cnt');
         $globalStuAttRate = $stuAttTotalAll > 0 ? round(($stuAttPresentAll / $stuAttTotalAll) * 100, 1) : 0;
 
-        // Pending executive items across all branches
-        $pendingRequestsCount = EmployeeRequest::where('status', 'pending')->count();
-        $pendingLeavesCount = Leave::where('status', 'pending')->count();
-        $pendingAppraisalsCount = EmployeeAppraisal::whereIn('status', ['pending_manager', 'pending_hr', 'pending_self'])->count();
+        // Previous-period comparison deltas for attendance KPIs
+        $periodDays = $sinceDate->diffInDays($today) + 1;
+        $prevEnd = $sinceDate->copy()->subDay();
+        $prevStart = $prevEnd->copy()->subDays($periodDays - 1);
+        $prevStartStr = $prevStart->toDateString();
+        $prevEndStr = $prevEnd->toDateString();
+
+        $prevEmpAgg = DB::table('attendances')
+            ->whereDate('date', '>=', $prevStartStr)
+            ->whereDate('date', '<=', $prevEndStr)
+            ->select(
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+            )
+            ->first();
+        $prevEmpTotal = (int) ($prevEmpAgg->total ?? 0);
+        $prevEmpPresent = (int) ($prevEmpAgg->present_cnt ?? 0);
+        $prevEmpRate = $prevEmpTotal > 0 ? round(($prevEmpPresent / $prevEmpTotal) * 100, 1) : 0;
+        $empAttendanceDelta = ($empAttTotalAll > 0 && $prevEmpTotal > 0) ? round($globalEmpAttRate - $prevEmpRate, 1) : null;
+
+        $prevStuTotal = 0;
+        $prevStuPresent = 0;
+        if ($studentRoleIds->isNotEmpty()) {
+            $prevStuQuery = DB::table('attendance_logs')
+                ->join('users', 'users.id', '=', 'attendance_logs.user_id')
+                ->where('users.is_active', true)
+                ->whereIn('users.role_id', $studentRoleIds)
+                ->whereDate('attendance_logs.attendance_date', '>=', $prevStartStr)
+                ->whereDate('attendance_logs.attendance_date', '<=', $prevEndStr);
+            $this->applyActiveEnrollmentExists($prevStuQuery);
+            $prevStuAgg = $prevStuQuery
+                ->select(
+                    DB::raw('COUNT(*) as total'),
+                    DB::raw("SUM(CASE WHEN attendance_logs.status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+                )
+                ->first();
+            $prevStuTotal = (int) ($prevStuAgg->total ?? 0);
+            $prevStuPresent = (int) ($prevStuAgg->present_cnt ?? 0);
+        }
+        $prevStuRate = $prevStuTotal > 0 ? round(($prevStuPresent / $prevStuTotal) * 100, 1) : 0;
+        $stuAttendanceDelta = ($stuAttTotalAll > 0 && $prevStuTotal > 0) ? round($globalStuAttRate - $prevStuRate, 1) : null;
+
+        // Pending executive items grouped by branch
+        $pendingReqsByBranch = DB::table('employee_requests')
+            ->where('status', 'pending')
+            ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('branch_id')
+            ->pluck('cnt', 'branch_id');
+        $pendingRequestsCount = (int) $pendingReqsByBranch->sum();
+
+        $pendingLeavesByBranch = DB::table('leaves')
+            ->join('employees', 'employees.id', '=', 'leaves.employee_id')
+            ->join('users', 'users.id', '=', 'employees.user_id')
+            ->where('leaves.status', 'pending')
+            ->select('users.branch_id', DB::raw('COUNT(*) as cnt'))
+            ->groupBy('users.branch_id')
+            ->pluck('cnt', 'branch_id');
+        $pendingLeavesCount = (int) $pendingLeavesByBranch->sum();
+
+        $pendingAppraisalsCount = EmployeeAppraisal::where('status', 'pending_hr')->count();
         $pendingStudyPlansCount = StudyPlan::where('status', 'pending')->count();
         $unreviewedPrepsCount = LessonPreparation::where('status', 'published')->whereNull('reviewed_at')->count();
 
-        // Branch-by-branch comparison matrix
-        $branchesMatrix = $branches->map(function (Branch $branch) use ($today, $sinceDate, $studentRoleIds, $teacherRoleIds) {
-            $bStudentIds = User::where('branch_id', $branch->id)->whereIn('role_id', $studentRoleIds)->pluck('id');
-            $studentsCount = $bStudentIds->count();
-            $teachersCount = User::where('branch_id', $branch->id)->whereIn('role_id', $teacherRoleIds)->count();
-            $employeesCount = Employee::whereHas('user', fn ($q) => $q->where('branch_id', $branch->id))->count();
-            $divisionsCount = Division::where('branch_id', $branch->id)->count();
+        // Batch period metrics by branch
+        $visitsByBranch = $this->safeCountClassroomVisitsByBranch($sinceDate);
+        $violationsByBranch = $this->safeCountStudentViolationsByBranch($sinceDate);
+        $achievementsByBranch = $this->safeCountStudentAchievementsByBranch($sinceDate);
+        $reportsByBranch = $this->safeCountReportsByBranch($sinceDate);
 
-            $empTotal = Attendance::where('branch_id', $branch->id)->whereDate('date', $today)->count();
-            $empPresent = Attendance::where('branch_id', $branch->id)->whereDate('date', $today)->whereIn('status', ['present', 'late'])->count();
+        // Branch-by-branch comparison matrix (zero SQL inside loop)
+        $branchesMatrix = $branches->map(function (Branch $branch) use (
+            $studentsByBranch,
+            $teachersByBranch,
+            $employeesByBranch,
+            $divisionsByBranch,
+            $empAttByBranch,
+            $stuAttByBranch,
+            $pendingReqsByBranch,
+            $pendingLeavesByBranch,
+            $visitsByBranch,
+            $violationsByBranch,
+            $achievementsByBranch,
+            $reportsByBranch
+        ) {
+            $studentsCount = (int) ($studentsByBranch[$branch->id] ?? 0);
+            $teachersCount = (int) ($teachersByBranch[$branch->id] ?? 0);
+            $employeesCount = (int) ($employeesByBranch[$branch->id] ?? 0);
+            $divisionsCount = (int) ($divisionsByBranch[$branch->id] ?? 0);
+
+            $empRow = $empAttByBranch->get($branch->id);
+            $empTotal = (int) ($empRow->total ?? 0);
+            $empPresent = (int) ($empRow->present_cnt ?? 0);
             $empRate = $empTotal > 0 ? round(($empPresent / $empTotal) * 100, 1) : 0;
 
-            $stuTotal = $bStudentIds->isNotEmpty()
-                ? AttendanceLog::whereDate('attendance_date', $today)->whereIn('user_id', $bStudentIds)->count()
-                : 0;
-            $stuPresent = $bStudentIds->isNotEmpty()
-                ? AttendanceLog::whereDate('attendance_date', $today)->whereIn('user_id', $bStudentIds)->whereIn('status', ['present', 'late'])->count()
-                : 0;
+            $stuRow = $stuAttByBranch->get($branch->id);
+            $stuTotal = (int) ($stuRow->total ?? 0);
+            $stuPresent = (int) ($stuRow->present_cnt ?? 0);
             $stuRate = $stuTotal > 0 ? round(($stuPresent / $stuTotal) * 100, 1) : 0;
 
-            $pendingReqs = EmployeeRequest::where('branch_id', $branch->id)->where('status', 'pending')->count();
-            $pendingLeaves = Leave::where('status', 'pending')
-                ->whereHas('employee.user', fn ($q) => $q->where('branch_id', $branch->id))
-                ->count();
+            $pendingReqs = (int) ($pendingReqsByBranch[$branch->id] ?? 0);
+            $pendingLeaves = (int) ($pendingLeavesByBranch[$branch->id] ?? 0);
 
-            $visitsCount = $this->safeCountClassroomVisits($branch->id, $sinceDate);
-            $violationsCount = $this->safeCountStudentViolations($branch->id, $sinceDate);
-            $achievementsCount = $this->safeCountStudentAchievements($branch->id, $sinceDate);
-            $reportsCount = $this->safeCountReports($branch->id, $sinceDate);
+            $visitsCount = (int) ($visitsByBranch[$branch->id] ?? 0);
+            $violationsCount = (int) ($violationsByBranch[$branch->id] ?? 0);
+            $achievementsCount = (int) ($achievementsByBranch[$branch->id] ?? 0);
+            $reportsCount = (int) ($reportsByBranch[$branch->id] ?? 0);
 
-            // Health score (0-100)
-            $score = $branch->is_active ? 50 : 10;
-            if ($empTotal > 0) {
-                $score += (int) round(($empRate / 100) * 25);
-            } elseif ($employeesCount > 0) {
-                $score += 15;
+            // Transparent Health Score (0-100):
+            // 20 pts: active branch (15) + assigned manager (5)
+            // 35 pts: employee attendance rate (0 if no records)
+            // 35 pts: student attendance rate (0 if no records)
+            // 10 pts: operational responsiveness (minus 2 pts per pending item)
+            $statusScore = $branch->is_active ? (15 + ($branch->manager ? 5 : 0)) : 0;
+            $empScore = $empTotal > 0 ? (int) round(($empRate / 100) * 35) : 0;
+            $stuScore = $stuTotal > 0 ? (int) round(($stuRate / 100) * 35) : 0;
+            $pendingTotal = $pendingReqs + $pendingLeaves;
+            $opsScore = $branch->is_active ? max(0, 10 - ($pendingTotal * 2)) : 0;
+
+            $score = max(0, min(100, $statusScore + $empScore + $stuScore + $opsScore));
+            if (! $branch->is_active) {
+                $score = min(25, $score);
             }
-            if ($stuTotal > 0) {
-                $score += (int) round(($stuRate / 100) * 25);
-            } elseif ($studentsCount > 0) {
-                $score += 15;
-            }
-            $score = max(0, min(100, $score - min(15, ($pendingReqs + $pendingLeaves) * 2)));
+
+            $empLabel = $empTotal > 0 ? "{$empScore}/35 ({$empRate}%)" : '0/35 (لا يوجد رصد)';
+            $stuLabel = $stuTotal > 0 ? "{$stuScore}/35 ({$stuRate}%)" : '0/35 (لا يوجد رصد)';
+            $healthBreakdown = "التفعيل والمدير: {$statusScore}/20 • حضور الموظفين: {$empLabel} • حضور الطلاب: {$stuLabel} • سرعة الإنجاز: {$opsScore}/10";
 
             return [
                 'id'                       => $branch->id,
@@ -340,6 +539,8 @@ class ChairmanDashboardController extends Controller
                 'divisions_count'          => $divisionsCount,
                 'employee_attendance_rate' => $empRate,
                 'student_attendance_rate'  => $stuRate,
+                'has_employee_attendance'  => $empTotal > 0,
+                'has_student_attendance'   => $stuTotal > 0,
                 'pending_requests'         => $pendingReqs,
                 'pending_leaves'           => $pendingLeaves,
                 'classroom_visits_count'   => $visitsCount,
@@ -347,22 +548,57 @@ class ChairmanDashboardController extends Controller
                 'achievements_count'       => $achievementsCount,
                 'reports_count'            => $reportsCount,
                 'health_score'             => $score,
+                'health_breakdown'         => $healthBreakdown,
             ];
         })->values();
 
-        // 7-day attendance trend across all branches
+        // 7-day attendance trend across all branches (2 grouped queries instead of 28)
+        $trendStartStr = $today->copy()->subDays(6)->toDateString();
+        $empTrendRows = DB::table('attendances')
+            ->whereDate('date', '>=', $trendStartStr)
+            ->whereDate('date', '<=', $todayStr)
+            ->select(
+                DB::raw('DATE(date) as att_date'),
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+            )
+            ->groupBy(DB::raw('DATE(date)'))
+            ->get()
+            ->keyBy('att_date');
+
+        $stuTrendRows = collect();
+        if ($studentRoleIds->isNotEmpty()) {
+            $stuTrendQuery = DB::table('attendance_logs')
+                ->join('users', 'users.id', '=', 'attendance_logs.user_id')
+                ->where('users.is_active', true)
+                ->whereIn('users.role_id', $studentRoleIds)
+                ->whereDate('attendance_logs.attendance_date', '>=', $trendStartStr)
+                ->whereDate('attendance_logs.attendance_date', '<=', $todayStr);
+            $this->applyActiveEnrollmentExists($stuTrendQuery);
+            $stuTrendRows = $stuTrendQuery
+                ->select(
+                    DB::raw('DATE(attendance_logs.attendance_date) as att_date'),
+                    DB::raw('COUNT(*) as total'),
+                    DB::raw("SUM(CASE WHEN attendance_logs.status IN ('present', 'late') THEN 1 ELSE 0 END) as present_cnt")
+                )
+                ->groupBy(DB::raw('DATE(attendance_logs.attendance_date)'))
+                ->get()
+                ->keyBy('att_date');
+        }
+
         $daysAr = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
         $attendanceTrend = [];
         for ($i = 6; $i >= 0; $i--) {
             $d = $today->copy()->subDays($i);
-            $eTot = Attendance::whereDate('date', $d)->count();
-            $ePres = Attendance::whereDate('date', $d)->whereIn('status', ['present', 'late'])->count();
-            $sTot = $allStudentIds->isNotEmpty()
-                ? AttendanceLog::whereDate('attendance_date', $d)->whereIn('user_id', $allStudentIds)->count()
-                : 0;
-            $sPres = $allStudentIds->isNotEmpty()
-                ? AttendanceLog::whereDate('attendance_date', $d)->whereIn('user_id', $allStudentIds)->whereIn('status', ['present', 'late'])->count()
-                : 0;
+            $dKey = $d->toDateString();
+
+            $eRow = $empTrendRows->get($dKey);
+            $eTot = (int) ($eRow->total ?? 0);
+            $ePres = (int) ($eRow->present_cnt ?? 0);
+
+            $sRow = $stuTrendRows->get($dKey);
+            $sTot = (int) ($sRow->total ?? 0);
+            $sPres = (int) ($sRow->present_cnt ?? 0);
 
             $attendanceTrend[] = [
                 'day'           => $daysAr[$d->dayOfWeek],
@@ -390,7 +626,7 @@ class ChairmanDashboardController extends Controller
         $recentReportsList = $this->safeQueryReports(null, 10);
 
         $pendingAppraisalsList = EmployeeAppraisal::with(['employee.user.branch', 'cycle'])
-            ->whereIn('status', ['pending_manager', 'pending_hr', 'pending_self'])
+            ->where('status', 'pending_hr')
             ->latest()
             ->take(10)
             ->get()
@@ -423,8 +659,101 @@ class ChairmanDashboardController extends Controller
             ->take(5)
             ->get(['id', 'title', 'category', 'created_at']);
 
+        // Proactive executive alerts
+        $overdueThreshold = now()->subDays(3);
+        $overdueRequestsCount = DB::table('employee_requests')
+            ->where('status', 'pending')
+            ->where('created_at', '<=', $overdueThreshold)
+            ->count();
+        $overdueLeavesCount = DB::table('leaves')
+            ->where('status', 'pending')
+            ->where('created_at', '<=', $overdueThreshold)
+            ->count();
+        $overdueTotal = $overdueRequestsCount + $overdueLeavesCount;
+
+        $alerts = [];
+
+        foreach ($branches as $branch) {
+            if ($branch->is_active && ! $branch->manager) {
+                $alerts[] = [
+                    'id'           => "no-manager-{$branch->id}",
+                    'severity'     => 'critical',
+                    'title'        => "فرع ({$branch->name}) نشط بدون مدير معيّن",
+                    'description'  => 'يرجى تعيين مدير للفرع لضمان سير الاعتمادات والإشراف اليومي.',
+                    'action_label' => 'تعيين مدير',
+                    'action_url'   => route('hr.branches'),
+                ];
+            }
+        }
+
+        foreach ($branchesMatrix as $b) {
+            if (! $b['is_active']) {
+                continue;
+            }
+
+            if ($b['has_student_attendance'] && $b['student_attendance_rate'] < 75) {
+                $alerts[] = [
+                    'id'           => "low-stu-att-{$b['id']}",
+                    'severity'     => 'critical',
+                    'title'        => "انخفاض حضور الطلاب في ({$b['name']}): {$b['student_attendance_rate']}%",
+                    'description'  => 'نسبة حضور الطلاب أقل من الحد المستهدف (75%) في الفترة المختارة.',
+                    'action_label' => 'ملف الفرع',
+                    'action_url'   => route('executive.branches.show', $b['id']),
+                ];
+            }
+
+            if ($b['has_employee_attendance'] && $b['employee_attendance_rate'] < 75) {
+                $alerts[] = [
+                    'id'           => "low-emp-att-{$b['id']}",
+                    'severity'     => 'critical',
+                    'title'        => "انخفاض انضباط الموظفين في ({$b['name']}): {$b['employee_attendance_rate']}%",
+                    'description'  => 'نسبة حضور الكادر دون المستوى المطلوب (75%) وتستدعي المتابعة.',
+                    'action_label' => 'ملف الفرع',
+                    'action_url'   => route('executive.branches.show', $b['id']),
+                ];
+            }
+
+            if (($b['students_count'] > 0 && ! $b['has_student_attendance']) || ($b['employees_count'] > 0 && ! $b['has_employee_attendance'])) {
+                $alerts[] = [
+                    'id'           => "missing-att-{$b['id']}",
+                    'severity'     => 'warning',
+                    'title'        => "عدم رصد سجلات حضور في ({$b['name']})",
+                    'description'  => 'الفرع نشط ولديه طلاب أو موظفون لكن لا توجد سجلات حضور مسجلة ضمن الفترة.',
+                    'action_label' => 'مراجعة الفرع',
+                    'action_url'   => route('executive.branches.show', $b['id']),
+                ];
+            }
+        }
+
+        if ($overdueTotal > 0) {
+            $alerts[] = [
+                'id'           => 'overdue-approvals',
+                'severity'     => 'warning',
+                'title'        => "طلبات وإجازات معلّقة منذ أكثر من 3 أيام ({$overdueTotal})",
+                'description'  => 'توجد معاملات متأخرة بانتظار البتّ من الإدارة التنفيذية.',
+                'action_label' => 'مركز الاعتمادات',
+                'action_url'   => route('executive.approvals'),
+            ];
+        }
+
+        if ($unreviewedPrepsCount > 0) {
+            $alerts[] = [
+                'id'           => 'unreviewed-preps',
+                'severity'     => 'info',
+                'title'        => "تحضيرات دروس منشورة بانتظار المراجعة ({$unreviewedPrepsCount})",
+                'description'  => 'تحضيرات دروس منشورة من المعلمين ولم تُراجع إشرافياً بعد.',
+                'action_label' => null,
+                'action_url'   => null,
+            ];
+        }
+
+        $severityWeight = ['critical' => 0, 'warning' => 1, 'info' => 2];
+        usort($alerts, fn (array $a, array $b) => ($severityWeight[$a['severity']] ?? 9) <=> ($severityWeight[$b['severity']] ?? 9));
+        $alerts = array_slice($alerts, 0, 10);
+
         return [
             'period' => $period,
+            'cached_at' => now()->format('H:i:s'),
             'kpis' => [
                 'branches_total'           => $totalBranches,
                 'branches_active'          => $activeBranches,
@@ -436,6 +765,10 @@ class ChairmanDashboardController extends Controller
                 'divisions_total'          => $totalDivisions,
                 'employee_attendance_rate' => $globalEmpAttRate,
                 'student_attendance_rate'  => $globalStuAttRate,
+                'employee_attendance_delta'=> $empAttendanceDelta,
+                'student_attendance_delta' => $stuAttendanceDelta,
+                'has_employee_attendance'  => $empAttTotalAll > 0,
+                'has_student_attendance'   => $stuAttTotalAll > 0,
                 'pending_requests'         => $pendingRequestsCount,
                 'pending_leaves'           => $pendingLeavesCount,
                 'pending_appraisals'       => $pendingAppraisalsCount,
@@ -446,6 +779,7 @@ class ChairmanDashboardController extends Controller
                 'classroom_visits_total'   => $branchesMatrix->sum('classroom_visits_count'),
                 'reports_total'            => $branchesMatrix->sum('reports_count'),
             ],
+            'alerts'          => $alerts,
             'branchesMatrix'  => $branchesMatrix,
             'attendanceTrend' => $attendanceTrend,
             'actionCenter'    => [
@@ -467,18 +801,165 @@ class ChairmanDashboardController extends Controller
         return $path;
     }
 
+    protected function activeEnrolledStudentUsersQuery(?int $branchId = null)
+    {
+        $studentRoleIds = Role::studentIds();
+
+        return User::where('is_active', true)
+            ->whereIn('role_id', $studentRoleIds)
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->whereHas('student.enrollments', function ($eq) {
+                $eq->where('status', 'active')
+                    ->where(function ($ayQ) {
+                        $ayQ->whereHas('academicYear', fn ($ay) => $ay->where('is_active', true))
+                            ->orWhereNull('academic_year_id');
+                    });
+            });
+    }
+
+    protected function activeDivisionsQuery(?int $branchId = null)
+    {
+        return Division::when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->where(function ($ayQ) {
+                $ayQ->whereHas('academicYear', fn ($ay) => $ay->where('is_active', true))
+                    ->orWhereNull('academic_year_id');
+            });
+    }
+
+    protected function tableHasColumn(string $table, string $column): bool
+    {
+        $key = "{$table}.{$column}";
+        if (! array_key_exists($key, $this->columnCache)) {
+            $this->columnCache[$key] = Schema::hasColumn($table, $column);
+        }
+
+        return $this->columnCache[$key];
+    }
+
+    protected function applyActiveEnrollmentExists($query): void
+    {
+        $query->whereExists(function ($sub) {
+            $sub->selectRaw('1')
+                ->from('students')
+                ->join('enrollments', 'enrollments.student_id', '=', 'students.id')
+                ->leftJoin('academic_years', 'academic_years.id', '=', 'enrollments.academic_year_id')
+                ->whereColumn('students.user_id', 'users.id')
+                ->where('enrollments.status', 'active')
+                ->where(function ($ayQ) {
+                    $ayQ->where('academic_years.is_active', true)
+                        ->orWhereNull('enrollments.academic_year_id');
+                });
+        });
+    }
+
+    protected function safeCountClassroomVisitsByBranch(Carbon $since): Collection
+    {
+        try {
+            if ($this->tableHasColumn('classroom_visits', 'branch_id')) {
+                return ClassroomVisit::where('created_at', '>=', $since)
+                    ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+                    ->groupBy('branch_id')
+                    ->pluck('cnt', 'branch_id');
+            }
+
+            return DB::table('classroom_visits')
+                ->join('users', 'users.id', '=', 'classroom_visits.teacher_id')
+                ->where('classroom_visits.created_at', '>=', $since)
+                ->select('users.branch_id', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('users.branch_id')
+                ->pluck('cnt', 'branch_id');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return collect();
+        }
+    }
+
+    protected function safeCountStudentViolationsByBranch(Carbon $since): Collection
+    {
+        try {
+            if ($this->tableHasColumn('student_violations', 'branch_id')) {
+                return StudentViolation::where('created_at', '>=', $since)
+                    ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+                    ->groupBy('branch_id')
+                    ->pluck('cnt', 'branch_id');
+            }
+
+            return DB::table('student_violations')
+                ->join('students', 'students.id', '=', 'student_violations.student_id')
+                ->join('users', 'users.id', '=', 'students.user_id')
+                ->where('student_violations.created_at', '>=', $since)
+                ->select('users.branch_id', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('users.branch_id')
+                ->pluck('cnt', 'branch_id');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return collect();
+        }
+    }
+
+    protected function safeCountStudentAchievementsByBranch(Carbon $since): Collection
+    {
+        try {
+            if ($this->tableHasColumn('student_achievements', 'branch_id')) {
+                return StudentAchievement::where('created_at', '>=', $since)
+                    ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+                    ->groupBy('branch_id')
+                    ->pluck('cnt', 'branch_id');
+            }
+
+            return DB::table('student_achievements')
+                ->join('students', 'students.id', '=', 'student_achievements.student_id')
+                ->join('users', 'users.id', '=', 'students.user_id')
+                ->where('student_achievements.created_at', '>=', $since)
+                ->select('users.branch_id', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('users.branch_id')
+                ->pluck('cnt', 'branch_id');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return collect();
+        }
+    }
+
+    protected function safeCountReportsByBranch(Carbon $since): Collection
+    {
+        try {
+            if ($this->tableHasColumn('reports', 'branch_id')) {
+                return Report::where('created_at', '>=', $since)
+                    ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+                    ->groupBy('branch_id')
+                    ->pluck('cnt', 'branch_id');
+            }
+
+            return DB::table('reports')
+                ->join('users', 'users.id', '=', 'reports.submitter_id')
+                ->where('reports.created_at', '>=', $since)
+                ->select('users.branch_id', DB::raw('COUNT(*) as cnt'))
+                ->groupBy('users.branch_id')
+                ->pluck('cnt', 'branch_id');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return collect();
+        }
+    }
+
     protected function safeCountClassroomVisits(int $branchId, Carbon $since): int
     {
         try {
             $query = ClassroomVisit::where('created_at', '>=', $since);
-            if (Schema::hasColumn('classroom_visits', 'branch_id')) {
+            if ($this->tableHasColumn('classroom_visits', 'branch_id')) {
                 $query->where('branch_id', $branchId);
             } else {
                 $query->whereHas('teacher', fn ($q) => $q->where('branch_id', $branchId));
             }
 
             return $query->count();
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return 0;
         }
     }
@@ -487,14 +968,16 @@ class ChairmanDashboardController extends Controller
     {
         try {
             $query = StudentViolation::where('created_at', '>=', $since);
-            if (Schema::hasColumn('student_violations', 'branch_id')) {
+            if ($this->tableHasColumn('student_violations', 'branch_id')) {
                 $query->where('branch_id', $branchId);
             } else {
                 $query->whereHas('student.user', fn ($q) => $q->where('branch_id', $branchId));
             }
 
             return $query->count();
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return 0;
         }
     }
@@ -503,14 +986,16 @@ class ChairmanDashboardController extends Controller
     {
         try {
             $query = StudentAchievement::where('created_at', '>=', $since);
-            if (Schema::hasColumn('student_achievements', 'branch_id')) {
+            if ($this->tableHasColumn('student_achievements', 'branch_id')) {
                 $query->where('branch_id', $branchId);
             } else {
                 $query->whereHas('student.user', fn ($q) => $q->where('branch_id', $branchId));
             }
 
             return $query->count();
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return 0;
         }
     }
@@ -519,14 +1004,16 @@ class ChairmanDashboardController extends Controller
     {
         try {
             $query = Report::where('created_at', '>=', $since);
-            if (Schema::hasColumn('reports', 'branch_id')) {
+            if ($this->tableHasColumn('reports', 'branch_id')) {
                 $query->where('branch_id', $branchId);
             } else {
-                $query->whereHas('user', fn ($q) => $q->where('branch_id', $branchId));
+                $query->whereHas('submitter', fn ($q) => $q->where('branch_id', $branchId));
             }
 
             return $query->count();
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return 0;
         }
     }
@@ -536,7 +1023,7 @@ class ChairmanDashboardController extends Controller
         try {
             $query = Report::with(['template', 'submitter.branch', 'branch'])->latest()->take($limit);
             if ($branchId !== null) {
-                if (Schema::hasColumn('reports', 'branch_id')) {
+                if ($this->tableHasColumn('reports', 'branch_id')) {
                     $query->where('branch_id', $branchId);
                 } else {
                     $query->whereHas('submitter', fn ($q) => $q->where('branch_id', $branchId));
@@ -552,7 +1039,9 @@ class ChairmanDashboardController extends Controller
                 'status'        => $rep->status ?? 'submitted',
                 'created_at'    => $rep->created_at?->diffForHumans(),
             ]);
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
+            report($e);
+
             return collect();
         }
     }

@@ -478,7 +478,9 @@ class MobileFeaturesController extends Controller
             return response()->json(['success' => false, 'message' => 'لا تملك صلاحية عرض الطلبات الإدارية'], 403);
         }
 
-        $query = EmployeeRequest::where('employee_id', $employee->id)->latest();
+        $query = EmployeeRequest::with('steps.actor')
+            ->where('employee_id', $employee->id)
+            ->latest();
 
         if ($request->has('status') && !empty($request->status) && $request->status !== 'all') {
             $query->where('status', $request->status);
@@ -522,19 +524,56 @@ class MobileFeaturesController extends Controller
         }
 
         $request->validate([
-            'type' => 'required|string',
-            'details' => 'nullable|array',
-            'employee_notes' => 'nullable|string',
+            'type'               => 'required|in:' . implode(',', array_keys(EmployeeRequest::TYPES)),
+            'details'            => 'nullable|array',
+            'employee_notes'     => 'nullable|string|max:1000',
             'employee_signature' => 'required|string',
+            'attachment'         => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:5120',
         ]);
+
+        $details = $request->details ?? [];
+        $storedAttachmentPath = null;
+        if ($request->hasFile('attachment')) {
+            $storedAttachmentPath = $request->file('attachment')->store('hr/leave-attachments', 'public');
+            $details['attachment_path'] = $storedAttachmentPath;
+        }
+
+        if ($request->type === 'leave') {
+            $policyService = app(\App\Services\HR\LeavePolicyService::class);
+            if (($details['overflow_mode'] ?? '') === 'exception' && trim((string) $request->employee_notes) === '') {
+                if ($storedAttachmentPath) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($storedAttachmentPath);
+                }
+
+                return response()->json([
+                    'success' => false,
+                    'message' => 'يرجى كتابة مبررات طلب الإجازة الاستثنائية في حقل الملاحظات.',
+                ], 422);
+            }
+
+            $eval = $policyService->evaluateLeaveRequest($employee, $details);
+            if (! $eval['ok']) {
+                if ($storedAttachmentPath) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($storedAttachmentPath);
+                }
+
+                return response()->json([
+                    'success' => false,
+                    'message' => $eval['error'],
+                ], 422);
+            }
+
+            $details = $eval['normalized_details'];
+        }
 
         $newRequest = new EmployeeRequest();
         $newRequest->employee_id = $employee->id;
         $newRequest->branch_id = $request->user()->branch_id;
         $newRequest->type = $request->type;
-        $newRequest->details = $request->details ?? [];
+        $newRequest->details = $details;
         $newRequest->employee_notes = $request->employee_notes;
         $newRequest->status = 'pending';
+        $newRequest->current_stage = app(\App\Services\HR\EmployeeRequestWorkflowService::class)->resolveInitialStage($employee, $request->type);
         
         if ($request->filled('employee_signature') && Str::startsWith($request->employee_signature, 'data:image')) {
             $newRequest->employee_signature = $this->saveBase64Signature($request->employee_signature, 'employee');
@@ -2805,33 +2844,18 @@ class MobileFeaturesController extends Controller
     public function getLeaveBalances(Request $request)
     {
         $employee = $request->user()->employee;
-        if (!$employee) {
+        if (! $employee) {
             return response()->json(['success' => false, 'message' => 'المستخدم ليس موظفاً'], 403);
         }
 
-        $activeYear = \App\Models\AcademicYear::currentForBranch($request->user()->branch_id) 
+        $activeYear = \App\Models\AcademicYear::currentForBranch($request->user()->branch_id)
             ?? \App\Models\AcademicYear::where('is_active', true)->first();
 
-        $balances = \App\Models\LeaveBalance::with('leaveType')
-            ->where('employee_id', $employee->id)
-            ->when($activeYear, fn($q) => $q->where('academic_year_id', $activeYear->id))
-            ->get()
-            ->map(function ($b) {
-                $used = $b->used_days;
-                $remaining = max(0, $b->total_days - $used);
-                return [
-                    'id' => $b->id,
-                    'leave_type_id' => $b->leave_type_id,
-                    'leave_type_name' => $b->leaveType ? $b->leaveType->name : 'إجازة',
-                    'total_days' => $b->total_days,
-                    'used_days' => $used,
-                    'remaining_days' => $remaining,
-                ];
-            });
+        $catalog = app(\App\Services\HR\LeavePolicyService::class)->getEmployeeLeaveCatalog($employee, $activeYear);
 
         return response()->json([
-            'success' => true,
-            'data' => $balances,
+            'success'       => true,
+            'data'          => $catalog,
             'academic_year' => $activeYear ? $activeYear->name : null,
         ]);
     }
@@ -4439,18 +4463,8 @@ class MobileFeaturesController extends Controller
         }
 
         $academicYearId = $academicYear?->id;
-
-        // Fetch leave types for current branch or all
-        $leaveTypes = \App\Models\LeaveType::when($branchId, fn($q) => $q->where('branch_id', $branchId))->get();
-        if ($leaveTypes->isEmpty()) {
-            $leaveTypes = \App\Models\LeaveType::all();
-        }
-
-        // Fetch custom balances for this employee in this academic year
-        $existingBalances = \App\Models\LeaveBalance::where('employee_id', $employee->id)
-            ->when($academicYearId, fn($q) => $q->where('academic_year_id', $academicYearId))
-            ->get()
-            ->keyBy('leave_type_id');
+        $policyService = app(\App\Services\HR\LeavePolicyService::class);
+        $catalog = $policyService->getEmployeeLeaveCatalog($employee, $academicYear);
 
         // Fetch all leaves for this employee
         $allLeaves = \App\Models\Leave::with(['leaveType', 'academicYear', 'semester'])
@@ -4458,39 +4472,35 @@ class MobileFeaturesController extends Controller
             ->orderBy('start_date', 'desc')
             ->get();
 
-        // Calculate balances per leave type
         $balancesList = [];
         $totalEntitled = 0;
         $totalUsed = 0;
 
-        foreach ($leaveTypes as $type) {
-            $balRecord = $existingBalances->get($type->id);
-            $totalDays = $balRecord ? (int)$balRecord->total_days : (int)($type->default_days ?? 0);
-
-            // Approved leaves of this type in this academic year
-            $typeApprovedLeaves = $allLeaves->filter(function($l) use ($type, $academicYearId) {
-                return $l->leave_type_id == $type->id 
-                    && $l->status === 'approved' 
-                    && (!$academicYearId || $l->academic_year_id == $academicYearId);
-            });
-
-            $usedDays = $typeApprovedLeaves->sum(function($l) {
-                return \Carbon\Carbon::parse($l->start_date)->diffInDays(\Carbon\Carbon::parse($l->end_date)) + 1;
-            });
-
-            $remainingDays = max(0, $totalDays - $usedDays);
+        foreach ($catalog as $item) {
+            $requiresBalance = (bool) ($item['requires_balance'] ?? true);
+            $totalDays = $requiresBalance ? (int) ($item['total_days'] ?? 0) : 0;
+            $usedDays = (int) ($item['used_days'] ?? 0);
+            $remainingDays = $requiresBalance ? (int) ($item['remaining_days'] ?? 0) : null;
             $percent = $totalDays > 0 ? min(100, round(($usedDays / $totalDays) * 100)) : 0;
 
-            $totalEntitled += $totalDays;
-            $totalUsed += $usedDays;
+            if ($requiresBalance) {
+                $totalEntitled += $totalDays;
+                $totalUsed += $usedDays;
+            }
 
             $balancesList[] = [
-                'leave_type_id' => $type->id,
-                'leave_type_name' => $type->name,
-                'total_days' => $totalDays,
-                'used_days' => $usedDays,
-                'remaining_days' => $remainingDays,
-                'usage_percentage' => $percent,
+                'leave_type_id'        => $item['leave_type_id'],
+                'leave_type_name'      => $item['leave_type_name'],
+                'is_paid'              => (bool) ($item['is_paid'] ?? true),
+                'requires_balance'     => $requiresBalance,
+                'allow_exception'      => (bool) ($item['allow_exception'] ?? false),
+                'requires_attachment'  => (bool) ($item['requires_attachment'] ?? false),
+                'total_days'           => $totalDays,
+                'used_days'            => $usedDays,
+                'pending_days'         => (int) ($item['pending_days'] ?? 0),
+                'remaining_days'       => $remainingDays ?? 0,
+                'available_days'       => $item['available_days'],
+                'usage_percentage'     => $percent,
             ];
         }
 
@@ -4500,7 +4510,7 @@ class MobileFeaturesController extends Controller
         $history = $allLeaves->map(function($leave) {
             $startDate = \Carbon\Carbon::parse($leave->start_date);
             $endDate = \Carbon\Carbon::parse($leave->end_date);
-            $days = $startDate->diffInDays($endDate) + 1;
+            $days = $leave->counted_days ?? ($startDate->diffInDays($endDate) + 1);
 
             $statusLabels = [
                 'approved' => 'معتمدة ومصروفة',

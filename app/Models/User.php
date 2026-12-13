@@ -71,7 +71,7 @@ class User extends Authenticatable
     {
         $roleName = trim((string) ($this->role?->name ?? ''));
 
-        return in_array($roleName, ['رئيس مجلس الإدارة', 'رئيس مجلس الأدارة'], true);
+        return in_array($roleName, Role::CHAIRMAN_NAMES, true);
     }
 
     /**

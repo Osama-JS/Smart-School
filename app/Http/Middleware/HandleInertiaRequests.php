@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Executive\ExecutiveCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -48,10 +50,14 @@ class HandleInertiaRequests extends Middleware
             }
 
             if ($isChairman) {
-                $chairmanBranches = \App\Models\Branch::select('id', 'name', 'is_active')
-                    ->orderBy('name')
-                    ->get()
-                    ->toArray();
+                $chairmanBranches = Cache::remember(
+                    ExecutiveCache::BRANCHES_KEY,
+                    ExecutiveCache::BRANCHES_TTL_SECONDS,
+                    fn () => \App\Models\Branch::select('id', 'name', 'is_active')
+                        ->orderBy('name')
+                        ->get()
+                        ->toArray()
+                );
                 $sessionBranchId = $request->session()->get('chairman_active_branch_id', 'all');
                 $chairmanActiveBranchId = ($sessionBranchId && $sessionBranchId !== 'all') ? (int) $sessionBranchId : 'all';
                 if (is_int($chairmanActiveBranchId)) {
@@ -114,6 +120,9 @@ class HandleInertiaRequests extends Middleware
                     return 0;
                 }
             },
+            'can_review_employee_requests' => fn () => $user
+                ? app(\App\Services\HR\EmployeeRequestWorkflowService::class)->canAccessReviewPage($user)
+                : false,
             'asset_url' => rtrim(asset(''), '/'),
         ];
     }

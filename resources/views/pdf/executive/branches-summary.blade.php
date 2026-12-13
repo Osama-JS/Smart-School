@@ -171,12 +171,12 @@
                 <span class="kpi-value">{{ number_format($kpis['employees_total']) }} / {{ number_format($kpis['teachers_total']) }}</span>
             </td>
             <td class="kpi-cell">
-                <span class="kpi-label">حضور الطلاب اليوم</span>
-                <span class="kpi-value">{{ $kpis['student_attendance_rate'] }}%</span>
+                <span class="kpi-label">حضور الطلاب ({{ $periodLabels[$period] ?? 'الشهر الحالي' }})</span>
+                <span class="kpi-value">{{ ($kpis['has_student_attendance'] ?? true) ? ($kpis['student_attendance_rate'] . '%') : '—' }}</span>
             </td>
             <td class="kpi-cell">
-                <span class="kpi-label">حضور الموظفين اليوم</span>
-                <span class="kpi-value">{{ $kpis['employee_attendance_rate'] }}%</span>
+                <span class="kpi-label">حضور الموظفين ({{ $periodLabels[$period] ?? 'الشهر الحالي' }})</span>
+                <span class="kpi-value">{{ ($kpis['has_employee_attendance'] ?? true) ? ($kpis['employee_attendance_rate'] . '%') : '—' }}</span>
             </td>
             <td class="kpi-cell">
                 <span class="kpi-label">طلبات / تقييمات معلقة</span>
@@ -222,8 +222,8 @@
                     <td>{{ $b['divisions_count'] }}</td>
                     <td>{{ $b['teachers_count'] }}</td>
                     <td>{{ $b['employees_count'] }}</td>
-                    <td>{{ $b['student_attendance_rate'] }}%</td>
-                    <td>{{ $b['employee_attendance_rate'] }}%</td>
+                    <td>{{ ($b['has_student_attendance'] ?? true) ? ($b['student_attendance_rate'] . '%') : '—' }}</td>
+                    <td>{{ ($b['has_employee_attendance'] ?? true) ? ($b['employee_attendance_rate'] . '%') : '—' }}</td>
                     <td>{{ $b['pending_requests'] + $b['pending_leaves'] }}</td>
                     <td>{{ $b['classroom_visits_count'] }}</td>
                     <td>{{ $b['violations_count'] }} / {{ $b['achievements_count'] }}</td>

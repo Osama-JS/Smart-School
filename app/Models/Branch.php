@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Executive\ExecutiveCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -23,6 +24,12 @@ class Branch extends Model
         'longitude'      => 'float',
         'radius_meters'  => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => ExecutiveCache::forgetBranches());
+        static::deleted(fn () => ExecutiveCache::forgetBranches());
+    }
 
     public function manager()
     {

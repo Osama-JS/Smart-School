@@ -17,6 +17,17 @@ class Employee extends Model
         'hire_date' => 'date',
     ];
 
+    protected static function booted(): void
+    {
+        static::created(function (self $employee) {
+            try {
+                app(\App\Services\HR\LeavePolicyService::class)->ensureEmployeeBalances($employee);
+            } catch (\Throwable $e) {
+                // Skip silently if tables/columns aren't migrated yet during setup
+            }
+        });
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -591,7 +591,20 @@ const EmployeeRowGroup = ({ employeeName, data, printSettings }) => {
                     className={`border-b border-slate-100 hover:bg-slate-50/60 transition-colors print:border-slate-300 ${isExpanded ? '' : 'hidden print:table-row'} bg-white break-inside-avoid print:break-inside-avoid`}
                 >
                     <td className="py-3 px-4 text-slate-400 text-sm text-center font-medium">{index + 1}</td>
-                    <td className="py-3 px-4 text-slate-700 font-bold">{leave.type_name}</td>
+                    <td className="py-3 px-4 text-slate-700 font-bold">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                            <span>{leave.type_name}</span>
+                            {leave.unpaid_days > 0 && leave.paid_days === 0 && (
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">بدون راتب</span>
+                            )}
+                            {leave.unpaid_days > 0 && leave.paid_days > 0 && (
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">مدفوع + بدون راتب</span>
+                            )}
+                            {leave.is_exception && (
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">استثنائية</span>
+                            )}
+                        </div>
+                    </td>
                     <td className="py-3 px-4 text-center">
                         <span className="font-semibold text-emerald-600">+{leave.days ? leave.days : '0'}</span>
                     </td>

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import SignaturePad from '@/Components/SignaturePad';
@@ -6,7 +6,8 @@ import SelectInput from '@/Components/SelectInput';
 import FlatpickrInput from '@/Components/FlatpickrInput';
 import {
     FileText, Plus, Clock, CheckCircle, XCircle, Send, X, ChevronDown, LayoutGrid, List, Eye,
-    Umbrella, LogOut, CreditCard, Wrench, Package, Award, PenLine, Users, Briefcase, Calendar, Activity
+    Umbrella, LogOut, CreditCard, Wrench, Package, Award, PenLine, Users, Briefcase, Calendar, Activity,
+    AlertTriangle, Paperclip, Sparkles
 } from 'lucide-react';
 
 const TYPE_ICONS = {
@@ -24,7 +25,89 @@ const STATUS_COLORS = {
     rejected: { bg: 'bg-red-50 dark:bg-red-500/10',       text: 'text-red-600 dark:text-red-400',       border: 'border-red-200 dark:border-red-500/30',         icon: XCircle },
 };
 
-export default function MyRequests({ myRequests, leaveBalances, types, statuses }) {
+const computeLeaveDayStats = (startStr, endStr, workingDays = [0, 1, 2, 3, 4], holidays = []) => {
+    if (!startStr || !endStr) return null;
+    const [sy, sm, sd] = startStr.split('-').map(Number);
+    const [ey, em, ed] = endStr.split('-').map(Number);
+    if (!sy || !sm || !sd || !ey || !em || !ed) return null;
+
+    const start = new Date(sy, sm - 1, sd);
+    const end = new Date(ey, em - 1, ed);
+    if (end < start) return { calendarDays: 0, effectiveDays: 0, excludedDays: 0, weekendDays: 0, holidayDays: 0 };
+
+    const activeDays = Array.isArray(workingDays) && workingDays.length > 0 ? workingDays : [0, 1, 2, 3, 4];
+    let calendarDays = 0;
+    let weekendDays = 0;
+    let holidayDays = 0;
+    let effectiveDays = 0;
+
+    for (let cursor = new Date(start); cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
+        calendarDays++;
+        const yyyy = cursor.getFullYear();
+        const mm = String(cursor.getMonth() + 1).padStart(2, '0');
+        const dd = String(cursor.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+
+        if (!activeDays.includes(cursor.getDay())) {
+            weekendDays++;
+            continue;
+        }
+
+        const isHoliday = (holidays || []).some(h => h.start_date && h.end_date && dateStr >= h.start_date && dateStr <= h.end_date);
+        if (isHoliday) {
+            holidayDays++;
+            continue;
+        }
+
+        effectiveDays++;
+    }
+
+    return {
+        calendarDays,
+        effectiveDays,
+        excludedDays: calendarDays - effectiveDays,
+        weekendDays,
+        holidayDays,
+    };
+};
+
+const DETAIL_KEY_LABELS = {
+    leave_type_name: 'نوع الإجازة',
+    start_date: 'تاريخ البداية',
+    end_date: 'تاريخ النهاية',
+    calendar_days: 'الأيام التقويمية',
+    counted_days: 'أيام العمل الفعلية',
+    excluded_days: 'أيام العطل المستثناة',
+    paid_days: 'الأيام المدفوعة',
+    unpaid_days: 'الأيام بدون راتب',
+    exception_days: 'أيام التجاوز الاستثنائي',
+    overflow_mode: 'معالجة الرصيد',
+    attachment_path: 'المرفق',
+    amount: 'المبلغ',
+    reason: 'السبب',
+    item_name: 'الاسم/العنصر',
+    description: 'الوصف',
+    date: 'التاريخ',
+    hours: 'عدد الساعات',
+};
+
+const OVERFLOW_MODE_LABELS = {
+    within_balance: 'ضمن الرصيد المتاح',
+    no_balance_required: 'نوع مفتوح بدون سقف رصيد',
+    split_unpaid: 'تقسيم تلقائي (مدفوع + بدون راتب)',
+    exception: 'طلب إجازة استثنائية مسببة',
+};
+
+export default function MyRequests({
+    myRequests,
+    leaveBalances = [],
+    leaveOptions = [],
+    workingDays = [0, 1, 2, 3, 4],
+    holidays = [],
+    academicYear = null,
+    types,
+    statuses,
+}) {
     const { flash } = usePage().props;
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [expandedId, setExpandedId] = useState(null);
@@ -38,9 +121,45 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
         employee_notes: '',
         details: {},
         employee_signature: '',
+        attachment: null,
     });
 
     const selectedType = data.type;
+
+    const effectiveLeaveOptions = useMemo(() => (
+        leaveOptions && leaveOptions.length > 0 ? leaveOptions : leaveBalances
+    ), [leaveOptions, leaveBalances]);
+
+    const selectedLeaveOption = useMemo(() => (
+        effectiveLeaveOptions.find(o => String(o.leave_type_id) === String(data.details?.leave_type_id || '')) || null
+    ), [effectiveLeaveOptions, data.details?.leave_type_id]);
+
+    const unpaidLeaveOption = useMemo(() => (
+        effectiveLeaveOptions.find(o => o.requires_balance === false && o.is_paid === false)
+        || effectiveLeaveOptions.find(o => String(o.leave_type_name || '').includes('بدون راتب'))
+        || null
+    ), [effectiveLeaveOptions]);
+
+    const dayStats = useMemo(() => (
+        selectedType === 'leave'
+            ? computeLeaveDayStats(data.details?.start_date, data.details?.end_date, workingDays, holidays)
+            : null
+    ), [selectedType, data.details?.start_date, data.details?.end_date, workingDays, holidays]);
+
+    const selectedAvailableDays = selectedLeaveOption && selectedLeaveOption.requires_balance !== false
+        ? Number(selectedLeaveOption.available_days ?? selectedLeaveOption.remaining_days ?? 0)
+        : null;
+
+    const hasShortfall = Boolean(
+        selectedLeaveOption
+        && selectedLeaveOption.requires_balance !== false
+        && dayStats
+        && dayStats.effectiveDays > 0
+        && selectedAvailableDays !== null
+        && dayStats.effectiveDays > selectedAvailableDays
+    );
+
+    const shortfallDays = hasShortfall ? (dayStats.effectiveDays - selectedAvailableDays) : 0;
 
     const openModal = () => {
         reset();
@@ -61,6 +180,7 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
             return;
         }
         post(route('hr.my-requests.store'), {
+            forceFormData: Boolean(data.attachment),
             onSuccess: () => closeModal(),
         });
     };
@@ -71,7 +191,42 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
     };
 
     const updateDetail = (key, value) => {
-        setData('details', { ...data.details, [key]: value });
+        setData(prev => {
+            const nextDetails = { ...(prev.details || {}), [key]: value };
+            if (key === 'leave_type_id') {
+                delete nextDetails.overflow_mode;
+            }
+            return { ...prev, details: nextDetails };
+        });
+    };
+
+    const renderWorkflowStepper = (steps = []) => {
+        if (!steps || steps.length === 0) return null;
+        return (
+            <div className="bg-slate-50/80 dark:bg-slate-900/40 p-4 rounded-2xl border border-slate-100 dark:border-slate-800">
+                <p className="text-[11px] font-black text-slate-400 uppercase tracking-wider mb-3">مسار الاعتماد</p>
+                <div className="flex flex-wrap items-center gap-2">
+                    {steps.map((s, idx) => {
+                        const cls = s.state === 'approved'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30'
+                            : s.state === 'rejected'
+                                ? 'bg-red-50 text-red-700 border-red-200 dark:bg-red-500/10 dark:text-red-300 dark:border-red-500/30'
+                                : s.state === 'current'
+                                    ? 'bg-amber-50 text-amber-700 border-amber-300 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30 ring-1 ring-amber-300/60'
+                                    : 'bg-white text-slate-400 border-slate-200 dark:bg-slate-800 dark:text-slate-500 dark:border-slate-700';
+                        return (
+                            <React.Fragment key={s.stage}>
+                                <div className={`px-3 py-1.5 rounded-xl border text-xs font-black flex items-center gap-1.5 ${cls}`}>
+                                    <span>{s.label}</span>
+                                    {s.actor_name && <span className="text-[10px] opacity-80">({s.actor_name})</span>}
+                                </div>
+                                {idx < steps.length - 1 && <span className="text-slate-300 font-bold">←</span>}
+                            </React.Fragment>
+                        );
+                    })}
+                </div>
+            </div>
+        );
     };
 
     const totalRequests = myRequests.length;
@@ -235,19 +390,22 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
                                                 </td>
                                                 <td className="px-6 py-4 border-y border-slate-100 dark:border-slate-800/50 group-hover:border-transparent transition-colors">
                                                     <div className="flex flex-wrap gap-2">
-                                                        {req.details && Object.entries(req.details).slice(0, 2).map(([k, v]) => (
-                                                            <div key={k} className="text-xs bg-slate-50 dark:bg-slate-900/50 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800">
-                                                                <span className="text-slate-400 ml-1">{k}:</span>
-                                                                <span className="text-slate-700 dark:text-slate-300 font-bold">{v}</span>
-                                                            </div>
-                                                        ))}
+                                                        {req.details && Object.entries(req.details)
+                                                            .filter(([k, v]) => !['leave_type_id', 'is_paid', 'is_exception', 'overflow_mode', 'attachment_path'].includes(k) && v !== null && v !== '')
+                                                            .slice(0, 3)
+                                                            .map(([k, v]) => (
+                                                                <div key={k} className="text-xs bg-slate-50 dark:bg-slate-900/50 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-800">
+                                                                    <span className="text-slate-400 ml-1">{DETAIL_KEY_LABELS[k] || k}:</span>
+                                                                    <span className="text-slate-700 dark:text-slate-300 font-bold">{String(v)}</span>
+                                                                </div>
+                                                            ))}
                                                     </div>
                                                 </td>
                                                 <td className="px-6 py-4 rounded-l-2xl border-y border-l border-slate-100 dark:border-slate-800/50 group-hover:border-transparent transition-colors">
                                                     <div className="flex items-center justify-between">
                                                         <span className={`px-3 py-1.5 rounded-xl text-[11px] font-black inline-flex items-center gap-1.5 shadow-sm ${statusCfg.bg} ${statusCfg.text}`}>
                                                             <StatusIcon size={14} />
-                                                            {req.status_label}
+                                                            {req.status === 'pending' ? (req.current_stage_label || req.status_label) : req.status_label}
                                                         </span>
                                                         <button
                                                             onClick={() => setViewingRequest(req)}
@@ -280,9 +438,24 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
                                         <div className="flex-1 min-w-0">
                                             <div className="flex items-center gap-3 flex-wrap mb-1">
                                                 <h4 className="font-black text-lg text-slate-800 dark:text-white">{req.type_label}</h4>
+                                                {req.type === 'leave' && req.details?.leave_type_name && (
+                                                    <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-cyan-50 text-cyan-700 dark:bg-cyan-500/10 dark:text-cyan-300">
+                                                        {req.details.leave_type_name}
+                                                    </span>
+                                                )}
+                                                {req.type === 'leave' && req.details?.unpaid_days > 0 && (
+                                                    <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                                                        {req.details.paid_days > 0 ? `${req.details.paid_days} مدفوع + ${req.details.unpaid_days} بدون راتب` : 'بدون راتب'}
+                                                    </span>
+                                                )}
+                                                {req.type === 'leave' && req.details?.is_exception && (
+                                                    <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-300">
+                                                        استثنائية
+                                                    </span>
+                                                )}
                                                 <span className={`px-2.5 py-1 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm ${statusCfg.bg} ${statusCfg.text}`}>
                                                     <StatusIcon size={12} strokeWidth={2.5} />
-                                                    {req.status_label}
+                                                    {req.status === 'pending' ? (req.current_stage_label || req.status_label) : req.status_label}
                                                 </span>
                                             </div>
                                             <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
@@ -297,23 +470,33 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
                                     <div className={`grid transition-all duration-300 ease-in-out ${isExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
                                         <div className="overflow-hidden">
                                             <div className="p-6 pt-0 border-t border-slate-100 dark:border-slate-800 mt-2 space-y-6">
+                                                {renderWorkflowStepper(req.workflow_steps)}
+
                                                 {/* Request Details Grid */}
                                                 {req.details && Object.keys(req.details).length > 0 && (
                                                     <div className="bg-slate-50/50 dark:bg-slate-900/30 p-5 rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50">
                                                         <h5 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-4">التفاصيل الفنية</h5>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                                             {Object.entries(req.details).map(([k, v]) => {
-                                                                if(k === 'leave_type_id') return null;
-                                                                const formattedKey = {
-                                                                    start_date: 'تاريخ البداية', end_date: 'تاريخ النهاية',
-                                                                    amount: 'المبلغ', reason: 'السبب',
-                                                                    item_name: 'الاسم/العنصر', description: 'الوصف',
-                                                                    date: 'التاريخ', hours: 'عدد الساعات'
-                                                                }[k] || k;
+                                                                if (['leave_type_id', 'is_paid', 'is_exception'].includes(k) || v === null || v === '') return null;
+                                                                if (k === 'overflow_mode' && v === 'within_balance') return null;
+                                                                const formattedKey = DETAIL_KEY_LABELS[k] || k;
+                                                                if (k === 'attachment_path') {
+                                                                    return (
+                                                                        <div key={k} className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-sm">
+                                                                            <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">{formattedKey}</span>
+                                                                            <a href={`/storage/${v}`} target="_blank" rel="noreferrer" className="text-sm font-black text-primary-600 hover:underline inline-flex items-center gap-1">
+                                                                                <Paperclip size={13} />
+                                                                                عرض المرفق
+                                                                            </a>
+                                                                        </div>
+                                                                    );
+                                                                }
+                                                                const displayVal = k === 'overflow_mode' ? (OVERFLOW_MODE_LABELS[v] || v) : String(v);
                                                                 return (
                                                                     <div key={k} className="bg-white dark:bg-slate-800 p-3.5 rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-sm">
                                                                         <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">{formattedKey}</span>
-                                                                        <strong className="block text-sm text-slate-800 dark:text-slate-200 truncate" title={v}>{v}</strong>
+                                                                        <strong className="block text-sm text-slate-800 dark:text-slate-200 truncate" title={displayVal}>{displayVal}</strong>
                                                                     </div>
                                                                 );
                                                             })}
@@ -435,28 +618,157 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
                             {/* Dynamic fields based on type */}
                             {selectedType === 'leave' && (
                                 <div className="space-y-5 p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 shadow-inner">
-                                    <h4 className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-2 mb-2">
-                                        <Umbrella size={18} className="text-cyan-500" />
-                                        بيانات الإجازة
-                                    </h4>
+                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                                        <h4 className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-2">
+                                            <Umbrella size={18} className="text-cyan-500" />
+                                            بيانات الإجازة
+                                        </h4>
+                                        {academicYear?.name && (
+                                            <span className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                                                السنة النشطة: {academicYear.name}
+                                            </span>
+                                        )}
+                                    </div>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                                         <div>
                                             <label className="block text-xs font-black text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wide">تاريخ البداية</label>
                                             <FlatpickrInput type="date" value={data.details.start_date || ''} onChange={d => updateDetail('start_date', d)} />
+                                            {errors['details.start_date'] && <p className="text-xs font-bold text-red-500 mt-1.5">{errors['details.start_date']}</p>}
                                         </div>
                                         <div>
                                             <label className="block text-xs font-black text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wide">تاريخ النهاية</label>
                                             <FlatpickrInput type="date" value={data.details.end_date || ''} onChange={d => updateDetail('end_date', d)} />
+                                            {errors['details.end_date'] && <p className="text-xs font-bold text-red-500 mt-1.5">{errors['details.end_date']}</p>}
                                         </div>
                                     </div>
+
+                                    {dayStats && (
+                                        <div className={`p-3.5 rounded-xl border text-xs font-bold flex flex-wrap items-center justify-between gap-2 ${
+                                            dayStats.effectiveDays === 0
+                                                ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/30 dark:text-red-300'
+                                                : 'bg-cyan-50/70 border-cyan-200 text-cyan-800 dark:bg-cyan-500/10 dark:border-cyan-500/30 dark:text-cyan-300'
+                                        }`}>
+                                            <span>
+                                                {dayStats.effectiveDays > 0
+                                                    ? `أيام العمل الفعلية المحتسبة: ${dayStats.effectiveDays} يوم`
+                                                    : 'تنبيه: المدة المختارة تقع بالكامل ضمن عطلة أسبوعية أو إجازة رسمية (0 يوم عمل).'}
+                                            </span>
+                                            {dayStats.excludedDays > 0 && (
+                                                <span className="text-[11px] opacity-85">
+                                                    (تم استثناء {dayStats.excludedDays} يوم عطلة من أصل {dayStats.calendarDays})
+                                                </span>
+                                            )}
+                                        </div>
+                                    )}
+
                                     <div>
                                         <label className="block text-xs font-black text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wide">نوع الإجازة</label>
                                         <SelectInput
                                             value={data.details.leave_type_id || ''}
                                             onChange={val => updateDetail('leave_type_id', val)}
-                                            options={leaveBalances.map(b => ({ value: b.leave_type_id, label: `${b.leave_type_name} (متبقي: ${b.remaining_days} يوم)` }))}
+                                            options={effectiveLeaveOptions.map(opt => {
+                                                const requiresBal = opt.requires_balance !== false;
+                                                const avail = opt.available_days ?? opt.remaining_days ?? 0;
+                                                const suffix = requiresBal
+                                                    ? `(المتاح: ${avail} يوم${opt.pending_days > 0 ? ` — معلق: ${opt.pending_days}` : ''})`
+                                                    : (opt.is_paid === false ? '(بدون راتب — متاحة دائماً)' : '(متاحة بدون سقف رصيد)');
+                                                return {
+                                                    value: opt.leave_type_id,
+                                                    label: `${opt.leave_type_name} ${suffix}`,
+                                                };
+                                            })}
                                             placeholder="اختر نوع الإجازة"
                                         />
+                                        {errors['details.leave_type_id'] && <p className="text-xs font-bold text-red-500 mt-1.5">{errors['details.leave_type_id']}</p>}
+                                    </div>
+
+                                    {/* Smart Zero / Insufficient Balance Assistant */}
+                                    {hasShortfall && (
+                                        <div className="p-4 rounded-2xl bg-amber-50/90 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 space-y-3">
+                                            <div className="flex items-start gap-2.5 text-amber-800 dark:text-amber-200">
+                                                <AlertTriangle size={18} className="shrink-0 mt-0.5 text-amber-600" />
+                                                <div className="text-xs leading-relaxed">
+                                                    <p className="font-black text-sm mb-0.5">
+                                                        {selectedAvailableDays === 0
+                                                            ? `رصيدك المتاح من «${selectedLeaveOption.leave_type_name}» مستنفد (0 يوم)`
+                                                            : `الرصيد المتاح (${selectedAvailableDays} يوم) أقل من أيام العمل المطلوبة (${dayStats.effectiveDays} يوم) بفارق ${shortfallDays} يوم`}
+                                                    </p>
+                                                    <p className="font-semibold opacity-90">اختر أحد الحلول النظامية التالية لمتابعة تقديم طلبك:</p>
+                                                </div>
+                                            </div>
+
+                                            <div className="space-y-2">
+                                                {unpaidLeaveOption && selectedAvailableDays > 0 && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => updateDetail('overflow_mode', 'split_unpaid')}
+                                                        className={`w-full text-right p-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between gap-2 ${
+                                                            data.details?.overflow_mode === 'split_unpaid'
+                                                                ? 'bg-primary-600 text-white border-primary-600 shadow-sm'
+                                                                : 'bg-white dark:bg-slate-800 border-amber-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-primary-400'
+                                                        }`}
+                                                    >
+                                                        <span>
+                                                            تقسيم تلقائي للمدة ({selectedAvailableDays} يوم من رصيدك المدفوع + {shortfallDays} يوم بدون راتب)
+                                                        </span>
+                                                        {data.details?.overflow_mode === 'split_unpaid' && <CheckCircle size={15} />}
+                                                    </button>
+                                                )}
+
+                                                {unpaidLeaveOption && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => updateDetail('leave_type_id', unpaidLeaveOption.leave_type_id)}
+                                                        className="w-full text-right p-3 rounded-xl border bg-white dark:bg-slate-800 border-amber-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-cyan-500 text-xs font-bold transition-all flex items-center justify-between gap-2"
+                                                    >
+                                                        <span>
+                                                            تحويل كامل الإجازة إلى «{unpaidLeaveOption.leave_type_name}» ({dayStats.effectiveDays} يوم)
+                                                        </span>
+                                                        <Sparkles size={14} className="text-cyan-500 shrink-0" />
+                                                    </button>
+                                                )}
+
+                                                {selectedLeaveOption?.allow_exception && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => updateDetail('overflow_mode', 'exception')}
+                                                        className={`w-full text-right p-3 rounded-xl border text-xs font-bold transition-all flex items-center justify-between gap-2 ${
+                                                            data.details?.overflow_mode === 'exception'
+                                                                ? 'bg-purple-600 text-white border-purple-600 shadow-sm'
+                                                                : 'bg-white dark:bg-slate-800 border-amber-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-purple-400'
+                                                        }`}
+                                                    >
+                                                        <span>
+                                                            تقديم كطلب إجازة استثنائية مسببة (يخضع لموافقة المدير المباشر وشؤون الموظفين)
+                                                        </span>
+                                                        {data.details?.overflow_mode === 'exception' && <CheckCircle size={15} />}
+                                                    </button>
+                                                )}
+                                            </div>
+
+                                            {data.details?.overflow_mode === 'exception' && (
+                                                <p className="text-[11px] font-bold text-purple-700 dark:text-purple-300">
+                                                    * يرجى توضيح مبررات الطلب الاستثنائي في حقل الملاحظات بالأسفل ليتم رفعه للإدارة.
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {/* Optional or Required Attachment */}
+                                    <div>
+                                        <label className="block text-xs font-black text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wide">
+                                            مستند / تقرير مرفق {selectedLeaveOption?.requires_attachment ? <span className="text-red-500">* (إلزامي لهذا النوع)</span> : '(اختياري)'}
+                                        </label>
+                                        <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-2.5">
+                                            <Paperclip size={16} className="text-slate-400 shrink-0" />
+                                            <input
+                                                type="file"
+                                                accept=".pdf,image/*"
+                                                onChange={e => setData('attachment', e.target.files?.[0] || null)}
+                                                className="w-full text-xs font-bold text-slate-600 dark:text-slate-300 file:ml-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-black file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
+                                            />
+                                        </div>
+                                        {errors.attachment && <p className="text-xs font-bold text-red-500 mt-1.5">{errors.attachment}</p>}
                                     </div>
                                 </div>
                             )}
@@ -509,15 +821,21 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
                             <div className="space-y-3">
                                 <label className="block text-sm font-black text-slate-800 dark:text-white flex items-center gap-2">
                                     <span className="w-1.5 h-4 bg-slate-400 rounded-full"></span>
-                                    ملاحظات إضافية (اختياري)
+                                    {data.details?.overflow_mode === 'exception' ? (
+                                        <>مبررات الطلب الاستثنائي <span className="text-red-500">*</span></>
+                                    ) : (
+                                        'ملاحظات إضافية (اختياري)'
+                                    )}
                                 </label>
                                 <textarea
                                     rows="3"
                                     value={data.employee_notes}
                                     onChange={e => setData('employee_notes', e.target.value)}
+                                    required={data.details?.overflow_mode === 'exception'}
                                     className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-4 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-none"
                                     placeholder="أضف أي ملاحظات أو مسوغات تتعلق بطلبك..."
                                 />
+                                {errors.employee_notes && <p className="text-xs font-bold text-red-500 mt-1">{errors.employee_notes}</p>}
                             </div>
 
                             {/* Signature */}
@@ -618,10 +936,38 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
                                     <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-1.5 flex items-center gap-1.5"><Activity size={14} className="text-primary-500" />الحالة الحالية</p>
                                     <div className="flex items-center gap-2">
                                         <div className={`w-2 h-2 rounded-full ${viewingRequest.status === 'approved' ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.6)]' : viewingRequest.status === 'rejected' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.6)]' : 'bg-amber-500 animate-pulse shadow-[0_0_8px_rgba(245,158,11,0.6)]'}`}></div>
-                                        <p className="font-bold text-slate-800 dark:text-white">{viewingRequest.status_label}</p>
+                                        <p className="font-bold text-slate-800 dark:text-white">
+                                            {viewingRequest.status === 'pending' ? (viewingRequest.current_stage_label || viewingRequest.status_label) : viewingRequest.status_label}
+                                        </p>
                                     </div>
                                 </div>
                             </div>
+
+                            {renderWorkflowStepper(viewingRequest.workflow_steps)}
+
+                            {viewingRequest.steps && viewingRequest.steps.length > 0 && (
+                                <div className="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 space-y-3">
+                                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">سجل المراحل والموافقات</h4>
+                                    <div className="space-y-3">
+                                        {viewingRequest.steps.map(step => (
+                                            <div key={step.id} className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2">
+                                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                                    <span className="font-black text-slate-800 dark:text-white">
+                                                        {step.stage_label} — {step.actor?.name || '—'}
+                                                    </span>
+                                                    <span className={`px-2.5 py-0.5 rounded-full font-black ${step.decision === 'approved' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}`}>
+                                                        {step.decision_label}
+                                                    </span>
+                                                </div>
+                                                {step.notes && <p className="text-xs text-slate-600 dark:text-slate-300">{step.notes}</p>}
+                                                {step.signature_url && (
+                                                    <img src={step.signature_url} alt="توقيع المرحلة" className="h-12 border border-slate-200 rounded-lg p-1 bg-white" />
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                             
                             {viewingRequest.details && Object.keys(viewingRequest.details).length > 0 && (
                                 <div className="bg-white dark:bg-slate-900/30 p-5 rounded-[1.5rem] border border-slate-200/50 dark:border-slate-700/50 shadow-sm space-y-3">
@@ -631,17 +977,25 @@ export default function MyRequests({ myRequests, leaveBalances, types, statuses 
                                     </h4>
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                         {Object.entries(viewingRequest.details).map(([k, v]) => {
-                                            if (k === 'leave_type_id') return null;
-                                            const formattedKey = {
-                                                start_date: 'تاريخ البداية', end_date: 'تاريخ النهاية',
-                                                amount: 'المبلغ', reason: 'السبب',
-                                                item_name: 'الاسم/العنصر', description: 'الوصف',
-                                                date: 'التاريخ', hours: 'عدد الساعات'
-                                            }[k] || k;
+                                            if (['leave_type_id', 'is_paid', 'is_exception'].includes(k) || v === null || v === '') return null;
+                                            if (k === 'overflow_mode' && v === 'within_balance') return null;
+                                            const formattedKey = DETAIL_KEY_LABELS[k] || k;
+                                            if (k === 'attachment_path') {
+                                                return (
+                                                    <div key={k} className="bg-slate-50 dark:bg-slate-800/50 px-4 py-3 rounded-xl">
+                                                        <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">{formattedKey}</span>
+                                                        <a href={`/storage/${v}`} target="_blank" rel="noreferrer" className="text-sm font-black text-primary-600 hover:underline inline-flex items-center gap-1">
+                                                            <Paperclip size={14} />
+                                                            فتح المرفق
+                                                        </a>
+                                                    </div>
+                                                );
+                                            }
+                                            const displayVal = k === 'overflow_mode' ? (OVERFLOW_MODE_LABELS[v] || v) : String(v);
                                             return (
                                                 <div key={k} className="bg-slate-50 dark:bg-slate-800/50 px-4 py-3 rounded-xl">
                                                     <span className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">{formattedKey}</span>
-                                                    <span className="block text-sm font-bold text-slate-800 dark:text-white">{v}</span>
+                                                    <span className="block text-sm font-bold text-slate-800 dark:text-white">{displayVal}</span>
                                                 </div>
                                             );
                                         })}

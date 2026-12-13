@@ -70,6 +70,10 @@
             : (file_exists(public_path('images/logo.png')) ? public_path('images/logo.png') : null);
         $logoSrc = $logoPath ? ('data:image/png;base64,' . base64_encode(file_get_contents($logoPath))) : null;
         $termLabel = $term === '1' ? 'الفصل الدراسي الأول' : ($term === '2' ? 'الفصل الدراسي الثاني' : 'جميع الفصول الدراسية');
+        $year = $year ?? 'active';
+        $yearLabel = $year === 'active'
+            ? 'السنة الدراسية النشطة'
+            : ($year === 'all' ? 'جميع السنوات الدراسية' : 'العام الدراسي: ' . $year);
     @endphp
 
     <table class="header-table">
@@ -84,7 +88,7 @@
                     <img src="{{ $logoSrc }}" width="56" height="56" style="width: 56px; height: 56px; object-fit: contain;" alt="شعار المدرسة" />
                 @endif
                 <div style="font-size: 15px; font-weight: bold; color: #0c4a6e;">تقرير مقارنة الأداء الأكاديمي بين الفروع</div>
-                <div style="font-size: 10px; color: #475569;">{{ $termLabel }}</div>
+                <div style="font-size: 10px; color: #475569;">{{ $yearLabel }} — {{ $termLabel }}</div>
             </td>
             <td style="width: 36%; text-align: left; font-size: 10px; color: #475569;">
                 <div><strong>تاريخ الإصدار:</strong> {{ $generatedAt }}</div>
