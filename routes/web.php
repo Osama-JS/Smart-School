@@ -13,6 +13,11 @@ Route::post('/install/step', [\App\Http\Controllers\InstallController::class, 'r
 // ── Public Verification ──
 Route::get('/verify/study-plan/{id}', [\App\Http\Controllers\StudyPlanVerificationController::class, 'show'])->name('verify.study-plan');
 
+// ── Signed Mobile Launch for Interactive Curricula (kaim_school WebView) ──
+Route::get('/library/interactive/{libraryItem}/launch', [\App\Http\Controllers\Academic\InteractiveCurriculumController::class, 'launchSigned'])
+    ->middleware('signed')
+    ->name('library.interactive.signed_launch');
+
 // ── API Documentation (Swagger UI) ──
 Route::get('/docs/api', function () {
     return file_get_contents(public_path('docs/index.html'));
@@ -395,7 +400,10 @@ Route::middleware('auth')->group(function () {
     // ── Library & Learning Resources ──
     Route::prefix('academic/library')->name('academic.library.')->group(function () {
         // Digital Library
+        Route::get('/digital/{libraryItem}/launch-interactive', [\App\Http\Controllers\Academic\InteractiveCurriculumController::class, 'launch'])->name('digital.interactive.launch');
         Route::middleware('permission:عرض المكتبة الرقمية')->group(function () {
+            Route::get('/digital/interactive/catalog', [\App\Http\Controllers\Academic\InteractiveCurriculumController::class, 'catalog'])->name('digital.interactive.catalog');
+            Route::post('/digital/interactive/import', [\App\Http\Controllers\Academic\InteractiveCurriculumController::class, 'import'])->name('digital.interactive.import');
             Route::get('/digital', [\App\Http\Controllers\Academic\LibraryItemController::class, 'index'])->name('digital.index');
             Route::post('/digital', [\App\Http\Controllers\Academic\LibraryItemController::class, 'store'])->name('digital.store');
             Route::post('/digital/{libraryItem}', [\App\Http\Controllers\Academic\LibraryItemController::class, 'update'])->name('digital.update');

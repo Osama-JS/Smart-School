@@ -617,10 +617,11 @@ class StudentAppController extends Controller
                 }
             })
             ->where(function($q) {
-                // Target audience can be null, 'all', or 'students'
+                // Target audience can be null, 'all', or contain 'students'
                 $q->whereNull('target_audience')
                   ->orWhere('target_audience', 'all')
-                  ->orWhere('target_audience', 'students');
+                  ->orWhere('target_audience', 'students')
+                  ->orWhere('target_audience', 'like', '%students%');
             });
 
         // Search query

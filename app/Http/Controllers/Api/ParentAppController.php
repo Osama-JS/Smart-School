@@ -1066,8 +1066,8 @@ class ParentAppController extends Controller
                 // Target audience can be null, 'all', 'students', or 'parents'
                 $q->whereNull('target_audience')
                   ->orWhere('target_audience', 'all')
-                  ->orWhere('target_audience', 'students')
-                  ->orWhere('target_audience', 'parents');
+                  ->orWhere('target_audience', 'like', '%students%')
+                  ->orWhere('target_audience', 'like', '%parents%');
             });
 
         // Search query

@@ -294,7 +294,7 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
                                                     {...(item.file_path ? { download: true } : {})}
                                                     className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl bg-primary-600 text-white hover:bg-primary-700 text-sm font-bold transition-all shadow-md shadow-primary-500/20 hover:shadow-lg hover:shadow-primary-500/30 active:scale-95"
                                                 >
-                                                    <Download size={16} /> تحميل
+                                                    <Download size={16} /> {item.file_path ? 'تحميل' : (item.item_type === 'interactive' ? 'فتح التفاعلي' : 'فتح الرابط')}
                                                 </a>
                                                 {item.file_path && (item.item_type === 'video' || item.item_type === 'audio' || item.file_path.toLowerCase().endsWith('.pdf')) && (
                                                     <button 
@@ -365,7 +365,7 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
                                                                 {...(item.file_path ? { download: true } : {})}
                                                                 className="px-4 py-2.5 rounded-xl bg-primary-600 text-white hover:bg-primary-700 font-bold transition-all shadow-sm flex items-center gap-2"
                                                             >
-                                                                <Download size={18} /> تحميل
+                                                                <Download size={18} /> {item.file_path ? 'تحميل' : (item.item_type === 'interactive' ? 'فتح التفاعلي' : 'فتح الرابط')}
                                                             </a>
                                                         </div>
                                                     </td>

@@ -56,6 +56,16 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
     const [isDeleting, setIsDeleting] = useState(false);
     const [previewItem, setPreviewItem] = useState(null);
     const [metricOverrides, setMetricOverrides] = useState({});
+    const [isInteractiveModalOpen, setIsInteractiveModalOpen] = useState(false);
+    const [catalogLoading, setCatalogLoading] = useState(false);
+    const [catalogError, setCatalogError] = useState('');
+    const [catalogLessons, setCatalogLessons] = useState([]);
+    const [importedSlugs, setImportedSlugs] = useState([]);
+    const [selectedLessons, setSelectedLessons] = useState([]);
+    const [importGradeId, setImportGradeId] = useState('');
+    const [importSubjectId, setImportSubjectId] = useState('');
+    const [importing, setImporting] = useState(false);
+    const [importFeedback, setImportFeedback] = useState('');
     
     const [filterGrade, setFilterGrade] = useState(filters?.grade_id || 'all');
     const [filterSubject, setFilterSubject] = useState(filters?.subject_id || 'all');
@@ -221,6 +231,76 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
         router.post(route('academic.library.digital.rating', item.id), { rating }, { preserveScroll: true });
     };
 
+    const openInteractiveImportModal = async () => {
+        setIsInteractiveModalOpen(true);
+        setCatalogLoading(true);
+        setCatalogError('');
+        setImportFeedback('');
+        setSelectedLessons([]);
+        try {
+            const res = await fetch(route('academic.library.digital.interactive.catalog'), {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok || payload.status !== 'success') {
+                setCatalogError(payload.message || 'تعذر جلب كتالوج المناهج التفاعلية.');
+                setCatalogLessons([]);
+            } else {
+                setCatalogLessons(payload.lessons || []);
+                setImportedSlugs(payload.imported_slugs || []);
+            }
+        } catch {
+            setCatalogError('تعذر الاتصال بالخادم لجلب المناهج التفاعلية.');
+        } finally {
+            setCatalogLoading(false);
+        }
+    };
+
+    const toggleLessonSelection = (lesson) => {
+        setSelectedLessons((prev) => {
+            const exists = prev.some((l) => l.slug === lesson.slug);
+            return exists ? prev.filter((l) => l.slug !== lesson.slug) : [...prev, { slug: lesson.slug, title: lesson.title }];
+        });
+    };
+
+    const handleImportInteractive = async (e) => {
+        e.preventDefault();
+        if (!importGradeId || !importSubjectId || selectedLessons.length === 0) return;
+        setImporting(true);
+        setCatalogError('');
+        setImportFeedback('');
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(route('academic.library.digital.interactive.import'), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                },
+                body: JSON.stringify({
+                    grade_id: importGradeId,
+                    subject_id: importSubjectId,
+                    target_audience: ['students', 'teachers'],
+                    lessons: selectedLessons,
+                }),
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok || payload.status !== 'success') {
+                setCatalogError(payload.message || 'تعذر استيراد الدروس المحددة.');
+            } else {
+                setImportFeedback(payload.message || 'تم الاستيراد بنجاح.');
+                setIsInteractiveModalOpen(false);
+                router.reload({ only: ['items'] });
+            }
+        } catch {
+            setCatalogError('حدث خطأ أثناء استيراد المناهج التفاعلية.');
+        } finally {
+            setImporting(false);
+        }
+    };
+
     return (
         <AdminLayout activeMenu="المكتبة الرقمية">
             <Head title="المكتبة الرقمية" />
@@ -251,7 +331,15 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                             </p>
                         </div>
                         {auth?.user?.role?.name !== 'طالب' && (
-                            <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
+                            <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto flex-wrap">
+                                <button
+                                    type="button"
+                                    onClick={openInteractiveImportModal}
+                                    className="flex items-center gap-2 px-5 py-3 bg-emerald-600 text-white rounded-2xl hover:bg-emerald-700 hover:shadow-lg hover:shadow-emerald-500/20 text-sm font-bold transition-all active:scale-95"
+                                >
+                                    <MousePointerClick size={18} />
+                                    <span>استيراد مناهج تفاعلية</span>
+                                </button>
                                 <button
                                     onClick={() => setIsAddModalOpen(true)}
                                     className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-2xl hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/10 text-sm font-bold transition-all active:scale-95"
@@ -981,6 +1069,120 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                         </div>
                     </div>
                 )}
+            </Modal>
+
+            {/* Interactive Curriculum Import Modal */}
+            <Modal
+                isOpen={isInteractiveModalOpen}
+                onClose={() => !importing && setIsInteractiveModalOpen(false)}
+                title="استيراد مناهج تفاعلية من منصة المناهج"
+                maxWidth="max-w-3xl"
+            >
+                <form onSubmit={handleImportInteractive} className="space-y-5">
+                    {catalogError && (
+                        <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs font-bold leading-relaxed">
+                            {catalogError}
+                        </div>
+                    )}
+                    {importFeedback && (
+                        <div className="p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold">
+                            {importFeedback}
+                        </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label className="block text-xs font-black text-slate-600 dark:text-slate-300 mb-1.5">الصف الدراسي في المكتبة</label>
+                            <select
+                                required
+                                value={importGradeId}
+                                onChange={(e) => setImportGradeId(e.target.value)}
+                                className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
+                            >
+                                <option value="">اختر الصف الدراسي...</option>
+                                {(grades || []).map((g) => (
+                                    <option key={g.id} value={g.id}>{g.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-black text-slate-600 dark:text-slate-300 mb-1.5">المادة الدراسية</label>
+                            <select
+                                required
+                                value={importSubjectId}
+                                onChange={(e) => setImportSubjectId(e.target.value)}
+                                className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
+                            >
+                                <option value="">اختر المادة...</option>
+                                {(subjects || []).map((s) => (
+                                    <option key={s.id} value={s.id}>{s.name}</option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
+                        <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-black text-slate-600 dark:text-slate-300">
+                            <span>الدروس التفاعلية المتاحة ({catalogLessons.length})</span>
+                            <span>المحدد: {selectedLessons.length}</span>
+                        </div>
+                        {catalogLoading ? (
+                            <div className="p-8 text-center text-xs font-bold text-slate-400">جارٍ جلب الدروس التفاعلية...</div>
+                        ) : catalogLessons.length === 0 ? (
+                            <div className="p-8 text-center text-xs font-bold text-slate-400">لا توجد دروس متاحة حالياً.</div>
+                        ) : (
+                            <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                                {catalogLessons.map((lesson) => {
+                                    const checked = selectedLessons.some((l) => l.slug === lesson.slug);
+                                    const already = importedSlugs.includes(lesson.slug);
+                                    return (
+                                        <label
+                                            key={lesson.slug}
+                                            className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/30 cursor-pointer"
+                                        >
+                                            <div className="flex items-center gap-3 min-w-0">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={checked}
+                                                    onChange={() => toggleLessonSelection(lesson)}
+                                                    className="w-4 h-4 rounded text-emerald-600"
+                                                />
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-bold text-slate-800 dark:text-white truncate">{lesson.title}</div>
+                                                    <div className="text-[11px] font-semibold text-slate-400">
+                                                        {lesson.grade?.name || ''} • {lesson.subject?.name || ''} • {lesson.simulations_count || 0} محاكيات
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            {already && (
+                                                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 shrink-0">
+                                                    مضاف مسبقاً
+                                                </span>
+                                            )}
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="flex items-center justify-end gap-3 pt-2">
+                        <button
+                            type="button"
+                            onClick={() => setIsInteractiveModalOpen(false)}
+                            className="px-5 py-2.5 rounded-xl text-xs font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
+                        >
+                            إلغاء
+                        </button>
+                        <button
+                            type="submit"
+                            disabled={importing || selectedLessons.length === 0 || !importGradeId || !importSubjectId}
+                            className="px-6 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
+                        >
+                            {importing ? 'جارٍ الاستيراد...' : `إضافة (${selectedLessons.length}) إلى المكتبة`}
+                        </button>
+                    </div>
+                </form>
             </Modal>
         </AdminLayout>
     );
