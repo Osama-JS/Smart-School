@@ -275,13 +275,17 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
         setImportFeedback('');
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const xsrfMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
+            const xsrfToken = xsrfMatch ? decodeURIComponent(xsrfMatch[1]) : '';
             const res = await fetch(route('academic.library.digital.interactive.import'), {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {
                     'Content-Type': 'application/json',
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                     ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                    ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
                 },
                 body: JSON.stringify({
                     grade_id: importGradeId,
