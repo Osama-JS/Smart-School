@@ -773,6 +773,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('permission:إدارة الدرجات الوظيفية')->group(function () {
+        Route::get('/hr/job-grades/org-chart/pdf', [\App\Http\Controllers\HR\JobGradeController::class, 'exportOrgChartPdf'])->name('hr.job-grades.org-chart.pdf');
         Route::resource('/hr/job-grades', \App\Http\Controllers\HR\JobGradeController::class)->names([
             'index'   => 'hr.job-grades',
             'store'   => 'hr.job-grades.store',

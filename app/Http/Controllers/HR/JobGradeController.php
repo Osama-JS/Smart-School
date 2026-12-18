@@ -6,16 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Models\JobGrade;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Spatie\LaravelPdf\Facades\Pdf;
 
 class JobGradeController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
         public static function middleware(): array
     {
         return [
-            new \Illuminate\Routing\Controllers\Middleware('permission:عرض الدرجات الوظيفية', only: ['index', 'show']),
-            new \Illuminate\Routing\Controllers\Middleware('permission:إضافة درجة وظيفية', only: ['create', 'store']),
-            new \Illuminate\Routing\Controllers\Middleware('permission:تعديل درجة وظيفية', only: ['edit', 'update']),
-            new \Illuminate\Routing\Controllers\Middleware('permission:حذف درجة وظيفية', only: ['destroy']),
+            new \Illuminate\Routing\Controllers\Middleware('permission:عرض الدرجات الوظيفية|إدارة الدرجات الوظيفية', only: ['index', 'show', 'exportOrgChartPdf']),
+            new \Illuminate\Routing\Controllers\Middleware('permission:إضافة درجة وظيفية|إدارة الدرجات الوظيفية', only: ['create', 'store']),
+            new \Illuminate\Routing\Controllers\Middleware('permission:تعديل درجة وظيفية|إدارة الدرجات الوظيفية', only: ['edit', 'update']),
+            new \Illuminate\Routing\Controllers\Middleware('permission:حذف درجة وظيفية|إدارة الدرجات الوظيفية', only: ['destroy']),
         ];
     }
     public function index(Request $request)
@@ -202,10 +203,10 @@ class JobGradeController extends Controller implements \Illuminate\Routing\Contr
     public function destroy(JobGrade $job_grade)
     {
         $user = auth()->user();
-        $isAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
+        $isAdmin = $user && ($user->is_super_admin || ($user->role && $user->role->name === 'مدير النظام'));
 
-        if (!$isAdmin && $job_grade->branch_id !== $user->branch_id) {
-            abort(403, 'غير مصرح لك');
+        if (!$isAdmin && (int) $job_grade->branch_id !== (int) $user->branch_id) {
+            return redirect()->route('hr.job-grades')->with('error', 'غير مصرح لك بحذف درجة وظيفية تابعة لفرع آخر.');
         }
 
         if ($job_grade->employees()->exists()) {
@@ -216,7 +217,66 @@ class JobGradeController extends Controller implements \Illuminate\Routing\Contr
             return redirect()->route('hr.job-grades')->with('error', 'لا يمكن حذف المسمى الوظيفي لوجود مسميات وظيفية فرعية تابعة له.');
         }
 
-        $job_grade->delete();
-        return redirect()->route('hr.job-grades')->with('success', 'تم حذف الدرجة الوظيفية بنجاح');
+        try {
+            $job_grade->delete();
+            return redirect()->route('hr.job-grades')->with('success', 'تم حذف الدرجة الوظيفية بنجاح');
+        } catch (\Throwable $e) {
+            return redirect()->route('hr.job-grades')->with('error', 'تعذر حذف الدرجة الوظيفية: ' . $e->getMessage());
+        }
+    }
+
+    public function exportOrgChartPdf()
+    {
+        $grades = JobGrade::withCount('employees')->orderBy('level', 'asc')->get();
+
+        $nodes = [];
+        foreach ($grades as $g) {
+            $nodes[$g->id] = [
+                'id'              => $g->id,
+                'name'            => $g->name,
+                'level'           => (int) $g->level,
+                'parent_id'       => $g->parent_id,
+                'employees_count' => (int) $g->employees_count,
+                'children'        => [],
+            ];
+        }
+
+        $roots = [];
+        foreach ($nodes as $id => &$node) {
+            if ($node['parent_id'] && isset($nodes[$node['parent_id']])) {
+                $nodes[$node['parent_id']]['children'][] = &$node;
+            } else {
+                $roots[] = &$node;
+            }
+        }
+        unset($node);
+
+        $user = auth()->user();
+        $branchId = $user?->branch_id;
+
+        $stats = [
+            'total_grades'    => $grades->count(),
+            'total_employees' => $grades->sum('employees_count'),
+            'max_level'       => $grades->max('level') ?? 0,
+        ];
+
+        $pdf = Pdf::view('pdf.hr.org-chart', [
+            'roots'    => $roots,
+            'stats'    => $stats,
+            'branchId' => $branchId,
+        ])
+            ->format('a4')
+            ->landscape()
+            ->margins(10, 10, 14, 10);
+
+        $filename = 'org_chart_' . now()->format('Y-m-d') . '.pdf';
+
+        return $pdf->withBrowsershot(function ($browsershot) {
+            $browsershot->setChromePath('C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
+                ->noSandbox()
+                ->showBackground()
+                ->waitUntilNetworkIdle()
+                ->delay(800);
+        })->download($filename);
     }
 }

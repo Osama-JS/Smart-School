@@ -4,7 +4,7 @@ import AdminLayout from '@/Layouts/AdminLayout';
 import SelectInput from '@/Components/SelectInput';
 import {
     Search, Plus, ShieldCheck, Star, Users, Edit2, Trash2,
-    MoreVertical, X, Check, AlertTriangle, Save, SlidersHorizontal, RotateCcw, Award, ChevronDown, Network, LayoutGrid, Sparkles, Type
+    MoreVertical, X, Check, AlertTriangle, Save, SlidersHorizontal, RotateCcw, Award, ChevronDown, Network, LayoutGrid, Sparkles, Type, Printer, FileDown
 } from 'lucide-react';
 import OrgChart from './OrgChart';
 
@@ -58,6 +58,7 @@ function ActionMenu({ grade, onEdit, onDelete }) {
     return (
         <div ref={ref} className="relative">
             <button
+                type="button"
                 onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
                 className="text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-primary-400 p-2.5 rounded-xl hover:bg-slate-100/80 dark:hover:bg-slate-900/60 transition-all inline-flex border border-transparent hover:border-slate-200/50 dark:hover:border-slate-800"
             >
@@ -66,13 +67,15 @@ function ActionMenu({ grade, onEdit, onDelete }) {
             {open && (
                 <div className="absolute left-0 top-full mt-1.5 w-40 bg-white dark:bg-[#121820] rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-black/60 border border-slate-100 dark:border-slate-800 z-20 overflow-hidden animate-scale-in">
                     <button
-                        onClick={() => { onEdit(grade); setOpen(false); }}
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onEdit(grade); setOpen(false); }}
                         className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-primary-50 dark:hover:bg-primary-950/30 hover:text-primary-700 dark:hover:text-primary-450 hover:pr-5 transition-all duration-200"
                     >
                         <Edit2 size={14} className="text-primary-500" /> تعديل الدرجة
                     </button>
                     <button
-                        onClick={() => { onDelete(grade); setOpen(false); }}
+                        type="button"
+                        onClick={(e) => { e.stopPropagation(); onDelete(grade); setOpen(false); }}
                         className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-accent-600 hover:bg-accent-50 dark:hover:bg-accent-950/20 hover:pr-5 transition-all duration-200"
                     >
                         <Trash2 size={14} className="text-accent-500" /> حذف الدرجة
@@ -135,6 +138,8 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
     const [showAdd, setShowAdd]     = useState(false);
     const [editGrade, setEditGrade] = useState(null);
     const [deleteGrade, setDeleteGrade] = useState(null);
+    const [deleting, setDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState('');
     const [form, setForm]           = useState({ name: '', level: '', branch_id: '', parent_id: '' });
     const [processing, setProcessing] = useState(false);
     const searchTimeout = useRef(null);
@@ -238,8 +243,20 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
     };
 
     const handleDelete = () => {
-        router.delete(route('hr.job-grades.destroy', deleteGrade.id), {
-            onFinish: () => setDeleteGrade(null)
+        if (!deleteGrade || deleting) return;
+        setDeleting(true);
+        setDeleteError('');
+        router.post(route('hr.job-grades.destroy', deleteGrade.id), { _method: 'delete' }, {
+            preserveScroll: true,
+            onSuccess: () => {
+                setDeleteGrade(null);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+            onError: (errors) => {
+                const msg = errors?.message || Object.values(errors || {})[0] || 'تعذر حذف الدرجة الوظيفية. تأكد من الصلاحيات أو المحاولة مجدداً.';
+                setDeleteError(msg);
+            },
+            onFinish: () => setDeleting(false),
         });
     };
 
@@ -264,7 +281,7 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
             )}
 
             {/* Header Section with Brand Colors and Geometric Accent */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none">
+            <div className="no-print relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none">
                 {/* Brand Line Accent */}
                 <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
                 
@@ -295,7 +312,7 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
             </div>
 
             {/* ── Stats Section ── */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                 {/* Stat 1: Total Grades */}
                 <div className="relative overflow-hidden bg-white dark:bg-[#121820] border border-slate-100 dark:border-slate-800/80 p-6 rounded-3xl shadow-sm hover:shadow-md hover:-translate-y-1.5 transition-all duration-300 group cursor-default">
                     <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-400 to-primary-600 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 pointer-events-none" />
@@ -417,6 +434,34 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
                                 <span className="hidden sm:inline">الهيكل التنظيمي</span>
                             </button>
                         </div>
+
+                        {/* Print Org Chart Button */}
+                        <button
+                            type="button"
+                            onClick={() => {
+                                if (viewMode !== 'tree') {
+                                    setViewMode('tree');
+                                    setTimeout(() => window.dispatchEvent(new CustomEvent('orgchart:print')), 200);
+                                } else {
+                                    window.dispatchEvent(new CustomEvent('orgchart:print'));
+                                }
+                            }}
+                            className="flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-bold transition-all border bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-950/30 cursor-pointer"
+                            title="طباعة الهيكل التنظيمي"
+                        >
+                            <Printer size={16} />
+                            <span className="hidden sm:inline">طباعة الهيكل التنظيمي</span>
+                        </button>
+
+                        {/* Export Org Chart PDF Button */}
+                        <a
+                            href={route('hr.job-grades.org-chart.pdf')}
+                            className="flex items-center gap-2 px-4 py-3 rounded-2xl text-sm font-bold transition-all border bg-white dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 cursor-pointer"
+                            title="تصدير الهيكل التنظيمي PDF"
+                        >
+                            <FileDown size={16} />
+                            <span className="hidden sm:inline">تصدير PDF</span>
+                        </a>
 
                         {/* Advanced Filter Toggle Button */}
                         <button
@@ -627,7 +672,65 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
 
             {/* ── Content Area ── */}
             {viewMode === 'tree' ? (
-                <OrgChart data={allGrades} />
+                <>
+                    {/* Professional Print Header */}
+                    <div className="hidden print:block mb-4">
+                        <div className="h-1.5 w-full bg-gradient-to-l from-primary-600 via-primary-500 to-indigo-500 rounded-full mb-3" />
+                        <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-3">
+                            <div>
+                                <div className="flex items-center gap-2">
+                                    <div className="w-8 h-8 rounded-xl bg-primary-600 text-white flex items-center justify-center">
+                                        <Network size={18} />
+                                    </div>
+                                    <div>
+                                        <h2 className="text-xl font-black text-slate-900 leading-tight">الهيكل التنظيمي العام</h2>
+                                        <p className="text-xs font-bold text-slate-500">التسلسل الهرمي للدرجات الوظيفية والصلاحيات</p>
+                                    </div>
+                                </div>
+
+                                {/* Level Legend */}
+                                <div className="flex items-center gap-4 mt-2.5 text-[10px] font-bold text-slate-600">
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-primary-600 inline-block" />
+                                        الإدارة العليا / القيادي (1–4)
+                                    </span>
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-primary-100 border border-primary-300 inline-block" />
+                                        الإدارة الإشرافية (5–9)
+                                    </span>
+                                    <span className="inline-flex items-center gap-1.5">
+                                        <span className="w-2.5 h-2.5 rounded-sm bg-white border border-slate-300 inline-block" />
+                                        الكادر التشغيلي (10+)
+                                    </span>
+                                </div>
+                            </div>
+
+                            {/* Print Summary Stats */}
+                            <div className="flex items-center gap-3 text-center">
+                                <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                                    <div className="text-[9px] font-bold text-slate-400">الدرجات الوظيفية</div>
+                                    <div className="text-sm font-black text-slate-800 font-mono">{stats?.total_grades ?? allGrades.length}</div>
+                                </div>
+                                <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                                    <div className="text-[9px] font-bold text-slate-400">الموظفون</div>
+                                    <div className="text-sm font-black text-slate-800 font-mono">{stats?.total_employees ?? 0}</div>
+                                </div>
+                                <div className="px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200">
+                                    <div className="text-[9px] font-bold text-slate-400">تاريخ الطباعة</div>
+                                    <div className="text-xs font-black text-slate-700">{new Date().toLocaleDateString('ar-SA')}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <OrgChart data={allGrades} />
+
+                    {/* Professional Print Footer */}
+                    <div className="hidden print:flex items-center justify-between border-t border-slate-200 pt-2.5 mt-4 text-[10px] font-bold text-slate-500">
+                        <span>وثيقة رسمية — الهيكل التنظيمي للدرجات الوظيفية</span>
+                        <span>اعتماد الإدارة / الموارد البشرية: ........................................</span>
+                    </div>
+                </>
             ) : (
                 <>
                     {gradesData.length === 0 ? (
@@ -692,7 +795,7 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
                                         </div>
                                         
                                         <div className="flex flex-col items-end gap-1.5 z-10">
-                                            <ActionMenu grade={grade} onEdit={openEdit} onDelete={setDeleteGrade} />
+                                            <ActionMenu grade={grade} onEdit={openEdit} onDelete={(g) => { setDeleteError(''); setDeleteGrade(g); }} />
                                             {/* Distribution percentage text */}
                                             {percentage > 0 && (
                                                 <span className="text-[9px] font-mono font-bold text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-950/40 px-1.5 py-0.5 rounded-md border border-primary-100/20">
@@ -722,12 +825,24 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
                                             <span className="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-450 border border-primary-100/30 dark:border-primary-900/20 text-[10px] font-bold group-hover:bg-primary-500 dark:group-hover:bg-primary-600 group-hover:text-white dark:group-hover:text-white transition-colors duration-300"><Users size={12}/></span>
                                             <span className="text-xs font-bold text-slate-500 dark:text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200 transition-colors duration-300">{grade.employees_count} موظف</span>
                                         </div>
-                                        <button
-                                            onClick={() => openEdit(grade)}
-                                            className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-primary-500 dark:hover:bg-primary-600 hover:text-white dark:hover:text-white transition-all duration-300 border border-transparent dark:border-slate-850 hover:shadow-md hover:shadow-primary-500/10 dark:hover:shadow-none hover:scale-105 active:scale-95"
-                                        >
-                                            <Edit2 size={13} />
-                                        </button>
+                                        <div className="flex items-center gap-1.5">
+                                            <button
+                                                type="button"
+                                                title="تعديل الدرجة"
+                                                onClick={(e) => { e.stopPropagation(); openEdit(grade); }}
+                                                className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-primary-500 dark:hover:bg-primary-600 hover:text-white dark:hover:text-white transition-all duration-300 border border-transparent dark:border-slate-850 hover:shadow-md hover:shadow-primary-500/10 dark:hover:shadow-none hover:scale-105 active:scale-95"
+                                            >
+                                                <Edit2 size={13} />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                title="حذف الدرجة"
+                                                onClick={(e) => { e.stopPropagation(); setDeleteError(''); setDeleteGrade(grade); }}
+                                                className="w-8 h-8 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-center text-slate-400 dark:text-slate-500 hover:bg-rose-500 dark:hover:bg-rose-600 hover:text-white dark:hover:text-white transition-all duration-300 border border-transparent dark:border-slate-850 hover:shadow-md hover:shadow-rose-500/10 dark:hover:shadow-none hover:scale-105 active:scale-95"
+                                            >
+                                                <Trash2 size={13} />
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             );
@@ -862,7 +977,7 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
             </Modal>
 
             {/* ── Delete Confirm Modal ── */}
-            <Modal isOpen={!!deleteGrade} onClose={() => setDeleteGrade(null)} title="تأكيد الحذف">
+            <Modal isOpen={!!deleteGrade} onClose={() => { if (!deleting) { setDeleteGrade(null); setDeleteError(''); } }} title="تأكيد الحذف">
                 <div className="flex flex-col items-center text-center gap-5">
                     <div className="w-20 h-20 rounded-full bg-rose-50 dark:bg-rose-500/10 flex items-center justify-center relative">
                         <div className="absolute inset-0 bg-rose-400 rounded-full animate-ping opacity-20"></div>
@@ -874,9 +989,28 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
                             سيتم حذف الدرجة الوظيفية "<span className="font-bold text-rose-500 mx-1">{deleteGrade?.name}</span>" نهائياً.
                         </p>
                     </div>
+                    {deleteError && (
+                        <div className="w-full text-sm font-bold text-rose-600 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-2xl px-4 py-3">
+                            {deleteError}
+                        </div>
+                    )}
                     <div className="flex gap-4 w-full mt-4">
-                        <button onClick={() => setDeleteGrade(null)} className="flex-1 py-3.5 text-sm font-black text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">تراجع</button>
-                        <button onClick={handleDelete} className="flex-1 py-3.5 text-sm font-black text-white bg-rose-500 hover:bg-rose-600 rounded-2xl transition-colors shadow-lg shadow-rose-500/30">نعم، احذف الدرجة</button>
+                        <button
+                            type="button"
+                            disabled={deleting}
+                            onClick={() => { setDeleteGrade(null); setDeleteError(''); }}
+                            className="flex-1 py-3.5 text-sm font-black text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors disabled:opacity-50"
+                        >
+                            تراجع
+                        </button>
+                        <button
+                            type="button"
+                            disabled={deleting}
+                            onClick={handleDelete}
+                            className="flex-1 py-3.5 text-sm font-black text-white bg-rose-500 hover:bg-rose-600 rounded-2xl transition-colors shadow-lg shadow-rose-500/30 disabled:opacity-50"
+                        >
+                            {deleting ? 'جاري الحذف...' : 'نعم، احذف الدرجة'}
+                        </button>
                     </div>
                 </div>
             </Modal>

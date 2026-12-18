@@ -24,7 +24,7 @@ class Role extends Model
     public const HR_SPECIALIST_NAMES = ['شؤون الموظفين', 'مدير الموارد البشرية', 'مسؤول الموارد البشرية'];
     public const MAINTENANCE_SPECIALIST_NAMES = ['مسؤول الصيانة', 'مشرف الصيانة', 'الصيانة'];
     public const PURCHASING_SPECIALIST_NAMES = ['المشتريات', 'مسؤول المشتريات'];
-    public const ACCOUNTING_SPECIALIST_NAMES = ['الحسابات', 'محاسب', 'المحاسب', 'المدير المالي'];
+    public const ACCOUNTING_SPECIALIST_NAMES = ['الحسابات', 'مدير الحسابات', 'محاسب', 'المحاسب', 'المدير المالي'];
 
     protected $fillable = ['name', 'is_system_role', 'access_type'];
 

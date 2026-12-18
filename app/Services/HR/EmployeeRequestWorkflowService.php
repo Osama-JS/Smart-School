@@ -40,25 +40,24 @@ class EmployeeRequestWorkflowService
     public function resolveInitialStage(Employee $employee, string $type): string
     {
         return match ($type) {
-            'maintenance'         => EmployeeRequest::STAGE_MAINTENANCE,
-            'supplies'            => EmployeeRequest::STAGE_PURCHASING,
-            'loan', 'certificate' => EmployeeRequest::STAGE_ACCOUNTING,
-            'leave', 'permission' => $this->hasActiveDirectManager($employee)
+            'maintenance'                     => EmployeeRequest::STAGE_MAINTENANCE,
+            'supplies', 'loan', 'certificate' => EmployeeRequest::STAGE_ACCOUNTING,
+            'leave', 'permission'             => $this->hasActiveDirectManager($employee)
                 ? EmployeeRequest::STAGE_DIRECT_MANAGER
                 : EmployeeRequest::STAGE_HR,
-            default               => EmployeeRequest::STAGE_HR,
+            default                           => EmployeeRequest::STAGE_HR,
         };
     }
 
     public function hasActiveDirectManager(Employee $employee): bool
     {
-        $managerUserIds = $employee->getAllManagerUserIds();
-        if (empty($managerUserIds)) {
+        $primaryUserId = $employee->getPrimaryManagerUserId();
+        if (! $primaryUserId) {
             return false;
         }
 
         return User::withoutGlobalScopes()
-            ->whereIn('id', $managerUserIds)
+            ->where('id', $primaryUserId)
             ->where('is_active', true)
             ->exists();
     }
@@ -126,7 +125,7 @@ class EmployeeRequestWorkflowService
 
         $user->loadMissing(['role', 'employee']);
 
-        if ($user->employee && Employee::managedBy($user->employee->id)->exists()) {
+        if ($user->employee && Employee::primaryManagedBy($user->employee->id)->exists()) {
             return true;
         }
 
@@ -157,7 +156,7 @@ class EmployeeRequestWorkflowService
 
             return $user->employee !== null
                 && $request->employee !== null
-                && $request->employee->isManagedBy((int) $user->employee->id);
+                && $request->employee->isPrimaryManager((int) $user->employee->id);
         }
 
         if ($request->branch_id && $user->branch_id && (int) $request->branch_id !== (int) $user->branch_id) {
@@ -195,7 +194,7 @@ class EmployeeRequestWorkflowService
         }
 
         $subordinateIds = $user->employee
-            ? Employee::managedBy($user->employee->id)->pluck('id')
+            ? Employee::primaryManagedBy($user->employee->id)->pluck('id')
             : collect();
 
         $isHr = $this->isSpecialistForStage($user, EmployeeRequest::STAGE_HR);
@@ -235,7 +234,7 @@ class EmployeeRequestWorkflowService
             }
 
             if ($isAcc) {
-                $q->orWhereIn('type', ['loan', 'certificate']);
+                $q->orWhereIn('type', ['supplies', 'loan', 'certificate']);
             }
         });
     }
@@ -254,7 +253,7 @@ class EmployeeRequestWorkflowService
         $user->loadMissing(['role', 'employee']);
 
         $subordinateIds = $user->employee
-            ? Employee::managedBy($user->employee->id)->pluck('id')
+            ? Employee::primaryManagedBy($user->employee->id)->pluck('id')
             : collect();
 
         $specialistStages = [];
@@ -298,13 +297,13 @@ class EmployeeRequestWorkflowService
         $request->loadMissing(['employee.managers', 'employee.manager']);
 
         if ($request->current_stage === EmployeeRequest::STAGE_DIRECT_MANAGER) {
-            $managerUserIds = $request->employee ? $request->employee->getAllManagerUserIds() : [];
-            if (empty($managerUserIds)) {
+            $primaryUserId = $request->employee ? $request->employee->getPrimaryManagerUserId() : null;
+            if (! $primaryUserId) {
                 return collect();
             }
 
             return User::withoutGlobalScopes()
-                ->whereIn('id', $managerUserIds)
+                ->where('id', $primaryUserId)
                 ->where('is_active', true)
                 ->get();
         }
