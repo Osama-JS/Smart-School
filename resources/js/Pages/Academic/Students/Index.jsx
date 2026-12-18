@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import { 
     Users, Search, Plus, Edit, Trash2, Mail, Phone, GraduationCap, Building2, BookOpen, 
     ShieldAlert, Printer, RotateCcw, Upload, LayoutGrid, List, KeyRound, Filter, 
@@ -1189,6 +1190,7 @@ export default function StudentsIndex({
                                         <Users size={13} />
                                         <span className="font-mono">{students?.total ?? 0}</span> طالب
                                     </span>
+                                    <ScopeBadge showBranchWide={true} />
                                 </div>
                                 <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
                                     إدارة الملفات الأكاديمية، حسابات الدخول، الشهادات، وكشوف الدرجات للطلاب

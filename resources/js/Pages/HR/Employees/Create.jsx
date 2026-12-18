@@ -5,8 +5,9 @@ import SelectInput from '@/Components/SelectInput';
 import FlatpickrInput from '@/Components/FlatpickrInput';
 import Swal from 'sweetalert2';
 import { ArrowRight, Save, User, Lock, Store, Eye, EyeOff, UserCheck, Phone, Mail, MapPin, Briefcase, Award, CreditCard, Image as ImageIcon, Paperclip, Clock, CalendarDays, Trash2, CheckCircle2, ChevronRight, ChevronLeft, Star } from 'lucide-react';
+import SupervisionScopeFields, { resolveSupervisionCategory } from './Components/SupervisionScopeFields';
 
-export default function EmployeesCreate({ departments, jobGrades, roles, branches = [], isAdmin = false, managerCandidates = [], shifts = [] }) {
+export default function EmployeesCreate({ departments, jobGrades, roles, branches = [], isAdmin = false, managerCandidates = [], shifts = [], sections = [], subjects = [], supervisionRoleHints = {} }) {
     const { data, setData, post, processing, errors } = useForm({
         // Account Data
         name: '',
@@ -26,6 +27,9 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
         manager_ids: [],
         primary_manager_id: '',
         managers_submitted: true,
+        assigned_section_ids: [],
+        assigned_subject_ids: [],
+        scope_fields_submitted: true,
         hire_date: '',
         national_id: '',
         specialization: '',
@@ -93,14 +97,20 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
         } catch (_) {}
     };
 
+    const selectedRoleName = roles?.find(r => String(r.id) === String(data.role_id))?.name || '';
+    const selectedScopeCategory = resolveSupervisionCategory(selectedRoleName, supervisionRoleHints);
     const selectedGradeLevel = jobGrades?.find(g => String(g.id) === String(data.job_grade_id))?.level;
     const filteredManagers = managerCandidates.filter(m => {
-        if (!selectedGradeLevel || !(m.level < selectedGradeLevel)) return false;
         if (isAdmin && data.branch_id && m.branch_id && String(m.branch_id) !== String(data.branch_id)) return false;
-        return true;
+        if (m.is_supervisory_role) return true;
+        if (!selectedGradeLevel) return true;
+        return m.level < selectedGradeLevel;
     });
 
-    const managerOptions = filteredManagers.map(m => ({ value: m.id, label: m.name }));
+    const managerOptions = filteredManagers.map(m => ({
+        value: m.id,
+        label: m.role_name ? `${m.name} — (${m.role_name})` : m.name,
+    }));
 
     const handleManagersChange = (vals) => {
         const nextIds = Array.isArray(vals) ? vals.map(Number) : [];
@@ -318,6 +328,13 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
                                         className={errors.role_id ? 'border-rose-300' : ''}
                                     />
                                     {errors.role_id && <p className="text-xs text-rose-500 mt-1">{errors.role_id}</p>}
+                                    {selectedScopeCategory && (
+                                        <p className="text-[11px] font-bold text-primary-600 dark:text-primary-400 mt-1.5">
+                                            {selectedScopeCategory === 'academic_mentor'
+                                                ? 'سيظهر لك في الخطوة التالية اختيار المواد الدراسية المسندة لهذا الموجه.'
+                                                : 'سيظهر لك في الخطوة التالية اختيار القسم/المراحل الدراسية لهذا الحساب.'}
+                                        </p>
+                                    )}
                                 </div>
 
                                 {/* Branch (Admin Only) */}
@@ -413,12 +430,12 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
                                             const newGradeId = selected || '';
                                             const newLevel = jobGrades?.find(g => String(g.id) === String(newGradeId))?.level;
                                             setData(prev => {
-                                                const nextIds = newLevel
-                                                    ? prev.manager_ids.filter(id => {
-                                                        const m = managerCandidates.find(c => Number(c.id) === Number(id));
-                                                        return m && m.level < newLevel;
-                                                    })
-                                                    : [];
+                                                const nextIds = prev.manager_ids.filter(id => {
+                                                    const m = managerCandidates.find(c => Number(c.id) === Number(id));
+                                                    if (!m) return false;
+                                                    if (m.is_supervisory_role || !newLevel) return true;
+                                                    return m.level < newLevel;
+                                                });
                                                 const nextPrimary = nextIds.includes(Number(prev.primary_manager_id)) ? prev.primary_manager_id : (nextIds[0] || '');
                                                 return { ...prev, job_grade_id: newGradeId, manager_ids: nextIds, primary_manager_id: nextPrimary };
                                             });
@@ -430,15 +447,15 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
                                 {/* Direct Managers (Multi) */}
                                 <div className="md:col-span-2">
                                     <label className="block text-sm font-bold text-dark-900 dark:text-white mb-2">
-                                        المدراء المباشرون (اختياري — يمكن اختيار أكثر من مدير)
+                                        المدراء والمشرفون المباشرون (اختياري — يدعم اختيار المشرف الإداري والموجه معاً)
                                     </label>
                                     <SelectInput
                                         isMulti={true}
                                         options={managerOptions}
                                         value={data.manager_ids}
                                         onChange={handleManagersChange}
-                                        placeholder={!data.job_grade_id ? "اختر الدرجة الوظيفية أولاً..." : (filteredManagers.length === 0 ? "لا يوجد مديرين متاحين لهذه الدرجة" : "اختر مديراً مباشراً أو أكثر...")}
-                                        isDisabled={!data.job_grade_id || filteredManagers.length === 0}
+                                        placeholder={filteredManagers.length === 0 ? "لا يوجد مرشحون للإشراف في الفرع حالياً" : "اختر مشرفاً إدارياً أو موجهاً أو أكثر..."}
+                                        isDisabled={filteredManagers.length === 0}
                                     />
                                     {(errors.manager_ids || errors.primary_manager_id) && (
                                         <p className="text-xs text-rose-500 mt-1">{errors.manager_ids || errors.primary_manager_id}</p>
@@ -473,6 +490,19 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
                                         </div>
                                     )}
                                 </div>
+
+                                {/* Dynamic Supervision Scope Fields (Sections / Subjects by Role) */}
+                                <SupervisionScopeFields
+                                    roleName={selectedRoleName}
+                                    roleHints={supervisionRoleHints}
+                                    sections={sections}
+                                    subjects={subjects}
+                                    selectedSectionIds={data.assigned_section_ids}
+                                    onChangeSections={(ids) => setData('assigned_section_ids', ids)}
+                                    selectedSubjectIds={data.assigned_subject_ids}
+                                    onChangeSubjects={(ids) => setData('assigned_subject_ids', ids)}
+                                    branchId={isAdmin ? data.branch_id : ''}
+                                />
 
                                 {/* Hire Date */}
                                 <div>

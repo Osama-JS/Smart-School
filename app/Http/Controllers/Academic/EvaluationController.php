@@ -12,24 +12,32 @@ use App\Models\Subject;
 use App\Models\TeacherEvaluation;
 use App\Models\WeeklyEvaluation;
 use App\Services\EvaluationService;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class EvaluationController extends Controller
 {
-    public function __construct(private EvaluationService $evaluationService)
+    public function __construct(
+        private EvaluationService $evaluationService,
+        private SupervisionScopeService $scopeService,
+    ) {
+    }
+
+    private function hasSupervisoryAccess($user): bool
     {
+        return $this->scopeService->isBranchWideSupervisor($user)
+            || $this->scopeService->isVicePrincipal($user)
+            || $this->scopeService->isAdminSupervisor($user)
+            || $this->scopeService->isAcademicMentor($user);
     }
 
     private function authorizeView(): void
     {
         $user = auth()->user();
-        $allowedRoles = [
-            'مدير النظام', 'مدير الفرع', 'مدير فرع',
-            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
-            'اداري', 'إداري', 'مشرف إداري', 'مشرف اداري',
-        ];
-        $hasRole = $user?->role && in_array($user->role->name, $allowedRoles, true);
+        $allowedRoles = ['اداري', 'إداري'];
+        $hasRole = ($user?->role && in_array($user->role->name, $allowedRoles, true))
+            || $this->hasSupervisoryAccess($user);
 
         if (
             !$hasRole
@@ -75,24 +83,36 @@ class EvaluationController extends Controller
         $teacherCriteria = $allCriteria->where('target_type', 'teacher')->where('is_active', true)->values();
         $studentCriteria = $allCriteria->where('target_type', 'student')->where('is_active', true)->values();
 
-        $branchTeachers = $this->evaluationService->getBranchTeachersWithSupervisors($branchId);
-        $supervisorsList = $branchTeachers
-            ->filter(fn ($t) => $t['supervisor_id'] > 0)
-            ->unique('supervisor_id')
-            ->map(fn ($t) => ['id' => $t['supervisor_id'], 'name' => $t['supervisor_name']])
-            ->sortBy('name')
-            ->values();
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = $user ? $this->scopeService->getAllowedGradeIds($user) : null;
+        $allowedDivisionIds = $user ? $this->scopeService->getAllowedDivisionIds($user) : null;
+        $allowedSubjectIds = $user ? $this->scopeService->getAllowedSubjectIds($user) : null;
+        $hideSupervisorFilter = $allowedTeacherIds !== null;
 
-        if ($branchTeachers->contains(fn ($t) => $t['supervisor_id'] === 0)) {
-            $supervisorsList->push(['id' => 'none', 'name' => 'بدون مشرف']);
+        $branchTeachers = $this->evaluationService->getBranchTeachersWithSupervisors($branchId);
+        if ($allowedTeacherIds !== null) {
+            $branchTeachers = $branchTeachers
+                ->filter(fn ($t) => in_array((int) $t['id'], $allowedTeacherIds, true))
+                ->values();
         }
 
-        $grades = Grade::with(['divisions' => fn ($q) => $q->orderBy('name')])
+        $supervisorsList = $hideSupervisorFilter
+            ? collect()
+            : $this->evaluationService->buildSupervisorsFilterList($branchTeachers);
+
+        $grades = Grade::with(['divisions' => function ($q) use ($allowedDivisionIds) {
+            if ($allowedDivisionIds !== null) {
+                $q->whereIn('id', $allowedDivisionIds);
+            }
+            $q->orderBy('name');
+        }])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($allowedGradeIds !== null, fn ($q) => $q->whereIn('id', $allowedGradeIds))
             ->orderBy('name')
             ->get(['id', 'name', 'branch_id']);
 
         $subjects = Subject::when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('id', $allowedSubjectIds))
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -101,7 +121,10 @@ class EvaluationController extends Controller
         $activeSemesterId = $academicContext['semester_id'];
 
         $teacherFilter = $request->input('teacher_id');
-        $supervisorFilter = $request->input('supervisor_id');
+        if ($teacherFilter && $allowedTeacherIds !== null && !in_array((int) $teacherFilter, $allowedTeacherIds, true)) {
+            $teacherFilter = '';
+        }
+        $supervisorFilter = $hideSupervisorFilter ? '' : $request->input('supervisor_id');
         $incompleteOnly = filter_var($request->input('incomplete_only', false), FILTER_VALIDATE_BOOLEAN);
         $gradeFilter = $request->input('grade_id');
         $divisionFilter = $request->input('division_id');
@@ -125,13 +148,7 @@ class EvaluationController extends Controller
                 if ($teacherFilter && (int) $t['id'] !== (int) $teacherFilter) {
                     return false;
                 }
-                if ($supervisorFilter === 'none' && $t['supervisor_id'] !== 0) {
-                    return false;
-                }
-                if ($supervisorFilter && $supervisorFilter !== 'none' && (int) $t['supervisor_id'] !== (int) $supervisorFilter) {
-                    return false;
-                }
-                return true;
+                return $this->evaluationService->teacherBelongsToSupervisor($t, $supervisorFilter);
             })
             ->map(function ($t) use ($latestEvalByTeacher, $teacherCriteria) {
                 /** @var TeacherEvaluation|null $eval */
@@ -181,6 +198,8 @@ class EvaluationController extends Controller
             ->when($branchId, fn ($q) => $q->where(fn ($sub) => $sub->where('branch_id', $branchId)->orWhereNull('branch_id')))
             ->when(!$selectedPeriod['is_all_time'], fn ($q) => $q->where('week_name', $selectedPeriod['key']))
             ->when($subjectFilter, fn ($q) => $q->where('subject_id', $subjectFilter))
+            ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('subject_id', $allowedSubjectIds))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
             ->when($divisionFilter, function ($q) use ($divisionFilter) {
                 $q->where(function ($sub) use ($divisionFilter) {
                     $sub->where('division_id', $divisionFilter)
@@ -239,9 +258,10 @@ class EvaluationController extends Controller
 
         if ($autoSyncGradebook && ($hwCrit || $oralCrit)) {
             $gradebookRows = MonthlyGrade::with(['enrollment.division:id,grade_id'])
-                ->whereHas('enrollment', function ($eq) use ($branchId, $activeYearId, $gradeFilter, $divisionFilter) {
+                ->whereHas('enrollment', function ($eq) use ($branchId, $activeYearId, $gradeFilter, $divisionFilter, $allowedDivisionIds) {
                     $eq->where('status', 'active')
                         ->when($activeYearId, fn ($q) => $q->where('academic_year_id', $activeYearId))
+                        ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
                         ->when($divisionFilter, fn ($q) => $q->where('division_id', $divisionFilter))
                         ->whereHas('division', function ($dq) use ($branchId, $gradeFilter) {
                             $dq->when($gradeFilter, fn ($gq) => $gq->where('grade_id', $gradeFilter))
@@ -249,6 +269,7 @@ class EvaluationController extends Controller
                         });
                 })
                 ->when($subjectFilter, fn ($q) => $q->where('subject_id', $subjectFilter))
+                ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('subject_id', $allowedSubjectIds))
                 ->when($activeSemesterId, fn ($q) => $q->where('semester_id', $activeSemesterId))
                 ->orderByDesc('id')
                 ->get();
@@ -383,6 +404,9 @@ class EvaluationController extends Controller
         $allocationsQuery = DivisionSubjectTeacher::with(['teacher:id,name', 'division.grade:id,name,branch_id', 'subject:id,name'])
             ->when($branchId, fn ($q) => $q->whereHas('division.grade', fn ($gq) => $gq->where('branch_id', $branchId)))
             ->when($activeSemesterId, fn ($q) => $q->where('semester_id', $activeSemesterId))
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
+            ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('subject_id', $allowedSubjectIds))
             ->when($teacherFilter, fn ($q) => $q->where('teacher_id', $teacherFilter))
             ->when($subjectFilter, fn ($q) => $q->where('subject_id', $subjectFilter))
             ->when($divisionFilter, fn ($q) => $q->where('division_id', $divisionFilter))
@@ -393,6 +417,9 @@ class EvaluationController extends Controller
         if ($allocationsQuery->isEmpty() && $activeSemesterId) {
             $allocationsQuery = DivisionSubjectTeacher::with(['teacher:id,name', 'division.grade:id,name,branch_id', 'subject:id,name'])
                 ->when($branchId, fn ($q) => $q->whereHas('division.grade', fn ($gq) => $gq->where('branch_id', $branchId)))
+                ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+                ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
+                ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('subject_id', $allowedSubjectIds))
                 ->when($teacherFilter, fn ($q) => $q->where('teacher_id', $teacherFilter))
                 ->when($subjectFilter, fn ($q) => $q->where('subject_id', $subjectFilter))
                 ->when($divisionFilter, fn ($q) => $q->where('division_id', $divisionFilter))
@@ -496,6 +523,7 @@ class EvaluationController extends Controller
             'selectedPeriod' => $selectedPeriod,
             'teachers' => $branchTeachers->map(fn ($t) => ['id' => $t['id'], 'name' => $t['name']])->values(),
             'supervisors' => $supervisorsList,
+            'hideSupervisorFilter' => $hideSupervisorFilter,
             'grades' => $grades,
             'subjects' => $subjects,
             'branchId' => $branchId,
@@ -528,12 +556,9 @@ class EvaluationController extends Controller
         $this->authorizeView();
 
         $user = auth()->user();
-        $allowedPrintRoles = [
-            'مدير النظام', 'مدير الفرع', 'مدير فرع',
-            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
-            'اداري', 'إداري', 'مشرف إداري', 'مشرف اداري',
-        ];
-        $hasPrintRole = $user?->role && in_array($user->role->name, $allowedPrintRoles, true);
+        $allowedPrintRoles = ['اداري', 'إداري'];
+        $hasPrintRole = ($user?->role && in_array($user->role->name, $allowedPrintRoles, true))
+            || $this->hasSupervisoryAccess($user);
         if (!$hasPrintRole && !$user?->hasPermission('طباعة تقارير التقييم')) {
             abort(403, 'غير مصرح لك بطباعة تقارير التقييم.');
         }

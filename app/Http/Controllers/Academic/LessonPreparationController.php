@@ -7,11 +7,16 @@ use App\Models\LessonPreparation;
 use App\Models\User;
 use App\Models\Grade;
 use App\Models\Subject;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class LessonPreparationController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     public static function middleware(): array
     {
         return [
@@ -22,7 +27,11 @@ class LessonPreparationController extends Controller implements \Illuminate\Rout
 
     public function index(Request $request)
     {
-        $userBranchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $userBranchId = $user?->branch_id;
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = $user ? $this->scopeService->getAllowedGradeIds($user) : null;
+        $allowedSubjectIds = $user ? $this->scopeService->getAllowedSubjectIds($user) : null;
 
         $query = LessonPreparation::with(['teacher', 'grade', 'division', 'subject', 'period', 'reviewer:id,name'])
             ->whereHas('grade', function ($q) use ($userBranchId) {
@@ -30,6 +39,9 @@ class LessonPreparationController extends Controller implements \Illuminate\Rout
                     $q->where('branch_id', $userBranchId);
                 }
             })
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedGradeIds !== null, fn ($q) => $q->whereIn('grade_id', $allowedGradeIds))
+            ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('subject_id', $allowedSubjectIds))
             ->latest('preparation_date');
 
         if ($request->has('teacher_id') && $request->teacher_id) {
@@ -61,24 +73,33 @@ class LessonPreparationController extends Controller implements \Illuminate\Rout
         $preparations = $query->paginate(15)->withQueryString();
         
         $teachersQuery = User::whereHas('role', function($q) {
-            $q->where('name', 'معلم');
+            $q->where('name', 'like', '%معلم%')->orWhere('name', 'Teacher');
         });
         if ($userBranchId) {
             $teachersQuery->where('branch_id', $userBranchId);
         }
-        $teachers = $teachersQuery->get(['id', 'name']);
+        if ($allowedTeacherIds !== null) {
+            $teachersQuery->whereIn('id', $allowedTeacherIds);
+        }
+        $teachers = $teachersQuery->orderBy('name')->get(['id', 'name']);
 
         $gradesQuery = Grade::with('divisions');
         if ($userBranchId) {
             $gradesQuery->where('branch_id', $userBranchId);
         }
+        if ($allowedGradeIds !== null) {
+            $gradesQuery->whereIn('id', $allowedGradeIds);
+        }
         $grades = $gradesQuery->get();
 
         $subjectsQuery = Subject::query();
         if ($userBranchId) {
-            $subjectsQuery->where('branch_id', $userBranchId);
+            $subjectsQuery->where(fn ($q) => $q->where('branch_id', $userBranchId)->orWhereNull('branch_id'));
         }
-        $subjects = $subjectsQuery->get(['id', 'name']);
+        if ($allowedSubjectIds !== null) {
+            $subjectsQuery->whereIn('id', $allowedSubjectIds);
+        }
+        $subjects = $subjectsQuery->orderBy('name')->get(['id', 'name']);
 
         return Inertia::render('Academic/LessonPreparations/Index', [
             'preparations' => $preparations,
@@ -95,10 +116,23 @@ class LessonPreparationController extends Controller implements \Illuminate\Rout
             abort(403);
         }
 
-        $userBranchId = auth()->user()->branch_id;
+        $user = $request->user();
+        $userBranchId = $user?->branch_id;
         $prepBranchId = $lessonPreparation->branch_id ?? $lessonPreparation->grade?->branch_id;
         if ($userBranchId && $prepBranchId !== $userBranchId) {
             abort(403);
+        }
+
+        if ($user) {
+            if ($lessonPreparation->teacher_id) {
+                $this->scopeService->assertCanAccessTeacher($user, (int) $lessonPreparation->teacher_id);
+            }
+            if ($lessonPreparation->grade_id) {
+                $this->scopeService->assertCanAccessGrade($user, (int) $lessonPreparation->grade_id);
+            }
+            if ($lessonPreparation->subject_id) {
+                $this->scopeService->assertCanAccessSubject($user, (int) $lessonPreparation->subject_id);
+            }
         }
 
         $validated = $request->validate([
@@ -123,9 +157,21 @@ class LessonPreparationController extends Controller implements \Illuminate\Rout
 
     public function destroy(LessonPreparation $lessonPreparation)
     {
-        // Only allow if within same branch
-        if (auth()->user()->branch_id && $lessonPreparation->branch_id !== auth()->user()->branch_id) {
+        $user = auth()->user();
+        if ($user?->branch_id && $lessonPreparation->branch_id !== $user->branch_id) {
             abort(403);
+        }
+
+        if ($user) {
+            if ($lessonPreparation->teacher_id) {
+                $this->scopeService->assertCanAccessTeacher($user, (int) $lessonPreparation->teacher_id);
+            }
+            if ($lessonPreparation->grade_id) {
+                $this->scopeService->assertCanAccessGrade($user, (int) $lessonPreparation->grade_id);
+            }
+            if ($lessonPreparation->subject_id) {
+                $this->scopeService->assertCanAccessSubject($user, (int) $lessonPreparation->subject_id);
+            }
         }
 
         $lessonPreparation->deleteStoredAttachments();

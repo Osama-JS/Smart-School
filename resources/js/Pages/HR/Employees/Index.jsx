@@ -20,6 +20,7 @@ import BulkResetPasswordModal from './Components/BulkResetPasswordModal';
 import BulkResetAllPasswordsModal from './Components/BulkResetAllPasswordsModal';
 import BulkCredentialsPrintModal from './Components/BulkCredentialsPrintModal';
 import BulkWhatsAppModal from './Components/BulkWhatsAppModal';
+import { Link as InertiaLink } from '@inertiajs/react';
 
 // ─── Action Menu ──────────────────────────────────────────────────────────────
 function ActionMenu({ emp, onOpenPrint, onOpenResetPassword }) {
@@ -98,7 +99,7 @@ function Pagination({ data }) {
 }
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
-export default function EmployeesIndex({ employees, stats, departments, jobGrades, filters }) {
+export default function EmployeesIndex({ employees, stats, departments, jobGrades, managerCandidates = [], filters }) {
     const { flash, logo_url, reportDesign, canManageCredentials } = usePage().props;
     
     // Safety check for filters properties
@@ -812,6 +813,14 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                             <p className="text-primary-700/80 dark:text-primary-300/80 mt-1.5 sm:mt-2 text-xs sm:text-sm font-semibold">إدارة ومتابعة الهيكل التنظيمي لجميع موظفي المدرسة</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full lg:w-auto justify-start lg:justify-end">
+                            <Link
+                                href={route('hr.supervision-scopes')}
+                                className="flex items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 bg-primary-50 dark:bg-primary-500/10 border border-primary-200/80 dark:border-primary-500/20 text-primary-700 dark:text-primary-300 rounded-2xl hover:bg-primary-100 dark:hover:bg-primary-500/20 transition-colors shadow-sm font-black text-xs sm:text-sm"
+                                title="توزيع الوكلاء والموجهين والمشرفين الإداريين"
+                            >
+                                <ShieldCheck size={17} />
+                                <span>مركز الإشراف والنطاقات</span>
+                            </Link>
                             <button onClick={() => exportToExcel()} disabled={isExporting}
                                 className="flex items-center justify-center p-2.5 sm:p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 rounded-2xl hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-primary-600 transition-colors shadow-sm disabled:opacity-50"
                                 title="تصدير إكسيل">
@@ -886,6 +895,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                     selectedIds={selectedIds}
                     departments={departments}
                     jobGrades={jobGrades}
+                    managerCandidates={managerCandidates}
                     onClose={() => setShowBulkAssignModal(false)}
                     onSuccess={clearSelection}
                 />
@@ -1561,7 +1571,7 @@ export default function EmployeesIndex({ employees, stats, departments, jobGrade
                                 onClick={() => setShowBulkAssignModal(true)}
                                 className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-700 hover:bg-slate-600 text-white disabled:opacity-50 transition-colors"
                             >
-                                <Building size={14} /> القسم / الدرجة
+                                <Building size={14} /> القسم / الدرجة / المشرف
                             </button>
                             <button
                                 type="button"

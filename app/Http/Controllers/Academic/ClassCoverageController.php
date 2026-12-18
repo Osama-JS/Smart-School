@@ -9,6 +9,7 @@ use App\Models\DailyPeriod;
 use App\Models\Semester;
 use App\Models\User;
 use App\Models\Subject;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Inertia\Inertia;
@@ -16,6 +17,20 @@ use Spatie\LaravelPdf\Facades\Pdf;
 
 class ClassCoverageController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
+    private function applyCoverageScope($query, User $user)
+    {
+        $allowedDivisionIds = $this->scopeService->getAllowedDivisionIds($user);
+        $allowedTeacherIds = $this->scopeService->getAllowedTeacherUserIds($user);
+
+        return $query
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('absent_teacher_id', $allowedTeacherIds));
+    }
+
     /** لوحة سجلات التغطية */
     public function reportIndex(Request $request)
     {
@@ -31,6 +46,7 @@ class ClassCoverageController extends Controller
             'semester:id,name',
             'recordedBy:id,name',
         ])->where('branch_id', $branchId);
+        $this->applyCoverageScope($query, $user);
 
         // Filters
         if ($request->filled('date')) {
@@ -51,6 +67,7 @@ class ClassCoverageController extends Controller
         $monthStart = Carbon::now()->startOfMonth();
 
         $statsBase = ClassCoverage::where('branch_id', $branchId);
+        $this->applyCoverageScope($statsBase, $user);
 
         $stats = [
             'today'       => (clone $statsBase)->whereDate('coverage_date', $today)->count(),
@@ -60,8 +77,10 @@ class ClassCoverageController extends Controller
         ];
 
         // Lists for filters
+        $allowedTeacherIds = $this->scopeService->getAllowedTeacherUserIds($user);
         $teachers = User::where('branch_id', $branchId)
             ->whereHas('role', fn($q) => $q->whereIn('name', ['معلم', 'معلم أول', 'موجه', 'موجه تربوي', 'مشرف تربوي']))
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('id', $allowedTeacherIds))
             ->get(['id', 'name']);
 
         return Inertia::render('Academic/Coverage/ReportIndex', [
@@ -86,6 +105,7 @@ class ClassCoverageController extends Controller
             'semester:id,name',
             'recordedBy:id,name',
         ])->where('branch_id', $branchId);
+        $this->applyCoverageScope($query, $user);
 
         // Filters
         if ($request->filled('date')) {
@@ -106,6 +126,7 @@ class ClassCoverageController extends Controller
         $monthStart = Carbon::now()->startOfMonth();
 
         $statsBase = ClassCoverage::where('branch_id', $branchId);
+        $this->applyCoverageScope($statsBase, $user);
 
         $stats = [
             'today'       => (clone $statsBase)->whereDate('coverage_date', $today)->count(),
@@ -191,6 +212,7 @@ class ClassCoverageController extends Controller
             'semester:id,name',
             'recordedBy:id,name',
         ])->where('branch_id', $branchId);
+        $this->applyCoverageScope($query, $user);
 
         // Filters
         if ($request->filled('date')) {
@@ -211,6 +233,7 @@ class ClassCoverageController extends Controller
         $monthStart = Carbon::now()->startOfMonth();
 
         $statsBase = ClassCoverage::where('branch_id', $branchId);
+        $this->applyCoverageScope($statsBase, $user);
 
         $stats = [
             'today'       => (clone $statsBase)->whereDate('coverage_date', $today)->count(),
@@ -220,8 +243,10 @@ class ClassCoverageController extends Controller
         ];
 
         // Lists for filters
+        $allowedTeacherIds = $this->scopeService->getAllowedTeacherUserIds($user);
         $teachers = User::where('branch_id', $branchId)
             ->whereHas('role', fn($q) => $q->whereIn('name', ['معلم', 'معلم أول', 'موجه', 'موجه تربوي', 'مشرف تربوي']))
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('id', $allowedTeacherIds))
             ->get(['id', 'name']);
 
         return Inertia::render('Academic/Coverage/Index', [
@@ -235,13 +260,19 @@ class ClassCoverageController extends Controller
     /** شاشة إنشاء التغطية */
     public function create()
     {
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
+        $allowedTeacherIds = $this->scopeService->getAllowedTeacherUserIds($user);
+        $allowedSubjectIds = $this->scopeService->getAllowedSubjectIds($user);
 
         $teachers = User::where('branch_id', $branchId)
             ->whereHas('role', fn($q) => $q->whereIn('name', ['معلم', 'معلم أول', 'موجه', 'موجه تربوي', 'مشرف تربوي']))
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('id', $allowedTeacherIds))
             ->get(['id', 'name']);
 
-        $subjects = Subject::where('branch_id', $branchId)->get(['id', 'name']);
+        $subjects = Subject::where(fn ($q) => $q->where('branch_id', $branchId)->orWhereNull('branch_id'))
+            ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('id', $allowedSubjectIds))
+            ->get(['id', 'name']);
 
         // Active semester for this branch
         $activeSemester = Semester::with('academicYear')
@@ -274,6 +305,12 @@ class ClassCoverageController extends Controller
             'semester_id' => 'required|exists:semesters,id',
         ]);
 
+        $authUser = auth()->user();
+        if ($authUser) {
+            $this->scopeService->assertCanAccessTeacher($authUser, (int) $request->teacher_id);
+        }
+        $allowedDivisionIds = $authUser ? $this->scopeService->getAllowedDivisionIds($authUser) : null;
+
         $dayOfWeek = Carbon::parse($request->date)->format('l'); // e.g. 'Sunday'
 
         // Fetch the teacher's scheduled slots for that day
@@ -285,6 +322,7 @@ class ClassCoverageController extends Controller
             ->where('semester_id', $request->semester_id)
             ->where('teacher_id', $request->teacher_id)
             ->where('day_of_week', $dayOfWeek)
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
             ->get();
 
         // Check if a coverage already exists for each slot on that date
@@ -341,15 +379,19 @@ class ClassCoverageController extends Controller
             'coverages.*.notes'                  => 'nullable|string|max:500',
         ]);
 
-        $branchId   = auth()->user()->branch_id;
-        $recordedBy = auth()->id();
+        $user       = auth()->user();
+        $branchId   = $user->branch_id;
+        $recordedBy = $user->id;
         $created    = 0;
+
+        $this->scopeService->assertCanAccessTeacher($user, (int) $request->absent_teacher_id);
 
         foreach ($request->coverages as $coverage) {
             // Skip entries without a substitute (not mandatory)
             if (empty($coverage['substitute_teacher_id'])) {
                 continue;
             }
+            $this->scopeService->assertCanAccessDivision($user, (int) $coverage['division_id']);
 
             // Conflict check: does the substitute already have a real class at this period on this day?
             $conflict = false;
@@ -418,9 +460,13 @@ class ClassCoverageController extends Controller
     /** حذف سجل تغطية */
     public function destroy(ClassCoverage $coverage)
     {
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
         if ($coverage->branch_id !== $branchId) {
             abort(403);
+        }
+        if ($coverage->division_id) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $coverage->division_id);
         }
 
         $coverage->delete();

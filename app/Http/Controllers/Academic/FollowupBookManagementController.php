@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\NotificationService;
+use App\Services\SupervisionScopeService;
 use Carbon\Carbon;
 use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
@@ -20,10 +21,22 @@ use Inertia\Inertia;
 
 class FollowupBookManagementController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
+    private function hasSupervisoryRole($user): bool
+    {
+        return $this->scopeService->isBranchWideSupervisor($user)
+            || $this->scopeService->isVicePrincipal($user)
+            || $this->scopeService->isAdminSupervisor($user)
+            || $this->scopeService->isAcademicMentor($user);
+    }
+
     private function authorizeView(): void
     {
         $user = auth()->user();
-        $isAllowedRole = $user?->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع', 'مدير فرع', 'موجه', 'موجه تربوي', 'مشرف تربوي'], true);
+        $isAllowedRole = $this->hasSupervisoryRole($user);
         if (
             !$isAllowedRole
             && !$user?->hasPermission('عرض دفاتر المتابعة')
@@ -38,7 +51,7 @@ class FollowupBookManagementController extends Controller
     private function authorizeManage(): void
     {
         $user = auth()->user();
-        $isAllowedRole = $user?->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع', 'مدير فرع', 'موجه', 'موجه تربوي', 'مشرف تربوي'], true);
+        $isAllowedRole = $this->hasSupervisoryRole($user);
         if (
             !$isAllowedRole
             && !$user?->hasPermission('إدارة دفاتر المتابعة')
@@ -190,6 +203,10 @@ class FollowupBookManagementController extends Controller
 
         $this->syncExpectedRecords($branchId ? (int) $branchId : null, $startDate, $endDate);
 
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedDivisionIds = $user ? $this->scopeService->getAllowedDivisionIds($user) : null;
+        $allowedSubjectIds = $user ? $this->scopeService->getAllowedSubjectIds($user) : null;
+
         $query = FollowupBook::with([
             'teacher:id,name,branch_id',
             'subject:id,name',
@@ -203,6 +220,9 @@ class FollowupBookManagementController extends Controller
                         ->orWhereHas('teacher', fn ($tq) => $tq->where('branch_id', $branchId));
                 });
             })
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
+            ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('subject_id', $allowedSubjectIds))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('lesson_title', 'like', "%{$search}%")
@@ -332,18 +352,26 @@ class FollowupBookManagementController extends Controller
             ]
         );
 
+        $user = auth()->user();
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = $user ? $this->scopeService->getAllowedGradeIds($user) : null;
+        $allowedSubjectIds = $user ? $this->scopeService->getAllowedSubjectIds($user) : null;
+
         $teachers = User::whereHas('role', function ($q) {
                 $q->where('name', 'like', '%معلم%')->orWhere('name', 'Teacher');
             })
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('id', $allowedTeacherIds))
             ->orderBy('name')
             ->get(['id', 'name']);
 
         $grades = Grade::when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($allowedGradeIds !== null, fn ($q) => $q->whereIn('id', $allowedGradeIds))
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $subjects = Subject::when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+        $subjects = Subject::when($branchId, fn ($q) => $q->where(fn ($sq) => $sq->where('branch_id', $branchId)->orWhereNull('branch_id')))
+            ->when($allowedSubjectIds !== null, fn ($q) => $q->whereIn('id', $allowedSubjectIds))
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -483,9 +511,22 @@ class FollowupBookManagementController extends Controller
     {
         $this->authorizeManage();
 
-        $userBranchId = auth()->user()?->branch_id;
+        $user = auth()->user();
+        $userBranchId = $user?->branch_id;
         if ($userBranchId && $followupBook->branch_id && (int) $followupBook->branch_id !== (int) $userBranchId) {
             abort(403, 'غير مصرح لك بتقييم سجل خارج فرعك.');
+        }
+
+        if ($user) {
+            if ($followupBook->teacher_id) {
+                $this->scopeService->assertCanAccessTeacher($user, (int) $followupBook->teacher_id);
+            }
+            if ($followupBook->division_id) {
+                $this->scopeService->assertCanAccessDivision($user, (int) $followupBook->division_id);
+            }
+            if ($followupBook->subject_id) {
+                $this->scopeService->assertCanAccessSubject($user, (int) $followupBook->subject_id);
+            }
         }
 
         $validated = $request->validate([
@@ -529,9 +570,22 @@ class FollowupBookManagementController extends Controller
     {
         $this->authorizeManage();
 
-        $userBranchId = auth()->user()?->branch_id;
+        $user = auth()->user();
+        $userBranchId = $user?->branch_id;
         if ($userBranchId && $followupBook->branch_id && (int) $followupBook->branch_id !== (int) $userBranchId) {
             abort(403, 'غير مصرح لك بحذف سجل خارج فرعك.');
+        }
+
+        if ($user) {
+            if ($followupBook->teacher_id) {
+                $this->scopeService->assertCanAccessTeacher($user, (int) $followupBook->teacher_id);
+            }
+            if ($followupBook->division_id) {
+                $this->scopeService->assertCanAccessDivision($user, (int) $followupBook->division_id);
+            }
+            if ($followupBook->subject_id) {
+                $this->scopeService->assertCanAccessSubject($user, (int) $followupBook->subject_id);
+            }
         }
 
         $followupBook->deleteStoredAttachments();

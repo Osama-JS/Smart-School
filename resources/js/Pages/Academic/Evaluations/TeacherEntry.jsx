@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     ArrowRight, Users, Save, Sparkles, CheckCircle2, Search,
@@ -49,6 +50,7 @@ export default function TeacherEntry({
     criteria = [],
     rows = [],
     supervisors = [],
+    hideSupervisorFilter = false,
     periodOptions = [],
     selectedPeriod = {},
     settings = {},
@@ -301,6 +303,7 @@ export default function TeacherEntry({
                                         {canSave ? <CheckCircle2 size={12} /> : <Lock size={12} />}
                                         {canSave ? 'مفتوح للرصد' : 'الإدخال مغلق'}
                                     </span>
+                                    <ScopeBadge showBranchWide={true} />
                                 </div>
 
                                 <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white flex items-center gap-3 pt-1">
@@ -324,7 +327,7 @@ export default function TeacherEntry({
                         </div>
 
                         {/* Filters */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-200/70 dark:border-slate-800">
+                        <div className={`grid grid-cols-1 ${hideSupervisorFilter ? 'sm:grid-cols-2' : 'sm:grid-cols-3'} gap-3 pt-4 border-t border-slate-200/70 dark:border-slate-800`}>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الفترة</label>
                                 <select
@@ -338,19 +341,21 @@ export default function TeacherEntry({
                                 </select>
                             </div>
 
-                            <div>
-                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">المشرف</label>
-                                <select
-                                    value={filterState.supervisor_id}
-                                    onChange={(e) => reloadContext({ supervisor_id: e.target.value })}
-                                    className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary-500"
-                                >
-                                    <option value="">جميع المشرفين</option>
-                                    {supervisors.map((s) => (
-                                        <option key={s.id} value={s.id}>{s.name}</option>
-                                    ))}
-                                </select>
-                            </div>
+                            {!hideSupervisorFilter && (
+                                <div>
+                                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">المشرف</label>
+                                    <select
+                                        value={filterState.supervisor_id}
+                                        onChange={(e) => reloadContext({ supervisor_id: e.target.value })}
+                                        className="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:border-primary-500"
+                                    >
+                                        <option value="">جميع المشرفين</option>
+                                        {supervisors.map((s) => (
+                                            <option key={s.id} value={s.id}>{s.name}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
 
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">بحث سريع</label>

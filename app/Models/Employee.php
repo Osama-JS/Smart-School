@@ -191,6 +191,45 @@ class Employee extends Model
         }
     }
 
+    /**
+     * تحديث المسؤولين المباشرين بنمط الإضافة أو الاستبدال أو الفك دون تكرار منطق المزامنة.
+     *
+     * @param int[] $managerIds
+     */
+    public function syncManagersWithMode(array $managerIds, string $mode = 'replace', ?int $primaryManagerId = null): void
+    {
+        $cleanIds = array_values(array_unique(array_filter(
+            array_map('intval', $managerIds),
+            fn (int $id) => $id > 0 && $id !== (int) $this->id
+        )));
+
+        if ($mode === 'append') {
+            $existingIds = $this->getAllManagerEmployeeIds();
+            $merged = array_values(array_unique(array_merge($existingIds, $cleanIds)));
+            $currentPrimary = $this->getPrimaryManagerEmployeeId();
+            $targetPrimary = ($primaryManagerId && in_array($primaryManagerId, $merged, true))
+                ? $primaryManagerId
+                : ($currentPrimary && in_array($currentPrimary, $merged, true) ? $currentPrimary : ($merged[0] ?? null));
+
+            $this->syncManagers($merged, $targetPrimary);
+            return;
+        }
+
+        if ($mode === 'detach') {
+            $existingIds = $this->getAllManagerEmployeeIds();
+            $remaining = array_values(array_diff($existingIds, $cleanIds));
+            $currentPrimary = $this->getPrimaryManagerEmployeeId();
+            $targetPrimary = ($currentPrimary && in_array($currentPrimary, $remaining, true))
+                ? $currentPrimary
+                : ($remaining[0] ?? null);
+
+            $this->syncManagers($remaining, $targetPrimary);
+            return;
+        }
+
+        $this->syncManagers($cleanIds, $primaryManagerId);
+    }
+
     public function shifts()
     {
         return $this->belongsToMany(Shift::class, 'branch_employee_shift')

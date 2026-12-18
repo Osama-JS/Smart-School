@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Head, router, usePage, Link } from '@inertiajs/react';
 import Swal from 'sweetalert2';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import SelectInput from '@/Components/SelectInput';
 import { 
     Book, Trash2, X, Layers, FileText, Download,
@@ -158,6 +159,7 @@ export default function AcademicStudyPlansIndex({ studyPlans, grades, subjects, 
                                 متابعة الخطط الدراسية
                             </h1>
                             <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">استعراض وتحميل الخطط وتوزيع المناهج المرفوعة من قبل المعلمين</p>
+                            <ScopeBadge showBranchWide={true} className="mt-2.5" />
                         </div>
                         <div className="flex gap-3">
                             <a href={route('academic.study-plans.analytics')} className="bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 backdrop-blur-md text-primary-600 dark:text-primary-400 border border-primary-100 dark:border-primary-500/20 px-6 py-3 rounded-2xl font-bold transition-all flex items-center gap-2 shadow-sm hover:shadow-md hover:-translate-y-0.5">

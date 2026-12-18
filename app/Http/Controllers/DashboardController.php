@@ -374,15 +374,27 @@ class DashboardController extends Controller
             ]);
         }
 
-        // --- Branch Manager Dashboard ---
-        if (in_array($roleName, ['مدير الفرع', 'مدير فرع'], true)) {
+        // --- Branch Manager / Vice Principal Dashboard ---
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $isVicePrincipal = $scopeService->isVicePrincipal($user);
+        if (in_array($roleName, ['مدير الفرع', 'مدير فرع'], true) || $isVicePrincipal) {
+            $allowedDivisionIds = $isVicePrincipal ? $scopeService->getAllowedDivisionIds($user) : null;
+            $allowedGradeIds = $isVicePrincipal ? $scopeService->getAllowedGradeIds($user) : null;
+            $allowedTeacherIds = $isVicePrincipal ? $scopeService->getAllowedTeacherUserIds($user) : null;
+
             $studentsQuery = User::whereHas('role', function($q) { $q->where('name', 'طالب'); });
             if ($branchId) $studentsQuery->where('branch_id', $branchId);
+            if ($allowedDivisionIds !== null) {
+                $studentsQuery->whereHas('student.currentEnrollment', fn ($eq) => $eq->whereIn('division_id', $allowedDivisionIds));
+            }
             $totalStudents = $studentsQuery->count();
             $branchStudentUserIds = (clone $studentsQuery)->pluck('id');
 
-            $teachersQuery = User::whereHas('role', function($q) { $q->where('name', 'معلم'); });
+            $teachersQuery = User::whereHas('role', function($q) { $q->where('name', 'like', '%معلم%')->orWhere('name', 'Teacher'); });
             if ($branchId) $teachersQuery->where('branch_id', $branchId);
+            if ($allowedTeacherIds !== null) {
+                $teachersQuery->whereIn('id', $allowedTeacherIds);
+            }
             $totalTeachers = $teachersQuery->count();
 
             $subjectsQuery = Subject::query();
@@ -391,6 +403,9 @@ class DashboardController extends Controller
 
             $attendanceQuery = Attendance::whereDate('date', Carbon::today());
             if ($branchId) $attendanceQuery->where('branch_id', $branchId);
+            if ($isVicePrincipal && ($allowedEmployeeIds = $scopeService->getAllowedEmployeeIds($user)) !== null) {
+                $attendanceQuery->whereIn('employee_id', $allowedEmployeeIds);
+            }
             $totalAttendance = $attendanceQuery->count();
             $presentToday = (clone $attendanceQuery)->whereIn('status', ['present', 'late'])->count();
             $absentToday = (clone $attendanceQuery)->whereIn('status', ['absent', 'excused'])->count();
@@ -398,7 +413,7 @@ class DashboardController extends Controller
 
             // Real Today's Student Attendance (from AttendanceLog)
             $studentLogQuery = \App\Models\AttendanceLog::whereDate('attendance_date', Carbon::today())
-                ->when($branchId, fn($q) => $q->whereIn('user_id', $branchStudentUserIds));
+                ->when($branchId || $allowedDivisionIds !== null, fn($q) => $q->whereIn('user_id', $branchStudentUserIds));
             $studentTotalToday = (clone $studentLogQuery)->count();
             $studentPresentToday = (clone $studentLogQuery)->whereIn('status', ['present', 'late'])->count();
             $studentAbsentToday = (clone $studentLogQuery)->whereIn('status', ['absent', 'unexcused'])->count();
@@ -438,7 +453,7 @@ class DashboardController extends Controller
                 ];
 
                 $dayStudentQuery = \App\Models\AttendanceLog::whereDate('attendance_date', $date)
-                    ->when($branchId, fn($q) => $q->whereIn('user_id', $branchStudentUserIds));
+                    ->when($branchId || $allowedDivisionIds !== null, fn($q) => $q->whereIn('user_id', $branchStudentUserIds));
                 $stuTotal = (clone $dayStudentQuery)->count();
                 $stuPresent = (clone $dayStudentQuery)->whereIn('status', ['present', 'late'])->count();
                 $stuAbsent = (clone $dayStudentQuery)->whereIn('status', ['absent', 'unexcused'])->count();
@@ -495,6 +510,8 @@ class DashboardController extends Controller
             $unreviewedPrepCount = \App\Models\LessonPreparation::where('status', 'published')
                 ->whereNull('reviewed_at')
                 ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+                ->when($allowedTeacherIds !== null, fn($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+                ->when($allowedGradeIds !== null, fn($q) => $q->whereIn('grade_id', $allowedGradeIds))
                 ->count();
             if ($unreviewedPrepCount > 0) {
                 $systemAlerts[] = [
@@ -508,6 +525,8 @@ class DashboardController extends Controller
 
             $pendingStudyPlanCount = \App\Models\StudyPlan::where('status', 'pending')
                 ->when($branchId, fn($q) => $q->whereHas('teacher', fn($uq) => $uq->where('branch_id', $branchId)))
+                ->when($allowedTeacherIds !== null, fn($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+                ->when($allowedGradeIds !== null, fn($q) => $q->whereIn('grade_id', $allowedGradeIds))
                 ->count();
             if ($pendingStudyPlanCount > 0) {
                 $systemAlerts[] = [
@@ -553,27 +572,48 @@ class DashboardController extends Controller
         }
 
         // --- Educational Supervisor / Guidance Dashboard ---
-        if ($roleName && (str_contains($roleName, 'موجه') || str_contains($roleName, 'مشرف'))) {
+        $isSupervisorDashboardRole = $scopeService->isGeneralSupervisor($user)
+            || $scopeService->isHeadOfGuidance($user)
+            || $scopeService->isAdminSupervisor($user)
+            || $scopeService->isAcademicMentor($user)
+            || ($roleName && (str_contains($roleName, 'موجه') || str_contains($roleName, 'مشرف')));
+
+        if ($isSupervisorDashboardRole) {
             $employeeId = optional($user->employee)->id;
+            $allowedTeacherIds = $scopeService->getAllowedTeacherUserIds($user);
+            $allowedGradeIds = $scopeService->getAllowedGradeIds($user);
+            $allowedSubjectIds = $scopeService->getAllowedSubjectIds($user);
+            $isBranchWide = $scopeService->isBranchWideSupervisor($user);
+
             $todayAttendance = Attendance::where('employee_id', $employeeId)
                 ->whereDate('date', Carbon::today())
                 ->first();
 
-            $unreviewedPreparationsCount = \App\Models\LessonPreparation::where('status', 'published')
+            $unreviewedPrepsBase = \App\Models\LessonPreparation::where('status', 'published')
                 ->whereNull('reviewed_at')
                 ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
-                ->count();
+                ->when($allowedTeacherIds !== null, fn($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+                ->when($allowedGradeIds !== null, fn($q) => $q->whereIn('grade_id', $allowedGradeIds))
+                ->when($allowedSubjectIds !== null, fn($q) => $q->whereIn('subject_id', $allowedSubjectIds));
+
+            $unreviewedPreparationsCount = (clone $unreviewedPrepsBase)->count();
 
             $reviewedThisMonthCount = \App\Models\LessonPreparation::where('reviewed_by', $user->id)
                 ->whereMonth('reviewed_at', now()->month)
                 ->whereYear('reviewed_at', now()->year)
                 ->count();
 
-            $pendingStudyPlansCount = \App\Models\StudyPlan::where('status', 'pending')
+            $pendingStudyPlansBase = \App\Models\StudyPlan::where('status', 'pending')
                 ->when($branchId, fn($q) => $q->whereHas('teacher', fn($uq) => $uq->where('branch_id', $branchId)))
-                ->count();
+                ->when($allowedTeacherIds !== null, fn($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+                ->when($allowedGradeIds !== null, fn($q) => $q->whereIn('grade_id', $allowedGradeIds))
+                ->when($allowedSubjectIds !== null, fn($q) => $q->whereIn('subject_id', $allowedSubjectIds));
 
-            $visitsThisMonthCount = \App\Models\ClassroomVisit::where('supervisor_id', $user->id)
+            $pendingStudyPlansCount = (clone $pendingStudyPlansBase)->count();
+
+            $visitsThisMonthCount = \App\Models\ClassroomVisit::query()
+                ->when(!$isBranchWide, fn($q) => $q->where('supervisor_id', $user->id))
+                ->when($isBranchWide && $branchId, fn($q) => $q->whereHas('grade', fn($gq) => $gq->where('branch_id', $branchId)))
                 ->whereMonth('visit_date', now()->month)
                 ->whereYear('visit_date', now()->year)
                 ->count();
@@ -583,15 +623,12 @@ class DashboardController extends Controller
                 ->whereHas('appraisal', fn($q) => $q->where('status', 'pending_manager'))
                 ->count();
 
-            $recentUnreviewedPreps = \App\Models\LessonPreparation::with([
+            $recentUnreviewedPreps = (clone $unreviewedPrepsBase)->with([
                     'teacher:id,name',
                     'subject:id,name',
                     'grade:id,name',
                     'division:id,name',
                 ])
-                ->where('status', 'published')
-                ->whereNull('reviewed_at')
-                ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
                 ->latest('preparation_date')
                 ->take(6)
                 ->get()
@@ -606,13 +643,11 @@ class DashboardController extends Controller
                     'curriculum_progress' => $p->curriculum_progress,
                 ]);
 
-            $pendingStudyPlansList = \App\Models\StudyPlan::with([
+            $pendingStudyPlansList = (clone $pendingStudyPlansBase)->with([
                     'teacher:id,name',
                     'subject:id,name',
                     'grade:id,name',
                 ])
-                ->where('status', 'pending')
-                ->when($branchId, fn($q) => $q->whereHas('teacher', fn($uq) => $uq->where('branch_id', $branchId)))
                 ->latest()
                 ->take(5)
                 ->get()
@@ -630,7 +665,8 @@ class DashboardController extends Controller
                     'grade:id,name',
                     'division:id,name',
                 ])
-                ->where('supervisor_id', $user->id)
+                ->when(!$isBranchWide, fn($q) => $q->where('supervisor_id', $user->id))
+                ->when($isBranchWide && $branchId, fn($q) => $q->whereHas('grade', fn($gq) => $gq->where('branch_id', $branchId)))
                 ->latest('visit_date')
                 ->take(5)
                 ->get()

@@ -13,26 +13,34 @@ use App\Models\TeacherEvaluationScore;
 use App\Models\WeeklyEvaluation;
 use App\Services\EvaluationService;
 use App\Services\NotificationService;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class EvaluationEntryController extends Controller
 {
-    public function __construct(private EvaluationService $evaluationService)
+    public function __construct(
+        private EvaluationService $evaluationService,
+        private SupervisionScopeService $scopeService,
+    ) {
+    }
+
+    private function hasSupervisoryAccess($user): bool
     {
+        return $this->scopeService->isBranchWideSupervisor($user)
+            || $this->scopeService->isVicePrincipal($user)
+            || $this->scopeService->isAdminSupervisor($user)
+            || $this->scopeService->isAcademicMentor($user);
     }
 
     private function authorizeStudentEntry(): void
     {
         $user = auth()->user();
         $isTeacher = $user?->role && (str_contains($user->role->name, 'معلم') || $user->role->name === 'Teacher');
-        $allowedRoles = [
-            'مدير النظام', 'مدير الفرع', 'مدير فرع',
-            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
-            'اداري', 'إداري', 'مشرف إداري', 'مشرف اداري',
-        ];
-        $hasRole = $user?->role && in_array($user->role->name, $allowedRoles, true);
+        $allowedRoles = ['اداري', 'إداري'];
+        $hasRole = ($user?->role && in_array($user->role->name, $allowedRoles, true))
+            || $this->hasSupervisoryAccess($user);
 
         if (!$hasRole && !$isTeacher && !$user?->hasPermission('إدخال تقييم الطلاب')) {
             abort(403, 'غير مصرح لك بإدخال تقييم الطلاب.');
@@ -42,12 +50,9 @@ class EvaluationEntryController extends Controller
     private function authorizeTeacherEntry(): void
     {
         $user = auth()->user();
-        $allowedRoles = [
-            'مدير النظام', 'مدير الفرع', 'مدير فرع',
-            'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة',
-            'اداري', 'إداري', 'مشرف إداري', 'مشرف اداري',
-        ];
-        $hasRole = $user?->role && in_array($user->role->name, $allowedRoles, true);
+        $allowedRoles = ['اداري', 'إداري'];
+        $hasRole = ($user?->role && in_array($user->role->name, $allowedRoles, true))
+            || $this->hasSupervisoryAccess($user);
 
         if (!$hasRole && !$user?->hasPermission('إدخال تقييم المعلمين')) {
             abort(403, 'غير مصرح لك بإدخال تقييم المعلمين.');
@@ -110,12 +115,15 @@ class EvaluationEntryController extends Controller
             ->when($isTeacherOnly, fn ($q) => $q->where('teacher_id', $user->id))
             ->get();
 
+        $scopedDivisionIds = $user ? $this->scopeService->getAllowedDivisionIds($user) : null;
+        $scopedSubjectIds = $user ? $this->scopeService->getAllowedSubjectIds($user) : null;
+
         if ($isTeacherOnly && $allocationsQuery->isNotEmpty()) {
             $allowedDivisionIds = $allocationsQuery->pluck('division_id')->unique()->all();
             $allowedSubjectIds = $allocationsQuery->pluck('subject_id')->unique()->all();
         } else {
-            $allowedDivisionIds = null;
-            $allowedSubjectIds = null;
+            $allowedDivisionIds = $scopedDivisionIds;
+            $allowedSubjectIds = $scopedSubjectIds;
         }
 
         $grades = Grade::with(['divisions' => function ($q) use ($allowedDivisionIds) {
@@ -137,6 +145,13 @@ class EvaluationEntryController extends Controller
 
         $divisionId = $request->input('division_id');
         $subjectId = $request->input('subject_id');
+
+        if ($divisionId && $user) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $divisionId);
+        }
+        if ($subjectId && $user) {
+            $this->scopeService->assertCanAccessSubject($user, (int) $subjectId);
+        }
 
         $students = [];
         if ($divisionId && $subjectId) {
@@ -165,11 +180,15 @@ class EvaluationEntryController extends Controller
 
             $students = $enrollments->map(function ($enr) use ($existing, $gradebookScores, $hwCrit, $oralCrit, $lockGradebookCriteria) {
                 $scores = [];
+                $notes = [];
                 $gradebookHints = [];
                 $lockedCriteria = [];
 
                 foreach ($existing->get($enr->id, collect()) as $ev) {
                     $scores[$ev->criteria_id] = $ev->rating ?: WeeklyEvaluation::ratingFromGrade($ev->grade);
+                    if ($ev->notes !== null && $ev->notes !== '') {
+                        $notes[$ev->criteria_id] = $ev->notes;
+                    }
                 }
 
                 $gb = $gradebookScores[$enr->id] ?? [];
@@ -196,6 +215,7 @@ class EvaluationEntryController extends Controller
                     'enrollment_id' => $enr->id,
                     'student_name' => $enr->student?->user?->name ?? 'طالب',
                     'scores' => $scores,
+                    'notes' => $notes,
                     'gradebook_hints' => $gradebookHints,
                     'locked_criteria' => $lockedCriteria,
                 ];
@@ -231,9 +251,15 @@ class EvaluationEntryController extends Controller
             'entries' => 'required|array',
             'entries.*.enrollment_id' => 'required|exists:enrollments,id',
             'entries.*.scores' => 'nullable|array',
+            'entries.*.notes' => 'nullable|array',
+            'entries.*.notes.*' => 'nullable|string|max:500',
         ]);
 
         $user = auth()->user();
+        if ($user) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $validated['division_id']);
+            $this->scopeService->assertCanAccessSubject($user, (int) $validated['subject_id']);
+        }
         $isAdmin = $this->isAdminUser($user);
         $branchId = $user?->branch_id;
         $settings = $this->evaluationService->getSettings($branchId);
@@ -276,6 +302,7 @@ class EvaluationEntryController extends Controller
         DB::transaction(function () use ($validated, $user, $branchId, $period, $academicContext, $ratingLabels, $lockGradebookCriteria, $lockedGradebookMap, $hwCrit, $oralCrit) {
             foreach ($validated['entries'] as $entry) {
                 $scores = $entry['scores'] ?? [];
+                $notes = $entry['notes'] ?? [];
                 if ($lockGradebookCriteria) {
                     $gb = $lockedGradebookMap[(int) $entry['enrollment_id']] ?? [];
                     if ($hwCrit && isset($gb['homework'])) {
@@ -290,6 +317,8 @@ class EvaluationEntryController extends Controller
                     if ($ratingInt < 1 || $ratingInt > 4) {
                         continue;
                     }
+
+                    $noteText = isset($notes[$criteriaId]) ? trim((string) $notes[$criteriaId]) : '';
 
                     WeeklyEvaluation::updateOrCreate(
                         [
@@ -307,6 +336,7 @@ class EvaluationEntryController extends Controller
                             'period_start' => $period['start'],
                             'rating' => $ratingInt,
                             'grade' => WeeklyEvaluation::gradeFromRating($ratingInt, $ratingLabels),
+                            'notes' => $noteText !== '' ? $noteText : null,
                         ]
                     );
                 }
@@ -352,30 +382,23 @@ class EvaluationEntryController extends Controller
             ->orderBy('id')
             ->get(['id', 'name', 'code']);
 
-        $supervisorFilter = $request->input('supervisor_id');
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $isScopeRestricted = $allowedTeacherIds !== null;
+
+        $supervisorFilter = $isScopeRestricted ? '' : $request->input('supervisor_id');
         $branchTeachers = $this->evaluationService->getBranchTeachersWithSupervisors($branchId);
-
-        $supervisors = $branchTeachers
-            ->filter(fn ($t) => $t['supervisor_id'] > 0)
-            ->unique('supervisor_id')
-            ->map(fn ($t) => ['id' => $t['supervisor_id'], 'name' => $t['supervisor_name']])
-            ->sortBy('name')
-            ->values();
-
-        if ($branchTeachers->contains(fn ($t) => $t['supervisor_id'] === 0)) {
-            $supervisors->push(['id' => 'none', 'name' => 'بدون مشرف']);
+        if ($allowedTeacherIds !== null) {
+            $branchTeachers = $branchTeachers
+                ->filter(fn ($t) => in_array((int) $t['id'], $allowedTeacherIds, true))
+                ->values();
         }
 
+        $supervisors = $isScopeRestricted
+            ? collect()
+            : $this->evaluationService->buildSupervisorsFilterList($branchTeachers);
+
         $filteredTeachers = $branchTeachers
-            ->filter(function ($t) use ($supervisorFilter) {
-                if ($supervisorFilter === 'none') {
-                    return $t['supervisor_id'] === 0;
-                }
-                if ($supervisorFilter) {
-                    return (int) $t['supervisor_id'] === (int) $supervisorFilter;
-                }
-                return true;
-            })
+            ->filter(fn ($t) => $this->evaluationService->teacherBelongsToSupervisor($t, $supervisorFilter))
             ->values();
 
         $teacherIds = $filteredTeachers->pluck('id')->all();
@@ -434,6 +457,7 @@ class EvaluationEntryController extends Controller
             'criteria' => $criteria,
             'rows' => $rows,
             'supervisors' => $supervisors,
+            'hideSupervisorFilter' => $isScopeRestricted,
             'periodOptions' => $periodOptions,
             'selectedPeriod' => $selectedPeriod,
             'settings' => $settings,
@@ -458,6 +482,14 @@ class EvaluationEntryController extends Controller
         ]);
 
         $user = auth()->user();
+        if ($user) {
+            foreach ($validated['evaluations'] as $item) {
+                $scores = array_filter($item['scores'] ?? [], fn ($r) => (int) $r >= 1 && (int) $r <= 4);
+                if (!empty($scores)) {
+                    $this->scopeService->assertCanAccessTeacher($user, (int) $item['teacher_id']);
+                }
+            }
+        }
         $isAdmin = $this->isAdminUser($user);
         $branchId = $user?->branch_id;
         $settings = $this->evaluationService->getSettings($branchId);

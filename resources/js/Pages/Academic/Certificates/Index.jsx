@@ -7,6 +7,7 @@ import {
     CheckCircle2, Clock, Layers, GraduationCap, Calendar,
     Sparkles, TrendingUp, FileCheck2, Eye, ShieldAlert, BarChart3, X
 } from 'lucide-react';
+import ResultsAnalysisTab from './ResultsAnalysisTab';
 
 const getGradeBadgeStyle = (code) => {
     switch (code) {
@@ -48,8 +49,10 @@ export default function CertificatesIndex({
     periods = [],
     divisions = [],
     roster = [],
+    analytics = null,
     filters = {},
 }) {
+    const [activeTab, setActiveTab] = useState('certificates');
     const [yearId, setYearId] = useState(filters.academic_year_id || '');
     const [semesterId, setSemesterId] = useState(filters.semester_id || '');
     const [periodId, setPeriodId] = useState(filters.period_id || '');
@@ -491,8 +494,45 @@ export default function CertificatesIndex({
                     </div>
                 </div>
 
-                {/* Roster Table or Onboarding Empty State */}
-                {!divisionId ? (
+                {/* Main Center Tabs: Certificates Roster vs Results Analysis */}
+                <div className="flex flex-wrap items-center gap-2 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-1.5 shadow-xs w-fit">
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('certificates')}
+                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black transition-all ${
+                            activeTab === 'certificates'
+                                ? 'bg-gradient-to-l from-[#4d7c0f] to-[#65a30d] text-white shadow-sm'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <Award size={15} />
+                        <span>كشف الشهادات والطباعة</span>
+                    </button>
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('analysis')}
+                        className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black transition-all ${
+                            activeTab === 'analysis'
+                                ? 'bg-gradient-to-l from-[#4d7c0f] to-[#65a30d] text-white shadow-sm'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <BarChart3 size={15} />
+                        <span>تحليل النتائج</span>
+                    </button>
+                </div>
+
+                {activeTab === 'analysis' ? (
+                    <ResultsAnalysisTab
+                        analytics={analytics}
+                        divisionId={divisionId}
+                        certType={certType}
+                        semesterId={semesterId}
+                        periodId={periodId}
+                    />
+                ) : (
+                /* Roster Table or Onboarding Empty State */
+                !divisionId ? (
                     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 p-8 md:p-12 shadow-sm">
                         <div className="max-w-2xl mx-auto text-center space-y-6">
                             <div className="w-16 h-16 mx-auto rounded-2xl bg-primary-50 dark:bg-primary-500/15 text-primary-600 dark:text-primary-400 flex items-center justify-center">
@@ -730,6 +770,7 @@ export default function CertificatesIndex({
                             </table>
                         </div>
                     </div>
+                )
                 )}
             </div>
         </AdminLayout>

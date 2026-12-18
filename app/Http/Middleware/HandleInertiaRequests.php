@@ -83,6 +83,7 @@ class HandleInertiaRequests extends Middleware
             'chairmanActiveBranchId' => $chairmanActiveBranchId,
             'chairmanActiveBranch' => $chairmanActiveBranch,
             'chairmanBranches' => $chairmanBranches,
+            'supervisionScope' => fn () => $user ? app(\App\Services\SupervisionScopeService::class)->describeScopeSummary($user) : null,
             'logo_url' => asset('images/logo.png') . '?v=' . (file_exists(public_path('images/logo.png')) ? filemtime(public_path('images/logo.png')) : time()),
             'reportDesign' => fn () => \App\Services\ReportDesignService::getDesignConfig($user?->branch_id),
             'flash' => [

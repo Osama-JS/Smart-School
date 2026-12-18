@@ -11,16 +11,24 @@ use App\Models\Grade;
 use App\Models\DailyPeriod;
 use App\Models\User;
 use App\Models\Enrollment;
+use App\Services\SupervisionScopeService;
 use Carbon\Carbon;
 use Spatie\LaravelPdf\Facades\Pdf;
 
 class StudentAttendanceController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     /**
      * تقارير الغياب اليومي للمدرسة
      */
     public function getAttendanceReportFilterData(Request $request)
     {
+        $authUser = auth()->user();
+        $allowedGradeIds = $authUser ? $this->scopeService->getAllowedGradeIds($authUser) : null;
+        $allowedDivisionIds = $authUser ? $this->scopeService->getAllowedDivisionIds($authUser) : null;
         $date = $request->filled('date') ? $request->date : today()->toDateString();
         
         $query = User::with([
@@ -30,7 +38,8 @@ class StudentAttendanceController extends Controller
             }
         ])->whereHas('role', function($q) {
             $q->where('name', 'طالب');
-        });
+        })->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+          ->when($allowedDivisionIds !== null, fn ($q) => $q->whereHas('student.currentEnrollment', fn ($eq) => $eq->whereIn('division_id', $allowedDivisionIds)));
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -125,12 +134,25 @@ class StudentAttendanceController extends Controller
             ];
         });
 
-        $grades = Grade::with('divisions')->get();
-        $divisions = Division::with('grade')->get();
+        $grades = Grade::with(['divisions' => function ($q) use ($allowedDivisionIds) {
+            if ($allowedDivisionIds !== null) {
+                $q->whereIn('id', $allowedDivisionIds);
+            }
+        }])
+            ->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+            ->when($allowedGradeIds !== null, fn ($q) => $q->whereIn('id', $allowedGradeIds))
+            ->get();
+
+        $divisions = Division::with('grade')
+            ->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('id', $allowedDivisionIds))
+            ->get();
 
         $studentsList = User::whereHas('role', function($q) {
             $q->where('name', 'طالب');
-        })->with('student.currentEnrollment.division:id,grade_id')
+        })->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+          ->when($allowedDivisionIds !== null, fn ($q) => $q->whereHas('student.currentEnrollment', fn ($eq) => $eq->whereIn('division_id', $allowedDivisionIds)))
+          ->with('student.currentEnrollment.division:id,grade_id')
           ->select('id', 'name')->get()->map(function($user) {
             $div = $user->student?->currentEnrollment?->division;
             return [
@@ -230,6 +252,8 @@ class StudentAttendanceController extends Controller
 
     public function index(Request $request)
     {
+        $authUser = auth()->user();
+        $allowedDivisionIds = $authUser ? $this->scopeService->getAllowedDivisionIds($authUser) : null;
         $date = $request->filled('date') ? $request->date : today()->toDateString();
         
         $query = User::with([
@@ -239,7 +263,8 @@ class StudentAttendanceController extends Controller
             }
         ])->whereHas('role', function($q) {
             $q->where('name', 'طالب');
-        });
+        })->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+          ->when($allowedDivisionIds !== null, fn ($q) => $q->whereHas('student.currentEnrollment', fn ($eq) => $eq->whereIn('division_id', $allowedDivisionIds)));
 
         if ($request->filled('search')) {
             $query->where('name', 'like', '%' . $request->search . '%');
@@ -327,7 +352,10 @@ class StudentAttendanceController extends Controller
              }
         }
 
-        $divisions = Division::with('grade')->get();
+        $divisions = Division::with('grade')
+            ->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('id', $allowedDivisionIds))
+            ->get();
 
         return Inertia::render('Academic/Attendances/Index', [
             'logs' => $mappedData,
@@ -341,11 +369,19 @@ class StudentAttendanceController extends Controller
      */
     public function create(Request $request)
     {
-        $branchId = auth()->user()->branch_id;
-        $divisions = Division::with('grade.section')->where('branch_id', $branchId)->get();
+        $authUser = auth()->user();
+        $branchId = $authUser->branch_id;
+        $allowedDivisionIds = $authUser ? $this->scopeService->getAllowedDivisionIds($authUser) : null;
+        $divisions = Division::with('grade.section')
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('id', $allowedDivisionIds))
+            ->get();
         
         $date = $request->query('date', today()->toDateString());
         $divisionId = $request->query('division_id');
+        if ($divisionId && $authUser) {
+            $this->scopeService->assertCanAccessDivision($authUser, (int) $divisionId);
+        }
         
         $studentsList = [];
         if ($divisionId) {
@@ -392,6 +428,10 @@ class StudentAttendanceController extends Controller
             'attendances.*.student_id' => 'required|exists:users,id',
             'attendances.*.status' => 'required|in:present,absent,late,excused',
         ]);
+
+        if ($authUser = auth()->user()) {
+            $this->scopeService->assertCanAccessDivision($authUser, (int) $request->division_id);
+        }
         
         foreach ($request->attendances as $attendance) {
             AttendanceLog::updateOrCreate(
@@ -413,11 +453,29 @@ class StudentAttendanceController extends Controller
      */
     public function getWeeklyAttendanceReportFilterData(Request $request)
     {
-        $grades = Grade::with('divisions')->get();
-        $divisions = Division::with('grade')->get();
+        $authUser = auth()->user();
+        $allowedGradeIds = $authUser ? $this->scopeService->getAllowedGradeIds($authUser) : null;
+        $allowedDivisionIds = $authUser ? $this->scopeService->getAllowedDivisionIds($authUser) : null;
+
+        $grades = Grade::with(['divisions' => function ($q) use ($allowedDivisionIds) {
+            if ($allowedDivisionIds !== null) {
+                $q->whereIn('id', $allowedDivisionIds);
+            }
+        }])
+            ->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+            ->when($allowedGradeIds !== null, fn ($q) => $q->whereIn('id', $allowedGradeIds))
+            ->get();
+
+        $divisions = Division::with('grade')
+            ->when($authUser?->branch_id, fn ($q) => $q->where('branch_id', $authUser->branch_id))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('id', $allowedDivisionIds))
+            ->get();
         
         $date = $request->filled('date') ? $request->date : today()->toDateString();
         $divisionId = $request->division_id ?? ($divisions->first()->id ?? null);
+        if ($divisionId && $authUser && $allowedDivisionIds !== null && !in_array((int) $divisionId, $allowedDivisionIds, true)) {
+            $divisionId = $divisions->first()->id ?? null;
+        }
         $gradeId = $request->grade_id ?? ($divisions->where('id', $divisionId)->first()->grade_id ?? null);
 
         // Calculate the week's Sunday and Thursday

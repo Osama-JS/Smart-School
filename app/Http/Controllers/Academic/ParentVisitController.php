@@ -14,15 +14,21 @@ use App\Models\StudentViolationType;
 use App\Models\AcademicYear;
 use App\Models\StudentAchievement;
 use App\Models\StudentViolation;
+use App\Services\SupervisionScopeService;
 
 class ParentVisitController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     /**
      * Display a listing of the resource.
      */
     public function index(Request $request)
     {
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
 
         $query = ParentVisit::with([
             'student:id,user_id',
@@ -32,6 +38,7 @@ class ParentVisitController extends Controller
             'executionOfficer:id,name',
         ])
             ->where('branch_id', $branchId);
+        $this->scopeService->scopeStudentRelatedQuery($query, $user);
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -54,9 +61,11 @@ class ParentVisitController extends Controller
         $visits = $query->latest('visit_date')->latest('visit_time')->paginate(15)->withQueryString();
 
         // Get students and employees for the forms
-        $students = Student::with('user:id,name')->whereHas('user', function($q) use ($branchId) {
+        $studentsQuery = Student::with('user:id,name')->whereHas('user', function($q) use ($branchId) {
             $q->where('branch_id', $branchId);
-        })->get()->map(function($student) {
+        });
+        $this->scopeService->scopeStudentsQuery($studentsQuery, $user);
+        $students = $studentsQuery->get()->map(function($student) {
             return [
                 'id' => $student->id,
                 'name' => $student->user->name
@@ -105,6 +114,8 @@ class ParentVisitController extends Controller
             'notes' => 'nullable|string',
         ]);
 
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $validated['student_id']);
+
         $validated['branch_id'] = auth()->user()->branch_id;
 
         ParentVisit::create($validated);
@@ -121,6 +132,7 @@ class ParentVisitController extends Controller
         if ($parentVisit->branch_id !== auth()->user()->branch_id && auth()->user()->role?->name !== 'مدير النظام') {
             abort(403);
         }
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $parentVisit->student_id);
 
         $validated = $request->validate([
             'student_id' => 'required|exists:students,id',
@@ -174,6 +186,8 @@ class ParentVisitController extends Controller
 
     public function convertToAchievement(Request $request, ParentVisit $parentVisit)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $parentVisit->student_id);
+
         if ($parentVisit->status !== 'مكتملة') {
             abort(400, 'يجب أن تكون الزيارة مكتملة لتحويلها إلى إنجاز.');
         }
@@ -202,6 +216,8 @@ class ParentVisitController extends Controller
 
     public function convertToViolation(Request $request, ParentVisit $parentVisit)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $parentVisit->student_id);
+
         if ($parentVisit->status !== 'مكتملة') {
             abort(400, 'يجب أن تكون الزيارة مكتملة لتحويلها إلى مخالفة.');
         }
@@ -339,6 +355,7 @@ class ParentVisitController extends Controller
         if ($parentVisit->branch_id !== auth()->user()->branch_id && auth()->user()->role?->name !== 'مدير النظام') {
             abort(403);
         }
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $parentVisit->student_id);
 
         $parentVisit->delete();
 

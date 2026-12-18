@@ -4,10 +4,27 @@ namespace App\Policies;
 
 use App\Models\StudyPlan;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
+use App\Services\SupervisionScopeService;
 
 class StudyPlanPolicy
 {
+    private function checkSupervisorScope(User $user, StudyPlan $studyPlan): bool
+    {
+        $scopeService = app(SupervisionScopeService::class);
+
+        if ($studyPlan->teacher_id && !$scopeService->canAccessTeacher($user, (int) $studyPlan->teacher_id)) {
+            return false;
+        }
+        if ($studyPlan->grade_id && !$scopeService->canAccessGrade($user, (int) $studyPlan->grade_id)) {
+            return false;
+        }
+        if ($studyPlan->subject_id && !$scopeService->canAccessSubject($user, (int) $studyPlan->subject_id)) {
+            return false;
+        }
+
+        return true;
+    }
+
     /**
      * Determine whether the user can update the model.
      */
@@ -25,11 +42,11 @@ class StudyPlanPolicy
             return in_array($studyPlan->status, ['draft', 'rejected']);
         }
 
-        if (empty($user->branch_id)) {
-            return true;
+        if (!empty($user->branch_id) && (!$studyPlan->teacher || $studyPlan->teacher->branch_id !== $user->branch_id)) {
+            return false;
         }
 
-        return $studyPlan->teacher ? $studyPlan->teacher->branch_id === $user->branch_id : false;
+        return $this->checkSupervisorScope($user, $studyPlan);
     }
 
     /**
@@ -37,10 +54,11 @@ class StudyPlanPolicy
      */
     public function review(User $user, StudyPlan $studyPlan): bool
     {
-        if (empty($user->branch_id)) {
-            return true;
+        if (!empty($user->branch_id) && (!$studyPlan->teacher || $studyPlan->teacher->branch_id !== $user->branch_id)) {
+            return false;
         }
-        return $studyPlan->teacher ? $studyPlan->teacher->branch_id === $user->branch_id : false;
+
+        return $this->checkSupervisorScope($user, $studyPlan);
     }
 
     /**
@@ -52,10 +70,10 @@ class StudyPlanPolicy
             return true;
         }
 
-        if (empty($user->branch_id)) {
-            return true;
+        if (!empty($user->branch_id) && (!$studyPlan->teacher || $studyPlan->teacher->branch_id !== $user->branch_id)) {
+            return false;
         }
-        
-        return $studyPlan->teacher ? $studyPlan->teacher->branch_id === $user->branch_id : false;
+
+        return $this->checkSupervisorScope($user, $studyPlan);
     }
 }

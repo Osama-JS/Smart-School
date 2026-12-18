@@ -42,6 +42,14 @@ function buildInitialStudentEntries(students) {
     return initial;
 }
 
+function buildInitialStudentNotes(students) {
+    const initial = {};
+    students.forEach((st) => {
+        initial[st.enrollment_id] = { ...(st.notes || {}) };
+    });
+    return initial;
+}
+
 export default function StudentEntry({
     criteria = [],
     grades = [],
@@ -68,21 +76,29 @@ export default function StudentEntry({
     const [quickSearch, setQuickSearch] = useState('');
     const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'complete' | 'incomplete'
     const [entries, setEntries] = useState(() => buildInitialStudentEntries(students));
+    const [notesEntries, setNotesEntries] = useState(() => buildInitialStudentNotes(students));
     const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         setEntries(buildInitialStudentEntries(students));
+        setNotesEntries(buildInitialStudentNotes(students));
     }, [students]);
 
     const initialSnapshot = useMemo(() => buildInitialStudentEntries(students), [students]);
+    const initialNotesSnapshot = useMemo(() => buildInitialStudentNotes(students), [students]);
 
     const isDirty = useMemo(() => {
         return students.some((st) => {
             const cur = entries[st.enrollment_id] || {};
             const orig = initialSnapshot[st.enrollment_id] || {};
-            return criteria.some((c) => String(cur[c.id] ?? '') !== String(orig[c.id] ?? ''));
+            const curNotes = notesEntries[st.enrollment_id] || {};
+            const origNotes = initialNotesSnapshot[st.enrollment_id] || {};
+            return criteria.some((c) => (
+                String(cur[c.id] ?? '') !== String(orig[c.id] ?? '')
+                || String(curNotes[c.id] ?? '') !== String(origNotes[c.id] ?? '')
+            ));
         });
-    }, [students, entries, initialSnapshot, criteria]);
+    }, [students, entries, notesEntries, initialSnapshot, initialNotesSnapshot, criteria]);
 
     const stats = useMemo(() => {
         const total = students.length;
@@ -144,6 +160,17 @@ export default function StudentEntry({
         }));
     };
 
+    const setNote = (enrollmentId, criteriaId, text) => {
+        if (!canSave) return;
+        setNotesEntries((prev) => ({
+            ...prev,
+            [enrollmentId]: {
+                ...(prev[enrollmentId] || {}),
+                [criteriaId]: text,
+            },
+        }));
+    };
+
     const fillColumn = (criteriaId, rating) => {
         if (!canSave) return;
         setEntries((prev) => {
@@ -177,6 +204,7 @@ export default function StudentEntry({
 
     const resetChanges = () => {
         setEntries(buildInitialStudentEntries(students));
+        setNotesEntries(buildInitialStudentNotes(students));
     };
 
     const handleSubmit = (e) => {
@@ -187,6 +215,7 @@ export default function StudentEntry({
         const payload = Object.entries(entries).map(([enrollmentId, scores]) => ({
             enrollment_id: Number(enrollmentId),
             scores,
+            notes: notesEntries[enrollmentId] || {},
         }));
 
         router.post(
@@ -640,6 +669,15 @@ export default function StudentEntry({
                                                                                 );
                                                                             })}
                                                                         </div>
+                                                                        <input
+                                                                            type="text"
+                                                                            disabled={!canSave}
+                                                                            value={notesEntries[st.enrollment_id]?.[c.id] ?? ''}
+                                                                            onChange={(e) => setNote(st.enrollment_id, c.id, e.target.value)}
+                                                                            placeholder="ملاحظة..."
+                                                                            maxLength={500}
+                                                                            className="w-full max-w-[230px] bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700/80 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 placeholder:text-slate-400 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 disabled:opacity-60 disabled:cursor-not-allowed transition-all"
+                                                                        />
                                                                         {gbHint && (
                                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200/60 dark:border-emerald-500/20">
                                                                                 {isGradebookLocked ? <Lock size={9} /> : <Sparkles size={9} />}

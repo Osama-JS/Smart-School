@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import { Head, router, useForm } from '@inertiajs/react';
 import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
@@ -248,6 +249,7 @@ export default function Index({
                             <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm font-semibold">
                                 متابعة السجل اليومي للدروس، الصفحات المنجزة، والواجبات المنزلية المسجلة في دفاتر المتابعة (موعد التسليم المعتمد: <span className="text-primary-600 dark:text-primary-400 font-black" dir="ltr">{timeLimit}</span>)
                             </p>
+                            <ScopeBadge showBranchWide={true} className="mt-2.5" />
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3 shrink-0 no-print">
