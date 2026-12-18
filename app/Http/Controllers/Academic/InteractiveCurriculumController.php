@@ -25,7 +25,7 @@ class InteractiveCurriculumController extends Controller
             'configured' => $service->isConfigured(),
             'message' => $result['message'] ?? null,
             'partner' => $result['partner'] ?? null,
-            'lessons' => $result['lessons'] ?? [],
+            'curricula' => $result['curricula'] ?? [],
             'imported_slugs' => $importedSlugs,
         ], $result['ok'] ? 200 : ($result['status'] ?: 422));
     }
@@ -37,9 +37,9 @@ class InteractiveCurriculumController extends Controller
             'subject_id' => 'required|exists:subjects,id',
             'target_audience' => 'required|array|min:1',
             'target_audience.*' => 'in:students,teachers,parents',
-            'lessons' => 'required|array|min:1',
-            'lessons.*.slug' => 'required|string|max:191',
-            'lessons.*.title' => 'required|string|max:255',
+            'curricula' => 'required|array|min:1',
+            'curricula.*.slug' => 'required|string|max:191',
+            'curricula.*.title' => 'required|string|max:255',
         ]);
 
         $audience = count($validated['target_audience']) >= 2
@@ -47,17 +47,17 @@ class InteractiveCurriculumController extends Controller
             : $validated['target_audience'][0];
         $count = 0;
 
-        foreach ($validated['lessons'] as $lessonData) {
+        foreach ($validated['curricula'] as $curriculum) {
             $item = LibraryItem::updateOrCreate(
                 [
                     'external_provider' => 'smart_online_school',
-                    'external_lesson_slug' => $lessonData['slug'],
+                    'external_lesson_slug' => $curriculum['slug'],
                     'grade_id' => $validated['grade_id'],
                     'subject_id' => $validated['subject_id'],
                 ],
                 [
                     'uploader_id' => auth()->id(),
-                    'title' => $lessonData['title'],
+                    'title' => $curriculum['title'],
                     'item_type' => 'interactive',
                     'category' => 'explanation',
                     'target_audience' => $audience,
@@ -73,7 +73,9 @@ class InteractiveCurriculumController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => "تمت إضافة {$count} درس تفاعلي إلى المكتبة بنجاح.",
+            'message' => $count === 1
+                ? 'تم استيراد منهج المادة الكامل إلى المكتبة بنجاح.'
+                : "تم استيراد {$count} مناهج تفاعلية كاملة إلى المكتبة بنجاح.",
             'imported_count' => $count,
         ]);
     }

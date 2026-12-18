@@ -28,7 +28,7 @@ class InteractiveCurriculumService
                 'ok' => false,
                 'status' => 422,
                 'message' => 'لم يتم ضبط إعدادات الربط (SMART_ONLINE_SCHOOL_URL و SMART_ONLINE_SCHOOL_API_KEY) في ملف .env بعد.',
-                'lessons' => [],
+                'curricula' => [],
             ];
         }
 
@@ -44,7 +44,7 @@ class InteractiveCurriculumService
                     'ok' => false,
                     'status' => $response->status(),
                     'message' => $payload['message'] ?? 'تعذر جلب كتالوج المناهج التفاعلية.',
-                    'lessons' => [],
+                    'curricula' => [],
                 ];
             }
 
@@ -52,19 +52,19 @@ class InteractiveCurriculumService
                 'ok' => true,
                 'status' => 200,
                 'partner' => $payload['partner'] ?? null,
-                'lessons' => $payload['lessons'] ?? [],
+                'curricula' => $payload['curricula'] ?? [],
             ];
         } catch (\Throwable $e) {
             return [
                 'ok' => false,
                 'status' => 502,
                 'message' => 'تعذر الاتصال بمنصة المناهج التفاعلية: ' . $e->getMessage(),
-                'lessons' => [],
+                'curricula' => [],
             ];
         }
     }
 
-    public function requestLaunchUrl(string $lessonSlug, array $context = []): array
+    public function requestLaunchUrl(string $externalRef, array $context = []): array
     {
         if (!$this->isConfigured()) {
             return [
@@ -74,23 +74,30 @@ class InteractiveCurriculumService
             ];
         }
 
+        $body = [
+            'external_user_id' => $context['external_user_id'] ?? null,
+            'external_user_name' => $context['external_user_name'] ?? null,
+            'external_role' => $context['external_role'] ?? 'student',
+            'embed' => (bool) ($context['embed'] ?? true),
+        ];
+
+        if (str_starts_with($externalRef, 'textbook:')) {
+            $body['textbook_id'] = (int) substr($externalRef, strlen('textbook:'));
+        } else {
+            $body['lesson_slug'] = $externalRef;
+        }
+
         try {
             $response = Http::withToken($this->apiKey())
                 ->acceptJson()
                 ->timeout(15)
-                ->post($this->baseUrl() . '/api/partner/v1/launch-token', [
-                    'lesson_slug' => $lessonSlug,
-                    'external_user_id' => $context['external_user_id'] ?? null,
-                    'external_user_name' => $context['external_user_name'] ?? null,
-                    'external_role' => $context['external_role'] ?? 'student',
-                    'embed' => (bool) ($context['embed'] ?? true),
-                ]);
+                ->post($this->baseUrl() . '/api/partner/v1/launch-token', $body);
 
             $payload = $response->json() ?? [];
             if (!$response->successful() || empty($payload['launch_url'])) {
                 return [
                     'ok' => false,
-                    'message' => $payload['message'] ?? 'تعذر الحصول على رابط فتح الدرس التفاعلي.',
+                    'message' => $payload['message'] ?? 'تعذر الحصول على رابط فتح المنهج التفاعلي.',
                     'launch_url' => null,
                 ];
             }

@@ -59,9 +59,10 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
     const [isInteractiveModalOpen, setIsInteractiveModalOpen] = useState(false);
     const [catalogLoading, setCatalogLoading] = useState(false);
     const [catalogError, setCatalogError] = useState('');
-    const [catalogLessons, setCatalogLessons] = useState([]);
+    const [catalogCurricula, setCatalogCurricula] = useState([]);
+    const [catalogSearch, setCatalogSearch] = useState('');
     const [importedSlugs, setImportedSlugs] = useState([]);
-    const [selectedLessons, setSelectedLessons] = useState([]);
+    const [selectedCurricula, setSelectedCurricula] = useState([]);
     const [importGradeId, setImportGradeId] = useState('');
     const [importSubjectId, setImportSubjectId] = useState('');
     const [importing, setImporting] = useState(false);
@@ -235,8 +236,9 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
         setIsInteractiveModalOpen(true);
         setCatalogLoading(true);
         setCatalogError('');
+        setCatalogSearch('');
         setImportFeedback('');
-        setSelectedLessons([]);
+        setSelectedCurricula([]);
         try {
             const res = await fetch(route('academic.library.digital.interactive.catalog'), {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -244,9 +246,9 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
             const payload = await res.json().catch(() => ({}));
             if (!res.ok || payload.status !== 'success') {
                 setCatalogError(payload.message || 'تعذر جلب كتالوج المناهج التفاعلية.');
-                setCatalogLessons([]);
+                setCatalogCurricula([]);
             } else {
-                setCatalogLessons(payload.lessons || []);
+                setCatalogCurricula(payload.curricula || []);
                 setImportedSlugs(payload.imported_slugs || []);
             }
         } catch {
@@ -256,16 +258,18 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
         }
     };
 
-    const toggleLessonSelection = (lesson) => {
-        setSelectedLessons((prev) => {
-            const exists = prev.some((l) => l.slug === lesson.slug);
-            return exists ? prev.filter((l) => l.slug !== lesson.slug) : [...prev, { slug: lesson.slug, title: lesson.title }];
+    const toggleCurriculumSelection = (curriculum) => {
+        setSelectedCurricula((prev) => {
+            const exists = prev.some((c) => c.slug === curriculum.slug);
+            return exists
+                ? prev.filter((c) => c.slug !== curriculum.slug)
+                : [...prev, { slug: curriculum.slug, title: curriculum.title }];
         });
     };
 
     const handleImportInteractive = async (e) => {
         e.preventDefault();
-        if (!importGradeId || !importSubjectId || selectedLessons.length === 0) return;
+        if (!importGradeId || !importSubjectId || selectedCurricula.length === 0) return;
         setImporting(true);
         setCatalogError('');
         setImportFeedback('');
@@ -283,12 +287,12 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                     grade_id: importGradeId,
                     subject_id: importSubjectId,
                     target_audience: ['students', 'teachers'],
-                    lessons: selectedLessons,
+                    curricula: selectedCurricula,
                 }),
             });
             const payload = await res.json().catch(() => ({}));
             if (!res.ok || payload.status !== 'success') {
-                setCatalogError(payload.message || 'تعذر استيراد الدروس المحددة.');
+                setCatalogError(payload.message || 'تعذر استيراد المناهج المحددة.');
             } else {
                 setImportFeedback(payload.message || 'تم الاستيراد بنجاح.');
                 setIsInteractiveModalOpen(false);
@@ -300,6 +304,16 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
             setImporting(false);
         }
     };
+
+    const filteredCatalogCurricula = catalogCurricula.filter((c) => {
+        const q = catalogSearch.trim().toLowerCase();
+        if (!q) return true;
+        return (
+            (c.title || '').toLowerCase().includes(q) ||
+            (c.grade?.name || '').toLowerCase().includes(q) ||
+            (c.subject?.name || '').toLowerCase().includes(q)
+        );
+    });
 
     return (
         <AdminLayout activeMenu="المكتبة الرقمية">
@@ -1090,67 +1104,58 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                         </div>
                     )}
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-black text-slate-600 dark:text-slate-300 mb-1.5">الصف الدراسي في المكتبة</label>
-                            <select
-                                required
-                                value={importGradeId}
-                                onChange={(e) => setImportGradeId(e.target.value)}
-                                className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
-                            >
-                                <option value="">اختر الصف الدراسي...</option>
-                                {(grades || []).map((g) => (
-                                    <option key={g.id} value={g.id}>{g.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-black text-slate-600 dark:text-slate-300 mb-1.5">المادة الدراسية</label>
-                            <select
-                                required
-                                value={importSubjectId}
-                                onChange={(e) => setImportSubjectId(e.target.value)}
-                                className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
-                            >
-                                <option value="">اختر المادة...</option>
-                                {(subjects || []).map((s) => (
-                                    <option key={s.id} value={s.id}>{s.name}</option>
-                                ))}
-                            </select>
-                        </div>
-                    </div>
-
+                    {/* Step 1: Select full curricula from Smart-online-school */}
                     <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden">
-                        <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-black text-slate-600 dark:text-slate-300">
-                            <span>الدروس التفاعلية المتاحة ({catalogLessons.length})</span>
-                            <span>المحدد: {selectedLessons.length}</span>
+                        <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs font-black text-slate-600 dark:text-slate-300">
+                            <span>1. اختر منهج المادة الكامل ({filteredCatalogCurricula.length})</span>
+                            <div className="flex items-center gap-3">
+                                <input
+                                    type="text"
+                                    value={catalogSearch}
+                                    onChange={(e) => setCatalogSearch(e.target.value)}
+                                    placeholder="بحث في المناهج..."
+                                    className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs font-bold text-slate-800 dark:text-white outline-none w-44"
+                                />
+                                <span className="shrink-0">المحدد: {selectedCurricula.length}</span>
+                            </div>
                         </div>
                         {catalogLoading ? (
-                            <div className="p-8 text-center text-xs font-bold text-slate-400">جارٍ جلب الدروس التفاعلية...</div>
-                        ) : catalogLessons.length === 0 ? (
-                            <div className="p-8 text-center text-xs font-bold text-slate-400">لا توجد دروس متاحة حالياً.</div>
+                            <div className="p-8 text-center text-xs font-bold text-slate-400">جارٍ جلب المناهج التفاعلية...</div>
+                        ) : filteredCatalogCurricula.length === 0 ? (
+                            <div className="p-8 text-center text-xs font-bold text-slate-400">لا توجد مناهج متاحة حالياً.</div>
                         ) : (
                             <div className="max-h-72 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
-                                {catalogLessons.map((lesson) => {
-                                    const checked = selectedLessons.some((l) => l.slug === lesson.slug);
-                                    const already = importedSlugs.includes(lesson.slug);
+                                {filteredCatalogCurricula.map((curriculum) => {
+                                    const checked = selectedCurricula.some((c) => c.slug === curriculum.slug);
+                                    const already = importedSlugs.includes(curriculum.slug);
                                     return (
                                         <label
-                                            key={lesson.slug}
-                                            className="flex items-center justify-between gap-3 px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800/30 cursor-pointer"
+                                            key={curriculum.slug}
+                                            className={`flex items-center justify-between gap-3 px-4 py-3.5 cursor-pointer transition-colors ${
+                                                checked
+                                                    ? 'bg-emerald-50/70 dark:bg-emerald-500/10'
+                                                    : 'hover:bg-slate-50 dark:hover:bg-slate-800/30'
+                                            }`}
                                         >
                                             <div className="flex items-center gap-3 min-w-0">
                                                 <input
                                                     type="checkbox"
                                                     checked={checked}
-                                                    onChange={() => toggleLessonSelection(lesson)}
-                                                    className="w-4 h-4 rounded text-emerald-600"
+                                                    onChange={() => toggleCurriculumSelection(curriculum)}
+                                                    className="w-4 h-4 rounded text-emerald-600 shrink-0"
                                                 />
                                                 <div className="min-w-0">
-                                                    <div className="text-sm font-bold text-slate-800 dark:text-white truncate">{lesson.title}</div>
-                                                    <div className="text-[11px] font-semibold text-slate-400">
-                                                        {lesson.grade?.name || ''} • {lesson.subject?.name || ''} • {lesson.simulations_count || 0} محاكيات
+                                                    <div className="text-sm font-black text-slate-800 dark:text-white truncate">{curriculum.title}</div>
+                                                    <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
+                                                        <span>{curriculum.grade?.name || 'غير محدد'}</span>
+                                                        <span>•</span>
+                                                        <span>{curriculum.subject?.name || 'مادة تفاعلية'}</span>
+                                                        <span>•</span>
+                                                        <span className="text-emerald-600 dark:text-emerald-400 font-bold">{curriculum.lessons_count || 0} دروس</span>
+                                                        <span>•</span>
+                                                        <span>{curriculum.simulations_count || 0} محاكيات</span>
+                                                        <span>•</span>
+                                                        <span>{curriculum.pages_count || 0} صفحة</span>
                                                     </div>
                                                 </div>
                                             </div>
@@ -1166,6 +1171,43 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                         )}
                     </div>
 
+                    {/* Step 2: Map imported curriculum to local Grade & Subject in Smart-School */}
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
+                        <div className="text-xs font-black text-slate-700 dark:text-slate-200">
+                            2. مكان ظهور المنهج داخل مكتبة المدرسة (Smart-School)
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">الصف الدراسي في المكتبة</label>
+                                <select
+                                    required
+                                    value={importGradeId}
+                                    onChange={(e) => setImportGradeId(e.target.value)}
+                                    className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
+                                >
+                                    <option value="">اختر الصف الدراسي...</option>
+                                    {(grades || []).map((g) => (
+                                        <option key={g.id} value={g.id}>{g.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">المادة الدراسية في المكتبة</label>
+                                <select
+                                    required
+                                    value={importSubjectId}
+                                    onChange={(e) => setImportSubjectId(e.target.value)}
+                                    className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
+                                >
+                                    <option value="">اختر المادة...</option>
+                                    {(subjects || []).map((s) => (
+                                        <option key={s.id} value={s.id}>{s.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
                     <div className="flex items-center justify-end gap-3 pt-2">
                         <button
                             type="button"
@@ -1176,10 +1218,10 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                         </button>
                         <button
                             type="submit"
-                            disabled={importing || selectedLessons.length === 0 || !importGradeId || !importSubjectId}
+                            disabled={importing || selectedCurricula.length === 0 || !importGradeId || !importSubjectId}
                             className="px-6 py-2.5 rounded-xl text-xs font-black bg-emerald-600 hover:bg-emerald-700 text-white disabled:opacity-50"
                         >
-                            {importing ? 'جارٍ الاستيراد...' : `إضافة (${selectedLessons.length}) إلى المكتبة`}
+                            {importing ? 'جارٍ الاستيراد...' : `استيراد (${selectedCurricula.length}) منهج كامل إلى المكتبة`}
                         </button>
                     </div>
                 </form>
