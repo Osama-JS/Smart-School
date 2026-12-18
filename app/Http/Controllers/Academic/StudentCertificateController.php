@@ -81,6 +81,7 @@ class StudentCertificateController extends Controller implements HasMiddleware
 
         $selectedDivisionId = $request->query('division_id') ?: $preselectedEnrollment?->division_id;
         $roster = [];
+        $analytics = null;
         $selectedDivision = null;
 
         if ($selectedDivisionId) {
@@ -90,6 +91,11 @@ class StudentCertificateController extends Controller implements HasMiddleware
                 $targetId = $certType === 'monthly' ? (int) $selectedPeriodId : (int) $selectedSemesterId;
                 if ($targetId > 0) {
                     $roster = $this->certificateService->getDivisionCertificateRoster(
+                        $selectedDivision,
+                        $certType,
+                        $targetId
+                    );
+                    $analytics = $this->certificateService->getDivisionResultsAnalytics(
                         $selectedDivision,
                         $certType,
                         $targetId
@@ -104,6 +110,7 @@ class StudentCertificateController extends Controller implements HasMiddleware
             'periods'       => $periods->values(),
             'divisions'     => $divisions,
             'roster'        => $roster,
+            'analytics'     => $analytics,
             'filters'       => [
                 'academic_year_id' => $selectedYearId ? (int) $selectedYearId : '',
                 'semester_id'      => $selectedSemesterId ? (int) $selectedSemesterId : '',
@@ -227,6 +234,35 @@ class StudentCertificateController extends Controller implements HasMiddleware
             'division'     => $division->load('grade.section'),
             'type'         => $type,
         ]);
+    }
+
+    public function analyticsPdf(Request $request, Division $division)
+    {
+        $this->authorizeDivisionBranch($division);
+
+        $validated = $request->validate([
+            'type'        => 'required|in:monthly,semester',
+            'period_id'   => 'required_if:type,monthly|nullable|integer|exists:result_periods,id',
+            'semester_id' => 'required_if:type,semester|nullable|integer|exists:semesters,id',
+        ]);
+
+        $type = $validated['type'];
+        $targetId = $type === 'monthly' ? (int) $validated['period_id'] : (int) $validated['semester_id'];
+
+        $analytics = $this->certificateService->getDivisionResultsAnalytics($division, $type, $targetId);
+        $design = \App\Services\ReportDesignService::getDesignConfig($division->branch_id);
+
+        return $this->renderCertificatePdf(
+            'pdf.academic.division-results-analysis',
+            [
+                'division'    => $division->load('grade.section'),
+                'type'        => $type,
+                'analytics'   => $analytics,
+                'design'      => $design,
+                'logoDataUri' => $this->resolvePdfLogoDataUri($design),
+            ],
+            "results_analysis_division_{$division->id}_" . now()->format('Y-m-d') . '.pdf'
+        );
     }
 
     private function renderCertificatePdf(string $view, array $data, string $filename)

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ClassroomVisit;
 use App\Models\User;
 use App\Models\Grade;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -13,6 +14,10 @@ use Spatie\LaravelPdf\Facades\Pdf;
 
 class ClassroomVisitReportController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     private function getFilterData(Request $request)
     {
         $user = auth()->user();
@@ -55,12 +60,20 @@ class ClassroomVisitReportController extends Controller
             $teachersQuery->where('id', $employeeId);
         }
 
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        if ($allowedTeacherIds !== null) {
+            $teachersQuery->whereIn('id', $allowedTeacherIds);
+        }
+
         $teachers = $teachersQuery->get();
         $teacherIds = $teachers->pluck('id')->toArray();
+
+        $allowedDivisionIds = $user ? $this->scopeService->getAllowedDivisionIds($user) : null;
 
         // Fetch Classroom Visits query
         $visitsQuery = ClassroomVisit::with(['teacher', 'supervisor', 'grade', 'division'])
             ->whereIn('teacher_id', $teacherIds)
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
             ->whereBetween('visit_date', [$startDate->format('Y-m-d'), $endDate->format('Y-m-d')]);
 
         if ($supervisorId) {

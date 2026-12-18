@@ -7,15 +7,27 @@ use App\Models\StudyPlan;
 use App\Models\Grade;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
 
 class StudyPlanController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     public function index(Request $request)
     {
-        $branchId = \Illuminate\Support\Facades\Auth::user()->branch_id ?? null;
+        $user = \Illuminate\Support\Facades\Auth::user();
+        $branchId = $user?->branch_id ?? null;
+        $isTeacher = $user?->role && (str_contains($user->role->name, 'معلم') || $user->role->name === 'Teacher');
+
+        $allowedTeacherIds = (!$isTeacher && $user) ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = (!$isTeacher && $user) ? $this->scopeService->getAllowedGradeIds($user) : null;
+        $allowedSubjectIds = (!$isTeacher && $user) ? $this->scopeService->getAllowedSubjectIds($user) : null;
+        $allowedDivisionIds = (!$isTeacher && $user) ? $this->scopeService->getAllowedDivisionIds($user) : null;
 
         $query = StudyPlan::with(['grade', 'subject', 'teacher', 'template', 'rows']);
 
@@ -23,6 +35,16 @@ class StudyPlanController extends Controller
             $query->whereHas('teacher', function($q) use ($branchId) {
                 $q->where('branch_id', $branchId);
             });
+        }
+
+        if ($allowedTeacherIds !== null) {
+            $query->whereIn('teacher_id', $allowedTeacherIds);
+        }
+        if ($allowedGradeIds !== null) {
+            $query->whereIn('grade_id', $allowedGradeIds);
+        }
+        if ($allowedSubjectIds !== null) {
+            $query->whereIn('subject_id', $allowedSubjectIds);
         }
 
         $query->latest();
@@ -53,10 +75,16 @@ class StudyPlanController extends Controller
         if ($branchId) {
             $gradesQuery->where('branch_id', $branchId);
         }
+        if ($allowedGradeIds !== null) {
+            $gradesQuery->whereIn('id', $allowedGradeIds);
+        }
 
         $subjectsQuery = Subject::query();
         if ($branchId) {
-            $subjectsQuery->where('branch_id', $branchId);
+            $subjectsQuery->where(fn ($q) => $q->where('branch_id', $branchId)->orWhereNull('branch_id'));
+        }
+        if ($allowedSubjectIds !== null) {
+            $subjectsQuery->whereIn('id', $allowedSubjectIds);
         }
 
         if ($isTeacher) {
@@ -79,11 +107,17 @@ class StudyPlanController extends Controller
         if ($branchId) {
             $teachersQuery->where('branch_id', $branchId);
         }
-        $teachers = $teachersQuery->get(['id', 'name']);
+        if ($allowedTeacherIds !== null) {
+            $teachersQuery->whereIn('id', $allowedTeacherIds);
+        }
+        $teachers = $teachersQuery->orderBy('name')->get(['id', 'name']);
 
         $divisionsQuery = \App\Models\Division::query();
         if ($branchId) {
             $divisionsQuery->where('branch_id', $branchId);
+        }
+        if ($allowedDivisionIds !== null) {
+            $divisionsQuery->whereIn('id', $allowedDivisionIds);
         }
         $divisions = $divisionsQuery->get(['id', 'name']);
 
@@ -99,6 +133,19 @@ class StudyPlanController extends Controller
 
     public function show(Request $request, StudyPlan $studyPlan)
     {
+        $user = $request->user();
+        if ($user && (int) $user->id !== (int) $studyPlan->teacher_id) {
+            if ($studyPlan->teacher_id) {
+                $this->scopeService->assertCanAccessTeacher($user, (int) $studyPlan->teacher_id);
+            }
+            if ($studyPlan->grade_id) {
+                $this->scopeService->assertCanAccessGrade($user, (int) $studyPlan->grade_id);
+            }
+            if ($studyPlan->subject_id) {
+                $this->scopeService->assertCanAccessSubject($user, (int) $studyPlan->subject_id);
+            }
+        }
+
         $studyPlan->load(['grade', 'subject', 'teacher', 'template', 'rows']);
 
         return Inertia::render('Academic/StudyPlans/Show', [

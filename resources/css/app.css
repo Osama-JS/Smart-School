@@ -1133,6 +1133,7 @@ body {
    ====================================== */
 
 @media print {
+    .no-print,
     .erp-sidebar,
     .erp-topbar,
     .bottom-nav,

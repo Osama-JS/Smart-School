@@ -793,6 +793,267 @@ class StudentCertificateService
         return $rankMap;
     }
 
+    public function getDivisionResultsAnalytics(Division $division, string $type, int $targetId): array
+    {
+        $division->loadMissing('grade');
+
+        $emptyDistribution = [
+            ['code' => 'excellent', 'label' => 'ممتاز', 'count' => 0, 'percentage' => 0.0],
+            ['code' => 'vgood', 'label' => 'جيد جداً', 'count' => 0, 'percentage' => 0.0],
+            ['code' => 'good', 'label' => 'جيد', 'count' => 0, 'percentage' => 0.0],
+            ['code' => 'pass', 'label' => 'مقبول', 'count' => 0, 'percentage' => 0.0],
+            ['code' => 'weak', 'label' => 'ضعيف', 'count' => 0, 'percentage' => 0.0],
+            ['code' => 'fail', 'label' => 'راسب', 'count' => 0, 'percentage' => 0.0],
+        ];
+
+        $emptyResponse = [
+            'summary' => [
+                'total_students'     => 0,
+                'graded_students'    => 0,
+                'passed_count'       => 0,
+                'failed_count'       => 0,
+                'pass_rate'          => 0.0,
+                'avg_percentage'     => 0.0,
+                'median_percentage'  => 0.0,
+                'highest_percentage' => 0.0,
+                'lowest_percentage'  => 0.0,
+                'excellent_count'    => 0,
+                'excellent_rate'     => 0.0,
+            ],
+            'grade_distribution' => $emptyDistribution,
+            'subjects'           => [],
+            'top_students'       => [],
+            'at_risk_students'   => [],
+            'period_label'       => '',
+        ];
+
+        $academicYearId = null;
+        $periodLabel = '';
+
+        if ($type === 'monthly') {
+            $period = ResultPeriod::with('semester')->find($targetId);
+            if (!$period) {
+                return $emptyResponse;
+            }
+            $academicYearId = $period->semester?->academic_year_id;
+            $periodLabel = ($period->month_name ?: $period->name) . ($period->semester ? ' — ' . $period->semester->name : '');
+        } else {
+            $semester = Semester::find($targetId);
+            if (!$semester) {
+                return $emptyResponse;
+            }
+            $academicYearId = $semester->academic_year_id;
+            $periodLabel = $semester->name;
+        }
+
+        $enrollments = Enrollment::with('student.user')
+            ->where('division_id', $division->id)
+            ->when($academicYearId, fn ($q, $yearId) => $q->where('academic_year_id', $yearId))
+            ->where('status', 'active')
+            ->get()
+            ->sortBy(fn ($e) => $e->student?->user?->name ?? '')
+            ->values();
+
+        if ($enrollments->isEmpty()) {
+            $emptyResponse['period_label'] = $periodLabel;
+            return $emptyResponse;
+        }
+
+        $enrollmentIds = $enrollments->pluck('id');
+        $weeksCount = $type === 'monthly' && isset($period) ? $this->getPeriodWeeksCount($period) : 1;
+
+        $recordsByEnrollment = $type === 'monthly'
+            ? MonthlyGrade::with('subject')
+                ->whereIn('enrollment_id', $enrollmentIds)
+                ->where('period_id', $targetId)
+                ->get()
+                ->groupBy('enrollment_id')
+            : SemesterResult::with('subject')
+                ->whereIn('enrollment_id', $enrollmentIds)
+                ->where('semester_id', $targetId)
+                ->get()
+                ->groupBy('enrollment_id');
+
+        $totalsByEnrollment = [];
+        foreach ($enrollments as $enroll) {
+            $list = $recordsByEnrollment->get($enroll->id);
+            if ($list && $list->isNotEmpty()) {
+                $totalsByEnrollment[$enroll->id] = $type === 'monthly'
+                    ? $list->sum(fn ($g) => (float) ($g->scores['grand_total'] ?? 0))
+                    : $list->sum(fn ($r) => (float) ($r->semester_total ?? 0));
+            }
+        }
+        $rankMap = $this->buildRankMapFromTotals($totalsByEnrollment);
+
+        $distCounts = [
+            'excellent' => 0,
+            'vgood'     => 0,
+            'good'      => 0,
+            'pass'      => 0,
+            'weak'      => 0,
+            'fail'      => 0,
+        ];
+
+        $subjectBuckets = [];
+        $studentRows = [];
+        $gradedPercentages = [];
+
+        foreach ($enrollments as $enroll) {
+            $list = $recordsByEnrollment->get($enroll->id) ?? collect();
+            $totalMarks = 0.0;
+            $maxPossible = 0.0;
+            $weakSubjects = [];
+
+            foreach ($list as $rec) {
+                $subject = $rec->subject;
+                if (!$subject) {
+                    continue;
+                }
+
+                $limits = $type === 'monthly'
+                    ? $this->computeSubjectMonthlyLimits($subject, $weeksCount)
+                    : $this->computeSubjectSemesterLimits($subject);
+
+                $score = $type === 'monthly'
+                    ? (float) ($rec->scores['grand_total'] ?? 0)
+                    : (float) ($rec->semester_total ?? 0);
+                $subMax = (float) ($limits['total_max'] ?? 100);
+                $subPct = $subMax > 0 ? round(($score / $subMax) * 100, 2) : 0.0;
+
+                $totalMarks += $score;
+                $maxPossible += $subMax;
+
+                $isLocked = $type === 'monthly'
+                    ? in_array($rec->status, ['submitted', 'locked'], true)
+                    : ($rec->status === 'locked');
+
+                if ($subPct < 50) {
+                    $weakSubjects[] = $subject->name;
+                }
+
+                $sid = (int) $subject->id;
+                if (!isset($subjectBuckets[$sid])) {
+                    $subjectBuckets[$sid] = [
+                        'subject_id'   => $sid,
+                        'subject_name' => $subject->name,
+                        'percentages'  => [],
+                        'passed_count' => 0,
+                        'failed_count' => 0,
+                        'locked_count' => 0,
+                    ];
+                }
+                $subjectBuckets[$sid]['percentages'][] = $subPct;
+                if ($subPct >= 50) {
+                    $subjectBuckets[$sid]['passed_count']++;
+                } else {
+                    $subjectBuckets[$sid]['failed_count']++;
+                }
+                if ($isLocked) {
+                    $subjectBuckets[$sid]['locked_count']++;
+                }
+            }
+
+            if ($list->isNotEmpty()) {
+                $pct = $maxPossible > 0 ? round(($totalMarks / $maxPossible) * 100, 2) : 0.0;
+                $est = $this->getGradeEstimation($pct);
+                $code = $est['code'] ?? 'fail';
+                if (isset($distCounts[$code])) {
+                    $distCounts[$code]++;
+                }
+                $gradedPercentages[] = $pct;
+
+                $studentRows[] = [
+                    'student_id'          => (int) $enroll->student_id,
+                    'enrollment_id'       => (int) $enroll->id,
+                    'student_name'        => $enroll->student?->user?->name ?? 'طالب',
+                    'rank'                => $rankMap[$enroll->id]['rank'] ?? null,
+                    'total_marks'         => round($totalMarks, 2),
+                    'max_possible'        => round($maxPossible, 2),
+                    'percentage'          => $pct,
+                    'grade_code'          => $code,
+                    'grade_text'          => $est['label'],
+                    'weak_subjects_count' => count($weakSubjects),
+                    'weak_subjects'       => $weakSubjects,
+                ];
+            }
+        }
+
+        $gradedCount = count($gradedPercentages);
+        sort($gradedPercentages);
+
+        $median = 0.0;
+        if ($gradedCount > 0) {
+            $mid = intdiv($gradedCount, 2);
+            $median = ($gradedCount % 2 === 1)
+                ? $gradedPercentages[$mid]
+                : round(($gradedPercentages[$mid - 1] + $gradedPercentages[$mid]) / 2, 2);
+        }
+
+        $passedCount = collect($studentRows)->filter(fn ($r) => $r['percentage'] >= 50)->count();
+        $failedCount = $gradedCount - $passedCount;
+        $excellentCount = $distCounts['excellent'];
+
+        $gradeDistribution = array_map(function ($item) use ($distCounts, $gradedCount) {
+            $c = $distCounts[$item['code']] ?? 0;
+            return [
+                'code'       => $item['code'],
+                'label'      => $item['label'],
+                'count'      => $c,
+                'percentage' => $gradedCount > 0 ? round(($c / $gradedCount) * 100, 1) : 0.0,
+            ];
+        }, $emptyDistribution);
+
+        $subjectsAnalytics = collect($subjectBuckets)->map(function ($b) {
+            $cnt = count($b['percentages']);
+            $avg = $cnt > 0 ? round(array_sum($b['percentages']) / $cnt, 1) : 0.0;
+            return [
+                'subject_id'         => $b['subject_id'],
+                'subject_name'       => $b['subject_name'],
+                'graded_count'       => $cnt,
+                'avg_percentage'     => $avg,
+                'highest_percentage' => $cnt > 0 ? round(max($b['percentages']), 1) : 0.0,
+                'lowest_percentage'  => $cnt > 0 ? round(min($b['percentages']), 1) : 0.0,
+                'passed_count'       => $b['passed_count'],
+                'failed_count'       => $b['failed_count'],
+                'pass_rate'          => $cnt > 0 ? round(($b['passed_count'] / $cnt) * 100, 1) : 0.0,
+                'locked_count'       => $b['locked_count'],
+            ];
+        })->sortByDesc('avg_percentage')->values()->all();
+
+        $topStudents = collect($studentRows)
+            ->sortByDesc('percentage')
+            ->take(5)
+            ->values()
+            ->all();
+
+        $atRiskStudents = collect($studentRows)
+            ->filter(fn ($r) => $r['percentage'] < 50 || $r['weak_subjects_count'] > 0)
+            ->sortBy('percentage')
+            ->values()
+            ->all();
+
+        return [
+            'summary' => [
+                'total_students'     => $enrollments->count(),
+                'graded_students'    => $gradedCount,
+                'passed_count'       => $passedCount,
+                'failed_count'       => $failedCount,
+                'pass_rate'          => $gradedCount > 0 ? round(($passedCount / $gradedCount) * 100, 1) : 0.0,
+                'avg_percentage'     => $gradedCount > 0 ? round(array_sum($gradedPercentages) / $gradedCount, 1) : 0.0,
+                'median_percentage'  => $median,
+                'highest_percentage' => $gradedCount > 0 ? round(max($gradedPercentages), 1) : 0.0,
+                'lowest_percentage'  => $gradedCount > 0 ? round(min($gradedPercentages), 1) : 0.0,
+                'excellent_count'    => $excellentCount,
+                'excellent_rate'     => $gradedCount > 0 ? round(($excellentCount / $gradedCount) * 100, 1) : 0.0,
+            ],
+            'grade_distribution' => $gradeDistribution,
+            'subjects'           => $subjectsAnalytics,
+            'top_students'       => $topStudents,
+            'at_risk_students'   => $atRiskStudents,
+            'period_label'       => $periodLabel,
+        ];
+    }
+
     private function resolveLogoUrl(array $design): string
     {
         if (!empty($design['logo'])) {

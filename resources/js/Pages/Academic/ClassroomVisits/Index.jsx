@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Head, useForm, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import SignaturePad from "@/Components/SignaturePad";
 import { Toaster, toast } from 'react-hot-toast';
 import FlatpickrInput from '@/Components/FlatpickrInput';
@@ -671,6 +672,7 @@ export default function ClassroomVisitsIndex({ auth, activeTab: initialTab = 'li
                                         <div>
                                             <h1 className="text-2xl md:text-3xl font-black text-slate-805 dark:text-white tracking-tight">إدارة الزيارات الصفية</h1>
                                             <p className="text-primary-705/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">تسجيل وتقييم واعتماد الزيارات الصفية للمعلمين في المدرسة</p>
+                                            <ScopeBadge showBranchWide={true} className="mt-2.5" />
                                         </div>
                                         <div className="flex items-center gap-3 shrink-0 flex-wrap">
                                             <button

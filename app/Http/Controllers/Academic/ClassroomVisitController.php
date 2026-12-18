@@ -9,6 +9,7 @@ use App\Models\Grade;
 use App\Models\Division;
 use App\Models\AcademicYear;
 use App\Models\Setting;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,10 @@ use Spatie\LaravelPdf\Facades\Pdf;
 
 class ClassroomVisitController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     public static function middleware(): array
     {
         return [
@@ -30,7 +35,12 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
 
     public function index(Request $request)
     {
-        $userBranchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $userBranchId = $user?->branch_id;
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = $user ? $this->scopeService->getAllowedGradeIds($user) : null;
+        $allowedDivisionIds = $user ? $this->scopeService->getAllowedDivisionIds($user) : null;
+
         $query = $this->buildFilteredQuery($request);
 
         $tab = $request->input('tab', 'list');
@@ -43,19 +53,30 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
 
         $visits = $query->paginate(15)->withQueryString();
         
-        // جلب المعلمين فقط في نفس الفرع
+        // جلب المعلمين في نطاق المستخدم
         $teachersQuery = User::whereHas('role', function($q) {
-            $q->where('name', 'معلم');
+            $q->where('name', 'like', '%معلم%')->orWhere('name', 'Teacher');
         });
         if ($userBranchId) {
             $teachersQuery->where('branch_id', $userBranchId);
         }
-        $teachers = $teachersQuery->get(['id', 'name']);
+        if ($allowedTeacherIds !== null) {
+            $teachersQuery->whereIn('id', $allowedTeacherIds);
+        }
+        $teachers = $teachersQuery->orderBy('name')->get(['id', 'name']);
 
-        // جلب الصفوف في نفس الفرع
-        $gradesQuery = Grade::with('divisions');
+        // جلب الصفوف والشعب في نطاق المستخدم
+        $gradesQuery = Grade::with(['divisions' => function ($q) use ($allowedDivisionIds) {
+            if ($allowedDivisionIds !== null) {
+                $q->whereIn('id', $allowedDivisionIds);
+            }
+            $q->orderBy('name');
+        }]);
         if ($userBranchId) {
             $gradesQuery->where('branch_id', $userBranchId);
+        }
+        if ($allowedGradeIds !== null) {
+            $gradesQuery->whereIn('id', $allowedGradeIds);
         }
         $grades = $gradesQuery->get();
 
@@ -101,6 +122,12 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
             $validated['visiting_teacher_id'] = null;
         }
 
+        if ($user = Auth::user()) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $validated['teacher_id']);
+            $this->scopeService->assertCanAccessGrade($user, (int) $validated['grade_id']);
+            $this->scopeService->assertCanAccessDivision($user, (int) $validated['division_id']);
+        }
+
         $activeYear = AcademicYear::where('is_active', true)->first();
 
         $visit = new ClassroomVisit(collect($validated)->except('supervisor_signature')->toArray());
@@ -126,6 +153,14 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
             return back()->with('error', 'لا يمكن تعديل زيارة معتمدة.');
         }
 
+        $user = Auth::user();
+        if ($user) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $classroomVisit->teacher_id);
+            if ($classroomVisit->division_id) {
+                $this->scopeService->assertCanAccessDivision($user, (int) $classroomVisit->division_id);
+            }
+        }
+
         $validated = $request->validate([
             'teacher_id' => 'required|exists:users,id',
             'visiting_teacher_id' => 'nullable|required_if:visit_type,تبادلية|exists:users,id|different:teacher_id',
@@ -147,6 +182,12 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
                 Storage::disk('public')->delete($classroomVisit->visiting_teacher_signature);
                 $classroomVisit->visiting_teacher_signature = null;
             }
+        }
+
+        if ($user) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $validated['teacher_id']);
+            $this->scopeService->assertCanAccessGrade($user, (int) $validated['grade_id']);
+            $this->scopeService->assertCanAccessDivision($user, (int) $validated['division_id']);
         }
 
         $classroomVisit->fill(collect($validated)->except('supervisor_signature')->toArray());
@@ -173,6 +214,13 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
             return back()->with('error', 'لا يمكن حذف زيارة معتمدة.');
         }
 
+        if ($user = Auth::user()) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $classroomVisit->teacher_id);
+            if ($classroomVisit->division_id) {
+                $this->scopeService->assertCanAccessDivision($user, (int) $classroomVisit->division_id);
+            }
+        }
+
         if ($classroomVisit->supervisor_signature) {
             Storage::disk('public')->delete($classroomVisit->supervisor_signature);
         }
@@ -190,6 +238,13 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
 
     public function approve(Request $request, ClassroomVisit $classroomVisit)
     {
+        if ($user = Auth::user()) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $classroomVisit->teacher_id);
+            if ($classroomVisit->division_id) {
+                $this->scopeService->assertCanAccessDivision($user, (int) $classroomVisit->division_id);
+            }
+        }
+
         if (!$classroomVisit->teacher_signature) {
             return back()->with('error', 'لا يمكن اعتماد الزيارة قبل أن يقوم المعلم المستضاف بالتوقيع.');
         }
@@ -414,7 +469,11 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
 
     private function buildFilteredQuery(Request $request)
     {
-        $userBranchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $userBranchId = $user?->branch_id;
+        $allowedTeacherIds = $user ? $this->scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = $user ? $this->scopeService->getAllowedGradeIds($user) : null;
+        $allowedDivisionIds = $user ? $this->scopeService->getAllowedDivisionIds($user) : null;
 
         $query = ClassroomVisit::with(['teacher', 'visitingTeacher', 'supervisor', 'grade', 'division'])
             ->whereHas('grade', function ($q) use ($userBranchId) {
@@ -422,6 +481,9 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
                     $q->where('branch_id', $userBranchId);
                 }
             })
+            ->when($allowedTeacherIds !== null, fn ($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedGradeIds !== null, fn ($q) => $q->whereIn('grade_id', $allowedGradeIds))
+            ->when($allowedDivisionIds !== null, fn ($q) => $q->whereIn('division_id', $allowedDivisionIds))
             ->latest('visit_date');
 
         if ($request->filled('teacher_id')) {

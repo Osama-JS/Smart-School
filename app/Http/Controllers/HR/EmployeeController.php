@@ -9,11 +9,15 @@ use App\Models\JobGrade;
 use App\Models\User;
 use App\Models\Role;
 use App\Models\Branch;
+use App\Models\Section;
+use App\Models\Subject;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
@@ -140,12 +144,14 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
 
         $departments = Department::select('id', 'name')->orderBy('name')->get();
         $jobGrades = JobGrade::select('id', 'name', 'level')->orderBy('level', 'desc')->get();
+        $managerCandidates = $this->fetchManagerCandidates($isAdmin);
 
         return Inertia::render('HR/Employees/Index', [
             'employees' => $employees,
             'stats' => $stats,
             'departments' => $departments,
             'jobGrades' => $jobGrades,
+            'managerCandidates' => $managerCandidates,
             'canManageCredentials' => (bool) $canViewCredentials,
             'filters' => (object) $request->only(['search', 'department_id', 'job_grade_id', 'status', 'hire_date_start', 'hire_date_end', 'sort_by', 'sort_dir']),
         ]);
@@ -189,8 +195,12 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         $managerCandidates = $this->fetchManagerCandidates($isAdmin);
 
         $shifts = \App\Models\Shift::select('id', 'name', 'start_time', 'end_time')->where('is_active', 1)->get();
+        $scopeData = $this->fetchScopeReferenceOptions($isAdmin, $userAuth?->branch_id);
 
-        return Inertia::render('HR/Employees/Create', compact('departments', 'jobGrades', 'roles', 'branches', 'isAdmin', 'managerCandidates', 'shifts'));
+        return Inertia::render('HR/Employees/Create', array_merge(
+            compact('departments', 'jobGrades', 'roles', 'branches', 'isAdmin', 'managerCandidates', 'shifts'),
+            $scopeData
+        ));
     }
 
     /**
@@ -269,6 +279,11 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'manager_ids.*' => ['integer', 'exists:employees,id'],
             'primary_manager_id' => ['nullable', 'integer', 'exists:employees,id'],
             'managers_submitted' => ['nullable', 'boolean'],
+            'assigned_section_ids' => ['nullable', 'array'],
+            'assigned_section_ids.*' => ['integer', 'exists:sections,id'],
+            'assigned_subject_ids' => ['nullable', 'array'],
+            'assigned_subject_ids.*' => ['integer', 'exists:subjects,id'],
+            'scope_fields_submitted' => ['nullable', 'boolean'],
             'hire_date' => ['nullable', 'date'],
             'national_id' => ['nullable', 'string', 'max:50'],
             'specialization' => ['nullable', 'string', 'max:255'],
@@ -354,6 +369,8 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         if (!empty($allowedManagerIds)) {
             $employee->syncManagers($allowedManagerIds, $primaryManagerId);
         }
+
+        $this->syncUserScopeAssignments($user, $request, $validated);
 
         if (!empty($validated['employee_shifts'])) {
             $syncData = [];
@@ -760,6 +777,18 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'primary_manager_id',
             $employee->managers->firstWhere('pivot.is_primary', true)?->id ?? $employee->manager_id
         );
+        $employee->setAttribute(
+            'assigned_section_ids',
+            Schema::hasTable('user_sections') && $employee->user
+                ? $employee->user->assignedSections()->pluck('sections.id')->map(fn ($id) => (int) $id)->values()->all()
+                : []
+        );
+        $employee->setAttribute(
+            'assigned_subject_ids',
+            Schema::hasTable('user_subjects') && $employee->user
+                ? $employee->user->assignedSubjects()->pluck('subjects.id')->map(fn ($id) => (int) $id)->values()->all()
+                : []
+        );
 
         $departments = Department::select('id', 'name')->orderBy('name')->get();
         $jobGrades = JobGrade::select('id', 'name', 'level')->orderBy('level', 'desc')->get();
@@ -774,8 +803,12 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         $managerCandidates = $this->fetchManagerCandidates($isAdmin, $employee->id);
 
         $shifts = \App\Models\Shift::select('id', 'name', 'start_time', 'end_time')->where('is_active', 1)->get();
+        $scopeData = $this->fetchScopeReferenceOptions($isAdmin, $employee->user?->branch_id ?? $userAuth?->branch_id);
 
-        return Inertia::render('HR/Employees/Edit', compact('employee', 'departments', 'jobGrades', 'roles', 'branches', 'isAdmin', 'managerCandidates', 'shifts'));
+        return Inertia::render('HR/Employees/Edit', array_merge(
+            compact('employee', 'departments', 'jobGrades', 'roles', 'branches', 'isAdmin', 'managerCandidates', 'shifts'),
+            $scopeData
+        ));
     }
 
     public function update(Request $request, Employee $employee)
@@ -807,6 +840,11 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'manager_ids.*' => ['integer', 'exists:employees,id'],
             'primary_manager_id' => ['nullable', 'integer', 'exists:employees,id'],
             'managers_submitted' => ['nullable', 'boolean'],
+            'assigned_section_ids' => ['nullable', 'array'],
+            'assigned_section_ids.*' => ['integer', 'exists:sections,id'],
+            'assigned_subject_ids' => ['nullable', 'array'],
+            'assigned_subject_ids.*' => ['integer', 'exists:subjects,id'],
+            'scope_fields_submitted' => ['nullable', 'boolean'],
             'hire_date' => ['nullable', 'date'],
             'national_id' => ['nullable', 'string', 'max:50'],
             'specialization' => ['nullable', 'string', 'max:255'],
@@ -904,6 +942,8 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             $employee->syncManagers($allowedManagerIds);
         }
 
+        $this->syncUserScopeAssignments($employee->user, $request, $validated);
+
         if (array_key_exists('employee_shifts', $validated)) {
             if (empty($validated['employee_shifts'])) {
                 $employee->shifts()->detach();
@@ -927,25 +967,95 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
 
     private function fetchManagerCandidates(bool $isAdmin, ?int $excludeEmployeeId = null)
     {
+        $scopeService = app(SupervisionScopeService::class);
+
         return Employee::with(['user:id,name,branch_id,role_id', 'user.role:id,name', 'department:id,name', 'jobGrade:id,name,level'])
             ->when($excludeEmployeeId, fn ($q) => $q->where('id', '!=', $excludeEmployeeId))
             ->whereHas('user', fn ($q) => $q->where('is_active', 1))
             ->when(!$isAdmin, fn ($q) => $q->whereHas('user', fn ($q2) => $q2->where('branch_id', auth()->user()->branch_id)))
             ->get()
-            ->map(function ($emp) {
+            ->map(function ($emp) use ($scopeService) {
+                $user = $emp->user;
+                $level = $emp->jobGrade->level ?? 99;
+                $isSupervisory = $user && (
+                    $scopeService->isBranchWideSupervisor($user)
+                    || $scopeService->isVicePrincipal($user)
+                    || $scopeService->isAdminSupervisor($user)
+                    || $scopeService->isAcademicMentor($user)
+                    || $level <= 4
+                );
+
                 return [
                     'id' => $emp->id,
-                    'name' => $emp->user->name ?? 'غير محدد',
-                    'role_name' => $emp->user->role->name ?? '',
+                    'name' => $user->name ?? 'غير محدد',
+                    'role_name' => $user->role->name ?? '',
                     'department_name' => $emp->department->name ?? '',
                     'job_grade_id' => $emp->job_grade_id,
                     'job_grade_name' => $emp->jobGrade->name ?? '',
-                    'level' => $emp->jobGrade->level ?? 99,
-                    'branch_id' => $emp->user->branch_id ?? null,
+                    'level' => $level,
+                    'branch_id' => $user->branch_id ?? null,
+                    'is_supervisory_role' => (bool) $isSupervisory,
                 ];
             })
-            ->sortBy('name')
+            ->sortBy([
+                fn ($a, $b) => ($b['is_supervisory_role'] <=> $a['is_supervisory_role']),
+                fn ($a, $b) => ($a['level'] <=> $b['level']),
+                fn ($a, $b) => strcmp($a['name'], $b['name']),
+            ])
             ->values();
+    }
+
+    private function fetchScopeReferenceOptions(bool $isAdmin, ?int $branchId): array
+    {
+        $sections = Section::query()
+            ->select('id', 'name', 'branch_id')
+            ->when(!$isAdmin && $branchId, fn ($q) => $q->where(fn ($sq) => $sq->where('branch_id', $branchId)->orWhereNull('branch_id')))
+            ->orderBy('name')
+            ->get();
+
+        $subjects = Subject::query()
+            ->select('id', 'name', 'branch_id')
+            ->when(!$isAdmin && $branchId, fn ($q) => $q->where(fn ($sq) => $sq->where('branch_id', $branchId)->orWhereNull('branch_id')))
+            ->orderBy('name')
+            ->get();
+
+        return [
+            'sections' => $sections,
+            'subjects' => $subjects,
+            'supervisionRoleHints' => [
+                'vice_principal'   => Role::VICE_PRINCIPAL_NAMES,
+                'admin_supervisor' => Role::ADMIN_SUPERVISOR_NAMES,
+                'academic_mentor'  => Role::ACADEMIC_MENTOR_NAMES,
+            ],
+        ];
+    }
+
+    private function syncUserScopeAssignments(User $targetUser, Request $request, array $validated): void
+    {
+        $branchId = $targetUser->branch_id;
+        $scopeSubmitted = $request->boolean('scope_fields_submitted');
+
+        if (Schema::hasTable('user_sections') && ($scopeSubmitted || $request->has('assigned_section_ids'))) {
+            $sectionIds = Section::query()
+                ->whereIn('id', $validated['assigned_section_ids'] ?? [])
+                ->when($branchId, fn ($q) => $q->where(fn ($sq) => $sq->where('branch_id', $branchId)->orWhereNull('branch_id')))
+                ->pluck('id')
+                ->all();
+
+            $targetUser->assignedSections()->sync($sectionIds);
+        }
+
+        if (Schema::hasTable('user_subjects') && ($scopeSubmitted || $request->has('assigned_subject_ids'))) {
+            $subjectIds = Subject::query()
+                ->whereIn('id', $validated['assigned_subject_ids'] ?? [])
+                ->when($branchId, fn ($q) => $q->where(fn ($sq) => $sq->where('branch_id', $branchId)->orWhereNull('branch_id')))
+                ->pluck('id')
+                ->all();
+
+            $targetUser->assignedSubjects()->sync($subjectIds);
+        }
+
+        app(SupervisionScopeService::class)->flushUserMemo($targetUser->id);
     }
 
     /**
@@ -1070,29 +1180,54 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
     public function bulkAssign(Request $request)
     {
         $validated = $request->validate([
-            'employee_ids'   => ['required', 'array', 'min:1', 'max:500'],
-            'employee_ids.*' => ['integer', 'exists:employees,id'],
-            'department_id'  => ['nullable', 'exists:departments,id'],
-            'job_grade_id'   => ['nullable', 'exists:job_grades,id'],
+            'employee_ids'        => ['required', 'array', 'min:1', 'max:500'],
+            'employee_ids.*'      => ['integer', 'exists:employees,id'],
+            'department_id'       => ['nullable', 'exists:departments,id'],
+            'job_grade_id'        => ['nullable', 'exists:job_grades,id'],
+            'manager_ids'         => ['nullable', 'array'],
+            'manager_ids.*'       => ['integer', 'exists:employees,id'],
+            'manager_assign_mode' => ['nullable', 'in:append,replace,clear'],
+            'primary_manager_id'  => ['nullable', 'integer', 'exists:employees,id'],
         ]);
 
-        if (empty($validated['department_id']) && empty($validated['job_grade_id'])) {
-            return redirect()->back()->with('error', 'يرجى اختيار القسم أو الدرجة الوظيفية على الأقل.');
+        $managerMode = $validated['manager_assign_mode'] ?? 'append';
+        $rawManagerIds = $validated['manager_ids'] ?? [];
+        $hasManagerUpdate = $managerMode === 'clear' || !empty($rawManagerIds);
+
+        if (empty($validated['department_id']) && empty($validated['job_grade_id']) && !$hasManagerUpdate) {
+            return redirect()->back()->with('error', 'يرجى اختيار القسم أو الدرجة الوظيفية أو المشرف المباشر على الأقل.');
         }
 
+        $authUser = auth()->user();
+        $isAdmin = $authUser && $authUser->role && $authUser->role->name === 'مدير النظام';
         $employees = $this->resolveAuthorizedBulkEmployees($validated['employee_ids']);
         $payload = array_filter([
             'department_id' => $validated['department_id'] ?? null,
             'job_grade_id'  => $validated['job_grade_id'] ?? null,
         ], fn ($val) => $val !== null && $val !== '');
 
-        DB::transaction(function () use ($employees, $payload) {
+        $primaryManagerId = !empty($validated['primary_manager_id']) ? (int) $validated['primary_manager_id'] : null;
+
+        DB::transaction(function () use ($employees, $payload, $hasManagerUpdate, $managerMode, $rawManagerIds, $primaryManagerId, $isAdmin) {
             foreach ($employees as $employee) {
-                $employee->update($payload);
+                if (!empty($payload)) {
+                    $employee->update($payload);
+                }
+
+                if ($hasManagerUpdate) {
+                    if ($managerMode === 'clear') {
+                        $employee->syncManagers([]);
+                        continue;
+                    }
+
+                    $branchId = (int) ($employee->user?->branch_id ?? 0);
+                    $validIds = $this->filterValidManagerIds($rawManagerIds, $branchId, $isAdmin, $employee->id);
+                    $employee->syncManagersWithMode($validIds, $managerMode, $primaryManagerId);
+                }
             }
         });
 
-        return redirect()->back()->with('success', 'تم تحديث القسم/الدرجة الوظيفية لـ ' . $employees->count() . ' موظف بنجاح.');
+        return redirect()->back()->with('success', 'تم تحديث البيانات والمسؤولين المباشرين لـ ' . $employees->count() . ' موظف بنجاح.');
     }
 
     public function bulkResetPassword(Request $request)

@@ -13,14 +13,17 @@ use Illuminate\Support\Facades\Storage;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use App\Services\GamificationService;
+use App\Services\SupervisionScopeService;
 
 class StudentAchievementController extends Controller
 {
     protected $gamificationService;
+    protected SupervisionScopeService $scopeService;
 
-    public function __construct(GamificationService $gamificationService)
+    public function __construct(GamificationService $gamificationService, SupervisionScopeService $scopeService)
     {
         $this->gamificationService = $gamificationService;
+        $this->scopeService = $scopeService;
     }
 
     public function index(Request $request)
@@ -28,22 +31,25 @@ class StudentAchievementController extends Controller
         abort_if(!auth()->user()->hasPermission('عرض إنجازات الطلاب'), 403, 'غير مصرح لك.');
 
         $activeYear = AcademicYear::where('is_active', true)->firstOrFail();
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
 
-        $achievements = StudentAchievement::with(['student.user', 'awardedBy', 'type'])
+        $achievementsQuery = StudentAchievement::with(['student.user', 'awardedBy', 'type'])
             ->where('academic_year_id', $activeYear->id)
             ->where('branch_id', $branchId)
-            ->orderByDesc('date_awarded')
-            ->get();
+            ->orderByDesc('date_awarded');
+        $this->scopeService->scopeStudentRelatedQuery($achievementsQuery, $user, 'student');
+        $achievements = $achievementsQuery->get();
 
-        $students = Student::with('user')
+        $studentsQuery = Student::with('user')
             ->whereHas('user', function ($q) use ($branchId) {
                 $q->where('branch_id', $branchId);
             })
             ->whereHas('enrollments', function ($q) use ($activeYear) {
                 $q->where('academic_year_id', $activeYear->id);
-            })
-            ->get()
+            });
+        $this->scopeService->scopeStudentsQuery($studentsQuery, $user, $activeYear->id);
+        $students = $studentsQuery->get()
             ->map(function ($student) {
                 return [
                     'id' => $student->id,
@@ -51,9 +57,11 @@ class StudentAchievementController extends Controller
                 ];
             });
 
-        $grades = Grade::with(['divisions' => function ($q) use ($branchId) {
+        $gradesQuery = Grade::with(['divisions' => function ($q) use ($branchId) {
             $q->where('branch_id', $branchId);
-        }])->where('branch_id', $branchId)->get();
+        }])->where('branch_id', $branchId);
+        $this->scopeService->scopeGradesQuery($gradesQuery, $user);
+        $grades = $gradesQuery->get();
 
         $achievementTypes = \App\Models\StudentAchievementType::where('branch_id', $branchId)
             ->where('is_active', true)
@@ -112,6 +120,8 @@ class StudentAchievementController extends Controller
             'points' => 'required|integer|min:0',
             'date_awarded' => 'required|date',
         ]);
+
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $validated['student_id'], 'غير مصرح لك بتسجيل إنجاز لطالب خارج نطاق إشرافك.');
 
         $activeYear = AcademicYear::where('is_active', true)->firstOrFail();
 
@@ -174,6 +184,7 @@ class StudentAchievementController extends Controller
     public function update(Request $request, StudentAchievement $achievement)
     {
         abort_if(!auth()->user()->hasPermission('تعديل إنجاز طالب'), 403, 'غير مصرح لك.');
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $achievement->student_id, 'غير مصرح لك بتعديل إنجاز طالب خارج نطاق إشرافك.');
 
         $validated = $request->validate([
             'student_achievement_type_id' => 'required|exists:student_achievement_types,id',
@@ -190,6 +201,7 @@ class StudentAchievementController extends Controller
     public function destroy(StudentAchievement $achievement)
     {
         abort_if(!auth()->user()->hasPermission('حذف إنجاز طالب'), 403, 'غير مصرح لك.');
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $achievement->student_id, 'غير مصرح لك بحذف إنجاز طالب خارج نطاق إشرافك.');
 
         $achievement->delete();
 

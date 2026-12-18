@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import NewsWidget from '@/Components/NewsWidget';
+import ScopeBadge from '@/Components/ScopeBadge';
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
@@ -145,8 +146,9 @@ export default function BranchManagerDashboard({
                                 className="h-16 w-16 rounded-2xl object-contain bg-white p-2 shadow-md shrink-0 border border-slate-100/10"
                             />
                             <div>
-                                <h1 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-2">
+                                <h1 className="text-xl sm:text-2xl font-black text-slate-800 dark:text-white tracking-tight flex flex-wrap items-center gap-2">
                                     <span>مرحباً، {auth?.user?.name || 'مدير الفرع'}</span>
+                                    <ScopeBadge showBranchWide={true} />
                                 </h1>
                                 <p className="text-primary-700/80 dark:text-primary-300/80 mt-1.5 text-xs sm:text-sm font-semibold">
                                     نظام القيم ERP — نظرة مباشرة على مؤشرات الفرع، التنبيهات، والحضور اليومي
@@ -409,11 +411,10 @@ export default function BranchManagerDashboard({
                                             key={preset.key}
                                             type="button"
                                             onClick={() => setActivityFilter(preset.key)}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${
-                                                activityFilter === preset.key
-                                                    ? 'bg-primary-500 text-white shadow-sm'
-                                                    : 'text-slate-500 hover:text-slate-700'
-                                            }`}
+                                            className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all ${activityFilter === preset.key
+                                                ? 'bg-primary-500 text-white shadow-sm'
+                                                : 'text-slate-500 hover:text-slate-700'
+                                                }`}
                                         >
                                             {preset.label}
                                         </button>

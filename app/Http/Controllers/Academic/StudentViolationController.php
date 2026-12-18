@@ -10,6 +10,7 @@ use App\Models\AcademicYear;
 use App\Models\ParentSummon;
 use App\Models\StudentPledge;
 use App\Models\User;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
@@ -18,11 +19,18 @@ use Illuminate\Support\Facades\DB;
 
 class StudentViolationController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     public function index()
     {
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
+        $allowedGradeIds = $this->scopeService->getAllowedGradeIds($user);
+        $allowedDivisionIds = $this->scopeService->getAllowedDivisionIds($user);
         
-        $violations = StudentViolation::with([
+        $violationsQuery = StudentViolation::with([
             'student.user', 
             'violationType', 
             'supervisor',
@@ -31,15 +39,18 @@ class StudentViolationController extends Controller
             'student.currentEnrollment.division.grade'
         ])
             ->where('branch_id', $branchId)
-            ->latest()
-            ->get();
+            ->latest();
+        $this->scopeService->scopeStudentRelatedQuery($violationsQuery, $user);
+        $violations = $violationsQuery->get();
             
         $types = StudentViolationType::where('branch_id', $branchId)->where('is_active', true)->get();
         $activeYear = AcademicYear::where('is_active', true)->first();
 
-        $students = Student::with('user')->whereHas('user', function($q) use ($branchId) {
+        $studentsQuery = Student::with('user')->whereHas('user', function($q) use ($branchId) {
             $q->where('branch_id', $branchId);
-        })->get();
+        });
+        $this->scopeService->scopeStudentsQuery($studentsQuery, $user);
+        $students = $studentsQuery->get();
 
         $staffUsers = User::where('branch_id', $branchId)
             ->where('is_active', true)
@@ -47,11 +58,16 @@ class StudentViolationController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
         
-        $grades = \App\Models\Grade::with(['divisions' => function($q) use ($activeYear) {
+        $grades = \App\Models\Grade::with(['divisions' => function($q) use ($activeYear, $allowedDivisionIds) {
             if ($activeYear) {
                 $q->where('academic_year_id', $activeYear->id);
             }
-        }])->where('branch_id', $branchId)->get();
+            if ($allowedDivisionIds !== null) {
+                $q->whereIn('id', $allowedDivisionIds);
+            }
+        }])->where('branch_id', $branchId)
+           ->when($allowedGradeIds !== null, fn ($q) => $q->whereIn('id', $allowedGradeIds))
+           ->get();
         
         return Inertia::render('Academic/StudentDiscipline/Violations/Index', [
             'violations' => $violations,
@@ -188,6 +204,7 @@ class StudentViolationController extends Controller
         ]);
 
         $data = $validated;
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $validated['student_id']);
         unset($data['attachment']);
 
         if ($request->hasFile('attachment')) {
@@ -252,6 +269,8 @@ class StudentViolationController extends Controller
 
     public function update(Request $request, StudentViolation $studentViolation)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $studentViolation->student_id);
+
         $validated = $request->validate([
             'details' => 'required|string',
             'action_taken' => 'required|string',
@@ -262,6 +281,7 @@ class StudentViolationController extends Controller
         ]);
 
         $data = $validated;
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $validated['student_id']);
         unset($data['attachment']);
 
         if ($request->hasFile('attachment')) {
@@ -279,6 +299,8 @@ class StudentViolationController extends Controller
 
     public function destroy(StudentViolation $studentViolation)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $studentViolation->student_id);
+
         if ($studentViolation->attachment_path) {
             Storage::disk('public')->delete($studentViolation->attachment_path);
         }

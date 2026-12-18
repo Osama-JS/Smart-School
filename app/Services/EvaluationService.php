@@ -274,21 +274,59 @@ class EvaluationService
                     ->all() ?? [];
 
                 $primarySupervisor = $teacher->employee?->manager?->user;
-                if (empty($supervisors) && $primarySupervisor) {
-                    $supervisors = [['id' => (int) $primarySupervisor->id, 'name' => $primarySupervisor->name]];
+                if ($primarySupervisor && !collect($supervisors)->contains('id', (int) $primarySupervisor->id)) {
+                    array_unshift($supervisors, ['id' => (int) $primarySupervisor->id, 'name' => $primarySupervisor->name]);
                 }
 
+                $supervisorIds = collect($supervisors)->pluck('id')->map(fn ($id) => (int) $id)->unique()->values()->all();
                 $joinedNames = collect($supervisors)->pluck('name')->implode('، ');
 
                 return [
                     'id' => $teacher->id,
                     'name' => $teacher->name,
                     'employee_id' => $teacher->employee?->id,
-                    'supervisor_id' => $primarySupervisor?->id ?? ($supervisors[0]['id'] ?? 0),
+                    'supervisor_id' => $primarySupervisor?->id ?? ($supervisorIds[0] ?? 0),
+                    'supervisor_ids' => $supervisorIds,
                     'supervisor_name' => $joinedNames !== '' ? $joinedNames : 'بدون مشرف',
                     'supervisors' => $supervisors,
                 ];
             });
+    }
+
+    public function teacherBelongsToSupervisor(array $teacherRow, $supervisorFilter): bool
+    {
+        if ($supervisorFilter === 'none') {
+            return empty($teacherRow['supervisor_ids']) && (int) ($teacherRow['supervisor_id'] ?? 0) === 0;
+        }
+
+        if (!$supervisorFilter) {
+            return true;
+        }
+
+        $targetId = (int) $supervisorFilter;
+        $ids = $teacherRow['supervisor_ids'] ?? [];
+        if (!empty($ids)) {
+            return in_array($targetId, $ids, true);
+        }
+
+        return (int) ($teacherRow['supervisor_id'] ?? 0) === $targetId;
+    }
+
+    public function buildSupervisorsFilterList(\Illuminate\Support\Collection $teachers): \Illuminate\Support\Collection
+    {
+        $list = $teachers
+            ->flatMap(fn ($t) => $t['supervisors'] ?? [])
+            ->filter(fn ($s) => !empty($s['id']))
+            ->unique('id')
+            ->map(fn ($s) => ['id' => (int) $s['id'], 'name' => $s['name']])
+            ->sortBy('name')
+            ->values();
+
+        if ($teachers->contains(fn ($t) => $this->teacherBelongsToSupervisor($t, 'none'))) {
+            $list->push(['id' => 'none', 'name' => 'بدون مشرف']);
+        }
+
+        return $list;
     }
 
     /**

@@ -759,6 +759,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/academic/students/{student}/certificate/semester/{semester}', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'semester'])->name('academic.certificates.semester');
         Route::get('/academic/students/{student}/certificate/semester/{semester}/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'semesterPdf'])->name('academic.certificates.semester.pdf');
         Route::get('/academic/divisions/{division}/certificates/batch', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'divisionBatch'])->name('academic.certificates.batch');
+        Route::get('/academic/divisions/{division}/results-analysis/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'analyticsPdf'])->name('academic.certificates.analytics.pdf');
     });
 
     // ── HR Routes ──
@@ -773,6 +774,7 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('permission:إدارة الدرجات الوظيفية')->group(function () {
+        Route::get('/hr/job-grades/org-chart/pdf', [\App\Http\Controllers\HR\JobGradeController::class, 'exportOrgChartPdf'])->name('hr.job-grades.org-chart.pdf');
         Route::resource('/hr/job-grades', \App\Http\Controllers\HR\JobGradeController::class)->names([
             'index'   => 'hr.job-grades',
             'store'   => 'hr.job-grades.store',
@@ -782,6 +784,11 @@ Route::middleware('auth')->group(function () {
     });
 
     Route::middleware('permission:إدارة الموظفين')->group(function () {
+        Route::get('/hr/supervision-scopes', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'index'])->name('hr.supervision-scopes');
+        Route::post('/hr/supervision-scopes/user/{user}/sections', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'updateSections'])->name('hr.supervision-scopes.user.sections');
+        Route::post('/hr/supervision-scopes/user/{user}/subjects', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'updateSubjects'])->name('hr.supervision-scopes.user.subjects');
+        Route::post('/hr/supervision-scopes/admin-supervisor/{supervisor}/teachers', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'assignAdminSupervisorTeachers'])->name('hr.supervision-scopes.admin-supervisor.teachers');
+
         Route::get('/hr/employees/check-existing', [\App\Http\Controllers\HR\EmployeeController::class, 'checkExisting'])->name('hr.employees.check-existing');
         Route::get('/hr/employees/credentials-pdf', [\App\Http\Controllers\HR\EmployeeController::class, 'downloadCredentialsPdf'])->name('hr.employees.credentials-pdf');
         Route::get('/hr/employees/import/template', [\App\Http\Controllers\HR\EmployeeController::class, 'downloadTemplate'])->name('hr.employees.template');

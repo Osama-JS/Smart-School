@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import { Head, Link, router } from '@inertiajs/react';
 import {
     Star, Users, GraduationCap, FileCheck2, ClipboardCheck,
@@ -119,6 +120,7 @@ export default function EvaluationsIndex({
     periodOptions = [],
     teachers = [],
     supervisors = [],
+    hideSupervisorFilter = false,
     grades = [],
     subjects = [],
     filters = {},
@@ -362,6 +364,7 @@ export default function EvaluationsIndex({
                             <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm font-semibold">
                                 متابعة تقييمات المعلمين والطلاب وتقارير الرفع ونسب الإنجاز وفق المعايير المعتمدة
                             </p>
+                            <ScopeBadge showBranchWide={true} className="mt-2.5" />
                         </div>
 
                         <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
@@ -520,7 +523,7 @@ export default function EvaluationsIndex({
                             </div>
                         )}
 
-                        {(activeTab === 'teacher_evals' || activeTab === 'teacher_upload_report') && (
+                        {!hideSupervisorFilter && (activeTab === 'teacher_evals' || activeTab === 'teacher_upload_report') && (
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-400 mb-1">المشرف</label>
                                 <select

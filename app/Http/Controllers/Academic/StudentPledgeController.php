@@ -7,29 +7,38 @@ use App\Models\StudentPledge;
 use App\Models\Student;
 use App\Models\StudentViolation;
 use App\Models\User;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Storage;
 
 class StudentPledgeController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     public function index()
     {
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
         
-        $pledges = StudentPledge::with([
+        $pledgesQuery = StudentPledge::with([
             'student.user',
             'violation.violationType',
             'followUpOfficer:id,name',
             'executionOfficer:id,name',
         ])
             ->where('branch_id', $branchId)
-            ->latest()
-            ->get();
+            ->latest();
+        $this->scopeService->scopeStudentRelatedQuery($pledgesQuery, $user);
+        $pledges = $pledgesQuery->get();
             
-        $students = Student::with('user')->whereHas('user', function($q) use ($branchId) {
+        $studentsQuery = Student::with('user')->whereHas('user', function($q) use ($branchId) {
             $q->where('branch_id', $branchId);
-        })->get();
+        });
+        $this->scopeService->scopeStudentsQuery($studentsQuery, $user);
+        $students = $studentsQuery->get();
 
         $staffUsers = User::where('branch_id', $branchId)
             ->where('is_active', true)
@@ -37,9 +46,10 @@ class StudentPledgeController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $violations = StudentViolation::with('violationType')
-            ->where('branch_id', $branchId)
-            ->get();
+        $violationsQuery = StudentViolation::with('violationType')
+            ->where('branch_id', $branchId);
+        $this->scopeService->scopeStudentRelatedQuery($violationsQuery, $user);
+        $violations = $violationsQuery->get();
 
         return Inertia::render('Academic/StudentDiscipline/Pledges/Index', [
             'pledges' => $pledges,
@@ -62,6 +72,7 @@ class StudentPledgeController extends Controller
         ]);
 
         $data = $validated;
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $validated['student_id']);
         unset($data['attachment']);
 
         if ($request->hasFile('attachment')) {
@@ -82,6 +93,8 @@ class StudentPledgeController extends Controller
 
     public function update(Request $request, StudentPledge $studentPledge)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $studentPledge->student_id);
+
         $validated = $request->validate([
             'pledge_text' => 'required|string',
             'date' => 'required|date',
@@ -93,6 +106,7 @@ class StudentPledgeController extends Controller
         ]);
 
         $data = $validated;
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $validated['student_id']);
         unset($data['attachment']);
 
         if ($request->hasFile('attachment')) {

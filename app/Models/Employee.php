@@ -85,6 +85,54 @@ class Employee extends Model
         return $this->managers()->where('employee_managers.manager_id', $managerEmployeeId)->exists();
     }
 
+    public function scopePrimaryManagedBy($query, int $managerEmployeeId)
+    {
+        return $query->where(function ($q) use ($managerEmployeeId) {
+            $q->whereHas('managers', function ($mq) use ($managerEmployeeId) {
+                $mq->where('employee_managers.manager_id', $managerEmployeeId)
+                   ->where('employee_managers.is_primary', true);
+            })->orWhere(function ($fq) use ($managerEmployeeId) {
+                $fq->where('employees.manager_id', $managerEmployeeId)
+                   ->whereDoesntHave('managers', function ($pmq) {
+                       $pmq->where('employee_managers.is_primary', true);
+                   });
+            });
+        });
+    }
+
+    public function getPrimaryManagerEmployeeId(): ?int
+    {
+        $this->loadMissing('managers:id');
+        $primaryPivot = $this->managers->first(fn ($m) => (bool) ($m->pivot?->is_primary ?? false));
+        $primaryId = $primaryPivot ? (int) $primaryPivot->id : ($this->manager_id ? (int) $this->manager_id : null);
+
+        if (! $primaryId || $primaryId === (int) $this->id) {
+            return null;
+        }
+
+        return $primaryId;
+    }
+
+    public function getPrimaryManagerUserId(): ?int
+    {
+        $this->loadMissing(['managers:id,user_id', 'manager:id,user_id']);
+        $primaryPivot = $this->managers->first(fn ($m) => (bool) ($m->pivot?->is_primary ?? false));
+        $userId = $primaryPivot?->user_id
+            ? (int) $primaryPivot->user_id
+            : ($this->manager?->user_id ? (int) $this->manager->user_id : null);
+
+        if (! $userId || $userId === (int) $this->user_id) {
+            return null;
+        }
+
+        return $userId;
+    }
+
+    public function isPrimaryManager(int $managerEmployeeId): bool
+    {
+        return $this->getPrimaryManagerEmployeeId() === $managerEmployeeId;
+    }
+
     /**
      * @return int[]
      */
@@ -141,6 +189,45 @@ class Employee extends Model
             $this->manager_id = $primary;
             $this->save();
         }
+    }
+
+    /**
+     * تحديث المسؤولين المباشرين بنمط الإضافة أو الاستبدال أو الفك دون تكرار منطق المزامنة.
+     *
+     * @param int[] $managerIds
+     */
+    public function syncManagersWithMode(array $managerIds, string $mode = 'replace', ?int $primaryManagerId = null): void
+    {
+        $cleanIds = array_values(array_unique(array_filter(
+            array_map('intval', $managerIds),
+            fn (int $id) => $id > 0 && $id !== (int) $this->id
+        )));
+
+        if ($mode === 'append') {
+            $existingIds = $this->getAllManagerEmployeeIds();
+            $merged = array_values(array_unique(array_merge($existingIds, $cleanIds)));
+            $currentPrimary = $this->getPrimaryManagerEmployeeId();
+            $targetPrimary = ($primaryManagerId && in_array($primaryManagerId, $merged, true))
+                ? $primaryManagerId
+                : ($currentPrimary && in_array($currentPrimary, $merged, true) ? $currentPrimary : ($merged[0] ?? null));
+
+            $this->syncManagers($merged, $targetPrimary);
+            return;
+        }
+
+        if ($mode === 'detach') {
+            $existingIds = $this->getAllManagerEmployeeIds();
+            $remaining = array_values(array_diff($existingIds, $cleanIds));
+            $currentPrimary = $this->getPrimaryManagerEmployeeId();
+            $targetPrimary = ($currentPrimary && in_array($currentPrimary, $remaining, true))
+                ? $currentPrimary
+                : ($remaining[0] ?? null);
+
+            $this->syncManagers($remaining, $targetPrimary);
+            return;
+        }
+
+        $this->syncManagers($cleanIds, $primaryManagerId);
     }
 
     public function shifts()

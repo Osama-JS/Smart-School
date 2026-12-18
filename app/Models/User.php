@@ -6,6 +6,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use App\Traits\BelongsToBranch;
@@ -52,6 +53,17 @@ class User extends Authenticatable
     public function lessonPreparations(): HasMany { return $this->hasMany(LessonPreparation::class, 'teacher_id'); }
     public function classroomVisits(): HasMany { return $this->hasMany(ClassroomVisit::class, 'teacher_id'); }
     public function proctoringExams(): \Illuminate\Database\Eloquent\Relations\BelongsToMany { return $this->belongsToMany(ExamScheduleItem::class, 'exam_schedule_item_user'); }
+
+    // نطاقات الإشراف المسندة للمستخدم (مراحل/أقسام + مواد دراسية)
+    public function assignedSections(): BelongsToMany
+    {
+        return $this->belongsToMany(Section::class, 'user_sections')->withTimestamps();
+    }
+
+    public function assignedSubjects(): BelongsToMany
+    {
+        return $this->belongsToMany(Subject::class, 'user_subjects')->withTimestamps();
+    }
 
     // المفضلة وتقييم المكتبة الرقمية
     public function bookmarkedLibraryItems()

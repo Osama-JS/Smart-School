@@ -11,6 +11,7 @@ use App\Models\Section;
 use App\Models\Grade;
 use App\Models\Division;
 use App\Models\Enrollment;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +21,10 @@ use Spatie\LaravelPdf\Facades\Pdf;
 
 class StudentController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
         public static function middleware(): array
     {
         return [
@@ -42,6 +47,10 @@ class StudentController extends Controller implements \Illuminate\Routing\Contro
             'parents:id,name,phone',
             'medicalRecord'
         ])->whereHas('user');
+
+        if ($user = auth()->user()) {
+            $this->scopeService->scopeStudentsQuery($query, $user);
+        }
 
         // 1. البحث الذكي متعدد الحقول (الاسم، الهوية، اسم المستخدم، هاتف الطالب أو ولي الأمر)
         if ($request->filled('search')) {
@@ -146,10 +155,18 @@ class StudentController extends Controller implements \Illuminate\Routing\Contro
             : auth()->user()->branch_id;
             
         // جلب الأقسام محملة بالصفوف والشعب للربط الهرمي الفوري
-        $sections = Section::forBranch($branchId)->with('grades.divisions')->get();
+        $authUser = auth()->user();
+        $allowedSectionIds = $authUser ? $this->scopeService->getAllowedSectionIds($authUser) : null;
+        $sections = Section::forBranch($branchId)
+            ->when($allowedSectionIds !== null, fn ($q) => $q->whereIn('id', $allowedSectionIds))
+            ->with('grades.divisions')
+            ->get();
 
         // حساب أعداد الطلاب لكل تبويب حالة
         $baseStatusQuery = Student::whereHas('user');
+        if ($authUser) {
+            $this->scopeService->scopeStudentsQuery($baseStatusQuery, $authUser);
+        }
         $statusCounts = [
             'all' => (clone $baseStatusQuery)->count(),
             'active' => (clone $baseStatusQuery)->whereHas('currentEnrollment', fn($q) => $q->where('status', 'active'))->count(),
@@ -362,7 +379,12 @@ class StudentController extends Controller implements \Illuminate\Routing\Contro
             ? session('active_branch_id') 
             : auth()->user()->branch_id;
             
-        $sections = Section::forBranch($branchId)->with('grades.divisions')->get();
+        $authUser = auth()->user();
+        $allowedSectionIds = $authUser ? $this->scopeService->getAllowedSectionIds($authUser) : null;
+        $sections = Section::forBranch($branchId)
+            ->when($allowedSectionIds !== null, fn ($q) => $q->whereIn('id', $allowedSectionIds))
+            ->with('grades.divisions')
+            ->get();
 
         return Inertia::render('Academic/Students/Create', compact('parents', 'academicYears', 'sections'));
     }
@@ -395,6 +417,10 @@ class StudentController extends Controller implements \Illuminate\Routing\Contro
         }
 
         $validated = $request->validate($rules);
+
+        if ($authUser = auth()->user()) {
+            $this->scopeService->assertCanAccessDivision($authUser, (int) $validated['division_id']);
+        }
 
         DB::beginTransaction();
         try {
@@ -494,6 +520,10 @@ class StudentController extends Controller implements \Illuminate\Routing\Contro
 
     public function edit(Student $student)
     {
+        if ($authUser = auth()->user()) {
+            $this->scopeService->assertCanAccessStudent($authUser, (int) $student->id);
+        }
+
         $student->load(['user', 'parents', 'enrollments.division.grade.section', 'enrollments.academicYear']);
         
         $parents = User::whereHas('role', fn($q) => $q->where('name', 'ولي أمر'))->select('id', 'name', 'national_id')->get();
@@ -503,13 +533,21 @@ class StudentController extends Controller implements \Illuminate\Routing\Contro
             ? session('active_branch_id') 
             : auth()->user()->branch_id;
             
-        $sections = Section::forBranch($branchId)->with('grades.divisions')->get();
+        $allowedSectionIds = auth()->user() ? $this->scopeService->getAllowedSectionIds(auth()->user()) : null;
+        $sections = Section::forBranch($branchId)
+            ->when($allowedSectionIds !== null, fn ($q) => $q->whereIn('id', $allowedSectionIds))
+            ->with('grades.divisions')
+            ->get();
 
         return Inertia::render('Academic/Students/Edit', compact('student', 'parents', 'academicYears', 'sections'));
     }
 
     public function update(Request $request, Student $student)
     {
+        if ($authUser = auth()->user()) {
+            $this->scopeService->assertCanAccessStudent($authUser, (int) $student->id);
+        }
+
         $user = $student->user;
 
         $validated = $request->validate([
@@ -603,6 +641,7 @@ class StudentController extends Controller implements \Illuminate\Routing\Contro
 
     public function destroy(Student $student)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $student->id, 'غير مصرح لك بحذف طالب خارج نطاق إشرافك.');
         $user = clone $student->user;
         $student->delete();
         if ($user) {

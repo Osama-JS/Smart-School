@@ -7,29 +7,38 @@ use App\Models\ParentSummon;
 use App\Models\Student;
 use App\Models\StudentViolation;
 use App\Models\User;
+use App\Services\SupervisionScopeService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class ParentSummonController extends Controller
 {
+    public function __construct(private SupervisionScopeService $scopeService)
+    {
+    }
+
     public function index()
     {
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
         
-        $summons = ParentSummon::with([
+        $summonsQuery = ParentSummon::with([
             'student.user',
             'violation.violationType',
             'followUpOfficer:id,name',
             'executionOfficer:id,name',
         ])
             ->where('branch_id', $branchId)
-            ->latest()
-            ->get();
+            ->latest();
+        $this->scopeService->scopeStudentRelatedQuery($summonsQuery, $user);
+        $summons = $summonsQuery->get();
             
         // For simple lookup in the form
-        $students = Student::with('user')->whereHas('user', function($q) use ($branchId) {
+        $studentsQuery = Student::with('user')->whereHas('user', function($q) use ($branchId) {
             $q->where('branch_id', $branchId);
-        })->get();
+        });
+        $this->scopeService->scopeStudentsQuery($studentsQuery, $user);
+        $students = $studentsQuery->get();
 
         $staffUsers = User::where('branch_id', $branchId)
             ->where('is_active', true)
@@ -37,10 +46,11 @@ class ParentSummonController extends Controller
             ->orderBy('name')
             ->get(['id', 'name']);
 
-        $violations = StudentViolation::with('violationType')
+        $violationsQuery = StudentViolation::with('violationType')
             ->where('branch_id', $branchId)
-            ->where('status', 'pending') // Maybe only show pending violations for summons
-            ->get();
+            ->where('status', 'pending');
+        $this->scopeService->scopeStudentRelatedQuery($violationsQuery, $user);
+        $violations = $violationsQuery->get();
 
         return Inertia::render('Academic/StudentDiscipline/Summons/Index', [
             'summons' => $summons,
@@ -61,6 +71,8 @@ class ParentSummonController extends Controller
             'reason' => 'required|string',
         ]);
 
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $validated['student_id']);
+
         $validated['branch_id'] = auth()->user()->branch_id;
         $validated['status'] = 'scheduled';
 
@@ -79,6 +91,8 @@ class ParentSummonController extends Controller
 
     public function update(Request $request, ParentSummon $parentSummon)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $parentSummon->student_id);
+
         $validated = $request->validate([
             'summon_date' => 'required|date',
             'reason' => 'required|string',
@@ -95,15 +109,19 @@ class ParentSummonController extends Controller
 
     public function destroy(ParentSummon $parentSummon)
     {
+        $this->scopeService->assertCanAccessStudent(auth()->user(), (int) $parentSummon->student_id);
+
         $parentSummon->delete();
         return redirect()->back()->with('success', 'تم الحذف بنجاح');
     }
 
     public function getParentSummonsReportFilterData(Request $request)
     {
-        $branchId = auth()->user()->branch_id;
+        $user = auth()->user();
+        $branchId = $user->branch_id;
         $query = ParentSummon::with(['student.user', 'student.currentEnrollment.division.grade', 'violation.violationType'])
             ->where('branch_id', $branchId);
+        $this->scopeService->scopeStudentRelatedQuery($query, $user);
 
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');

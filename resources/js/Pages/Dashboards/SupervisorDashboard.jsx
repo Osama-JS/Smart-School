@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import NewsWidget from '@/Components/NewsWidget';
 import {
     BookOpen, Calendar, Clock, Users, ClipboardList, CheckCircle,
@@ -101,9 +102,12 @@ export default function SupervisorDashboard({
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-indigo-500 via-primary-500 to-emerald-500" />
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div>
-                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-xs font-black mb-2">
-                                <Eye size={13} /> التوجيه والمتابعة الأكاديمية
-                            </span>
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 text-xs font-black">
+                                    <Eye size={13} /> التوجيه والمتابعة الأكاديمية
+                                </span>
+                                <ScopeBadge showBranchWide={true} />
+                            </div>
                             <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white flex items-center gap-2">
                                 {greeting.text}، {auth.user?.name?.split(' ')[0] || 'موجهنا'}
                                 <greeting.icon size={26} className={greeting.color} />

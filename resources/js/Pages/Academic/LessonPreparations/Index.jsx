@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import ScopeBadge from '@/Components/ScopeBadge';
 import { Head, useForm, router, usePage } from '@inertiajs/react';
 
 import Pagination from '@/Components/Pagination';
@@ -407,6 +408,7 @@ export default function Index({ auth, preparations, teachers, grades, subjects, 
                             <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">
                                 مراجعة وتقييم دفاتر التحضير التربوية الخاصة بالمعلمين وتدوين ملاحظات التوجيه
                             </p>
+                            <ScopeBadge showBranchWide={true} className="mt-2.5" />
                         </div>
                         <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto">
                             <button
