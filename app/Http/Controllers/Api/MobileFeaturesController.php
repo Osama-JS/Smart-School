@@ -4721,6 +4721,142 @@ class MobileFeaturesController extends Controller
             'data' => $followup,
         ]);
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Admin / Supervisor Employee Reports Management (إدارة تقارير الموظفين)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private function authorizeAdminReports($user, string $permission = 'عرض التقارير')
+    {
+        if (!$user) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+        if (($user->role->name ?? '') === 'مدير النظام') {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لمدير النظام بالوصول إلى صفحة التقارير.'], 403);
+        }
+        if (!$user->hasPermission($permission) && !$user->hasPermission('إدارة التقارير')) {
+            return response()->json(['success' => false, 'message' => 'لا تملك صلاحية الوصول إلى إدارة التقارير'], 403);
+        }
+        return null;
+    }
+
+    public function getAdminReports(Request $request)
+    {
+        $user = $request->user();
+        if ($denied = $this->authorizeAdminReports($user, 'عرض التقارير')) {
+            return $denied;
+        }
+
+        $employee = $user->employee;
+        $roleName = $user->role->name ?? '';
+        $isAdmin = in_array($roleName, ['مدير الفرع', 'مدير عام', 'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة'], true);
+
+        $reportsQuery = \App\Models\Report::with(['template', 'submitter.employee.jobGrade', 'reviewer'])
+            ->when($user->branch_id, fn($q) => $q->where('branch_id', $user->branch_id));
+
+        if (!$isAdmin) {
+            if ($employee) {
+                $reportsQuery->whereHas('submitter.employee', fn($q) => $q->managedBy($employee->id));
+            } else {
+                $reportsQuery->where('id', 0);
+            }
+        }
+
+        $baseStatQuery = clone $reportsQuery;
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $reportsQuery->where(function ($q) use ($search) {
+                $q->whereHas('submitter', fn($sq) => $sq->where('name', 'like', "%{$search}%"))
+                  ->orWhereHas('template', fn($sq) => $sq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        if ($request->filled('status') && $request->status !== 'all') {
+            $reportsQuery->where('status', $request->status);
+        }
+        if ($request->filled('date_start')) {
+            $reportsQuery->whereDate('created_at', '>=', $request->date_start);
+        }
+        if ($request->filled('date_end')) {
+            $reportsQuery->whereDate('created_at', '<=', $request->date_end);
+        }
+
+        $reports = $reportsQuery->latest()->paginate(15);
+
+        $stats = [
+            'total'    => (clone $baseStatQuery)->count(),
+            'pending'  => (clone $baseStatQuery)->where('status', 'pending')->count(),
+            'reviewed' => (clone $baseStatQuery)->where('status', 'reviewed')->count(),
+            'returned' => (clone $baseStatQuery)->where('status', 'returned')->count(),
+        ];
+
+        return response()->json([
+            'success' => true,
+            'data'    => $reports,
+            'stats'   => $stats,
+        ]);
+    }
+
+    public function getAdminReportDetails(Request $request, \App\Models\Report $report)
+    {
+        $user = $request->user();
+        if ($denied = $this->authorizeAdminReports($user, 'عرض التقارير')) {
+            return $denied;
+        }
+
+        $report->load(['template.fields', 'submitter.employee.jobGrade', 'reviewer']);
+
+        return response()->json([
+            'success' => true,
+            'data'    => $report,
+        ]);
+    }
+
+    public function reviewAdminReport(Request $request, \App\Models\Report $report)
+    {
+        $user = $request->user();
+        if ($denied = $this->authorizeAdminReports($user, 'تعديل تقرير')) {
+            return $denied;
+        }
+
+        $validated = $request->validate([
+            'status'       => 'required|in:reviewed,returned',
+            'review_notes' => 'nullable|string',
+        ]);
+
+        $report->update([
+            'status'       => $validated['status'],
+            'review_notes' => $validated['review_notes'] ?? null,
+            'reviewer_id'  => $user->id,
+            'reviewed_at'  => now(),
+        ]);
+
+        $report->load(['template.fields', 'submitter.employee.jobGrade', 'reviewer']);
+
+        return response()->json([
+            'success' => true,
+            'message' => $validated['status'] === 'reviewed'
+                ? 'تم اعتماد التقرير بنجاح'
+                : 'تم إرجاع التقرير للموظف للتعديل',
+            'data'    => $report,
+        ]);
+    }
+
+    public function deleteAdminReport(Request $request, \App\Models\Report $report)
+    {
+        $user = $request->user();
+        if ($denied = $this->authorizeAdminReports($user, 'إدارة التقارير')) {
+            return $denied;
+        }
+
+        $report->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم حذف التقرير بنجاح',
+        ]);
+    }
 }
 
 

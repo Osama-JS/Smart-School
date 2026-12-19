@@ -176,6 +176,12 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     Route::get('/my-reports', [MobileFeaturesController::class, 'getMyReports']);
     Route::get('/my-reports/reports', [MobileFeaturesController::class, 'getMyReports']);
 
+    // Admin / Manager Employee Reports Management
+    Route::get('/admin-reports', [MobileFeaturesController::class, 'getAdminReports']);
+    Route::get('/admin-reports/{report}', [MobileFeaturesController::class, 'getAdminReportDetails']);
+    Route::post('/admin-reports/{report}/review', [MobileFeaturesController::class, 'reviewAdminReport']);
+    Route::delete('/admin-reports/{report}', [MobileFeaturesController::class, 'deleteAdminReport']);
+
     // Teacher Study Plans
     Route::get('/study-plans', [MobileFeaturesController::class, 'getStudyPlans']);
     Route::get('/study-plans/{studyPlan}', [MobileFeaturesController::class, 'getStudyPlanDetails']);
@@ -256,6 +262,23 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     // Teacher Follow-up Books
     Route::get('/teacher/followup-books', [MobileFeaturesController::class, 'getTeacherFollowupBooks']);
     Route::post('/teacher/followup-books', [MobileFeaturesController::class, 'storeTeacherFollowupBook']);
+
+    // Academic Supervision & Operations (Preparations, Follow-up Books, Coverages, Master Timetable, Evaluations)
+    Route::get('/academic/preparations', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getAcademicPreparations']);
+    Route::post('/academic/preparations/{lessonPreparation}/review', [\App\Http\Controllers\Api\MobileAcademicController::class, 'reviewAcademicPreparation']);
+    Route::get('/academic/followup-books', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getAcademicFollowupBooks']);
+    Route::post('/academic/followup-books/{followupBook}/review', [\App\Http\Controllers\Api\MobileAcademicController::class, 'reviewAcademicFollowupBook']);
+    Route::delete('/academic/followup-books/{followupBook}', [\App\Http\Controllers\Api\MobileAcademicController::class, 'destroyAcademicFollowupBook']);
+    Route::get('/academic/coverages', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getAcademicCoverages']);
+    Route::get('/academic/coverages/form-data', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getAcademicCoveragesFormData']);
+    Route::post('/academic/coverages', [\App\Http\Controllers\Api\MobileAcademicController::class, 'storeAcademicCoverage']);
+    Route::delete('/academic/coverages/{coverage}', [\App\Http\Controllers\Api\MobileAcademicController::class, 'destroyAcademicCoverage']);
+    Route::get('/academic/master-timetable', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getMasterTimetable']);
+    Route::get('/academic/evaluations/students/form-data', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getStudentEvaluationsFormData']);
+    Route::get('/academic/evaluations/students', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getStudentEvaluations']);
+    Route::post('/academic/evaluations/students', [\App\Http\Controllers\Api\MobileAcademicController::class, 'storeStudentEvaluations']);
+    Route::get('/academic/evaluations/teachers/form-data', [\App\Http\Controllers\Api\MobileAcademicController::class, 'getTeacherEvaluationsFormData']);
+    Route::post('/academic/evaluations/teachers', [\App\Http\Controllers\Api\MobileAcademicController::class, 'storeTeacherEvaluations']);
 
     // Leave Balances & Leave Consumption History
     Route::get('/leave-balances', [MobileFeaturesController::class, 'getMyLeaveBalances']);
