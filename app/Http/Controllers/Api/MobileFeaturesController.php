@@ -4751,7 +4751,7 @@ class MobileFeaturesController extends Controller
         $roleName = $user->role->name ?? '';
         $isAdmin = in_array($roleName, ['مدير الفرع', 'مدير عام', 'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة'], true);
 
-        $reportsQuery = \App\Models\Report::with(['template', 'submitter.employee.jobGrade', 'reviewer'])
+        $reportsQuery = \App\Models\Report::with(['template.fields', 'submitter.employee.jobGrade', 'reviewer'])
             ->when($user->branch_id, fn($q) => $q->where('branch_id', $user->branch_id));
 
         if (!$isAdmin) {
