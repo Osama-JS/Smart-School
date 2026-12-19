@@ -103,21 +103,14 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     Route::get('/class-attendance/students', [ClassAttendanceController::class, 'getStudents']);
     Route::post('/class-attendance', [ClassAttendanceController::class, 'store']);
     Route::get('/teacher/class-attendances/today', [ClassAttendanceController::class, 'getTeacherTodaySchedule']);
-    Route::get('/mobile/features/teacher/class-attendances/today', [ClassAttendanceController::class, 'getTeacherTodaySchedule']);
     Route::post('/teacher/class-attendances/get-students', [ClassAttendanceController::class, 'getStudents']);
-    Route::post('/mobile/features/teacher/class-attendances/get-students', [ClassAttendanceController::class, 'getStudents']);
     Route::post('/teacher/class-attendances/save', [ClassAttendanceController::class, 'store']);
-    Route::post('/mobile/features/teacher/class-attendances/save', [ClassAttendanceController::class, 'store']);
 
     // Academic Daily Student Attendance (matching academic/attendances)
     Route::get('/academic/attendances', [MobileFeaturesController::class, 'getDailyAttendancesList']);
-    Route::get('/mobile/features/academic/attendances', [MobileFeaturesController::class, 'getDailyAttendancesList']);
     Route::get('/academic/attendances/form-data', [MobileFeaturesController::class, 'getDailyAttendanceFormData']);
-    Route::get('/mobile/features/academic/attendances/form-data', [MobileFeaturesController::class, 'getDailyAttendanceFormData']);
     Route::get('/academic/attendances/students', [MobileFeaturesController::class, 'getDailyAttendanceStudents']);
-    Route::get('/mobile/features/academic/attendances/students', [MobileFeaturesController::class, 'getDailyAttendanceStudents']);
     Route::post('/academic/attendances/save', [MobileFeaturesController::class, 'saveDailyAttendance']);
-    Route::post('/mobile/features/academic/attendances/save', [MobileFeaturesController::class, 'saveDailyAttendance']);
 
     // HR / Employee Requests
     Route::get('/requests', [MobileFeaturesController::class, 'getEmployeeRequests']);
@@ -173,7 +166,6 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     Route::get('/notifications/all', [\App\Http\Controllers\NotificationController::class, 'myNotifications']);
     Route::post('/notifications/{id}/read', [\App\Http\Controllers\NotificationController::class, 'markAsRead']);
     Route::post('/notifications/read-all', [\App\Http\Controllers\NotificationController::class, 'markAllAsRead']);
-    Route::post('/mobile/user/device-token', [\App\Http\Controllers\NotificationController::class, 'saveFcmToken']);
     Route::post('/user/device-token', [\App\Http\Controllers\NotificationController::class, 'saveFcmToken']);
     Route::post('/notifications/fcm-token', [\App\Http\Controllers\NotificationController::class, 'saveFcmToken']);
 
@@ -183,16 +175,11 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     Route::post('/my-reports/submit/{id}', [MobileFeaturesController::class, 'submitReport']);
     Route::get('/my-reports', [MobileFeaturesController::class, 'getMyReports']);
     Route::get('/my-reports/reports', [MobileFeaturesController::class, 'getMyReports']);
-    Route::get('/mobile/features/my-reports', [MobileFeaturesController::class, 'getMyReports']);
-    Route::get('/mobile/features/my-reports/reports', [MobileFeaturesController::class, 'getMyReports']);
 
     // Teacher Study Plans
     Route::get('/study-plans', [MobileFeaturesController::class, 'getStudyPlans']);
-    Route::get('/mobile/features/study-plans', [MobileFeaturesController::class, 'getStudyPlans']);
     Route::get('/study-plans/{studyPlan}', [MobileFeaturesController::class, 'getStudyPlanDetails']);
-    Route::get('/mobile/features/study-plans/{studyPlan}', [MobileFeaturesController::class, 'getStudyPlanDetails']);
     Route::post('/study-plans/{studyPlan}/comments', [MobileFeaturesController::class, 'storeStudyPlanComment']);
-    Route::post('/mobile/features/study-plans/{studyPlan}/comments', [MobileFeaturesController::class, 'storeStudyPlanComment']);
 
     // Teacher Monthly Grades Entry
     Route::get('/teacher/monthly-grades/form-data', [MobileFeaturesController::class, 'getMonthlyGradesFormData']);
@@ -209,11 +196,8 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
 
     // Classroom Visits Management (Supervisor & Academic)
     Route::get('/classroom-visits', [MobileFeaturesController::class, 'getClassroomVisits']);
-    Route::get('/mobile/features/classroom-visits', [MobileFeaturesController::class, 'getClassroomVisits']);
     Route::get('/classroom-visits/form-data', [MobileFeaturesController::class, 'getClassroomVisitsFormData']);
-    Route::get('/mobile/features/classroom-visits/form-data', [MobileFeaturesController::class, 'getClassroomVisitsFormData']);
     Route::post('/classroom-visits', [MobileFeaturesController::class, 'storeClassroomVisit']);
-    Route::post('/mobile/features/classroom-visits', [MobileFeaturesController::class, 'storeClassroomVisit']);
     Route::put('/classroom-visits/{classroomVisit}', [MobileFeaturesController::class, 'updateClassroomVisit']);
     Route::post('/classroom-visits/{classroomVisit}/update', [MobileFeaturesController::class, 'updateClassroomVisit']);
     Route::delete('/classroom-visits/{classroomVisit}', [MobileFeaturesController::class, 'destroyClassroomVisit']);
@@ -222,17 +206,12 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
 
     // Teacher's Classroom Visits (My Visits)
     Route::get('/classroom-visits/my', [MobileFeaturesController::class, 'getMyClassroomVisits']);
-    Route::get('/mobile/features/classroom-visits/my', [MobileFeaturesController::class, 'getMyClassroomVisits']);
     Route::post('/classroom-visits/{classroomVisit}/teacher-sign', [MobileFeaturesController::class, 'signClassroomVisit']);
-    Route::post('/mobile/features/classroom-visits/{classroomVisit}/teacher-sign', [MobileFeaturesController::class, 'signClassroomVisit']);
 
     // Teacher Digital Library
     Route::get('/teacher/library', [MobileFeaturesController::class, 'getTeacherLibraryItems']);
-    Route::get('/mobile/features/teacher/library', [MobileFeaturesController::class, 'getTeacherLibraryItems']);
     Route::post('/teacher/library', [MobileFeaturesController::class, 'storeLibraryItem']);
-    Route::post('/mobile/features/teacher/library', [MobileFeaturesController::class, 'storeLibraryItem']);
     Route::post('/teacher/library/{id}/bookmark', [MobileFeaturesController::class, 'toggleLibraryBookmark']);
-    Route::post('/mobile/features/teacher/library/{id}/bookmark', [MobileFeaturesController::class, 'toggleLibraryBookmark']);
 
     // Leave Balances (Employee)
     Route::get('/leave-balances', [MobileFeaturesController::class, 'getLeaveBalances']);
@@ -243,29 +222,17 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
 
     // Employee Appraisals & KPIs
     Route::get('/appraisals', [MobileFeaturesController::class, 'getAppraisals']);
-    Route::get('/mobile/features/appraisals', [MobileFeaturesController::class, 'getAppraisals']);
     Route::get('/appraisals/{id}', [MobileFeaturesController::class, 'getAppraisalDetails']);
-    Route::get('/mobile/features/appraisals/{id}', [MobileFeaturesController::class, 'getAppraisalDetails']);
     Route::post('/appraisals/{id}/submit-self', [MobileFeaturesController::class, 'submitAppraisalSelf']);
-    Route::post('/mobile/features/appraisals/{id}/submit-self', [MobileFeaturesController::class, 'submitAppraisalSelf']);
     Route::post('/appraisals/{id}/submit-manager', [MobileFeaturesController::class, 'submitAppraisalManager']);
-    Route::post('/mobile/features/appraisals/{id}/submit-manager', [MobileFeaturesController::class, 'submitAppraisalManager']);
     Route::post('/appraisals/{id}/evaluators', [MobileFeaturesController::class, 'addAppraisalEvaluator']);
-    Route::post('/mobile/features/appraisals/{id}/evaluators', [MobileFeaturesController::class, 'addAppraisalEvaluator']);
     Route::delete('/appraisals/{id}/evaluators/{evaluatorId}', [MobileFeaturesController::class, 'removeAppraisalEvaluator']);
-    Route::delete('/mobile/features/appraisals/{id}/evaluators/{evaluatorId}', [MobileFeaturesController::class, 'removeAppraisalEvaluator']);
     Route::post('/appraisals/{id}/return', [MobileFeaturesController::class, 'returnAppraisalFromMobile']);
-    Route::post('/mobile/features/appraisals/{id}/return', [MobileFeaturesController::class, 'returnAppraisalFromMobile']);
     Route::post('/appraisals/{id}/approve-hr', [MobileFeaturesController::class, 'approveAppraisalHrFromMobile']);
-    Route::post('/mobile/features/appraisals/{id}/approve-hr', [MobileFeaturesController::class, 'approveAppraisalHrFromMobile']);
     Route::post('/appraisals/{id}/scores/{score}/goals', [MobileFeaturesController::class, 'storeAppraisalGoal']);
-    Route::post('/mobile/features/appraisals/{id}/scores/{score}/goals', [MobileFeaturesController::class, 'storeAppraisalGoal']);
     Route::post('/appraisals/{id}/goals/{goal}/progress', [MobileFeaturesController::class, 'updateAppraisalGoalProgress']);
     Route::put('/appraisals/{id}/goals/{goal}/progress', [MobileFeaturesController::class, 'updateAppraisalGoalProgress']);
-    Route::post('/mobile/features/appraisals/{id}/goals/{goal}/progress', [MobileFeaturesController::class, 'updateAppraisalGoalProgress']);
-    Route::put('/mobile/features/appraisals/{id}/goals/{goal}/progress', [MobileFeaturesController::class, 'updateAppraisalGoalProgress']);
     Route::delete('/appraisals/{id}/goals/{goal}', [MobileFeaturesController::class, 'destroyAppraisalGoal']);
-    Route::delete('/mobile/features/appraisals/{id}/goals/{goal}', [MobileFeaturesController::class, 'destroyAppraisalGoal']);
 
     // Staff & Teacher Meetings
     Route::get('/meetings', [MobileFeaturesController::class, 'getMeetings']);

@@ -23,6 +23,21 @@ class ParentAppController extends Controller
             return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
         }
 
+        $roleName = $user->role->name ?? '';
+        $isParentUser = in_array($roleName, ['ولي أمر', 'ولي امر'], true)
+            || $user->children()->exists()
+            || $user->hasPermission('الدخول لبوابة ولي الأمر');
+
+        if (!$isParentUser) {
+            return response()->json(['success' => false, 'message' => 'الحساب غير مرتبط ببوابة ولي الأمر'], 403);
+        }
+
+        // Enforce granular parent_portal permissions only when configured on the user's role.
+        $hasPortalConfig = $user->role && $user->role->permissions()->where('module', 'parent_portal')->exists();
+        if (!$hasPortalConfig) {
+            return null;
+        }
+
         if (!$user->hasPermission('الدخول لبوابة ولي الأمر')) {
             return response()->json(['success' => false, 'message' => 'تم إيقاف صلاحية الدخول لبوابة ولي الأمر'], 403);
         }

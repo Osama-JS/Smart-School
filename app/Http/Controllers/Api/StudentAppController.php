@@ -20,6 +20,12 @@ class StudentAppController extends Controller
             return response()->json(['success' => false, 'message' => 'User is not a student'], 403);
         }
 
+        // Enforce granular student_portal permissions only when configured on the user's role.
+        $hasPortalConfig = $user->role && $user->role->permissions()->where('module', 'student_portal')->exists();
+        if (!$hasPortalConfig) {
+            return null;
+        }
+
         if (!$user->hasPermission('الدخول لبوابة الطالب')) {
             return response()->json(['success' => false, 'message' => 'تم إيقاف صلاحية الدخول لبوابة الطالب'], 403);
         }
@@ -46,7 +52,7 @@ class StudentAppController extends Controller
     public function getMonthlyGrades(Request $request)
     {
         $user = $request->user();
-        if ($denied = $this->authorizeStudentPermission($user, ['عرض نتائج الطلاب', 'عرض درجات الطلاب'], 'لا تملك صلاحية عرض الدرجات الشهرية')) {
+        if ($denied = $this->authorizeStudentPermission($user, ['الدخول لبوابة الطالب', 'عرض نتائج الطلاب', 'عرض درجات الطلاب'], 'لا تملك صلاحية عرض الدرجات الشهرية')) {
             return $denied;
         }
 
@@ -390,7 +396,7 @@ class StudentAppController extends Controller
     public function getSemesterResults(Request $request)
     {
         $user = $request->user();
-        if ($denied = $this->authorizeStudentPermission($user, ['عرض نتائج الطلاب'], 'لا تملك صلاحية عرض النتائج الفصلية')) {
+        if ($denied = $this->authorizeStudentPermission($user, ['الدخول لبوابة الطالب', 'عرض نتائج الطلاب'], 'لا تملك صلاحية عرض النتائج الفصلية')) {
             return $denied;
         }
 
