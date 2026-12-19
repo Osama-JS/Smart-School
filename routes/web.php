@@ -205,6 +205,8 @@ Route::middleware('auth')->group(function () {
         // ── Backups ──
         Route::get('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'index'])->name('admin.backups');
         Route::post('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'store'])->name('admin.backups.store');
+        Route::post('/admin/backups/{filename}/restore', [\App\Http\Controllers\Admin\BackupController::class, 'restoreInternal'])->name('admin.backups.restore.internal');
+        Route::post('/admin/backups/restore-external', [\App\Http\Controllers\Admin\BackupController::class, 'restoreExternal'])->name('admin.backups.restore.external');
         Route::get('/admin/backups/{filename}/download', [\App\Http\Controllers\Admin\BackupController::class, 'download'])->name('admin.backups.download');
         Route::delete('/admin/backups/{filename}', [\App\Http\Controllers\Admin\BackupController::class, 'destroy'])->name('admin.backups.destroy');
         Route::delete('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'destroyAll'])->name('admin.backups.destroy-all');

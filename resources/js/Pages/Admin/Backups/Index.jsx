@@ -5,7 +5,7 @@ import {
     Database, Download, Trash2, PlusCircle, Clock, FileText,
     CheckCircle2, AlertTriangle, Shield, HardDrive, Calendar,
     RotateCcw, Archive, Layers, Info, Search, ChevronDown,
-    ChevronUp, X, RefreshCw, ServerCrash
+    ChevronUp, X, RefreshCw, ServerCrash, UploadCloud, Lock, FileUp
 } from 'lucide-react';
 import Swal from 'sweetalert2';
 import Modal from '@/Components/Modal';
@@ -23,6 +23,15 @@ export default function BackupsIndex({ backups = [], stats = {} }) {
     const [sortBy, setSortBy]                  = useState('date_desc');
     const [selectedBackups, setSelectedBackups]= useState(new Set());
     const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+
+    // ─── Restore state ───────────────────────────────────────────
+    const [restoreTarget, setRestoreTarget]   = useState(null); // null | { type: 'internal', backup } | { type: 'external' }
+    const [isDragging, setIsDragging]         = useState(false);
+    const restoreForm = useForm({
+        password: '',
+        backup_file: null,
+        save_copy: false,
+    });
 
     // ─── Computed list ───────────────────────────────────────────
     const displayedBackups = useMemo(() => {
@@ -60,6 +69,82 @@ export default function BackupsIndex({ backups = [], stats = {} }) {
         const next = new Set(selectedBackups);
         next.has(name) ? next.delete(name) : next.add(name);
         setSelectedBackups(next);
+    };
+
+    const openInternalRestore = (backup) => {
+        restoreForm.reset();
+        restoreForm.clearErrors();
+        setRestoreTarget({ type: 'internal', backup });
+    };
+
+    const openExternalRestore = () => {
+        restoreForm.reset();
+        restoreForm.clearErrors();
+        setRestoreTarget({ type: 'external' });
+    };
+
+    const closeRestoreModal = () => {
+        if (restoreForm.processing) return;
+        setRestoreTarget(null);
+        restoreForm.reset();
+        restoreForm.clearErrors();
+    };
+
+    const handleExternalFileSelect = (file) => {
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith('.sql')) {
+            restoreForm.setError('backup_file', 'يجب أن يكون الملف بصيغة .sql فقط.');
+            return;
+        }
+        restoreForm.clearErrors('backup_file');
+        restoreForm.setData('backup_file', file);
+    };
+
+    const handleRestoreSubmit = (e) => {
+        e.preventDefault();
+        if (!restoreTarget) return;
+
+        const targetUrl = restoreTarget.type === 'internal'
+            ? route('admin.backups.restore.internal', restoreTarget.backup.name)
+            : route('admin.backups.restore.external');
+
+        restoreForm.post(targetUrl, {
+            forceFormData: restoreTarget.type === 'external',
+            preserveScroll: true,
+            onSuccess: (page) => {
+                const flash = page.props.flash || {};
+                if (flash.error) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'تعذرت الاستعادة',
+                        text: flash.error,
+                        confirmButtonText: 'حسناً',
+                        confirmButtonColor: '#ef4444'
+                    });
+                } else {
+                    setRestoreTarget(null);
+                    restoreForm.reset();
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'تمت الاستعادة بنجاح',
+                        text: flash.success || 'تمت استعادة قاعدة البيانات بنجاح.',
+                        confirmButtonText: 'حسناً',
+                        confirmButtonColor: '#10b981'
+                    });
+                }
+            },
+            onError: (errors) => {
+                if (!errors.password && !errors.backup_file) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'خطأ في العملية',
+                        text: 'تعذر تنفيذ الاستعادة، يرجى المحاولة مجدداً.',
+                        confirmButtonText: 'حسناً',
+                        confirmButtonColor: '#ef4444'
+                    });
+                }
+            }
+        });
     };
 
     // ─── Actions ─────────────────────────────────────────────────
@@ -205,7 +290,7 @@ export default function BackupsIndex({ backups = [], stats = {} }) {
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-3">
                             {backups.length > 0 && (
                                 <button
                                     onClick={() => setShowDeleteAll(true)}
@@ -215,6 +300,13 @@ export default function BackupsIndex({ backups = [], stats = {} }) {
                                     <span>حذف الكل</span>
                                 </button>
                             )}
+                            <button
+                                onClick={openExternalRestore}
+                                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold text-sm hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-all"
+                            >
+                                <UploadCloud size={16} />
+                                <span>استعادة نسخة خارجية</span>
+                            </button>
                             <button
                                 onClick={handleCreateBackup}
                                 disabled={isGenerating}
@@ -436,6 +528,13 @@ export default function BackupsIndex({ backups = [], stats = {} }) {
                                                     {/* Actions */}
                                                     <td className="px-5 py-4 text-center">
                                                         <div className="flex items-center justify-center gap-2">
+                                                            <button
+                                                                onClick={() => openInternalRestore(backup)}
+                                                                title="استعادة هذه النسخة"
+                                                                className="h-8 w-8 flex items-center justify-center rounded-xl text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-500/10 hover:bg-amber-100 dark:hover:bg-amber-500/20 transition-colors ring-1 ring-amber-500/20"
+                                                            >
+                                                                <RotateCcw size={15} />
+                                                            </button>
                                                             <a
                                                                 href={route('admin.backups.download', backup.name)}
                                                                 title="تحميل النسخة"
@@ -503,6 +602,186 @@ export default function BackupsIndex({ backups = [], stats = {} }) {
                     </div>
                 </div>
             </div>
+
+            {/* ══════════ RESTORE MODAL (INTERNAL / EXTERNAL) ══════════ */}
+            <Modal show={Boolean(restoreTarget)} onClose={closeRestoreModal} maxWidth="md">
+                <form onSubmit={handleRestoreSubmit} className="p-6 space-y-5">
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                            <div className="h-12 w-12 rounded-2xl bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center text-amber-500 shrink-0">
+                                {restoreTarget?.type === 'external' ? <UploadCloud size={24} /> : <RotateCcw size={24} />}
+                            </div>
+                            <div>
+                                <h3 className="font-black text-slate-800 dark:text-white text-base">
+                                    {restoreTarget?.type === 'external' ? 'استعادة نسخة احتياطية خارجية' : 'استعادة نسخة احتياطية داخلية'}
+                                </h3>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                    سيتم إنشاء نسخة أمان تلقائية للبيانات الحالية قبل الاستعادة
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={closeRestoreModal}
+                            disabled={restoreForm.processing}
+                            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 rounded-lg"
+                        >
+                            <X size={18} />
+                        </button>
+                    </div>
+
+                    {/* Warning Banner */}
+                    <div className="bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-2xl p-3.5 flex items-start gap-3">
+                        <AlertTriangle size={18} className="text-red-500 shrink-0 mt-0.5" />
+                        <p className="text-xs text-red-700 dark:text-red-300 font-semibold leading-relaxed">
+                            تحذير: ستؤدي عملية الاستعادة إلى استبدال جميع جداول وبيانات قاعدة البيانات الحالية بمحتوى النسخة المختارة.
+                        </p>
+                    </div>
+
+                    {/* Internal Backup Details */}
+                    {restoreTarget?.type === 'internal' && restoreTarget.backup && (
+                        <div className="bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-4 space-y-2">
+                            <div className="flex items-center justify-between text-xs">
+                                <span className="text-slate-500 dark:text-slate-400 font-bold">اسم الملف:</span>
+                                <span className="font-mono font-bold text-slate-800 dark:text-slate-200 dir-ltr">
+                                    {restoreTarget.backup.name}
+                                </span>
+                            </div>
+                            <div className="flex items-center justify-between text-xs">
+                                <span className="text-slate-500 dark:text-slate-400 font-bold">الحجم / التاريخ:</span>
+                                <span className="font-semibold text-slate-700 dark:text-slate-300 dir-ltr">
+                                    {restoreTarget.backup.size} — {restoreTarget.backup.date}
+                                </span>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* External File Upload */}
+                    {restoreTarget?.type === 'external' && (
+                        <div className="space-y-3">
+                            <label
+                                onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+                                onDragLeave={() => setIsDragging(false)}
+                                onDrop={(e) => {
+                                    e.preventDefault();
+                                    setIsDragging(false);
+                                    handleExternalFileSelect(e.dataTransfer.files?.[0]);
+                                }}
+                                className={`flex flex-col items-center justify-center gap-2 border-2 border-dashed rounded-2xl p-6 cursor-pointer transition-all
+                                    ${isDragging
+                                        ? 'border-amber-500 bg-amber-50/70 dark:bg-amber-500/10'
+                                        : 'border-slate-300 dark:border-slate-700 hover:border-amber-400 bg-slate-50/50 dark:bg-slate-800/40'}`}
+                            >
+                                <FileUp size={28} className="text-amber-500" />
+                                {restoreForm.data.backup_file ? (
+                                    <div className="text-center">
+                                        <p className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200 dir-ltr">
+                                            {restoreForm.data.backup_file.name}
+                                        </p>
+                                        <p className="text-[11px] text-slate-500 mt-0.5">
+                                            {(restoreForm.data.backup_file.size / 1048576).toFixed(2)} MB — اضغط لتغيير الملف
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="text-center">
+                                        <p className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                                            اسحب ملف <span className="font-mono">.sql</span> هنا أو اضغط للاختيار
+                                        </p>
+                                        <p className="text-[11px] text-slate-400 mt-1">
+                                            الحد الأقصى لحجم الرفع على الخادم: {stats.max_upload_size || '2M'}
+                                        </p>
+                                    </div>
+                                )}
+                                <input
+                                    type="file"
+                                    accept=".sql"
+                                    className="hidden"
+                                    onChange={(e) => handleExternalFileSelect(e.target.files?.[0])}
+                                />
+                            </label>
+
+                            {restoreForm.errors.backup_file && (
+                                <p className="text-xs font-bold text-red-500">{restoreForm.errors.backup_file}</p>
+                            )}
+
+                            <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer select-none">
+                                <input
+                                    type="checkbox"
+                                    checked={restoreForm.data.save_copy}
+                                    onChange={(e) => restoreForm.setData('save_copy', e.target.checked)}
+                                    className="rounded border-slate-300 dark:border-slate-600 text-amber-600 focus:ring-amber-500"
+                                />
+                                <span>الاحتفاظ بنسخة من الملف المرفوع في سجل النسخ الداخلية</span>
+                            </label>
+                        </div>
+                    )}
+
+                    {/* Password Confirmation */}
+                    <div className="space-y-1.5">
+                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                            كلمة مرور حسابك لتأكيد الاستعادة
+                        </label>
+                        <div className="relative">
+                            <Lock size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                            <input
+                                type="password"
+                                value={restoreForm.data.password}
+                                onChange={(e) => restoreForm.setData('password', e.target.value)}
+                                placeholder="أدخل كلمة المرور الحالية..."
+                                required
+                                autoComplete="current-password"
+                                className="w-full pr-9 pl-3 py-2.5 text-xs font-semibold border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+                            />
+                        </div>
+                        {restoreForm.errors.password && (
+                            <p className="text-xs font-bold text-red-500">{restoreForm.errors.password}</p>
+                        )}
+                    </div>
+
+                    {/* Upload Progress */}
+                    {restoreForm.progress && (
+                        <div className="space-y-1">
+                            <div className="flex justify-between text-[11px] font-bold text-slate-500">
+                                <span>جاري رفع الملف...</span>
+                                <span>{restoreForm.progress.percentage}%</span>
+                            </div>
+                            <div className="w-full h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                                <div
+                                    className="h-full bg-amber-500 transition-all duration-200"
+                                    style={{ width: `${restoreForm.progress.percentage}%` }}
+                                />
+                            </div>
+                        </div>
+                    )}
+
+                    <div className="flex justify-end gap-3 pt-2">
+                        <SecondaryButton type="button" onClick={closeRestoreModal} disabled={restoreForm.processing}>
+                            إلغاء
+                        </SecondaryButton>
+                        <button
+                            type="submit"
+                            disabled={
+                                restoreForm.processing ||
+                                !restoreForm.data.password ||
+                                (restoreTarget?.type === 'external' && !restoreForm.data.backup_file)
+                            }
+                            className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                            {restoreForm.processing ? (
+                                <>
+                                    <RotateCcw size={14} className="animate-spin" />
+                                    <span>جاري الاستعادة...</span>
+                                </>
+                            ) : (
+                                <>
+                                    <RotateCcw size={14} />
+                                    <span>تأكيد الاستعادة</span>
+                                </>
+                            )}
+                        </button>
+                    </div>
+                </form>
+            </Modal>
 
             {/* ══════════ DELETE ALL MODAL ══════════ */}
             <Modal show={showDeleteAll} onClose={() => !isDeletingAll && setShowDeleteAll(false)} maxWidth="sm">

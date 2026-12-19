@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use App\Services\DatabaseBackupService;
 use Carbon\Carbon;
 
@@ -24,7 +26,10 @@ class BackupController extends Controller
             File::makeDirectory($this->backupDirectory, 0755, true);
         }
 
-        $files = File::files($this->backupDirectory);
+        $files = array_values(array_filter(
+            File::files($this->backupDirectory),
+            fn ($file) => strtolower($file->getExtension()) === 'sql'
+        ));
 
         $backups = array_map(function ($file) {
             $sizeBytes = $file->getSize();
@@ -55,6 +60,7 @@ class BackupController extends Controller
                 'total_size'       => $this->formatSizeUnits($totalSize),
                 'latest_backup_age'=> $latestDate,
                 'backup_directory' => $this->backupDirectory,
+                'max_upload_size'  => ini_get('upload_max_filesize') ?: '2M',
             ],
         ]);
     }
@@ -105,7 +111,10 @@ class BackupController extends Controller
             return back()->with('error', 'مجلد النسخ الاحتياطية غير موجود.');
         }
 
-        $files = File::files($this->backupDirectory);
+        $files = array_values(array_filter(
+            File::files($this->backupDirectory),
+            fn ($file) => strtolower($file->getExtension()) === 'sql'
+        ));
         $count = count($files);
 
         foreach ($files as $file) {
@@ -113,6 +122,107 @@ class BackupController extends Controller
         }
 
         return back()->with('success', "تم حذف جميع النسخ الاحتياطية ({$count} نسخة) بنجاح.");
+    }
+
+    public function restoreInternal(Request $request, $filename, DatabaseBackupService $backupService)
+    {
+        $request->validate([
+            'password' => ['required', 'string'],
+        ], [
+            'password.required' => 'يرجى إدخال كلمة المرور لتأكيد عملية الاستعادة.',
+        ]);
+
+        if (!Hash::check($request->input('password'), $request->user()->password)) {
+            return back()->withErrors(['password' => 'كلمة المرور غير صحيحة.']);
+        }
+
+        $filename = basename($filename);
+        $path = $this->backupDirectory . '/' . $filename;
+
+        if (!File::exists($path)) {
+            return back()->with('error', 'ملف النسخة الاحتياطية غير موجود.');
+        }
+
+        try {
+            $safetyBackup = $backupService->restoreBackup($path);
+
+            Log::info('Database restored from internal backup', [
+                'user_id'       => $request->user()->id,
+                'user_name'     => $request->user()->name,
+                'backup_file'   => $filename,
+                'safety_backup' => $safetyBackup,
+            ]);
+
+            return back()->with('success', "✅ تمت استعادة النسخة ({$filename}) بنجاح. تم حفظ نسخة أمان تلقائية: {$safetyBackup}");
+        } catch (\Exception $e) {
+            Log::error('Internal database restore failed', [
+                'user_id'     => $request->user()->id,
+                'backup_file' => $filename,
+                'error'       => $e->getMessage(),
+            ]);
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function restoreExternal(Request $request, DatabaseBackupService $backupService)
+    {
+        $request->validate([
+            'password'    => ['required', 'string'],
+            'backup_file' => ['required', 'file'],
+            'save_copy'   => ['nullable', 'boolean'],
+        ], [
+            'password.required'    => 'يرجى إدخال كلمة المرور لتأكيد عملية الاستعادة.',
+            'backup_file.required' => 'يرجى اختيار ملف النسخة الاحتياطية (.sql).',
+            'backup_file.file'     => 'الملف المرفوع غير صالح.',
+        ]);
+
+        if (!Hash::check($request->input('password'), $request->user()->password)) {
+            return back()->withErrors(['password' => 'كلمة المرور غير صحيحة.']);
+        }
+
+        $uploadedFile = $request->file('backup_file');
+        if (strtolower($uploadedFile->getClientOriginalExtension()) !== 'sql') {
+            return back()->withErrors(['backup_file' => 'يجب أن يكون الملف بصيغة .sql فقط.']);
+        }
+
+        if (!File::exists($this->backupDirectory)) {
+            File::makeDirectory($this->backupDirectory, 0755, true);
+        }
+
+        $saveCopy = $request->boolean('save_copy', false);
+        $originalName = preg_replace('/[^A-Za-z0-9._-]/', '_', basename($uploadedFile->getClientOriginalName()));
+        $storedName = $saveCopy
+            ? 'external_' . date('Y-m-d_H-i-s') . '_' . $originalName
+            : '.temp_restore_' . uniqid() . '.sql';
+
+        $targetPath = $this->backupDirectory . '/' . $storedName;
+
+        try {
+            $uploadedFile->move($this->backupDirectory, $storedName);
+            $safetyBackup = $backupService->restoreBackup($targetPath);
+
+            Log::info('Database restored from external backup', [
+                'user_id'       => $request->user()->id,
+                'user_name'     => $request->user()->name,
+                'original_file' => $uploadedFile->getClientOriginalName(),
+                'saved_as'      => $saveCopy ? $storedName : null,
+                'safety_backup' => $safetyBackup,
+            ]);
+
+            $msg = "✅ تمت استعادة النسخة الخارجية ({$uploadedFile->getClientOriginalName()}) بنجاح. تم حفظ نسخة أمان تلقائية: {$safetyBackup}";
+            return back()->with('success', $msg);
+        } catch (\Exception $e) {
+            Log::error('External database restore failed', [
+                'user_id'       => $request->user()->id,
+                'original_file' => $uploadedFile->getClientOriginalName(),
+                'error'         => $e->getMessage(),
+            ]);
+            return back()->with('error', $e->getMessage());
+        } finally {
+            if (!$saveCopy && File::exists($targetPath)) {
+                File::delete($targetPath);
+            }
+        }
     }
 
     private function formatSizeUnits(int $bytes): string
