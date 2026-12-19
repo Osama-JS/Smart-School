@@ -32,22 +32,68 @@ class InteractiveCurriculumController extends Controller
 
     public function import(Request $request)
     {
+        // Support both JSON and multipart/form-data (for optional cover thumbnail upload)
+        $rawCurricula = $request->input('curricula');
+        if (is_string($rawCurricula)) {
+            $decoded = json_decode($rawCurricula, true);
+            if (is_array($decoded)) {
+                $request->merge(['curricula' => $decoded]);
+            }
+        }
+        $rawAudience = $request->input('target_audience');
+        if (is_string($rawAudience)) {
+            $decodedAud = json_decode($rawAudience, true);
+            if (is_array($decodedAud)) {
+                $request->merge(['target_audience' => $decodedAud]);
+            } elseif ($rawAudience === 'all') {
+                $request->merge(['target_audience' => ['students', 'teachers', 'parents']]);
+            } else {
+                $request->merge(['target_audience' => array_filter(array_map('trim', explode(',', $rawAudience)))]);
+            }
+        }
+
         $validated = $request->validate([
             'grade_id' => 'required|exists:grades,id',
             'subject_id' => 'required|exists:subjects,id',
+            'item_type' => 'nullable|string|in:pdf,video,presentation,interactive,audio',
+            'category' => 'nullable|string|max:100',
             'target_audience' => 'required|array|min:1',
-            'target_audience.*' => 'in:students,teachers,parents',
+            'target_audience.*' => 'in:all,students,teachers,parents',
+            'thumbnail' => 'nullable|image|max:10240',
             'curricula' => 'required|array|min:1',
             'curricula.*.slug' => 'required|string|max:191',
             'curricula.*.title' => 'required|string|max:255',
         ]);
 
-        $audience = count($validated['target_audience']) >= 2
+        $audienceList = $validated['target_audience'];
+        $audience = (in_array('all', $audienceList, true) || count($audienceList) >= 2)
             ? 'all'
-            : $validated['target_audience'][0];
+            : $audienceList[0];
+
+        $thumbnailPath = null;
+        if ($request->hasFile('thumbnail')) {
+            $thumbnailPath = $request->file('thumbnail')->store('library_thumbnails', 'public');
+        }
+
+        $itemType = $validated['item_type'] ?? 'interactive';
+        $category = array_key_exists('category', $validated) && $validated['category'] !== ''
+            ? $validated['category']
+            : 'explanation';
+
         $count = 0;
 
         foreach ($validated['curricula'] as $curriculum) {
+            $updateData = [
+                'uploader_id' => auth()->id(),
+                'title' => $curriculum['title'],
+                'item_type' => $itemType,
+                'category' => $category,
+                'target_audience' => $audience,
+            ];
+            if ($thumbnailPath !== null) {
+                $updateData['thumbnail_path'] = $thumbnailPath;
+            }
+
             $item = LibraryItem::updateOrCreate(
                 [
                     'external_provider' => 'smart_online_school',
@@ -55,13 +101,7 @@ class InteractiveCurriculumController extends Controller
                     'grade_id' => $validated['grade_id'],
                     'subject_id' => $validated['subject_id'],
                 ],
-                [
-                    'uploader_id' => auth()->id(),
-                    'title' => $curriculum['title'],
-                    'item_type' => 'interactive',
-                    'category' => 'explanation',
-                    'target_audience' => $audience,
-                ]
+                $updateData
             );
 
             $item->update([

@@ -17,6 +17,70 @@ use Illuminate\Support\Facades\Auth;
 class ClassAttendanceController extends Controller
 {
     /**
+     * Check whether student attendance can be taken for a period right now.
+     * Allowed ONLY on today's date, between period start_time and end_time + 10 minutes.
+     */
+    private function checkAttendanceWindow(string $date, ?DailyPeriod $period): array
+    {
+        $now = Carbon::now();
+        $targetDate = Carbon::parse($date)->startOfDay();
+        $today = Carbon::today();
+
+        if ($targetDate->gt($today)) {
+            return [
+                'allowed' => false,
+                'status' => 'future_date',
+                'message' => 'لا يمكن تحضير الطلاب لحصة لم يحن يومها بعد.',
+            ];
+        }
+
+        if ($targetDate->lt($today)) {
+            return [
+                'allowed' => false,
+                'status' => 'past_date',
+                'message' => 'لا يمكن تحضير الطلاب لحصة في يوم سابق.',
+            ];
+        }
+
+        if (!$period || !$period->start_time || !$period->end_time) {
+            return [
+                'allowed' => true,
+                'status' => 'open',
+                'message' => 'التحضير متاح الآن',
+            ];
+        }
+
+        $startAt = Carbon::parse($today->toDateString() . ' ' . substr($period->start_time, 0, 8));
+        $endAt = Carbon::parse($today->toDateString() . ' ' . substr($period->end_time, 0, 8));
+        $graceEndAt = (clone $endAt)->addMinutes(10);
+
+        if ($now->lt($startAt)) {
+            return [
+                'allowed' => false,
+                'status' => 'not_started',
+                'message' => 'لم يبدأ وقت الحصة بعد (تبدأ الساعة ' . $startAt->format('H:i') . ').',
+            ];
+        }
+
+        if ($now->gt($graceEndAt)) {
+            return [
+                'allowed' => false,
+                'status' => 'expired',
+                'message' => 'انتهى وقت التحضير المسموح لهذه الحصة (هامش 10 دقائق بعد انتهاء الحصة).',
+            ];
+        }
+
+        $remaining = (int) max(0, $now->diffInMinutes($graceEndAt, false));
+        return [
+            'allowed' => true,
+            'status' => 'open',
+            'message' => $now->gt($endAt)
+                ? "وقت السماح الإضافي (متبقي {$remaining} د)"
+                : "التحضير متاح الآن (متبقي {$remaining} د)",
+        ];
+    }
+
+    /**
      * Get Teacher's scheduled classes for a selected date (or today).
      */
     public function getTeacherTodaySchedule(Request $request)
@@ -70,11 +134,15 @@ class ClassAttendanceController extends Controller
             $excusedCount = $existingRecords->where('status', 'excused')->count();
 
             $periodTime = '';
+            $startShort = '';
+            $endShort = '';
             if ($tt->period) {
-                $start = $tt->period->start_time ? substr($tt->period->start_time, 0, 5) : '';
-                $end = $tt->period->end_time ? substr($tt->period->end_time, 0, 5) : '';
-                $periodTime = ($start && $end) ? "$start - $end" : ($tt->period->period_name ?? '');
+                $startShort = $tt->period->start_time ? substr($tt->period->start_time, 0, 5) : '';
+                $endShort = $tt->period->end_time ? substr($tt->period->end_time, 0, 5) : '';
+                $periodTime = ($startShort && $endShort) ? "$startShort - $endShort" : ($tt->period->period_name ?? '');
             }
+
+            $window = $this->checkAttendanceWindow($date, $tt->period);
 
             return [
                 'id' => $tt->id,
@@ -83,17 +151,31 @@ class ClassAttendanceController extends Controller
                 'grade_name' => $tt->division?->grade?->name ?? '',
                 'subject_id' => $subjectId,
                 'subject_name' => $tt->subject?->name ?? 'مادة',
+                'subject_icon' => $tt->subject?->icon ?? null,
                 'period_id' => $periodId,
                 'period_name' => $tt->period?->period_name ?? "الحصة $periodId",
                 'period_time' => $periodTime,
+                'start_time' => $startShort,
+                'end_time' => $endShort,
                 'day_of_week' => $tt->day_of_week,
                 'room' => $tt->room ?? '',
                 'is_completed' => $isCompleted,
+                'is_recorded' => $isCompleted,
                 'total_students' => $totalStudents,
+                'students_count' => $totalStudents,
                 'present_count' => $presentCount,
                 'absent_count' => $absentCount,
                 'late_count' => $lateCount,
                 'excused_count' => $excusedCount,
+                'attendance_summary' => [
+                    'present' => $presentCount,
+                    'absent' => $absentCount,
+                    'late' => $lateCount,
+                    'excused' => $excusedCount,
+                ],
+                'can_take_attendance' => $window['allowed'],
+                'attendance_window_status' => $window['status'],
+                'attendance_window_message' => $window['message'],
             ];
         });
 
@@ -192,9 +274,15 @@ class ClassAttendanceController extends Controller
             ];
         })->filter()->values();
 
+        $period = DailyPeriod::find($periodId);
+        $window = $this->checkAttendanceWindow($date, $period);
+
         return response()->json([
             'success' => true,
             'today_date' => $date,
+            'can_take_attendance' => $window['allowed'],
+            'attendance_window_status' => $window['status'],
+            'attendance_window_message' => $window['message'],
             'data' => $studentsList
         ]);
     }
@@ -246,6 +334,17 @@ class ClassAttendanceController extends Controller
 
         $subject = \App\Models\Subject::find($subjectId);
         $period = \App\Models\DailyPeriod::find($periodId);
+
+        // Enforce strict attendance window: period day only, from start_time to end_time + 10 minutes
+        $window = $this->checkAttendanceWindow($date, $period);
+        if (!$window['allowed']) {
+            return response()->json([
+                'success' => false,
+                'code' => $window['status'],
+                'message' => $window['message'],
+            ], 422);
+        }
+
         $autoNotifService = app(\App\Services\AutomaticNotificationService::class);
 
         foreach ($request->attendances as $attendance) {

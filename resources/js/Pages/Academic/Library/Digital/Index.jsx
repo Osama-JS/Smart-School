@@ -65,6 +65,11 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
     const [selectedCurricula, setSelectedCurricula] = useState([]);
     const [importGradeId, setImportGradeId] = useState('');
     const [importSubjectId, setImportSubjectId] = useState('');
+    const [importItemType, setImportItemType] = useState('interactive');
+    const [importCategory, setImportCategory] = useState('explanation');
+    const [importTargetAudience, setImportTargetAudience] = useState(['students', 'teachers']);
+    const [importThumbnail, setImportThumbnail] = useState(null);
+    const [importThumbnailPreview, setImportThumbnailPreview] = useState('');
     const [importing, setImporting] = useState(false);
     const [importFeedback, setImportFeedback] = useState('');
     
@@ -239,6 +244,11 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
         setCatalogSearch('');
         setImportFeedback('');
         setSelectedCurricula([]);
+        setImportItemType('interactive');
+        setImportCategory('explanation');
+        setImportTargetAudience(['students', 'teachers']);
+        setImportThumbnail(null);
+        setImportThumbnailPreview('');
         try {
             const res = await fetch(route('academic.library.digital.interactive.catalog'), {
                 headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -277,22 +287,34 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
             const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const xsrfMatch = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/);
             const xsrfToken = xsrfMatch ? decodeURIComponent(xsrfMatch[1]) : '';
+            const formData = new FormData();
+            formData.append('grade_id', importGradeId);
+            formData.append('subject_id', importSubjectId);
+            formData.append('item_type', importItemType || 'interactive');
+            formData.append('category', importCategory || 'explanation');
+            formData.append(
+                'target_audience',
+                JSON.stringify(
+                    Array.isArray(importTargetAudience) && importTargetAudience.length > 0
+                        ? importTargetAudience
+                        : ['students', 'teachers']
+                )
+            );
+            formData.append('curricula', JSON.stringify(selectedCurricula));
+            if (importThumbnail) {
+                formData.append('thumbnail', importThumbnail);
+            }
+
             const res = await fetch(route('academic.library.digital.interactive.import'), {
                 method: 'POST',
                 credentials: 'same-origin',
                 headers: {
-                    'Content-Type': 'application/json',
                     Accept: 'application/json',
                     'X-Requested-With': 'XMLHttpRequest',
                     ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
                     ...(xsrfToken ? { 'X-XSRF-TOKEN': xsrfToken } : {}),
                 },
-                body: JSON.stringify({
-                    grade_id: importGradeId,
-                    subject_id: importSubjectId,
-                    target_audience: ['students', 'teachers'],
-                    curricula: selectedCurricula,
-                }),
+                body: formData,
             });
             const payload = await res.json().catch(() => ({}));
             if (!res.ok || payload.status !== 'success') {
@@ -1175,41 +1197,148 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                         )}
                     </div>
 
-                    {/* Step 2: Map imported curriculum to local Grade & Subject in Smart-School */}
-                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-3">
+                    {/* Step 2: Customize & Map imported curriculum in Smart-School */}
+                    <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-800 space-y-4">
                         <div className="text-xs font-black text-slate-700 dark:text-slate-200">
-                            2. مكان ظهور المنهج داخل مكتبة المدرسة (Smart-School)
+                            2. تخصيص بيانات المنهج ومكان ظهوره داخل مكتبة المدرسة
                         </div>
+
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">الصف الدراسي في المكتبة</label>
-                                <select
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">الصف الدراسي في المكتبة *</label>
+                                <SelectInput
                                     required
                                     value={importGradeId}
-                                    onChange={(e) => setImportGradeId(e.target.value)}
-                                    className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
-                                >
-                                    <option value="">اختر الصف الدراسي...</option>
-                                    {(grades || []).map((g) => (
-                                        <option key={g.id} value={g.id}>{g.name}</option>
-                                    ))}
-                                </select>
+                                    onChange={(val) => setImportGradeId(val)}
+                                    placeholder="اختر الصف الدراسي..."
+                                    options={(grades || []).map((g) => ({ value: g.id, label: g.name }))}
+                                />
                             </div>
                             <div>
-                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">المادة الدراسية في المكتبة</label>
-                                <select
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">المادة الدراسية في المكتبة *</label>
+                                <SelectInput
                                     required
                                     value={importSubjectId}
-                                    onChange={(e) => setImportSubjectId(e.target.value)}
-                                    className="w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-4 py-2.5 text-sm font-bold text-slate-800 dark:text-white"
-                                >
-                                    <option value="">اختر المادة...</option>
-                                    {(subjects || []).map((s) => (
-                                        <option key={s.id} value={s.id}>{s.name}</option>
-                                    ))}
-                                </select>
+                                    onChange={(val) => setImportSubjectId(val)}
+                                    placeholder="اختر المادة..."
+                                    options={(subjects || []).map((s) => ({ value: s.id, label: s.name }))}
+                                />
                             </div>
                         </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">نوع المحتوى</label>
+                                <SelectInput
+                                    value={importItemType}
+                                    onChange={(val) => setImportItemType(val || 'interactive')}
+                                    placeholder="اختر النوع..."
+                                    options={[
+                                        { value: 'interactive', label: 'تفاعلي' },
+                                        { value: 'pdf', label: 'ملف PDF / ملزمة' },
+                                        { value: 'video', label: 'فيديو شرح' },
+                                        { value: 'presentation', label: 'عرض تقديمي' },
+                                        { value: 'audio', label: 'صوتي' },
+                                    ]}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">التصنيف</label>
+                                <SelectInput
+                                    value={importCategory}
+                                    onChange={(val) => setImportCategory(val)}
+                                    placeholder="اختر التصنيف..."
+                                    options={[
+                                        { value: 'explanation', label: 'شرح وملخص' },
+                                        { value: 'review', label: 'مراجعة نهائية' },
+                                        { value: 'worksheet', label: 'ورقة عمل' },
+                                        { value: 'enrichment', label: 'إثراء' },
+                                    ]}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">الجمهور المستهدف</label>
+                                <SelectInput
+                                    isMulti={true}
+                                    value={importTargetAudience}
+                                    onChange={(vals) => {
+                                        const nextVals = Array.isArray(vals) ? vals : [];
+                                        const prevVals = Array.isArray(importTargetAudience) ? importTargetAudience : [];
+                                        if (!prevVals.includes('all') && nextVals.includes('all')) {
+                                            setImportTargetAudience(['all']);
+                                        } else if (prevVals.includes('all') && nextVals.length > 1) {
+                                            setImportTargetAudience(nextVals.filter((v) => v !== 'all'));
+                                        } else {
+                                            setImportTargetAudience(nextVals);
+                                        }
+                                    }}
+                                    placeholder="اختر الجمهور..."
+                                    options={[
+                                        { value: 'all', label: 'الكل' },
+                                        { value: 'students', label: 'الطلاب' },
+                                        { value: 'teachers', label: 'المعلمين' },
+                                        { value: 'parents', label: 'أولياء الأمور' },
+                                    ]}
+                                />
+                            </div>
+                        </div>
+
+                        {/* Cover Thumbnail Upload */}
+                        <div>
+                            <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1.5">
+                                صورة الغلاف (اختياري)
+                            </label>
+                            <div className="flex items-center gap-3">
+                                <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0] || null;
+                                        setImportThumbnail(file);
+                                        setImportThumbnailPreview(file ? URL.createObjectURL(file) : '');
+                                    }}
+                                    className="flex-1 text-xs font-bold text-slate-700 dark:text-slate-200 file:ml-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-black file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 dark:file:bg-emerald-500/20 dark:file:text-emerald-300"
+                                />
+                                {importThumbnailPreview && (
+                                    <div className="relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 shrink-0">
+                                        <img src={importThumbnailPreview} alt="preview" className="w-full h-full object-cover" />
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setImportThumbnail(null);
+                                                setImportThumbnailPreview('');
+                                            }}
+                                            className="absolute top-0.5 left-0.5 bg-rose-600 text-white rounded-full w-4 h-4 flex items-center justify-center text-[10px] font-black"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Editable titles for selected curricula */}
+                        {selectedCurricula.length > 0 && (
+                            <div className="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-700">
+                                <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                                    تعديل أسماء المناهج المحددة (اختياري)
+                                </div>
+                                {selectedCurricula.map((sc, idx) => (
+                                    <input
+                                        key={sc.slug}
+                                        type="text"
+                                        value={sc.title}
+                                        onChange={(e) => {
+                                            const nextTitle = e.target.value;
+                                            setSelectedCurricula((prev) =>
+                                                prev.map((item, i) => (i === idx ? { ...item, title: nextTitle } : item))
+                                            );
+                                        }}
+                                        className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 px-3 py-2 text-xs font-bold text-slate-800 dark:text-white outline-none focus:border-emerald-500"
+                                    />
+                                ))}
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex items-center justify-end gap-3 pt-2">
