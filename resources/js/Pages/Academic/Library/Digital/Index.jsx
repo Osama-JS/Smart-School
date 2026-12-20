@@ -8,7 +8,7 @@ import {
     BookOpen, Layers, Sparkles, FolderOpen, ChevronDown, 
     RotateCcw, Activity, FileCheck2, LayoutGrid, Table2, User, Clock, Eye,
     Video, Presentation, MousePointerClick, Headphones, Image as ImageIcon, Users, MonitorPlay, BarChart3,
-    Bookmark, Star, StarHalf
+    Bookmark, Star, StarHalf, Pencil
 } from 'lucide-react';
 
 function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl' }) {
@@ -52,6 +52,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
     const { auth } = usePage().props;
     const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+    const [editingItem, setEditingItem] = useState(null);
     const [deleteItem, setDeleteItem] = useState(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const [previewItem, setPreviewItem] = useState(null);
@@ -80,7 +81,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
     const [searchValue, setSearchValue] = useState(filters?.search || '');
     const [showFilters, setShowFilters] = useState(false);
 
-    const { data, setData, post, processing, errors, reset } = useForm({
+    const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         title: '',
         grade_id: '',
         subject_id: '',
@@ -120,13 +121,62 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
         }
     };
 
+    const parseTargetAudience = (val) => {
+        if (Array.isArray(val)) {
+            const cleaned = val.map(v => String(v).trim()).filter(Boolean);
+            return cleaned.length > 0 ? cleaned : ['students'];
+        }
+        if (typeof val === 'string' && val.trim() !== '') {
+            const cleaned = val.split(',').map(v => v.trim()).filter(Boolean);
+            return cleaned.length > 0 ? cleaned : ['students'];
+        }
+        return ['students'];
+    };
+
+    const closeFormModal = () => {
+        setIsAddModalOpen(false);
+        setEditingItem(null);
+        reset();
+        clearErrors();
+    };
+
+    const openAddModal = () => {
+        setEditingItem(null);
+        reset();
+        clearErrors();
+        setIsAddModalOpen(true);
+    };
+
+    const openEditModal = (item) => {
+        clearErrors();
+        setEditingItem(item);
+        setData({
+            title: item.title || '',
+            grade_id: item.grade_id ? String(item.grade_id) : '',
+            subject_id: item.subject_id ? String(item.subject_id) : '',
+            file: null,
+            external_url: item.external_url || '',
+            item_type: item.item_type || 'pdf',
+            category: item.category || '',
+            target_audience: parseTargetAudience(item.target_audience),
+            thumbnail: null,
+        });
+        setIsAddModalOpen(true);
+    };
+
     const submitAdd = (e) => {
         e.preventDefault();
+        if (editingItem) {
+            post(route('academic.library.digital.update', editingItem.id), {
+                forceFormData: true,
+                preserveScroll: true,
+                onSuccess: closeFormModal,
+            });
+            return;
+        }
         post(route('academic.library.digital.store'), {
-            onSuccess: () => {
-                setIsAddModalOpen(false);
-                reset();
-            },
+            forceFormData: true,
+            onSuccess: closeFormModal,
         });
     };
 
@@ -173,6 +223,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
 
     const getCategoryLabel = (cat) => {
         switch(cat) {
+            case 'curriculum': return 'مقرر دراسي';
             case 'review': return 'مراجعة نهائية';
             case 'worksheet': return 'ورقة عمل';
             case 'explanation': return 'شرح وملخص';
@@ -381,7 +432,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                     <span>استيراد مناهج تفاعلية</span>
                                 </button>
                                 <button
-                                    onClick={() => setIsAddModalOpen(true)}
+                                    onClick={openAddModal}
                                     className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-2xl hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/10 text-sm font-bold transition-all active:scale-95"
                                 >
                                     <Plus size={18} /> 
@@ -510,6 +561,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                 onChange={val => { setFilterCategory(val); applyFilters({ category: val }); }}
                                 options={[
                                     { value: 'all', label: 'الكل' },
+                                    { value: 'curriculum', label: 'مقررات دراسية' },
                                     { value: 'review', label: 'مراجعات نهائية' },
                                     { value: 'worksheet', label: 'أوراق عمل' },
                                     { value: 'explanation', label: 'شروحات وملخصات' },
@@ -562,7 +614,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                             </button>
                         ) : (
                             auth?.user?.role?.name !== 'طالب' && (
-                                <button onClick={() => setIsAddModalOpen(true)} className="px-6 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors shadow-lg shadow-primary-500/20">
+                                <button onClick={openAddModal} className="px-6 py-3 bg-primary-600 text-white rounded-xl font-bold hover:bg-primary-700 transition-colors shadow-lg shadow-primary-500/20">
                                     إضافة المورد الأول
                                 </button>
                             )
@@ -600,13 +652,22 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                                     <Bookmark size={16} fill={item.is_bookmarked_by_user ? "currentColor" : "none"} />
                                                 </button>
                                                 {canDeleteItem(item) && (
-                                                    <button 
-                                                        onClick={() => handleDelete(item)}
-                                                        className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
-                                                        title="حذف"
-                                                    >
-                                                        <Trash2 size={16} />
-                                                    </button>
+                                                    <>
+                                                        <button 
+                                                            onClick={() => openEditModal(item)}
+                                                            className="p-2 rounded-lg text-slate-400 hover:text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-colors"
+                                                            title="تعديل"
+                                                        >
+                                                            <Pencil size={16} />
+                                                        </button>
+                                                        <button 
+                                                            onClick={() => handleDelete(item)}
+                                                            className="p-2 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                                                            title="حذف"
+                                                        >
+                                                            <Trash2 size={16} />
+                                                        </button>
+                                                    </>
                                                 )}
                                             </div>
                                         </div>
@@ -753,13 +814,22 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                                                 <Download size={18} />
                                                             </a>
                                                             {canDeleteItem(item) && (
-                                                                <button 
-                                                                    onClick={() => handleDelete(item)}
-                                                                    className="p-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all"
-                                                                    title="حذف"
-                                                                >
-                                                                    <Trash2 size={18} />
-                                                                </button>
+                                                                <>
+                                                                    <button 
+                                                                        onClick={() => openEditModal(item)}
+                                                                        className="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 dark:hover:bg-indigo-500/20 transition-all"
+                                                                        title="تعديل"
+                                                                    >
+                                                                        <Pencil size={18} />
+                                                                    </button>
+                                                                    <button 
+                                                                        onClick={() => handleDelete(item)}
+                                                                        className="p-2 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-all"
+                                                                        title="حذف"
+                                                                    >
+                                                                        <Trash2 size={18} />
+                                                                    </button>
+                                                                </>
                                                             )}
                                                         </div>
                                                     </td>
@@ -780,8 +850,8 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                 )}
             </div>
 
-            {/* Modal for Add */}
-            <Modal isOpen={isAddModalOpen} onClose={() => setIsAddModalOpen(false)} title="رفع مورد تعليمي جديد">
+            {/* Modal for Add / Edit */}
+            <Modal isOpen={isAddModalOpen} onClose={closeFormModal} title={editingItem ? 'تعديل المورد التعليمي' : 'رفع مورد تعليمي جديد'}>
                 <form onSubmit={submitAdd} className="space-y-5">
                     <div>
                         <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">عنوان المورد</label>
@@ -848,6 +918,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                 onChange={val => setData('category', val)}
                                 options={[
                                     { value: '', label: 'اختر التصنيف...' },
+                                    { value: 'curriculum', label: 'مقرر دراسي' },
                                     { value: 'review', label: 'مراجعة نهائية' },
                                     { value: 'worksheet', label: 'ورقة عمل' },
                                     { value: 'explanation', label: 'شرح وملخص' },
@@ -912,6 +983,11 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                         </label>
                                     </div>
                                     <p className="text-xs text-slate-500 font-bold">PDF, MP4, MP3 (حتى 200 ميجا)</p>
+                                    {editingItem?.file_path && !data.file && (
+                                        <p className="text-[11px] text-primary-600 dark:text-primary-400 font-bold">
+                                            يوجد ملف مرفق حالياً — اتركه فارغاً للإبقاء عليه.
+                                        </p>
+                                    )}
                                     {data.file && (
                                         <div className="mt-2 px-3 py-1 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-xl text-xs font-bold border border-emerald-100 dark:border-emerald-500/20 inline-block truncate max-w-full">
                                             {data.file.name}
@@ -937,6 +1013,11 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                         <p className="pr-2">أو اسحبها هنا</p>
                                     </div>
                                     <p className="text-xs text-slate-500 font-bold">JPG, PNG (حتى 2 ميجا)</p>
+                                    {editingItem?.thumbnail_path && !data.thumbnail && (
+                                        <p className="text-[11px] text-primary-600 dark:text-primary-400 font-bold">
+                                            توجد صورة مصغرة حالياً — اتركها فارغة للإبقاء عليها.
+                                        </p>
+                                    )}
                                     {data.thumbnail && (
                                         <div className="mt-4 px-4 py-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 rounded-xl text-sm font-bold border border-emerald-100 dark:border-emerald-500/20 inline-block truncate max-w-full">
                                             {data.thumbnail.name}
@@ -951,7 +1032,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                     <div className="pt-6 mt-6 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-3">
                         <button 
                             type="button" 
-                            onClick={() => setIsAddModalOpen(false)} 
+                            onClick={closeFormModal} 
                             className="px-6 py-3 rounded-xl font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-all"
                         >
                             إلغاء
@@ -961,8 +1042,8 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                             disabled={processing} 
                             className="flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-xl font-bold hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/20 transition-all disabled:opacity-70"
                         >
-                            <FileText size={18} />
-                            اعتماد الرفع
+                            {editingItem ? <Pencil size={18} /> : <FileText size={18} />}
+                            {editingItem ? 'حفظ التعديلات' : 'رفع المورد'}
                         </button>
                     </div>
                 </form>
@@ -1249,6 +1330,7 @@ export default function DigitalLibraryIndex({ items, grades, subjects, filters }
                                     onChange={(val) => setImportCategory(val)}
                                     placeholder="اختر التصنيف..."
                                     options={[
+                                        { value: 'curriculum', label: 'مقرر دراسي' },
                                         { value: 'explanation', label: 'شرح وملخص' },
                                         { value: 'review', label: 'مراجعة نهائية' },
                                         { value: 'worksheet', label: 'ورقة عمل' },

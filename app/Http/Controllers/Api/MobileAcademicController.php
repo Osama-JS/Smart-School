@@ -50,9 +50,9 @@ class MobileAcademicController extends Controller
 
         $query = LessonPreparation::with(['teacher:id,name', 'subject:id,name', 'grade:id,name', 'division:id,name', 'reviewer:id,name'])
             ->when($branchId, fn($q) => $q->where(fn($sub) => $sub->where('branch_id', $branchId)->orWhereHas('grade', fn($g) => $g->where('branch_id', $branchId))))
-            ->when($allowedTeacherIds !== null, fn($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
-            ->when($allowedGradeIds !== null, fn($q) => $q->whereIn('grade_id', $allowedGradeIds))
-            ->when($allowedSubjectIds !== null, fn($q) => $q->whereIn('subject_id', $allowedSubjectIds))
+            ->when($allowedTeacherIds !== null, fn($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedGradeIds !== null, fn($q) => empty($allowedGradeIds) ? $q->whereRaw('1 = 0') : $q->whereIn('grade_id', $allowedGradeIds))
+            ->when($allowedSubjectIds !== null, fn($q) => empty($allowedSubjectIds) ? $q->whereRaw('1 = 0') : $q->whereIn('subject_id', $allowedSubjectIds))
             ->when($request->filled('teacher_id') && $request->teacher_id !== 'all', fn($q) => $q->where('teacher_id', $request->teacher_id))
             ->when($request->filled('subject_id') && $request->subject_id !== 'all', fn($q) => $q->where('subject_id', $request->subject_id))
             ->when($request->filled('grade_id') && $request->grade_id !== 'all', fn($q) => $q->where('grade_id', $request->grade_id))
@@ -91,6 +91,20 @@ class MobileAcademicController extends Controller
             return response()->json(['success' => false, 'message' => 'لا تملك صلاحية تقييم التحاضير'], 403);
         }
 
+        $prepBranchId = $lessonPreparation->branch_id ?? $lessonPreparation->grade?->branch_id;
+        if ($user->branch_id && $prepBranchId && (int) $prepBranchId !== (int) $user->branch_id) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بتقييم تحضير خارج فرعك'], 403);
+        }
+        if ($lessonPreparation->teacher_id) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $lessonPreparation->teacher_id);
+        }
+        if ($lessonPreparation->grade_id) {
+            $this->scopeService->assertCanAccessGrade($user, (int) $lessonPreparation->grade_id);
+        }
+        if ($lessonPreparation->subject_id) {
+            $this->scopeService->assertCanAccessSubject($user, (int) $lessonPreparation->subject_id);
+        }
+
         $validated = $request->validate([
             'supervisor_rating' => 'nullable|integer|min:1|max:5',
             'supervisor_notes' => 'nullable|string|max:2000',
@@ -124,11 +138,13 @@ class MobileAcademicController extends Controller
         $branchId = $user->branch_id;
         $allowedTeacherIds = $this->scopeService->getAllowedTeacherUserIds($user);
         $allowedDivisionIds = $this->scopeService->getAllowedDivisionIds($user);
+        $allowedSubjectIds = $this->scopeService->getAllowedSubjectIds($user);
 
         $query = FollowupBook::with(['teacher:id,name', 'subject:id,name', 'division.grade', 'period:id,period_name', 'reviewer:id,name'])
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
-            ->when($allowedTeacherIds !== null, fn($q) => $q->whereIn('teacher_id', $allowedTeacherIds))
-            ->when($allowedDivisionIds !== null, fn($q) => $q->whereIn('division_id', $allowedDivisionIds))
+            ->when($allowedTeacherIds !== null, fn($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedDivisionIds !== null, fn($q) => empty($allowedDivisionIds) ? $q->whereRaw('1 = 0') : $q->whereIn('division_id', $allowedDivisionIds))
+            ->when($allowedSubjectIds !== null, fn($q) => empty($allowedSubjectIds) ? $q->whereRaw('1 = 0') : $q->whereIn('subject_id', $allowedSubjectIds))
             ->when($request->filled('teacher_id') && $request->teacher_id !== 'all', fn($q) => $q->where('teacher_id', $request->teacher_id))
             ->when($request->filled('date'), fn($q) => $q->whereDate('date', $request->date))
             ->when($request->filled('search'), function ($q) use ($request) {
@@ -159,21 +175,35 @@ class MobileAcademicController extends Controller
             return response()->json(['success' => false, 'message' => 'لا تملك صلاحية مراجعة دفاتر المتابعة'], 403);
         }
 
+        if ($user->branch_id && $followupBook->branch_id && (int) $followupBook->branch_id !== (int) $user->branch_id) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بتقييم سجل خارج فرعك'], 403);
+        }
+        if ($followupBook->teacher_id) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $followupBook->teacher_id);
+        }
+        if ($followupBook->division_id) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $followupBook->division_id);
+        }
+        if ($followupBook->subject_id) {
+            $this->scopeService->assertCanAccessSubject($user, (int) $followupBook->subject_id);
+        }
+
         $validated = $request->validate([
-            'status' => 'required|in:approved,needs_revision,pending',
-            'review_notes' => 'nullable|string|max:2000',
+            'supervisor_rating' => 'nullable|integer|min:1|max:5',
+            'supervisor_notes'  => 'nullable|string|max:2000',
+            'review_notes'      => 'nullable|string|max:2000',
         ]);
 
         $followupBook->update([
-            'status' => $validated['status'],
-            'review_notes' => $validated['review_notes'] ?? null,
-            'reviewed_by' => $user->id,
-            'reviewed_at' => now(),
+            'supervisor_rating' => $validated['supervisor_rating'] ?? $followupBook->supervisor_rating,
+            'supervisor_notes'  => $validated['supervisor_notes'] ?? $validated['review_notes'] ?? null,
+            'reviewed_by'       => $user->id,
+            'reviewed_at'       => now(),
         ]);
 
         return response()->json([
             'success' => true,
-            'message' => 'تم تحديث حالة دفتر المتابعة بنجاح.',
+            'message' => 'تم حفظ تقييم وملاحظات الموجه على دفتر المتابعة بنجاح.',
             'data' => $followupBook->fresh(['teacher:id,name', 'subject:id,name', 'division.grade', 'period:id,period_name', 'reviewer:id,name']),
         ]);
     }
@@ -183,6 +213,15 @@ class MobileAcademicController extends Controller
         $user = $request->user();
         if (!$user->hasPermission('إدارة دفاتر المتابعة')) {
             return response()->json(['success' => false, 'message' => 'لا تملك صلاحية حذف دفاتر المتابعة'], 403);
+        }
+        if ($user->branch_id && $followupBook->branch_id && (int) $followupBook->branch_id !== (int) $user->branch_id) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بحذف سجل خارج فرعك'], 403);
+        }
+        if ($followupBook->teacher_id) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $followupBook->teacher_id);
+        }
+        if ($followupBook->division_id) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $followupBook->division_id);
         }
         $followupBook->delete();
         return response()->json(['success' => true, 'message' => 'تم حذف السجل بنجاح']);
@@ -285,6 +324,10 @@ class MobileAcademicController extends Controller
 
         $semester = Semester::where('branch_id', $user->branch_id)->where('is_active', true)->first();
 
+        $this->scopeService->assertCanAccessTeacher($user, (int) $validated['absent_teacher_id']);
+        $this->scopeService->assertCanAccessDivision($user, (int) $validated['division_id']);
+        $this->scopeService->assertCanAccessSubject($user, (int) $validated['subject_id']);
+
         $coverage = ClassCoverage::create([
             'branch_id'             => $user->branch_id,
             'semester_id'           => $semester?->id,
@@ -312,6 +355,15 @@ class MobileAcademicController extends Controller
         if (!$user->hasPermission('إدارة حصص الاحتياط') && !$user->hasPermission('إدارة الجداول الدراسية')) {
             return response()->json(['success' => false, 'message' => 'لا تملك صلاحية حذف التغطيات'], 403);
         }
+        if ($user->branch_id && $coverage->branch_id && (int) $coverage->branch_id !== (int) $user->branch_id) {
+            return response()->json(['success' => false, 'message' => 'غير مصرح لك بحذف تغطية خارج فرعك.'], 403);
+        }
+        if ($coverage->absent_teacher_id) {
+            $this->scopeService->assertCanAccessTeacher($user, (int) $coverage->absent_teacher_id);
+        }
+        if ($coverage->division_id) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $coverage->division_id);
+        }
         $coverage->delete();
         return response()->json(['success' => true, 'message' => 'تم حذف سجل التغطية بنجاح.']);
     }
@@ -333,11 +385,23 @@ class MobileAcademicController extends Controller
             ? $activeYear->working_days
             : ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 
-        $grades = Grade::with(['divisions' => fn($q) => $q->orderBy('name')])
+        $allowedGradeIds = $this->scopeService->getAllowedGradeIds($user);
+        $allowedDivisionIds = $this->scopeService->getAllowedDivisionIds($user);
+
+        $grades = Grade::with(['divisions' => function ($q) use ($allowedDivisionIds) {
+                if ($allowedDivisionIds !== null) {
+                    empty($allowedDivisionIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedDivisionIds);
+                }
+                $q->orderBy('name');
+            }])
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->when($allowedGradeIds !== null, fn($q) => empty($allowedGradeIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedGradeIds))
             ->orderBy('id')->get(['id', 'name']);
 
         $divisionId = $request->input('division_id');
+        if ($divisionId) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $divisionId);
+        }
         if (!$divisionId && $grades->isNotEmpty() && $grades->first()->divisions->isNotEmpty()) {
             $divisionId = $grades->first()->divisions->first()->id;
         }
@@ -402,11 +466,22 @@ class MobileAcademicController extends Controller
 
     public function getStudentEvaluations(Request $request)
     {
+        $user = $request->user();
+        $isTeacher = $user?->role && (str_contains($user->role->name, 'معلم') || $user->role->name === 'Teacher');
+        if (!$isTeacher && !$user->hasPermission('إدخال تقييم الطلاب') && !$user->hasPermission('عرض التقييمات')) {
+            return response()->json(['success' => false, 'message' => 'لا تملك صلاحية عرض تقييمات الطلاب'], 403);
+        }
+
         $request->validate([
             'division_id' => 'required|integer',
             'subject_id'  => 'required|integer',
             'period_key'  => 'required|string',
         ]);
+
+        if (!$isTeacher) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $request->division_id);
+            $this->scopeService->assertCanAccessSubject($user, (int) $request->subject_id);
+        }
 
         $enrollments = Enrollment::with('student:id,name')
             ->where('division_id', $request->division_id)
@@ -438,6 +513,10 @@ class MobileAcademicController extends Controller
     public function storeStudentEvaluations(Request $request)
     {
         $user = $request->user();
+        $isTeacher = $user?->role && (str_contains($user->role->name, 'معلم') || $user->role->name === 'Teacher');
+        if (!$isTeacher && !$user->hasPermission('إدخال تقييم الطلاب')) {
+            return response()->json(['success' => false, 'message' => 'لا تملك صلاحية إدخال تقييم الطلاب'], 403);
+        }
         $branchId = $user->branch_id;
 
         $validated = $request->validate([
@@ -447,6 +526,11 @@ class MobileAcademicController extends Controller
             'period_start' => 'required|date',
             'entries'      => 'required|array',
         ]);
+
+        if (!$isTeacher) {
+            $this->scopeService->assertCanAccessDivision($user, (int) $validated['division_id']);
+            $this->scopeService->assertCanAccessSubject($user, (int) $validated['subject_id']);
+        }
 
         $settings = $this->evaluationService->getSettings($branchId);
         $ratingLabels = $settings['rating_labels'] ?? null;
@@ -492,6 +576,9 @@ class MobileAcademicController extends Controller
     public function getTeacherEvaluationsFormData(Request $request)
     {
         $user = $request->user();
+        if (!$user->hasPermission('إدخال تقييم المعلمين') && !$user->hasPermission('عرض التقييمات')) {
+            return response()->json(['success' => false, 'message' => 'لا تملك صلاحية تقييم المعلمين'], 403);
+        }
         $branchId = $user->branch_id;
         EvaluationCriteria::ensureDefaults($branchId);
 
@@ -551,6 +638,9 @@ class MobileAcademicController extends Controller
     public function storeTeacherEvaluations(Request $request)
     {
         $user = $request->user();
+        if (!$user->hasPermission('إدخال تقييم المعلمين')) {
+            return response()->json(['success' => false, 'message' => 'لا تملك صلاحية حفظ تقييمات المعلمين'], 403);
+        }
         $branchId = $user->branch_id;
 
         $validated = $request->validate([
@@ -560,6 +650,13 @@ class MobileAcademicController extends Controller
             'period_end'   => 'required|date',
             'entries'      => 'required|array',
         ]);
+
+        foreach ($validated['entries'] as $entry) {
+            $tid = (int) ($entry['teacher_id'] ?? 0);
+            if ($tid > 0) {
+                $this->scopeService->assertCanAccessTeacher($user, $tid);
+            }
+        }
 
         $settings = $this->evaluationService->getSettings($branchId);
         $ratingLabels = $settings['rating_labels'] ?? null;

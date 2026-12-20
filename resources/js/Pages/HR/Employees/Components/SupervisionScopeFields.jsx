@@ -5,6 +5,21 @@ export function resolveSupervisionCategory(roleName = '', roleHints = {}) {
     const trimmed = String(roleName || '').trim();
     if (!trimmed) return null;
 
+    // 1. Dynamic DB-driven role config (preferred)
+    const dynamicCfg = roleHints?.role_configs?.[trimmed];
+    if (dynamicCfg) {
+        if (dynamicCfg.supervision_mode === 'scoped') {
+            if (dynamicCfg.scope_category === 'academic_leadership') return 'vice_principal';
+            if (dynamicCfg.scope_category === 'academic_guidance') return 'academic_mentor';
+            if (dynamicCfg.scope_category === 'admin_supervision') return 'admin_supervisor';
+            return 'custom';
+        }
+        if (dynamicCfg.supervision_mode === 'branch_wide' || dynamicCfg.supervision_mode === 'none') {
+            return null;
+        }
+    }
+
+    // 2. Fallback to legacy roleHints arrays
     const vpList = roleHints.vice_principal || [];
     const adminSupList = roleHints.admin_supervisor || [];
     const mentorList = roleHints.academic_mentor || [];

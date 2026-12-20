@@ -220,6 +220,7 @@ class MobileAuthController extends Controller
             $userData['department_name'] = $user->employee->department?->name ?? null;
             $userData['hire_date'] = $user->employee->hire_date ? $user->employee->hire_date->format('Y-m-d') : null;
             $userData['address'] = $user->employee->address ?? null;
+            $userData['supervision_scope'] = app(\App\Services\SupervisionScopeService::class)->describeScopeSummary($user);
             if (empty($userData['national_id'])) {
                 $userData['national_id'] = $user->employee->national_id;
             }

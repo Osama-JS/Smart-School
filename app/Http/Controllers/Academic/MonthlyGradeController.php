@@ -56,10 +56,26 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
             $divisionsQuery->whereIn('id', $assignments->pluck('division_id')->unique());
             $divisions = $divisionsQuery->get();
         } else {
+            $scopeService = app(\App\Services\SupervisionScopeService::class);
+            $allowedDivIds = $user ? $scopeService->getAllowedDivisionIds($user) : null;
+            $allowedSubIds = $user ? $scopeService->getAllowedSubjectIds($user) : null;
+
+            if ($allowedDivIds !== null) {
+                if (empty($allowedDivIds)) {
+                    $divisionsQuery->whereRaw('1 = 0');
+                } else {
+                    $divisionsQuery->whereIn('id', $allowedDivIds);
+                }
+            }
+
             $divisions = $divisionsQuery->with('grade.subjects')->get();
             foreach ($divisions as $division) {
                 if ($division->grade && $division->grade->subjects) {
-                    $assignedSubjects[$division->id] = $division->grade->subjects->map(function($subject) {
+                    $subs = $division->grade->subjects;
+                    if ($allowedSubIds !== null) {
+                        $subs = $subs->whereIn('id', $allowedSubIds)->values();
+                    }
+                    $assignedSubjects[$division->id] = $subs->map(function($subject) {
                         return (object)[
                             'id' => 'admin_' . $subject->id,
                             'subject_id' => $subject->id,
@@ -113,10 +129,26 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
             $divisionsQuery->whereIn('id', $assignments->pluck('division_id')->unique());
             $divisions = $divisionsQuery->get();
         } else {
+            $scopeService = app(\App\Services\SupervisionScopeService::class);
+            $allowedDivIds = $user ? $scopeService->getAllowedDivisionIds($user) : null;
+            $allowedSubIds = $user ? $scopeService->getAllowedSubjectIds($user) : null;
+
+            if ($allowedDivIds !== null) {
+                if (empty($allowedDivIds)) {
+                    $divisionsQuery->whereRaw('1 = 0');
+                } else {
+                    $divisionsQuery->whereIn('id', $allowedDivIds);
+                }
+            }
+
             $divisions = $divisionsQuery->with('grade.subjects')->get();
             foreach ($divisions as $division) {
                 if ($division->grade && $division->grade->subjects) {
-                    $assignedSubjects[$division->id] = $division->grade->subjects->map(function($subject) {
+                    $subs = $division->grade->subjects;
+                    if ($allowedSubIds !== null) {
+                        $subs = $subs->whereIn('id', $allowedSubIds)->values();
+                    }
+                    $assignedSubjects[$division->id] = $subs->map(function($subject) {
                         return (object)[
                             'id' => 'admin_' . $subject->id,
                             'subject_id' => $subject->id,

@@ -64,6 +64,7 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
 
     const getCategoryLabel = (cat) => {
         switch(cat) {
+            case 'curriculum': return 'مقرر دراسي';
             case 'review': return 'مراجعة نهائية';
             case 'worksheet': return 'ورقة عمل';
             case 'explanation': return 'شرح وملخص';

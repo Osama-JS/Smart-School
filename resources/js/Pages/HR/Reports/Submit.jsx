@@ -12,6 +12,11 @@ export default function SubmitReport({ auth, template }) {
     template.fields.forEach(field => {
         if (field.type === 'activities_matrix') {
             initialData[`field_${field.id}`] = [{ time: '', date: '', type: '', notes: '' }];
+        } else if (field.type === 'custom_table') {
+            const cols = Array.isArray(field.options) ? field.options : [];
+            const emptyRow = {};
+            cols.forEach(c => { emptyRow[c] = ''; });
+            initialData[`field_${field.id}`] = cols.length > 0 ? [emptyRow] : [];
         } else if (field.type === 'teacher_status_matrix') {
             initialData[`field_${field.id}`] = [{ day_date: '', teacher_name: '', absence: false, permission: false, exit_during_work: false, reason: '' }];
         } else if (field.type === 'teacher_discipline_matrix') {
@@ -288,6 +293,86 @@ export default function SubmitReport({ auth, template }) {
                     </div>
                 );
                 break;
+            case 'custom_table': {
+                const tableCols = Array.isArray(field.options)
+                    ? field.options
+                    : (typeof field.options === 'string' ? (() => { try { return JSON.parse(field.options) || []; } catch { return []; } })() : []);
+                const tableRows = Array.isArray(data[key]) ? data[key] : [];
+                const buildEmptyRow = () => {
+                    const row = {};
+                    tableCols.forEach(c => { row[c] = ''; });
+                    return row;
+                };
+                inputElement = (
+                    <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-right text-sm">
+                                <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
+                                    <tr>
+                                        <th className="px-3 py-3 font-bold text-slate-600 dark:text-slate-300 w-12 text-center">م</th>
+                                        {tableCols.map((col, cIdx) => (
+                                            <th key={cIdx} className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                                                {col}
+                                            </th>
+                                        ))}
+                                        <th className="px-4 py-3 w-16 text-center">إجراء</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900/30">
+                                    {tableRows.map((row, rIdx) => (
+                                        <tr key={rIdx} className="group/row">
+                                            <td className="p-3 align-middle text-center font-bold text-slate-400">{rIdx + 1}</td>
+                                            {tableCols.map((col, cIdx) => (
+                                                <td key={cIdx} className="p-2.5 align-top min-w-[140px]">
+                                                    <input
+                                                        type="text"
+                                                        value={row?.[col] || ''}
+                                                        onChange={(e) => {
+                                                            const nextRows = [...tableRows];
+                                                            nextRows[rIdx] = { ...(nextRows[rIdx] || {}), [col]: e.target.value };
+                                                            setData(key, nextRows);
+                                                        }}
+                                                        className="w-full bg-transparent border border-slate-200 dark:border-slate-700 focus:ring-1 focus:ring-primary-500 focus:border-primary-500 rounded-lg px-3 py-2 text-sm dark:text-white"
+                                                        placeholder={`${col}...`}
+                                                        required={field.is_required && rIdx === 0 && cIdx === 0}
+                                                    />
+                                                </td>
+                                            ))}
+                                            <td className="p-3 align-middle text-center">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setData(key, tableRows.filter((_, i) => i !== rIdx))}
+                                                    className="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors opacity-100 md:opacity-0 md:group-hover/row:opacity-100"
+                                                    title="حذف هذا الصف"
+                                                >
+                                                    <Trash2 size={16} />
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                    {tableRows.length === 0 && (
+                                        <tr>
+                                            <td colSpan={tableCols.length + 2} className="p-6 text-center text-slate-400 text-sm font-semibold">
+                                                لا توجد صفوف مضافة
+                                            </td>
+                                        </tr>
+                                    )}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-800/30 p-4 border-t border-slate-200 dark:border-slate-800 flex justify-center">
+                            <button
+                                type="button"
+                                onClick={() => setData(key, [...tableRows, buildEmptyRow()])}
+                                className="flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-primary-500 hover:text-primary-600 text-slate-600 dark:text-slate-300 rounded-xl text-sm font-bold shadow-sm transition-all"
+                            >
+                                <Plus size={16} /> إضافة صف
+                            </button>
+                        </div>
+                    </div>
+                );
+                break;
+            }
             case 'data_source':
                 const sourceData = data[key] || [];
                 const options = typeof field.options === 'string' ? JSON.parse(field.options) : (field.options || {});

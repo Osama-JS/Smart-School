@@ -285,4 +285,70 @@ class SupervisionScopeServiceTest extends TestCase
         $this->assertNull($this->scopeService->getAllowedSubjectIds($headOfGuidance));
         $this->assertNull($this->scopeService->getAllowedTeacherUserIds($headOfGuidance));
     }
+
+    public function test_custom_dynamic_role_and_subject_section_intersection_and_grade_scoping(): void
+    {
+        // Custom role with grades + subjects intersection
+        $customRole = Role::create([
+            'name'               => 'منسق صفوف عليا ومواد علمية',
+            'supervision_mode'   => 'scoped',
+            'scope_category'     => 'custom',
+            'scope_dimensions'   => ['sections', 'grades', 'subjects'],
+            'empty_scope_policy' => 'strict_empty',
+        ]);
+
+        $coordinator = User::create([
+            'branch_id' => $this->branch->id,
+            'role_id'   => $customRole->id,
+            'name'      => 'منسق الرياضيات الأساسي',
+            'username'  => 'coord_' . uniqid(),
+            'email'     => 'coord_' . uniqid() . '@example.test',
+            'password'  => Hash::make('password'),
+            'is_active' => true,
+        ]);
+
+        // Strict empty before assigning anything
+        $this->assertSame([], $this->scopeService->getAllowedTeacherUserIds($coordinator));
+        $this->assertSame([], $this->scopeService->getAllowedDivisionIds($coordinator));
+        $this->assertSame([], $this->scopeService->getAllowedGradeIds($coordinator));
+
+        $mathBasicTeacher = $this->createUserWithRole('معلم', 'معلم رياضيات أساسي');
+        $mathSecondaryTeacher = $this->createUserWithRole('معلم', 'معلم رياضيات ثانوي');
+        $arabicBasicTeacher = $this->createUserWithRole('معلم', 'معلم عربي أساسي');
+
+        DivisionSubjectTeacher::create([
+            'division_id' => $this->divisionBasic->id,
+            'semester_id' => $this->semester->id,
+            'subject_id'  => $this->math->id,
+            'teacher_id'  => $mathBasicTeacher->id,
+        ]);
+        DivisionSubjectTeacher::create([
+            'division_id' => $this->divisionSecondary->id,
+            'semester_id' => $this->semester->id,
+            'subject_id'  => $this->math->id,
+            'teacher_id'  => $mathSecondaryTeacher->id,
+        ]);
+        DivisionSubjectTeacher::create([
+            'division_id' => $this->divisionBasic->id,
+            'semester_id' => $this->semester->id,
+            'subject_id'  => $this->arabic->id,
+            'teacher_id'  => $arabicBasicTeacher->id,
+        ]);
+
+        // Assign math + basic grade ONLY -> must intersect!
+        $coordinator->assignedSubjects()->sync([$this->math->id]);
+        $coordinator->assignedGrades()->sync([$this->gradeBasic->id]);
+        $this->scopeService->flushUserMemo($coordinator->id);
+
+        $this->assertSame([$this->math->id], $this->scopeService->getAllowedSubjectIds($coordinator));
+        $this->assertSame([$this->gradeBasic->id], $this->scopeService->getAllowedGradeIds($coordinator));
+        $this->assertSame([$this->divisionBasic->id], $this->scopeService->getAllowedDivisionIds($coordinator));
+        $this->assertSame([$mathBasicTeacher->id], $this->scopeService->getAllowedTeacherUserIds($coordinator));
+        $this->assertFalse($this->scopeService->canAccessTeacher($coordinator, $mathSecondaryTeacher->id));
+        $this->assertFalse($this->scopeService->canAccessTeacher($coordinator, $arabicBasicTeacher->id));
+
+        // Unassigned mentor must NOT see all branch divisions!
+        $emptyMentor = $this->createUserWithRole('موجه', 'موجه بلا إسناد');
+        $this->assertSame([], $this->scopeService->getAllowedDivisionIds($emptyMentor));
+    }
 }

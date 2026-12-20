@@ -54,15 +54,30 @@ class User extends Authenticatable
     public function classroomVisits(): HasMany { return $this->hasMany(ClassroomVisit::class, 'teacher_id'); }
     public function proctoringExams(): \Illuminate\Database\Eloquent\Relations\BelongsToMany { return $this->belongsToMany(ExamScheduleItem::class, 'exam_schedule_item_user'); }
 
-    // نطاقات الإشراف المسندة للمستخدم (مراحل/أقسام + مواد دراسية)
+    // نطاقات الإشراف المسندة للمستخدم (مراحل/أقسام + صفوف + شعب + مواد دراسية + استثناءات فردية)
     public function assignedSections(): BelongsToMany
     {
         return $this->belongsToMany(Section::class, 'user_sections')->withTimestamps();
     }
 
+    public function assignedGrades(): BelongsToMany
+    {
+        return $this->belongsToMany(Grade::class, 'user_grades')->withTimestamps();
+    }
+
+    public function assignedDivisions(): BelongsToMany
+    {
+        return $this->belongsToMany(Division::class, 'user_divisions')->withTimestamps();
+    }
+
     public function assignedSubjects(): BelongsToMany
     {
         return $this->belongsToMany(Subject::class, 'user_subjects')->withTimestamps();
+    }
+
+    public function supervisionOverride(): HasOne
+    {
+        return $this->hasOne(UserSupervisionOverride::class);
     }
 
     // المفضلة وتقييم المكتبة الرقمية

@@ -17,11 +17,18 @@ class PermissionController extends Controller
     public function index()
     {
         $roles = Role::with('permissions')->get()->map(function ($role) {
+            $supCfg = $role->getEffectiveSupervisionConfig();
             return [
-                'id'          => $role->id,
-                'name'        => $role->name,
-                'permissions' => $role->permissions->pluck('name')->toArray(),
-                'users_count' => $role->users()->count(),
+                'id'                 => $role->id,
+                'name'               => $role->name,
+                'access_type'        => $role->access_type ?? 'dashboard',
+                'is_system_role'     => (bool) $role->is_system_role,
+                'supervision_mode'   => $supCfg['supervision_mode'],
+                'scope_category'     => $supCfg['scope_category'],
+                'scope_dimensions'   => $supCfg['scope_dimensions'],
+                'empty_scope_policy' => $supCfg['empty_scope_policy'],
+                'permissions'        => $role->permissions->pluck('name')->toArray(),
+                'users_count'        => $role->users()->count(),
             ];
         });
 
@@ -138,14 +145,25 @@ class PermissionController extends Controller
     public function storeRole(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|unique:roles,name|max:255',
-            'access_type' => 'nullable|in:dashboard,app,both'
+            'name'               => 'required|string|unique:roles,name|max:255',
+            'access_type'        => 'nullable|in:dashboard,app,both',
+            'supervision_mode'   => 'nullable|in:none,branch_wide,scoped',
+            'scope_category'     => 'nullable|in:academic_leadership,academic_guidance,admin_supervision,custom',
+            'scope_dimensions'   => 'nullable|array',
+            'scope_dimensions.*' => 'in:sections,grades,divisions,subjects,teachers',
+            'empty_scope_policy' => 'nullable|in:strict_empty,branch_fallback',
         ]);
 
+        $mode = $validated['supervision_mode'] ?? 'none';
+
         Role::create([
-            'name' => $validated['name'],
-            'access_type' => $validated['access_type'] ?? 'dashboard',
-            'is_system_role' => false
+            'name'               => $validated['name'],
+            'access_type'        => $validated['access_type'] ?? 'dashboard',
+            'supervision_mode'   => $mode,
+            'scope_category'     => $mode === 'scoped' ? ($validated['scope_category'] ?? 'custom') : null,
+            'scope_dimensions'   => $mode === 'scoped' ? array_values(array_unique($validated['scope_dimensions'] ?? ['sections', 'grades', 'teachers'])) : null,
+            'empty_scope_policy' => $validated['empty_scope_policy'] ?? ($mode === 'branch_wide' ? 'branch_fallback' : 'strict_empty'),
+            'is_system_role'     => false,
         ]);
 
         return back()->with('success', 'تم إضافة الدور بنجاح');
@@ -161,13 +179,24 @@ class PermissionController extends Controller
         }
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255|unique:roles,name,' . $role->id,
-            'access_type' => 'nullable|in:dashboard,app,both'
+            'name'               => 'required|string|max:255|unique:roles,name,' . $role->id,
+            'access_type'        => 'nullable|in:dashboard,app,both',
+            'supervision_mode'   => 'nullable|in:none,branch_wide,scoped',
+            'scope_category'     => 'nullable|in:academic_leadership,academic_guidance,admin_supervision,custom',
+            'scope_dimensions'   => 'nullable|array',
+            'scope_dimensions.*' => 'in:sections,grades,divisions,subjects,teachers',
+            'empty_scope_policy' => 'nullable|in:strict_empty,branch_fallback',
         ]);
 
+        $mode = $validated['supervision_mode'] ?? $role->supervision_mode ?? 'none';
+
         $role->update([
-            'name' => $validated['name'],
-            'access_type' => $validated['access_type'] ?? $role->access_type,
+            'name'               => $validated['name'],
+            'access_type'        => $validated['access_type'] ?? $role->access_type,
+            'supervision_mode'   => $mode,
+            'scope_category'     => $mode === 'scoped' ? ($validated['scope_category'] ?? $role->scope_category ?? 'custom') : null,
+            'scope_dimensions'   => $mode === 'scoped' ? array_values(array_unique($validated['scope_dimensions'] ?? ($role->scope_dimensions ?: ['sections', 'grades', 'teachers']))) : null,
+            'empty_scope_policy' => $validated['empty_scope_policy'] ?? $role->empty_scope_policy ?? ($mode === 'branch_wide' ? 'branch_fallback' : 'strict_empty'),
         ]);
 
         return back()->with('success', 'تم تحديث الدور بنجاح');

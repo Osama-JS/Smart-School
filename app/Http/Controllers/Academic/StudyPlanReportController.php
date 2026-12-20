@@ -77,11 +77,15 @@ class StudyPlanReportController extends Controller
             ->groupBy('study_plans.teacher_id');
 
         // Fetch teachers query
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $allowedTeacherIds = $user ? $scopeService->getAllowedTeacherUserIds($user) : null;
+
         $baseTeachersQuery = User::whereHas('role', function ($query) {
                 $query->where('name', 'like', '%معلم%')
                       ->orWhere('name', 'Teacher')
                       ->orWhereIn('name', ['موجه', 'موجه تربوي', 'مشرف تربوي']);
             })
+            ->when($allowedTeacherIds !== null, fn ($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedTeacherIds))
             ->with(['employee.department']);
 
         if ($branchId) {

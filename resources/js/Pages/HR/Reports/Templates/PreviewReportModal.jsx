@@ -54,6 +54,14 @@ export default function PreviewReportModal({ template, onClose }) {
                     { time: '08:30 AM', date: '2026-07-20', type: 'اجتماع صباحي', notes: 'تمت مناقشة خطة العمل الأسبوعية' },
                     { time: '12:00 PM', date: '2026-07-21', type: 'ورشة عمل', notes: 'تدريب الفريق على النظام الجديد' }
                 ];
+            } else if (field.type === 'custom_table') {
+                const cols = Array.isArray(field.options) ? field.options : [];
+                const r1 = {}; const r2 = {};
+                cols.forEach((c, i) => {
+                    r1[c] = `بيان تجريبي ${i + 1}`;
+                    r2[c] = `تفصيل تجريبي ${i + 1}`;
+                });
+                mockData[field.name] = cols.length > 0 ? [r1, r2] : [];
             } else if (field.type === 'teacher_status_matrix') {
                 mockData[field.name] = [
                     { day_date: '2026-07-20', teacher_name: 'أحمد علي', absence: true, permission: false, exit_during_work: false, reason: 'ظرف صحي طارئ' },
@@ -258,6 +266,39 @@ export default function PreviewReportModal({ template, onClose }) {
                     );
                 }
                 return <span className="text-slate-400 italic">لا توجد بيانات</span>;
+
+            case 'custom_table': {
+                const cols = Array.isArray(field.options) && field.options.length > 0
+                    ? field.options
+                    : (Array.isArray(value) && value.length > 0 ? Object.keys(value[0] || {}) : []);
+                if (Array.isArray(value) && value.length > 0 && cols.length > 0) {
+                    return (
+                        <div className="overflow-hidden rounded-2xl border border-slate-200/60 dark:border-slate-700/50 bg-white/50 dark:bg-slate-900/50 shadow-inner overflow-x-auto">
+                            <table className="w-full text-right text-sm min-w-[500px]">
+                                <thead className="bg-slate-100/50 dark:bg-slate-800/50 border-b border-slate-200/60 dark:border-slate-700/50">
+                                    <tr>
+                                        <th className="px-4 py-3.5 font-black text-slate-700 dark:text-slate-300 w-12 text-center">م</th>
+                                        {cols.map((col, idx) => (
+                                            <th key={idx} className="px-4 py-3.5 font-black text-slate-700 dark:text-slate-300 whitespace-nowrap">{col}</th>
+                                        ))}
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                                    {value.map((row, rIdx) => (
+                                        <tr key={rIdx} className="hover:bg-white/80 dark:hover:bg-slate-800/30 transition-colors">
+                                            <td className="px-4 py-3.5 text-center font-bold text-slate-400">{rIdx + 1}</td>
+                                            {cols.map((col, cIdx) => (
+                                                <td key={cIdx} className="px-4 py-3.5 font-semibold text-slate-700 dark:text-slate-200 whitespace-pre-wrap">{row?.[col] || '-'}</td>
+                                            ))}
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    );
+                }
+                return <span className="text-slate-400 italic">لا توجد بيانات</span>;
+            }
 
             case 'classroom_visit_form_matrix':
                 return <ClassroomVisitFormPrintView value={value} />;

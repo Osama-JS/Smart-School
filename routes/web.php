@@ -381,15 +381,18 @@ Route::middleware('auth')->group(function () {
         Route::post('/academic/lesson-preparations/{lessonPreparation}/review', [\App\Http\Controllers\Academic\LessonPreparationController::class, 'review'])->name('academic.lesson-preparations.review');
     });
 
-    Route::middleware('permission:إدارة الخطط الدراسية')->group(function () {
+    Route::middleware('permission:إدارة الخطط الدراسية|عرض الخطط الدراسية')->group(function () {
         Route::get('/hr/reports/study-plans', [\App\Http\Controllers\Academic\StudyPlanReportController::class, 'report'])->name('hr.reports.study-plans');
         Route::get('/hr/reports/study-plans/pdf', [\App\Http\Controllers\Academic\StudyPlanReportController::class, 'downloadPdf'])->name('hr.reports.study-plans.pdf');
         Route::get('/academic/study-plans/analytics', [\App\Http\Controllers\Academic\StudyPlanAnalyticsController::class, 'index'])->name('academic.study-plans.analytics');
         Route::get('/academic/study-plans', [\App\Http\Controllers\Academic\StudyPlanController::class, 'index'])->name('academic.study-plans.index');
         Route::get('/academic/study-plans/{studyPlan}', [\App\Http\Controllers\Academic\StudyPlanController::class, 'show'])->name('academic.study-plans.show');
+        Route::get('/academic/study-plans/{studyPlan}/download', [\App\Http\Controllers\Academic\StudyPlanController::class, 'download'])->name('academic.study-plans.download');
+    });
+
+    Route::middleware('permission:إدارة الخطط الدراسية')->group(function () {
         Route::post('/academic/study-plans/{studyPlan}/review', [\App\Http\Controllers\Academic\StudyPlanController::class, 'review'])->name('academic.study-plans.review');
         Route::delete('/academic/study-plans/{studyPlan}', [\App\Http\Controllers\Academic\StudyPlanController::class, 'destroy'])->name('academic.study-plans.destroy');
-        Route::get('/academic/study-plans/{studyPlan}/download', [\App\Http\Controllers\Academic\StudyPlanController::class, 'download'])->name('academic.study-plans.download');
 
         // Study Plan Templates
         Route::get('/academic/study-plan-templates', [\App\Http\Controllers\Academic\StudyPlanTemplateController::class, 'index'])->name('academic.study-plan-templates.index');
@@ -609,6 +612,7 @@ Route::middleware('auth')->group(function () {
             'create'  => 'academic.students.create',
             'store'   => 'academic.students.store',
             'edit'    => 'academic.students.edit',
+            'update'  => 'academic.students.update',
             'destroy' => 'academic.students.destroy',
         ]);
         Route::post('/academic/students/{student}/reset-password', [\App\Http\Controllers\Academic\StudentController::class, 'resetPassword'])->name('academic.students.reset-password');
@@ -785,11 +789,24 @@ Route::middleware('auth')->group(function () {
         ]);
     });
 
-    Route::middleware('permission:إدارة الموظفين')->group(function () {
+    // ── Supervision Scopes Center (decoupled from general employee management) ──
+    Route::middleware('permission:عرض نطاقات الإشراف|إدارة نطاقات الإشراف|إدارة الموظفين')->group(function () {
         Route::get('/hr/supervision-scopes', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'index'])->name('hr.supervision-scopes');
+        Route::get('/hr/supervision-scopes/user/{user}/inspect', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'inspectUser'])->name('hr.supervision-scopes.user.inspect');
+    });
+
+    Route::middleware('permission:إدارة نطاقات الإشراف|إدارة الموظفين')->group(function () {
+        Route::post('/hr/supervision-scopes/user/{user}/scope', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'updateUserScope'])->name('hr.supervision-scopes.user.scope');
         Route::post('/hr/supervision-scopes/user/{user}/sections', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'updateSections'])->name('hr.supervision-scopes.user.sections');
         Route::post('/hr/supervision-scopes/user/{user}/subjects', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'updateSubjects'])->name('hr.supervision-scopes.user.subjects');
         Route::post('/hr/supervision-scopes/admin-supervisor/{supervisor}/teachers', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'assignAdminSupervisorTeachers'])->name('hr.supervision-scopes.admin-supervisor.teachers');
+        Route::post('/hr/supervision-scopes/general-supervisor/{generalSupervisor}/team', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'updateGeneralSupervisorTeam'])->name('hr.supervision-scopes.general-supervisor.team');
+        Route::post('/hr/supervision-scopes/bulk-primary-manager', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'bulkSetPrimaryManager'])->name('hr.supervision-scopes.bulk-primary-manager');
+        Route::post('/hr/supervision-scopes/auto-assign/preview', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'previewAutoAssign'])->name('hr.supervision-scopes.auto-assign.preview');
+        Route::post('/hr/supervision-scopes/auto-assign/apply', [\App\Http\Controllers\HR\SupervisionScopeController::class, 'applyAutoAssign'])->name('hr.supervision-scopes.auto-assign.apply');
+    });
+
+    Route::middleware('permission:إدارة الموظفين')->group(function () {
 
         Route::get('/hr/employees/check-existing', [\App\Http\Controllers\HR\EmployeeController::class, 'checkExisting'])->name('hr.employees.check-existing');
         Route::get('/hr/employees/credentials-pdf', [\App\Http\Controllers\HR\EmployeeController::class, 'downloadCredentialsPdf'])->name('hr.employees.credentials-pdf');

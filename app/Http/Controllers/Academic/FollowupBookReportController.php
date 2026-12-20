@@ -186,10 +186,14 @@ class FollowupBookReportController extends Controller
             ->select('id', 'name')
             ->get();
 
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $allowedTeacherIds = $user ? $scopeService->getAllowedTeacherUserIds($user) : null;
+
         $teachersQuery = User::whereHas('role', function ($query) {
                 $query->where('name', 'like', '%معلم%')
                     ->orWhere('name', 'Teacher');
             })
+            ->when($allowedTeacherIds !== null, fn ($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedTeacherIds))
             ->with(['employee.department']);
 
         if ($branchId) {

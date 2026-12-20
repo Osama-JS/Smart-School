@@ -281,6 +281,8 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'managers_submitted' => ['nullable', 'boolean'],
             'assigned_section_ids' => ['nullable', 'array'],
             'assigned_section_ids.*' => ['integer', 'exists:sections,id'],
+            'assigned_grade_ids' => ['nullable', 'array'],
+            'assigned_grade_ids.*' => ['integer', 'exists:grades,id'],
             'assigned_subject_ids' => ['nullable', 'array'],
             'assigned_subject_ids.*' => ['integer', 'exists:subjects,id'],
             'scope_fields_submitted' => ['nullable', 'boolean'],
@@ -842,6 +844,8 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'managers_submitted' => ['nullable', 'boolean'],
             'assigned_section_ids' => ['nullable', 'array'],
             'assigned_section_ids.*' => ['integer', 'exists:sections,id'],
+            'assigned_grade_ids' => ['nullable', 'array'],
+            'assigned_grade_ids.*' => ['integer', 'exists:grades,id'],
             'assigned_subject_ids' => ['nullable', 'array'],
             'assigned_subject_ids.*' => ['integer', 'exists:subjects,id'],
             'scope_fields_submitted' => ['nullable', 'boolean'],
@@ -1026,6 +1030,9 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
                 'vice_principal'   => Role::VICE_PRINCIPAL_NAMES,
                 'admin_supervisor' => Role::ADMIN_SUPERVISOR_NAMES,
                 'academic_mentor'  => Role::ACADEMIC_MENTOR_NAMES,
+                'role_configs'     => Role::all()->mapWithKeys(fn (Role $r) => [
+                    $r->name => $r->getEffectiveSupervisionConfig(),
+                ])->toArray(),
             ],
         ];
     }
@@ -1043,6 +1050,16 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
                 ->all();
 
             $targetUser->assignedSections()->sync($sectionIds);
+        }
+
+        if (Schema::hasTable('user_grades') && ($scopeSubmitted || $request->has('assigned_grade_ids'))) {
+            $gradeIds = \App\Models\Grade::query()
+                ->whereIn('id', $validated['assigned_grade_ids'] ?? [])
+                ->when($branchId, fn ($q) => $q->where(fn ($sq) => $sq->where('branch_id', $branchId)->orWhereNull('branch_id')))
+                ->pluck('id')
+                ->all();
+
+            $targetUser->assignedGrades()->sync($gradeIds);
         }
 
         if (Schema::hasTable('user_subjects') && ($scopeSubmitted || $request->has('assigned_subject_ids'))) {

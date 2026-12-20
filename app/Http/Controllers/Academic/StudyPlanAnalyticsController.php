@@ -18,8 +18,16 @@ class StudyPlanAnalyticsController extends Controller
         $user = Auth::user();
         $branchId = $user->branch_id ?? null;
 
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $allowedTeacherIds = $user ? $scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = $user ? $scopeService->getAllowedGradeIds($user) : null;
+        $allowedSubjectIds = $user ? $scopeService->getAllowedSubjectIds($user) : null;
+
         // Base Query for Study Plans
-        $plansQuery = StudyPlan::query();
+        $plansQuery = StudyPlan::query()
+            ->when($allowedTeacherIds !== null, fn ($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedGradeIds !== null, fn ($q) => empty($allowedGradeIds) ? $q->whereRaw('1 = 0') : $q->whereIn('grade_id', $allowedGradeIds))
+            ->when($allowedSubjectIds !== null, fn ($q) => empty($allowedSubjectIds) ? $q->whereRaw('1 = 0') : $q->whereIn('subject_id', $allowedSubjectIds));
         if ($branchId) {
             $plansQuery->whereHas('teacher', function($q) use ($branchId) {
                 $q->where('branch_id', $branchId);
@@ -49,7 +57,7 @@ class StudyPlanAnalyticsController extends Controller
         
         $teachersQuery = User::where('role_id', function($q) {
             $q->select('id')->from('roles')->where('name', 'معلم')->limit(1);
-        });
+        })->when($allowedTeacherIds !== null, fn ($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedTeacherIds));
 
         if ($branchId) {
             $teachersQuery->where('branch_id', $branchId);

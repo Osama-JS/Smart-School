@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
         $this->command->info('── المرحلة 4: الموارد البشرية ──');
         $this->call(HRSeeder::class);
         $this->call(AppraisalTemplates1448Seeder::class);
+        $this->call(DailyReportTemplates1447Seeder::class);
 
         // المرحلة 5: أنواع الطلبات الإدارية
         $this->command->info('── المرحلة 5: أنواع الطلبات ──');

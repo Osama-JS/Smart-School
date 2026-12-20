@@ -188,6 +188,10 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
     const [showDel, setShowDel]   = useState(null);
     const [newRoleName, setNewRoleName] = useState('');
     const [newRoleAccessType, setNewRoleAccessType] = useState('dashboard');
+    const [newRoleSupMode, setNewRoleSupMode] = useState('none');
+    const [newRoleScopeCategory, setNewRoleScopeCategory] = useState('custom');
+    const [newRoleScopeDims, setNewRoleScopeDims] = useState(['sections', 'grades', 'teachers']);
+    const [newRoleEmptyPolicy, setNewRoleEmptyPolicy] = useState('strict_empty');
     const [showEditRole, setShowEditRole] = useState(false);
     const [editRoleData, setEditRoleData] = useState(null);
     const [expandedModules, setExpandedModules] = useState({});
@@ -306,8 +310,23 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
 
     const addRole = (e) => {
         e.preventDefault();
-        router.post(route('admin.roles.store'), { name: newRoleName, access_type: newRoleAccessType }, {
-            onFinish: () => { setShowAdd(false); setNewRoleName(''); setNewRoleAccessType('dashboard'); }
+        router.post(route('admin.roles.store'), {
+            name: newRoleName,
+            access_type: newRoleAccessType,
+            supervision_mode: newRoleSupMode,
+            scope_category: newRoleSupMode === 'scoped' ? newRoleScopeCategory : null,
+            scope_dimensions: newRoleSupMode === 'scoped' ? newRoleScopeDims : [],
+            empty_scope_policy: newRoleEmptyPolicy,
+        }, {
+            onFinish: () => {
+                setShowAdd(false);
+                setNewRoleName('');
+                setNewRoleAccessType('dashboard');
+                setNewRoleSupMode('none');
+                setNewRoleScopeCategory('custom');
+                setNewRoleScopeDims(['sections', 'grades', 'teachers']);
+                setNewRoleEmptyPolicy('strict_empty');
+            }
         });
     };
 
@@ -316,7 +335,11 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
         if (!editRoleData) return;
         router.patch(route('admin.roles.update', editRoleData.id), { 
             name: editRoleData.name, 
-            access_type: editRoleData.access_type 
+            access_type: editRoleData.access_type,
+            supervision_mode: editRoleData.supervision_mode || 'none',
+            scope_category: editRoleData.supervision_mode === 'scoped' ? (editRoleData.scope_category || 'custom') : null,
+            scope_dimensions: editRoleData.supervision_mode === 'scoped' ? (editRoleData.scope_dimensions || ['sections', 'grades', 'teachers']) : [],
+            empty_scope_policy: editRoleData.empty_scope_policy || 'strict_empty',
         }, {
             onSuccess: () => { setShowEditRole(false); setEditRoleData(null); }
         });
@@ -802,6 +825,61 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                             <option value="both" className="dark:bg-slate-800">الكل (Both)</option>
                         </select>
                     </div>
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                        <label className="block text-xs font-black text-dark-900 dark:text-white">طبيعة النطاق الإشرافي للدور</label>
+                        <select
+                            className="w-full bg-white dark:bg-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"
+                            value={newRoleSupMode}
+                            onChange={e => setNewRoleSupMode(e.target.value)}
+                        >
+                            <option value="none">دور غير إشرافي (عادي)</option>
+                            <option value="branch_wide">إشراف شامل على مستوى الفرع بالكامل</option>
+                            <option value="scoped">إشراف مقيد بنطاق ديناميكي (يظهر في مركز النطاقات)</option>
+                        </select>
+                        {newRoleSupMode === 'scoped' && (
+                            <>
+                                <select
+                                    className="w-full bg-white dark:bg-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"
+                                    value={newRoleScopeCategory}
+                                    onChange={e => setNewRoleScopeCategory(e.target.value)}
+                                >
+                                    <option value="academic_leadership">قيادة مرحلة / وكالة</option>
+                                    <option value="academic_guidance">توجيه أكاديمي / مواد</option>
+                                    <option value="admin_supervision">إشراف إداري</option>
+                                    <option value="custom">دور إشرافي مخصص</option>
+                                </select>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                        { key: 'sections', label: 'المراحل' },
+                                        { key: 'grades', label: 'الصفوف' },
+                                        { key: 'divisions', label: 'الشعب' },
+                                        { key: 'subjects', label: 'المواد' },
+                                        { key: 'teachers', label: 'المعلمون المباشرون' },
+                                    ].map(d => {
+                                        const active = newRoleScopeDims.includes(d.key);
+                                        return (
+                                            <button
+                                                key={d.key}
+                                                type="button"
+                                                onClick={() => setNewRoleScopeDims(prev => active ? prev.filter(x => x !== d.key) : [...prev, d.key])}
+                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${active ? 'bg-primary-600 text-white border-primary-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}
+                                            >
+                                                {d.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <select
+                                    className="w-full bg-white dark:bg-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"
+                                    value={newRoleEmptyPolicy}
+                                    onChange={e => setNewRoleEmptyPolicy(e.target.value)}
+                                >
+                                    <option value="strict_empty">عند فراغ النطاق: لا يرى شيئاً (آمن)</option>
+                                    <option value="branch_fallback">عند فراغ النطاق: يرى الفرع بالكامل (عام)</option>
+                                </select>
+                            </>
+                        )}
+                    </div>
                     <div className="flex justify-end gap-3 pt-2">
                         <button type="button" onClick={() => setShowAdd(false)}
                             className="px-5 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors">إلغاء</button>
@@ -832,6 +910,65 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                             <option value="app" className="dark:bg-slate-800">التطبيق (App)</option>
                             <option value="both" className="dark:bg-slate-800">الكل (Both)</option>
                         </select>
+                    </div>
+                    <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
+                        <label className="block text-xs font-black text-dark-900 dark:text-white">طبيعة النطاق الإشرافي للدور</label>
+                        <select
+                            className="w-full bg-white dark:bg-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"
+                            value={editRoleData?.supervision_mode || 'none'}
+                            onChange={e => setEditRoleData({ ...editRoleData, supervision_mode: e.target.value })}
+                        >
+                            <option value="none">دور غير إشرافي (عادي)</option>
+                            <option value="branch_wide">إشراف شامل على مستوى الفرع بالكامل</option>
+                            <option value="scoped">إشراف مقيد بنطاق ديناميكي (يظهر في مركز النطاقات)</option>
+                        </select>
+                        {editRoleData?.supervision_mode === 'scoped' && (
+                            <>
+                                <select
+                                    className="w-full bg-white dark:bg-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"
+                                    value={editRoleData?.scope_category || 'custom'}
+                                    onChange={e => setEditRoleData({ ...editRoleData, scope_category: e.target.value })}
+                                >
+                                    <option value="academic_leadership">قيادة مرحلة / وكالة</option>
+                                    <option value="academic_guidance">توجيه أكاديمي / مواد</option>
+                                    <option value="admin_supervision">إشراف إداري</option>
+                                    <option value="custom">دور إشرافي مخصص</option>
+                                </select>
+                                <div className="flex flex-wrap gap-1.5">
+                                    {[
+                                        { key: 'sections', label: 'المراحل' },
+                                        { key: 'grades', label: 'الصفوف' },
+                                        { key: 'divisions', label: 'الشعب' },
+                                        { key: 'subjects', label: 'المواد' },
+                                        { key: 'teachers', label: 'المعلمون المباشرون' },
+                                    ].map(d => {
+                                        const dims = editRoleData?.scope_dimensions || [];
+                                        const active = dims.includes(d.key);
+                                        return (
+                                            <button
+                                                key={d.key}
+                                                type="button"
+                                                onClick={() => setEditRoleData({
+                                                    ...editRoleData,
+                                                    scope_dimensions: active ? dims.filter(x => x !== d.key) : [...dims, d.key],
+                                                })}
+                                                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${active ? 'bg-primary-600 text-white border-primary-600' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700'}`}
+                                            >
+                                                {d.label}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <select
+                                    className="w-full bg-white dark:bg-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-xs font-bold"
+                                    value={editRoleData?.empty_scope_policy || 'strict_empty'}
+                                    onChange={e => setEditRoleData({ ...editRoleData, empty_scope_policy: e.target.value })}
+                                >
+                                    <option value="strict_empty">عند فراغ النطاق: لا يرى شيئاً (آمن)</option>
+                                    <option value="branch_fallback">عند فراغ النطاق: يرى الفرع بالكامل (عام)</option>
+                                </select>
+                            </>
+                        )}
                     </div>
                     <div className="flex justify-end gap-3 pt-2">
                         <button type="button" onClick={() => { setShowEditRole(false); setEditRoleData(null); }}

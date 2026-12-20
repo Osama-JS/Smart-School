@@ -61,11 +61,17 @@ class FollowupBookController extends Controller
             ->get();
 
         // Base Query for Teachers (supports role names like معلم, معلم أول, Teacher)
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $allowedTeacherIds = $user ? $scopeService->getAllowedTeacherUserIds($user) : null;
+        $allowedGradeIds = $user ? $scopeService->getAllowedGradeIds($user) : null;
+        $allowedSubjectIds = $user ? $scopeService->getAllowedSubjectIds($user) : null;
+
         $teachersQuery = User::whereHas('role', function ($query) {
                 $query->where('name', 'like', '%معلم%')
                       ->orWhere('name', 'Teacher');
             })
-            ->with(['employee.department']);
+            ->with(['employee.department'])
+            ->when($allowedTeacherIds !== null, fn ($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedTeacherIds));
 
         if ($branchId) {
             $teachersQuery->where(function($q) use ($branchId) {
@@ -93,6 +99,8 @@ class FollowupBookController extends Controller
         // Eager load lesson preparations
         $allPreps = LessonPreparation::with(['subject', 'grade', 'division'])
             ->whereIn('teacher_id', $teacherIds)
+            ->when($allowedGradeIds !== null, fn ($q) => empty($allowedGradeIds) ? $q->whereRaw('1 = 0') : $q->whereIn('grade_id', $allowedGradeIds))
+            ->when($allowedSubjectIds !== null, fn ($q) => empty($allowedSubjectIds) ? $q->whereRaw('1 = 0') : $q->whereIn('subject_id', $allowedSubjectIds))
             ->whereBetween('preparation_date', [$startOfWeek->format('Y-m-d'), $endOfWeek->format('Y-m-d')])
             ->get()
             ->groupBy('teacher_id');

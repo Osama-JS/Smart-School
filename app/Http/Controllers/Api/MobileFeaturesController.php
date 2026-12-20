@@ -1976,12 +1976,20 @@ class MobileFeaturesController extends Controller
             return response()->json(['success' => false, 'message' => 'غير مصرح لك بعرض الزيارات الصفية'], 403);
         }
 
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $allowedTeacherIds = $scopeService->getAllowedTeacherUserIds($user);
+        $allowedGradeIds = $scopeService->getAllowedGradeIds($user);
+        $allowedDivisionIds = $scopeService->getAllowedDivisionIds($user);
+
         $baseQuery = \App\Models\ClassroomVisit::with(['teacher:id,name', 'supervisor:id,name', 'grade:id,name', 'division:id,name'])
             ->whereHas('grade', function ($q) use ($branchId) {
                 if ($branchId) {
                     $q->where('branch_id', $branchId);
                 }
-            });
+            })
+            ->when($allowedTeacherIds !== null, fn ($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('teacher_id', $allowedTeacherIds))
+            ->when($allowedGradeIds !== null, fn ($q) => empty($allowedGradeIds) ? $q->whereRaw('1 = 0') : $q->whereIn('grade_id', $allowedGradeIds))
+            ->when($allowedDivisionIds !== null, fn ($q) => empty($allowedDivisionIds) ? $q->whereRaw('1 = 0') : $q->whereIn('division_id', $allowedDivisionIds));
 
         // Compute KPIs summary before filters
         $allVisits = (clone $baseQuery)->get();
@@ -2105,17 +2113,28 @@ class MobileFeaturesController extends Controller
     {
         $user = $request->user();
         $branchId = $user->branch_id;
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $allowedTeacherIds = $scopeService->getAllowedTeacherUserIds($user);
+        $allowedGradeIds = $scopeService->getAllowedGradeIds($user);
+        $allowedDivisionIds = $scopeService->getAllowedDivisionIds($user);
 
         $teachers = \App\Models\User::whereHas('role', fn($q) => $q->where('name', 'معلم'))
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->when($allowedTeacherIds !== null, fn($q) => empty($allowedTeacherIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedTeacherIds))
             ->get(['id', 'name']);
 
         $supervisors = \App\Models\User::whereHas('role', fn($q) => $q->whereIn('name', ['موجه', 'موجه تربوي', 'مشرف تربوي', 'مدير النظام', 'مدير الفرع', 'مدير فرع', 'وكيل', 'وكيل شؤون الطلاب', 'وكيل مدرسة']))
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
             ->get(['id', 'name']);
 
-        $grades = \App\Models\Grade::with(['divisions:id,grade_id,name'])
+        $grades = \App\Models\Grade::with(['divisions' => function ($q) use ($allowedDivisionIds) {
+                if ($allowedDivisionIds !== null) {
+                    empty($allowedDivisionIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedDivisionIds);
+                }
+                $q->select(['id', 'grade_id', 'name']);
+            }])
             ->when($branchId, fn($q) => $q->where('branch_id', $branchId))
+            ->when($allowedGradeIds !== null, fn($q) => empty($allowedGradeIds) ? $q->whereRaw('1 = 0') : $q->whereIn('id', $allowedGradeIds))
             ->get(['id', 'name']);
 
         $visitTypes = ['توجيهية', 'تقويمية', 'تشخيصية', 'استطلاعية', 'تبادل خبرات'];
@@ -2150,6 +2169,11 @@ class MobileFeaturesController extends Controller
             'supervisor_signature' => 'nullable|string',
         ]);
 
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $scopeService->assertCanAccessTeacher($user, (int) $validated['teacher_id']);
+        $scopeService->assertCanAccessGrade($user, (int) $validated['grade_id']);
+        $scopeService->assertCanAccessDivision($user, (int) $validated['division_id']);
+
         $activeYear = \App\Models\AcademicYear::where('is_active', true)->first();
 
         $visit = new \App\Models\ClassroomVisit($validated);
@@ -2180,6 +2204,12 @@ class MobileFeaturesController extends Controller
 
         if ($classroomVisit->is_approved) {
             return response()->json(['success' => false, 'message' => 'لا يمكن تعديل زيارة معتمدة 🔒'], 422);
+        }
+
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $scopeService->assertCanAccessTeacher($user, (int) $classroomVisit->teacher_id);
+        if ($classroomVisit->division_id) {
+            $scopeService->assertCanAccessDivision($user, (int) $classroomVisit->division_id);
         }
 
         $validated = $request->validate([
@@ -2224,6 +2254,12 @@ class MobileFeaturesController extends Controller
             return response()->json(['success' => false, 'message' => 'لا يمكن حذف زيارة معتمدة 🔒'], 422);
         }
 
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $scopeService->assertCanAccessTeacher($user, (int) $classroomVisit->teacher_id);
+        if ($classroomVisit->division_id) {
+            $scopeService->assertCanAccessDivision($user, (int) $classroomVisit->division_id);
+        }
+
         if ($classroomVisit->supervisor_signature) {
             \Illuminate\Support\Facades\Storage::disk('public')->delete($classroomVisit->supervisor_signature);
         }
@@ -2244,6 +2280,12 @@ class MobileFeaturesController extends Controller
         $user = $request->user();
         if (!$user->hasPermission('اعتماد زيارة صفية') && !$user->hasPermission('إدارة النظام') && !$user->is_super_admin) {
             return response()->json(['success' => false, 'message' => 'غير مصرح لك باعتماد الزيارة الصفية'], 403);
+        }
+
+        $scopeService = app(\App\Services\SupervisionScopeService::class);
+        $scopeService->assertCanAccessTeacher($user, (int) $classroomVisit->teacher_id);
+        if ($classroomVisit->division_id) {
+            $scopeService->assertCanAccessDivision($user, (int) $classroomVisit->division_id);
         }
 
         $request->validate([

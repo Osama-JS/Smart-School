@@ -43,6 +43,11 @@ export default function PreviewFormModal({ template, onClose }) {
                 });
             } else if (field.type === 'activities_matrix') {
                 initialData[field.name] = [{ time: '', date: '', type: '', notes: '' }];
+            } else if (field.type === 'custom_table') {
+                const cols = Array.isArray(field.options) ? field.options : [];
+                const emptyRow = {};
+                cols.forEach(c => { emptyRow[c] = ''; });
+                initialData[field.name] = cols.length > 0 ? [emptyRow] : [];
             } else if (field.type === 'teacher_status_matrix') {
                 initialData[field.name] = [{ day_date: '', teacher_name: '', absence: false, permission: false, exit_during_work: false, reason: '' }];
             } else if (field.type === 'teacher_discipline_matrix') {
@@ -287,6 +292,60 @@ export default function PreviewFormModal({ template, onClose }) {
                         </div>
                         <div className="bg-slate-50 dark:bg-slate-800/30 p-4 border-t border-slate-200 dark:border-slate-800 flex justify-center">
                             <button type="button" onClick={() => handleFieldChange(field.name, [...activities, { time: '', date: '', type: '', notes: '' }])} className="flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-primary-500 hover:text-primary-600 text-slate-600 dark:text-slate-300 rounded-xl text-sm font-bold shadow-sm transition-all"><Plus size={16} /> إضافة نشاط</button>
+                        </div>
+                    </div>
+                );
+            }
+            case 'custom_table': {
+                const tableCols = Array.isArray(field.options) ? field.options : [];
+                const tableRows = Array.isArray(val) ? val : [];
+                const buildEmptyRow = () => {
+                    const row = {};
+                    tableCols.forEach(c => { row[c] = ''; });
+                    return row;
+                };
+                return (
+                    <div className="border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden">
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-right text-sm">
+                                <thead className="bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200 dark:border-slate-800">
+                                    <tr>
+                                        <th className="px-3 py-3 font-bold text-slate-600 dark:text-slate-300 w-12 text-center">م</th>
+                                        {tableCols.map((col, cIdx) => (
+                                            <th key={cIdx} className="px-4 py-3 font-bold text-slate-600 dark:text-slate-300 whitespace-nowrap">{col}</th>
+                                        ))}
+                                        <th className="px-4 py-3 w-16 text-center">إجراء</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60 bg-white dark:bg-slate-900/30">
+                                    {tableRows.map((row, rIdx) => (
+                                        <tr key={rIdx}>
+                                            <td className="p-3 text-center font-bold text-slate-400">{rIdx + 1}</td>
+                                            {tableCols.map((col, cIdx) => (
+                                                <td key={cIdx} className="p-2.5 min-w-[140px]">
+                                                    <input
+                                                        type="text"
+                                                        value={row?.[col] || ''}
+                                                        onChange={(e) => {
+                                                            const n = [...tableRows];
+                                                            n[rIdx] = { ...(n[rIdx] || {}), [col]: e.target.value };
+                                                            handleFieldChange(field.name, n);
+                                                        }}
+                                                        className="w-full p-2 text-sm border border-slate-200 dark:border-slate-700 bg-transparent dark:text-white rounded"
+                                                        placeholder={`${col}...`}
+                                                    />
+                                                </td>
+                                            ))}
+                                            <td className="p-3 text-center">
+                                                <button type="button" onClick={() => handleFieldChange(field.name, tableRows.filter((_, i) => i !== rIdx))} className="text-slate-400 hover:text-red-500 p-2 rounded-lg"><Trash2 size={16} /></button>
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="bg-slate-50 dark:bg-slate-800/30 p-4 border-t border-slate-200 dark:border-slate-800 flex justify-center">
+                            <button type="button" onClick={() => handleFieldChange(field.name, [...tableRows, buildEmptyRow()])} className="flex items-center gap-2 px-5 py-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-primary-500 hover:text-primary-600 text-slate-600 dark:text-slate-300 rounded-xl text-sm font-bold shadow-sm transition-all"><Plus size={16} /> إضافة صف</button>
                         </div>
                     </div>
                 );
