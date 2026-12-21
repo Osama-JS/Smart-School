@@ -8,7 +8,7 @@ import {
     UserPlus, FileSignature, ShieldAlert, ListTodo, AlertTriangle, Eye, Shield,
     HeartPulse, GraduationCap, ArrowUp, ClipboardList, Book, Library, Briefcase,
     Star, AlertCircle, Megaphone, Trophy, Medal, Database, Award, Building2,
-    Palette, Globe, MoreHorizontal
+    Palette, Globe, MoreHorizontal, Wallet, Receipt
 } from 'lucide-react';
 import NotificationDropdown from '@/Components/NotificationDropdown';
 import ToastNotification from '@/Components/ToastNotification';
@@ -162,6 +162,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'المخالفات والتعهدات', icon: AlertTriangle, url: route('parent.discipline'), role: 'ولي أمر' },
                                 { name: 'درجاتي ونتائجي', icon: Award, url: route('parent.grades'), role: 'ولي أمر' },
                                 { name: 'سجل الإنجازات', icon: Trophy, url: route('parent.achievements'), role: 'ولي أمر' },
+                                { name: 'المالية والأقساط', icon: Wallet, url: route('parent.finance'), role: 'ولي أمر' },
                                 { name: 'المكتبة الرقمية', icon: Library, url: route('parent.library'), role: 'ولي أمر' },
                                 { name: 'إشعاراتي', icon: Bell, url: route('notifications.my-notifications'), role: 'ولي أمر' },
                             ]
@@ -184,6 +185,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'المخالفات والتعهدات', icon: AlertTriangle, url: route('student.discipline'), role: 'طالب' },
                                 { name: 'درجاتي ونتائجي', icon: Award, url: route('student.grades'), role: 'طالب' },
                                 { name: 'سجل الإنجازات', icon: Trophy, url: route('student.achievements'), role: 'طالب' },
+                                { name: 'المالية والأقساط', icon: Wallet, url: route('student.finance'), role: 'طالب' },
                                 { name: 'المكتبة الرقمية', icon: Library, url: route('student.library'), role: 'طالب' },
                                 { name: 'الأخبار والإعلانات', icon: Megaphone, url: route('news.index'), allowStudent: true },
                                 { name: 'إشعاراتي', icon: Bell, url: route('notifications.my-notifications'), role: 'طالب' },
@@ -333,6 +335,27 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'مخالفاتي', icon: AlertCircle, url: route('hr.my-violations'), permission: 'عرض مخالفاتي' },
                                 { name: 'إنجازاتي', icon: Star, url: route('hr.my-achievements'), permission: null },
                                 { name: 'الإجتماعات', icon: Users, url: route('meetings.index'), permission: 'إدارة الاجتماعات' },
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'finance',
+                    name: 'المالية',
+                    icon: Wallet,
+                    groups: [
+                        {
+                            title: 'الإدارة المالية للطلاب',
+                            items: [
+                                { name: 'لوحة المالية', icon: Wallet, url: safeRoute('finance.dashboard', '/finance/dashboard'), permission: 'عرض لوحة المالية' },
+                                { name: 'فواتير وحسابات الطلاب', icon: FileText, url: safeRoute('finance.invoices.index', '/finance/invoices'), permission: 'عرض فواتير الطلاب' },
+                                { name: 'إنزال الرسوم الدراسية', icon: Layers, url: safeRoute('finance.billing.index', '/finance/billing'), permission: 'إصدار وتعديل الفواتير' },
+                                { name: 'رفع وخفض الرسوم', icon: ArrowUp, url: safeRoute('finance.fee-adjustments.index', '/finance/fee-adjustments'), permission: 'رفع وخفض الرسوم الدراسية' },
+                                { name: 'التحصيل وسندات القبض', icon: Receipt, url: safeRoute('finance.payments.index', '/finance/payments'), permission: 'تحصيل وتسجيل سندات القبض' },
+                                { name: 'مراقب تواريخ السندات', icon: Clock, url: safeRoute('finance.payments.date-monitor.index', '/finance/payments/date-monitor'), permission: 'مراقبة وتعديل تواريخ السندات' },
+                                { name: 'مراجعة التحويلات والخصومات', icon: CheckCircle, url: safeRoute('finance.approvals.index', '/finance/approvals'), permission: 'مراجعة واعتماد التحويلات البنكية|إدارة واعتماد الخصومات والمنح' },
+                                { name: 'التقارير المالية', icon: BarChart, url: safeRoute('finance.reports.index', '/finance/reports'), permission: 'عرض التقارير المالية' },
+                                { name: 'إعدادات الرسوم والخطط', icon: Sliders, url: safeRoute('finance.settings.index', '/finance/settings'), permission: 'إدارة إعدادات الرسوم والخطط' },
                             ]
                         }
                     ]

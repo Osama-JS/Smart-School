@@ -93,4 +93,34 @@ class Student extends Model
     public function attendanceLogs() {
         return $this->hasMany(AttendanceLog::class, 'user_id', 'user_id');
     }
+
+    // الفواتير المالية للطالب
+    public function invoices(): HasMany {
+        return $this->hasMany(StudentInvoice::class);
+    }
+
+    // الأقساط المالية للطالب
+    public function installments(): HasMany {
+        return $this->hasMany(StudentInstallment::class);
+    }
+
+    // سندات القبض والاسترداد للطالب
+    public function payments(): HasMany {
+        return $this->hasMany(StudentPayment::class);
+    }
+
+    // الخصومات والمنح المطبقة على الطالب
+    public function discounts(): HasMany {
+        return $this->hasMany(StudentDiscount::class);
+    }
+
+    // إيصالات التحويل البنكي المرفوعة
+    public function bankTransferSubmissions(): HasMany {
+        return $this->hasMany(BankTransferSubmission::class);
+    }
+
+    // قيود دفتر الأستاذ المالي للطالب
+    public function ledgerEntries(): HasMany {
+        return $this->hasMany(StudentLedgerEntry::class)->orderBy('entry_date')->orderBy('id');
+    }
 }

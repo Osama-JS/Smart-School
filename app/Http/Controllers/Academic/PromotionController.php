@@ -68,16 +68,23 @@ class PromotionController extends Controller implements \Illuminate\Routing\Cont
             'target_division_id' => 'required|exists:divisions,id',
             'enrollment_ids' => 'required|array|min:1',
             'enrollment_ids.*' => 'exists:enrollments,id',
+            'auto_generate_invoices' => 'nullable|boolean',
+            'include_carry_forward' => 'nullable|boolean',
         ]);
 
         DB::beginTransaction();
         try {
-            $enrollments = Enrollment::whereIn('id', $validated['enrollment_ids'])
+            $enrollments = Enrollment::with(['student.user', 'division'])
+                ->whereIn('id', $validated['enrollment_ids'])
                 ->where('academic_year_id', $validated['source_year_id'])
                 ->where('status', 'active')
                 ->get();
 
             $promotedCount = 0;
+            $invoicesCreated = 0;
+            $autoGenerate = (bool) ($validated['auto_generate_invoices'] ?? false);
+            $includeCarryForward = (bool) ($validated['include_carry_forward'] ?? true);
+            $billingService = $autoGenerate ? app(\App\Services\Finance\StudentBillingService::class) : null;
 
             foreach ($enrollments as $enrollment) {
                 // 1. Mark old enrollment as graduated
@@ -90,7 +97,7 @@ class PromotionController extends Controller implements \Illuminate\Routing\Cont
 
                 if (!$existingNewEnrollment) {
                     // 3. Create new enrollment
-                    Enrollment::create([
+                    $newEnrollment = Enrollment::create([
                         'student_id' => $enrollment->student_id,
                         'academic_year_id' => $validated['target_year_id'],
                         'division_id' => $validated['target_division_id'],
@@ -98,12 +105,33 @@ class PromotionController extends Controller implements \Illuminate\Routing\Cont
                         'is_result_blocked' => false,
                     ]);
                     $promotedCount++;
+
+                    if ($billingService && $enrollment->student) {
+                        try {
+                            $branchId = (int) ($enrollment->student->user?->branch_id ?? $enrollment->division?->branch_id ?? auth()->user()?->branch_id);
+                            $billingService->createInvoiceForStudent($enrollment->student, [
+                                'branch_id' => $branchId,
+                                'academic_year_id' => (int) $validated['target_year_id'],
+                                'enrollment_id' => $newEnrollment->id,
+                                'include_carry_forward' => $includeCarryForward,
+                                'apply_sibling_discount' => true,
+                            ], auth()->id());
+                            $invoicesCreated++;
+                        } catch (\Throwable $billingError) {
+                            // Non-blocking: do not roll back student promotion if fee structure is missing
+                        }
+                    }
                 }
             }
 
             DB::commit();
 
-            return redirect()->back()->with('success', "تم ترفيع {$promotedCount} طالباً بنجاح.");
+            $message = "تم ترفيع {$promotedCount} طالباً بنجاح.";
+            if ($autoGenerate) {
+                $message .= " كما تم إصدار {$invoicesCreated} فاتورة للسنة الجديدة.";
+            }
+
+            return redirect()->back()->with('success', $message);
         } catch (\Exception $e) {
             DB::rollBack();
             return redirect()->back()->with('error', 'حدث خطأ أثناء الترفيع: ' . $e->getMessage());

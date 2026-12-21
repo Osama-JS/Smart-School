@@ -1,0 +1,213 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Student;
+use App\Models\StudentInstallment;
+use App\Models\StudentInvoice;
+use App\Models\StudentPayment;
+use App\Services\AutomaticNotificationService;
+use App\Services\Finance\FinanceSettingsService;
+use App\Services\Finance\StudentPaymentService;
+use Illuminate\Http\Request;
+
+class MobileFinanceController extends Controller
+{
+    public function __construct(
+        private readonly FinanceSettingsService $settingsService,
+        private readonly StudentPaymentService $paymentService,
+        private readonly AutomaticNotificationService $autoNotify
+    ) {
+    }
+
+    public function parentSummary(Request $request)
+    {
+        $user = $request->user();
+        $children = $user->children()->with(['user:id,name,branch_id', 'currentEnrollment.division.grade'])->get();
+
+        $rows = [];
+        $totals = [
+            'total_billed' => 0.0,
+            'total_paid' => 0.0,
+            'total_remaining' => 0.0,
+            'overdue_amount' => 0.0,
+        ];
+
+        foreach ($children as $child) {
+            $summary = $this->buildStudentSummary($child);
+            $rows[] = array_merge([
+                'student_id' => $child->id,
+                'name' => $child->user?->name ?? ('طالب #' . $child->id),
+                'grade' => $child->currentEnrollment?->division?->grade?->name,
+                'division' => $child->currentEnrollment?->division?->name,
+            ], $summary);
+
+            $totals['total_billed'] = round($totals['total_billed'] + $summary['total_billed'], 2);
+            $totals['total_paid'] = round($totals['total_paid'] + $summary['total_paid'], 2);
+            $totals['total_remaining'] = round($totals['total_remaining'] + $summary['total_remaining'], 2);
+            $totals['overdue_amount'] = round($totals['overdue_amount'] + $summary['overdue_amount'], 2);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => [
+                'children' => $rows,
+                'totals' => $totals,
+            ],
+        ]);
+    }
+
+    public function parentChildFinance(Request $request, int $student_id)
+    {
+        $user = $request->user();
+        $child = $user->children()->with(['user:id,name,branch_id', 'currentEnrollment'])->where('students.id', $student_id)->first();
+
+        if (!$child) {
+            return response()->json(['status' => 'error', 'message' => 'غير مصرح لك بالوصول إلى بيانات هذا الطالب.'], 403);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $this->buildStudentFinancePayload($child),
+        ]);
+    }
+
+    public function parentSubmitBankTransfer(Request $request, int $student_id)
+    {
+        $user = $request->user();
+        $child = $user->children()->with('user:id,name,branch_id')->where('students.id', $student_id)->first();
+
+        if (!$child) {
+            return response()->json(['status' => 'error', 'message' => 'غير مصرح لك برفع إيصال لهذا الطالب.'], 403);
+        }
+
+        $validated = $request->validate([
+            'invoice_id' => ['nullable', 'exists:student_invoices,id'],
+            'amount' => ['required', 'numeric', 'gt:0'],
+            'transfer_date' => ['nullable', 'date'],
+            'bank_name' => ['required', 'string', 'max:120'],
+            'reference_no' => ['nullable', 'string', 'max:100'],
+            'receipt_image' => ['required', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if (!empty($validated['invoice_id'])) {
+            $belongs = StudentInvoice::withoutGlobalScope('branch_isolation')
+                ->where('id', (int) $validated['invoice_id'])
+                ->where('student_id', $child->id)
+                ->exists();
+            if (!$belongs) {
+                return response()->json(['status' => 'error', 'message' => 'الفاتورة لا تخص هذا الطالب.'], 403);
+            }
+        }
+
+        $path = $request->file('receipt_image')->store('finance/transfers', 'public');
+
+        $submission = $this->paymentService->submitBankTransfer($user, $child, [
+            'invoice_id' => $validated['invoice_id'] ?? null,
+            'amount' => $validated['amount'],
+            'transfer_date' => $validated['transfer_date'] ?? now()->toDateString(),
+            'bank_name' => $validated['bank_name'],
+            'reference_no' => $validated['reference_no'] ?? null,
+            'receipt_image_path' => $path,
+            'notes' => $validated['notes'] ?? null,
+        ]);
+
+        try {
+            $this->autoNotify->notifyBankTransferSubmitted($submission);
+        } catch (\Throwable $e) {
+            // Non-blocking
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'تم رفع إيصال التحويل البنكي بنجاح وهو قيد المراجعة.',
+            'data' => $submission,
+        ], 201);
+    }
+
+    public function studentFinance(Request $request)
+    {
+        $user = $request->user();
+        $student = Student::with(['user:id,name,branch_id', 'currentEnrollment'])
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (!$student) {
+            return response()->json(['status' => 'error', 'message' => 'لم يتم العثور على ملف الطالب.'], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $this->buildStudentFinancePayload($student),
+        ]);
+    }
+
+    private function buildStudentSummary(Student $student): array
+    {
+        $invoices = StudentInvoice::withoutGlobalScope('branch_isolation')
+            ->where('student_id', $student->id)
+            ->where('status', '!=', StudentInvoice::STATUS_CANCELLED)
+            ->get();
+
+        $overdue = round((float) StudentInstallment::withoutGlobalScope('branch_isolation')
+            ->where('student_id', $student->id)
+            ->where('status', StudentInstallment::STATUS_OVERDUE)
+            ->where('remaining_amount', '>', 0)
+            ->sum('remaining_amount'), 2);
+
+        $branchId = (int) ($student->user?->branch_id ?? 0);
+        $setting = $branchId > 0 ? $this->settingsService->getForBranch($branchId) : null;
+
+        return [
+            'total_billed' => round((float) $invoices->sum('net_total'), 2),
+            'total_paid' => round((float) $invoices->sum('paid_total'), 2),
+            'total_remaining' => round((float) $invoices->sum('remaining_balance'), 2),
+            'overdue_amount' => $overdue,
+            'is_result_blocked' => (bool) ($student->currentEnrollment?->is_result_blocked ?? false),
+            'currency_symbol' => $setting?->currency_symbol ?? 'ريال',
+        ];
+    }
+
+    private function buildStudentFinancePayload(Student $student): array
+    {
+        $summary = $this->buildStudentSummary($student);
+        $branchId = (int) ($student->user?->branch_id ?? 0);
+        $setting = $branchId > 0 ? $this->settingsService->getForBranch($branchId) : null;
+
+        $invoices = StudentInvoice::withoutGlobalScope('branch_isolation')
+            ->with([
+                'academicYear:id,name',
+                'installments' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->orderBy('installment_number'),
+            ])
+            ->where('student_id', $student->id)
+            ->where('status', '!=', StudentInvoice::STATUS_CANCELLED)
+            ->orderByDesc('id')
+            ->get();
+
+        $payments = StudentPayment::withoutGlobalScope('branch_isolation')
+            ->where('student_id', $student->id)
+            ->where('status', StudentPayment::STATUS_POSTED)
+            ->orderByDesc('payment_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $transfers = $student->bankTransferSubmissions()
+            ->withoutGlobalScope('branch_isolation')
+            ->orderByDesc('id')
+            ->get();
+
+        return [
+            'student_id' => $student->id,
+            'student_name' => $student->user?->name ?? ('طالب #' . $student->id),
+            'summary' => $summary,
+            'is_result_blocked' => $summary['is_result_blocked'],
+            'currency_symbol' => $summary['currency_symbol'],
+            'bank_accounts' => $setting?->bank_accounts ?? [],
+            'invoices' => $invoices,
+            'payments' => $payments,
+            'bank_transfers' => $transfers,
+        ];
+    }
+}

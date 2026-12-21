@@ -17,4 +17,6 @@ Schedule::command('exams:send-reminders')->dailyAt('13:00');
 Schedule::command('visits:send-reminders')->dailyAt('08:00');
 Schedule::command('notifications:dispatch-scheduled')->everyMinute();
 Schedule::command('notifications:escalate-overdue')->everyFifteenMinutes();
+Schedule::command('finance:evaluate-overdue-holds')->dailyAt('07:30');
+Schedule::command('finance:send-installment-reminders')->dailyAt('08:30');
 Schedule::command('queue:work --stop-when-empty')->everyMinute();

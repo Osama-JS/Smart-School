@@ -751,9 +751,24 @@ class ChairmanDashboardController extends Controller
         usort($alerts, fn (array $a, array $b) => ($severityWeight[$a['severity']] ?? 9) <=> ($severityWeight[$b['severity']] ?? 9));
         $alerts = array_slice($alerts, 0, 10);
 
+        $financeComparison = ['branches' => [], 'grand_totals' => [
+            'total_billed' => 0,
+            'total_collected' => 0,
+            'total_remaining' => 0,
+            'total_overdue' => 0,
+            'collection_rate' => 0,
+            'blocked_students_count' => 0,
+        ]];
+        try {
+            $financeComparison = app(\App\Services\Finance\FinanceReportService::class)->getExecutiveBranchesComparison();
+        } catch (\Throwable $e) {
+            // Non-blocking fallback if finance tables are unavailable
+        }
+
         return [
             'period' => $period,
             'cached_at' => now()->format('H:i:s'),
+            'finance_comparison' => $financeComparison,
             'kpis' => [
                 'branches_total'           => $totalBranches,
                 'branches_active'          => $activeBranches,

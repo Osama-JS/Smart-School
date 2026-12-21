@@ -25,6 +25,7 @@ class DatabaseSeeder extends Seeder
         // المرحلة 2: الفروع (تعتمد عليها باقي البيانات)
         $this->command->info('── المرحلة 2: الفروع ──');
         $this->call(BranchesSeeder::class);
+        $this->call(FinanceDefaultsSeeder::class);
 
         // المرحلة 3: المستخدمون الأساسيون (تعتمد على الفروع والأدوار)
         $this->command->info('── المرحلة 3: المستخدمون الأساسيون ──');

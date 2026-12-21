@@ -141,6 +141,15 @@ const MOBILE_PERMISSION_GROUPS = [
         ],
     },
     {
+        key: 'finance',
+        title: 'النظام المالي للطلاب',
+        dotClass: 'bg-emerald-600',
+        permissions: [
+            'عرض فواتير الطلاب',
+            'مراجعة واعتماد التحويلات البنكية',
+        ],
+    },
+    {
         key: 'hr_self_reports',
         title: 'الطلبات والإجازات والسجل الذاتي والتقارير',
         dotClass: 'bg-amber-500',
@@ -169,6 +178,7 @@ const FALLBACK_MODULE_LABELS = {
     reports: 'التقارير والاجتماعات',
     communications: 'الأخبار والتواصل',
     notifications: 'الإشعارات والاعتمادات',
+    finance: 'النظام المالي للطلاب',
     clinic: 'العيادة المدرسية',
     student_portal: 'بوابة الطالب',
     parent_portal: 'بوابة ولي الأمر',
