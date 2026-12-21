@@ -95,7 +95,7 @@ export default function StudentsCreate({ parents, academicYears, sections }) {
         <AdminLayout activeMenu="الطلاب">
             <Head title="إضافة طالب جديد | النظام الأكاديمي" />
 
-            <div className="max-w-5xl mx-auto animate-fade-in pb-12">
+            <div className="max-w-5xl animate-fade-in pb-12">
                 {/* Header */}
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
@@ -314,7 +314,7 @@ export default function StudentsCreate({ parents, academicYears, sections }) {
 
             {/* Quick Add Parent Modal */}
             <Modal show={isAddParentModalOpen} onClose={() => setIsAddParentModalOpen(false)} maxWidth="md">
-                <div className="bg-white dark:bg-[#121820] rounded-[2rem] overflow-hidden">
+                <div className="bg-white dark:bg-[#121820] rounded-lg overflow-hidden">
                     <div className="px-6 py-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-900/50">
                         <h3 className="text-xl font-black text-slate-800 dark:text-white flex items-center gap-3">
                             <div className="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center">

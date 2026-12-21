@@ -196,20 +196,10 @@ export default function ParentVisits({ auth, visits, students, employees, filter
         <AdminLayout user={auth.user} activeMenu="زيارات أولياء الأمور">
             <Head title="زيارات أولياء الأمور" />
 
-            <div className="max-w-[1600px] mx-auto space-y-6">
+            <div className="max-w-[1600px] space-y-6">
                 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    {/* Visual geometric lines */}
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
                     
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
                         <div>
@@ -619,7 +609,7 @@ export default function ParentVisits({ auth, visits, students, employees, filter
                 ═══════════════════════════════════════════════════════════════ */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/70 backdrop-blur-md overflow-y-auto">
-                    <div className="bg-white dark:bg-[#0f1419] rounded-[2rem] w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 my-auto transform transition-all animate-in fade-in zoom-in-95 duration-300">
+                    <div className="bg-white dark:bg-[#0f1419] rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 my-auto transform transition-all animate-in fade-in zoom-in-95 duration-300">
                         
                         {/* Gradient Header */}
                         <div className="relative overflow-hidden">
@@ -864,14 +854,14 @@ export default function ParentVisits({ auth, visits, students, employees, filter
                 ═══════════════════════════════════════════════════════════════ */}
             {isDeleteModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/70 backdrop-blur-md">
-                    <div className="bg-white dark:bg-[#0f1419] rounded-[2rem] w-full max-w-sm shadow-2xl border border-slate-200/60 dark:border-slate-700/40 transform transition-all animate-in fade-in zoom-in-95 duration-300 overflow-hidden">
+                    <div className="bg-white dark:bg-[#0f1419] rounded-lg w-full max-w-sm shadow-2xl border border-slate-200/60 dark:border-slate-700/40 transform transition-all animate-in fade-in zoom-in-95 duration-300 overflow-hidden">
                         {/* Red accent bar */}
                         <div className="h-1.5 bg-gradient-to-r from-rose-400 via-rose-500 to-rose-600" />
                         
                         <div className="p-8 text-center">
-                            <div className="w-20 h-20 bg-gradient-to-br from-rose-100 to-rose-50 dark:from-rose-500/15 dark:to-rose-500/5 text-rose-500 rounded-[1.5rem] flex items-center justify-center mx-auto mb-6 relative shadow-lg shadow-rose-500/10">
+                            <div className="w-20 h-20 bg-gradient-to-br from-rose-100 to-rose-50 dark:from-rose-500/15 dark:to-rose-500/5 text-rose-500 rounded-lg flex items-center justify-center mx-auto mb-6 relative shadow-lg shadow-rose-500/10">
                                 <Trash2 size={32} className="relative z-10" />
-                                <div className="absolute inset-0 bg-rose-500/10 rounded-[1.5rem] blur-xl animate-pulse" />
+                                <div className="absolute inset-0 bg-rose-500/10 rounded-lg blur-xl animate-pulse" />
                             </div>
                             <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-2">تأكيد الحذف</h3>
                             <p className="text-slate-500 dark:text-slate-400 font-medium mb-8 text-sm leading-relaxed">
@@ -902,7 +892,7 @@ export default function ParentVisits({ auth, visits, students, employees, filter
             {isAchievementModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/70 backdrop-blur-md">
                     <div className="fixed inset-0" onClick={() => setIsAchievementModalOpen(false)} />
-                    <div className="bg-white dark:bg-[#0f1419] rounded-[2rem] w-full max-w-lg shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 relative z-10 transform transition-all animate-in fade-in zoom-in-95 duration-300">
+                    <div className="bg-white dark:bg-[#0f1419] rounded-lg w-full max-w-lg shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 relative z-10 transform transition-all animate-in fade-in zoom-in-95 duration-300">
                         
                         {/* Amber gradient header */}
                         <div className="relative overflow-hidden">
@@ -995,7 +985,7 @@ export default function ParentVisits({ auth, visits, students, employees, filter
             {isViolationModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/70 backdrop-blur-md">
                     <div className="fixed inset-0" onClick={() => setIsViolationModalOpen(false)} />
-                    <div className="bg-white dark:bg-[#0f1419] rounded-[2rem] w-full max-w-lg shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 relative z-10 transform transition-all animate-in fade-in zoom-in-95 duration-300">
+                    <div className="bg-white dark:bg-[#0f1419] rounded-lg w-full max-w-lg shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 relative z-10 transform transition-all animate-in fade-in zoom-in-95 duration-300">
                         
                         {/* Rose gradient header */}
                         <div className="relative overflow-hidden">
@@ -1087,7 +1077,7 @@ export default function ParentVisits({ auth, visits, students, employees, filter
                 ═══════════════════════════════════════════════════════════════ */}
             {viewingVisit && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/70 backdrop-blur-md overflow-y-auto">
-                    <div className="bg-white dark:bg-[#0f1419] rounded-[2rem] w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 my-auto transform transition-all animate-in fade-in zoom-in-95 duration-300">
+                    <div className="bg-white dark:bg-[#0f1419] rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-200/60 dark:border-slate-700/40 my-auto transform transition-all animate-in fade-in zoom-in-95 duration-300">
                         
                         {/* Gradient Header */}
                         <div className="relative overflow-hidden">

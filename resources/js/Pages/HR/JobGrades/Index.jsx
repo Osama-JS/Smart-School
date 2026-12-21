@@ -280,106 +280,84 @@ export default function JobGradesIndex({ jobGrades, allGrades = [], stats, filte
                 </div>
             )}
 
-            {/* Header Section with Brand Colors and Geometric Accent */}
-            <div className="no-print relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none">
-                {/* Brand Line Accent */}
-                <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                
-                {/* Fine abstract geometric background lines */}
-                <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                    <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                        <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                        <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                        <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                    </svg>
-                </div>
-                
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div>
-                        <h1 className="text-2xl md:text-3xl font-black text-dark-900 dark:text-white tracking-tight">الدرجات الوظيفية والصلاحيات</h1>
-                        <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">إدارة الهيكل الهرمي والمسميات الوظيفية للمدرسة</p>
+            {/* Unified Header */}
+            <div className="no-print erp-page-header mb-6">
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <div className="erp-page-header-icon">
+                            <ShieldCheck size={24} strokeWidth={1.8} />
+                        </div>
+                        <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                                    الدرجات الوظيفية والصلاحيات
+                                </h1>
+                                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-primary-50 text-primary-700 border border-primary-200 dark:bg-primary-500/15 dark:text-primary-300 dark:border-primary-500/25 tabular-nums">
+                                    {stats?.total_grades ?? 0} درجة
+                                </span>
+                            </div>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                إدارة الهيكل الهرمي والمسميات الوظيفية للمدرسة
+                            </p>
+                        </div>
                     </div>
+
                     <button
+                        type="button"
                         onClick={openAdd}
-                        className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-2xl hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/10 text-sm font-bold transition-all shrink-0 active:scale-95 self-end sm:self-auto"
+                        className="erp-btn erp-btn-primary shrink-0 self-start sm:self-auto"
                     >
-                        <Plus size={18} /> 
+                        <Plus size={16} />
                         <span>إضافة درجة وظيفية</span>
                     </button>
                 </div>
             </div>
 
             {/* ── Stats Section ── */}
-            <div className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                {/* Stat 1: Total Grades */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820] border border-slate-100 dark:border-slate-800/80 p-6 rounded-3xl shadow-sm hover:shadow-md hover:-translate-y-1.5 transition-all duration-300 group cursor-default">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-400 to-primary-600 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 pointer-events-none" />
-                    <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#1f2937_1.2px,transparent_1.2px)] [background-size:16px_16px] opacity-20 pointer-events-none" />
-                    <div className="absolute -left-6 -top-6 w-24 h-24 bg-primary-500/5 rounded-full blur-xl pointer-events-none" />
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">إجمالي الدرجات الوظيفية</p>
-                            <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-mono tracking-tight">{stats?.total_grades ?? 0}</h3>
-                        </div>
-                        <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 flex items-center justify-center shadow-inner group-hover:scale-110 group-hover:-rotate-3 transition-all">
-                            <ShieldCheck size={22} strokeWidth={2.5} />
-                        </div>
+            <div className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div className="stat-card primary flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي الدرجات الوظيفية</p>
+                        <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{stats?.total_grades ?? 0}</h3>
+                    </div>
+                    <div className="w-10 h-10 rounded-md bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-100 dark:border-primary-500/20 flex items-center justify-center shrink-0">
+                        <ShieldCheck size={19} />
                     </div>
                 </div>
 
-                {/* Stat 2: Average Level */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820] border border-slate-100 dark:border-slate-800/80 p-6 rounded-3xl shadow-sm hover:shadow-md hover:-translate-y-1.5 transition-all duration-300 group cursor-default">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-dark-400 to-dark-600 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 pointer-events-none" />
-                    <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#1f2937_1.2px,transparent_1.2px)] [background-size:16px_16px] opacity-20 pointer-events-none" />
-                    <div className="absolute -left-6 -top-6 w-24 h-24 bg-dark-500/5 rounded-full blur-xl pointer-events-none" />
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">متوسط المستوى الوظيفي</p>
-                            <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-mono tracking-tight">{stats?.average_level ?? 0}</h3>
-                        </div>
-                        <div className="w-12 h-12 rounded-2xl bg-dark-100 dark:bg-dark-900/40 text-dark-700 dark:text-dark-300 flex items-center justify-center shadow-inner group-hover:scale-110 group-hover:-rotate-3 transition-all">
-                            <Star size={22} strokeWidth={2.5} className="fill-current" />
-                        </div>
+                <div className="stat-card accent flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">متوسط المستوى الوظيفي</p>
+                        <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{stats?.average_level ?? 0}</h3>
+                    </div>
+                    <div className="w-10 h-10 rounded-md bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-500/20 flex items-center justify-center shrink-0">
+                        <Star size={19} />
                     </div>
                 </div>
 
-                {/* Stat 3: Total Employees */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820] border border-slate-100 dark:border-slate-800/80 p-6 rounded-3xl shadow-sm hover:shadow-md hover:-translate-y-1.5 transition-all duration-300 group cursor-default">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-emerald-400 to-emerald-600 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 pointer-events-none" />
-                    <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#1f2937_1.2px,transparent_1.2px)] [background-size:16px_16px] opacity-20 pointer-events-none" />
-                    <div className="absolute -left-6 -top-6 w-24 h-24 bg-emerald-500/5 rounded-full blur-xl pointer-events-none" />
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">الموظفون المسجلون بالدرجات</p>
-                            <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-mono tracking-tight">{stats?.total_employees ?? 0}</h3>
-                        </div>
-                        <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shadow-inner group-hover:scale-110 group-hover:-rotate-3 transition-all">
-                            <Users size={22} strokeWidth={2.5} />
-                        </div>
+                <div className="stat-card success flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">الموظفون المسجلون بالدرجات</p>
+                        <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{stats?.total_employees ?? 0}</h3>
+                    </div>
+                    <div className="w-10 h-10 rounded-md bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-500/20 flex items-center justify-center shrink-0">
+                        <Users size={19} />
                     </div>
                 </div>
 
-                {/* Stat 4: Max Level */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820] border border-slate-100 dark:border-slate-800/80 p-6 rounded-3xl shadow-sm hover:shadow-md hover:-translate-y-1.5 transition-all duration-300 group cursor-default">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-accent-400 to-accent-600 scale-x-0 group-hover:scale-x-100 transition-transform duration-300 pointer-events-none" />
-                    <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#1f2937_1.2px,transparent_1.2px)] [background-size:16px_16px] opacity-20 pointer-events-none" />
-                    <div className="absolute -left-6 -top-6 w-24 h-24 bg-accent-500/5 rounded-full blur-xl pointer-events-none" />
-                    <div className="flex items-center justify-between">
-                        <div>
-                            <p className="text-xs font-bold text-slate-400 dark:text-slate-500">أعلى مستوى وظيفي</p>
-                            <h3 className="text-2xl font-black text-slate-800 dark:text-white mt-1 font-mono tracking-tight">{stats?.max_level ?? 0}</h3>
-                        </div>
-                        <div className="w-12 h-12 rounded-2xl bg-accent-50 dark:bg-accent-950/30 text-accent-600 dark:text-accent-400 flex items-center justify-center shadow-inner group-hover:scale-110 group-hover:-rotate-3 transition-all">
-                            <Award size={22} strokeWidth={2.5} />
-                        </div>
+                <div className="stat-card danger flex items-center justify-between gap-3">
+                    <div>
+                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400">أعلى مستوى وظيفي</p>
+                        <h3 className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">{stats?.max_level ?? 0}</h3>
+                    </div>
+                    <div className="w-10 h-10 rounded-md bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-100 dark:border-rose-500/20 flex items-center justify-center shrink-0">
+                        <Award size={19} />
                     </div>
                 </div>
             </div>
 
             {/* ── Search & Filter Panel ── */}
-            <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 rounded-3xl p-5 shadow-sm mb-6 no-print">
+            <div className="erp-card p-4 mb-6 no-print">
                 {/* Search and Toggle Filters */}
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="relative flex-1 max-w-md group">

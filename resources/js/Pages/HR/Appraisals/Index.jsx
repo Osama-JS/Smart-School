@@ -71,7 +71,7 @@ function AppraisalCard({ appraisal, statusConfig, index }) {
 
     return (
         <div
-            className="group relative bg-white dark:bg-[#121820]/70 rounded-[22px] border border-slate-100/80 dark:border-slate-800/60 shadow-sm hover:shadow-xl hover:shadow-primary-500/[0.04] transition-all duration-500 hover:-translate-y-1 overflow-hidden"
+            className="group relative bg-white dark:bg-[#121820]/70 rounded-lg border border-slate-100/80 dark:border-slate-800/60 shadow-sm hover:shadow-xl hover:shadow-primary-500/[0.04] transition-all duration-500 hover:-translate-y-1 overflow-hidden"
             style={{ animationDelay: `${index * 60}ms` }}
         >
             {/* Top accent */}
@@ -247,7 +247,7 @@ export default function AppraisalsIndex({ appraisals, activeCycles, employeesLis
         <AdminLayout activeMenu="تقييمات الأداء">
             <Head title="تقييمات الأداء | النظام الإداري" />
 
-            <div className="max-w-7xl mx-auto space-y-7 animate-fade-in">
+            <div className="space-y-7 animate-fade-in">
                 {/* Flash */}
                 {flash?.success && (
                     <div className="flex items-center gap-3 bg-emerald-50/80 dark:bg-emerald-500/10 backdrop-blur border border-emerald-200/60 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-5 py-3.5 rounded-2xl text-sm font-semibold animate-slide-down shadow-sm">
@@ -267,16 +267,8 @@ export default function AppraisalsIndex({ appraisals, activeCycles, employeesLis
                 )}
 
                 {/* ── Hero Header ── */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/80 via-white to-violet-50/30 dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-violet-500/5 border border-primary-100/70 dark:border-primary-500/10 rounded-[28px] p-7 md:p-9 shadow-sm dark:shadow-none">
+                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/80 via-white to-violet-50/30 dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-violet-500/5 border border-primary-100/70 dark:border-primary-500/10 rounded-lg p-7 md:p-9 shadow-sm dark:shadow-none">
                     <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-400 via-primary-600 to-violet-500" />
-                    <div className="absolute inset-0 opacity-[0.04] dark:opacity-[0.03] pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <path d="M-50 160 C 200 60, 300 220, 500 160 C 700 100, 800 260, 950 160" stroke="currentColor" strokeWidth="1.5" className="text-violet-500" />
-                            <circle cx="200" cy="80" r="60" className="fill-primary-500" />
-                            <circle cx="600" cy="140" r="40" className="fill-violet-500" />
-                        </svg>
-                    </div>
 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
@@ -325,7 +317,7 @@ export default function AppraisalsIndex({ appraisals, activeCycles, employeesLis
 
                 {/* ── Active Cycles Banner ── */}
                 {activeCycles && activeCycles.length > 0 && (
-                    <div className="relative bg-gradient-to-r from-emerald-50/90 to-emerald-100/30 dark:from-emerald-500/10 dark:to-emerald-500/5 border border-emerald-200/60 dark:border-emerald-500/20 rounded-[22px] p-5 overflow-hidden">
+                    <div className="relative bg-gradient-to-r from-emerald-50/90 to-emerald-100/30 dark:from-emerald-500/10 dark:to-emerald-500/5 border border-emerald-200/60 dark:border-emerald-500/20 rounded-lg p-5 overflow-hidden">
                         <div className="absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-500" />
                         <div className="absolute top-4 left-4">
                             <span className="relative flex h-2.5 w-2.5">
@@ -388,7 +380,7 @@ export default function AppraisalsIndex({ appraisals, activeCycles, employeesLis
                             iconColor: 'text-emerald-500', accent: 'from-emerald-500/5 to-transparent'
                         },
                     ].map((stat, i) => (
-                        <div key={i} className="relative bg-white dark:bg-[#121820]/60 p-5 rounded-[22px] border border-slate-100/80 dark:border-slate-800/50 shadow-sm flex items-center gap-4 transition-all hover:shadow-lg hover:-translate-y-1 overflow-hidden group">
+                        <div key={i} className="relative bg-white dark:bg-[#121820]/60 p-5 rounded-lg border border-slate-100/80 dark:border-slate-800/50 shadow-sm flex items-center gap-4 transition-all hover:shadow-lg hover:-translate-y-1 overflow-hidden group">
                             <div className={`absolute inset-0 bg-gradient-to-br ${stat.accent} opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
                             <div className={`relative w-11 h-11 rounded-2xl ${stat.iconBg} flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform duration-300`}>
                                 <stat.icon className={stat.iconColor} size={22} />
@@ -487,7 +479,7 @@ export default function AppraisalsIndex({ appraisals, activeCycles, employeesLis
 
                 {/* ── Table View ── */}
                 {viewMode === 'table' && (
-                    <div className="bg-white dark:bg-[#121820]/60 rounded-[22px] border border-slate-100/80 dark:border-slate-800/50 shadow-sm overflow-hidden relative">
+                    <div className="bg-white dark:bg-[#121820]/60 rounded-lg border border-slate-100/80 dark:border-slate-800/50 shadow-sm overflow-hidden relative">
                         <div className="absolute top-0 right-0 left-0 h-[2px] bg-gradient-to-r from-transparent via-primary-500/20 to-transparent" />
 
                         <div className="overflow-x-auto">
@@ -714,7 +706,7 @@ export default function AppraisalsIndex({ appraisals, activeCycles, employeesLis
 // ─── Empty States ─────────────────────────────────────────────────────────────
 function EmptyState({ filter, statusConfig }) {
     return (
-        <div className="bg-white dark:bg-[#121820]/60 rounded-[28px] border border-slate-100 dark:border-slate-800 p-16 text-center">
+        <div className="bg-white dark:bg-[#121820]/60 rounded-lg border border-slate-100 dark:border-slate-800 p-16 text-center">
             <div className="flex flex-col items-center gap-5">
                 <div className="w-20 h-20 rounded-3xl bg-gradient-to-br from-slate-100 to-slate-50 dark:from-slate-800 dark:to-slate-900 flex items-center justify-center">
                     <Star size={36} className="text-slate-300 dark:text-slate-600" />

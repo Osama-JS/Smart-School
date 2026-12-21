@@ -443,16 +443,7 @@ export default function ReviewReport({ auth, report }) {
             <div className="py-12" style={{ direction: 'rtl' }}>
                 <div className="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
 
-                    <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-
-                        <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                            <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                                <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                                <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                            </svg>
-                        </div>
+                    <div className="erp-page-header">
 
                         <div className="relative z-10">
                             <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -500,7 +491,7 @@ export default function ReviewReport({ auth, report }) {
 
                     {/* Report Meta Data (Smart Widgets) */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
-                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                        <div className="bg-white dark:bg-slate-900 p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                             <div className="flex items-start gap-5">
                                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-2xl group-hover:scale-110 transition-transform"><User size={24} /></div>
                                 <div>
@@ -509,7 +500,7 @@ export default function ReviewReport({ auth, report }) {
                                 </div>
                             </div>
                         </div>
-                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                        <div className="bg-white dark:bg-slate-900 p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                             <div className="flex items-start gap-5">
                                 <div className="p-4 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-2xl group-hover:scale-110 transition-transform"><Briefcase size={24} /></div>
                                 <div>
@@ -518,7 +509,7 @@ export default function ReviewReport({ auth, report }) {
                                 </div>
                             </div>
                         </div>
-                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                        <div className="bg-white dark:bg-slate-900 p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                             <div className="flex items-start gap-5">
                                 <div className="p-4 bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400 rounded-2xl group-hover:scale-110 transition-transform"><Calendar size={24} /></div>
                                 <div>
@@ -527,7 +518,7 @@ export default function ReviewReport({ auth, report }) {
                                 </div>
                             </div>
                         </div>
-                        <div className="bg-white dark:bg-slate-900 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                        <div className="bg-white dark:bg-slate-900 p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                             <div className="flex items-start gap-5">
                                 <div className="p-4 bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400 rounded-2xl group-hover:scale-110 transition-transform"><FileText size={24} /></div>
                                 <div>
@@ -539,7 +530,7 @@ export default function ReviewReport({ auth, report }) {
                     </div>
 
                     {/* Report Data */}
-                    <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden relative">
+                    <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden relative">
                         <div className="absolute top-0 right-0 w-full h-1 bg-gradient-to-r from-primary-500 to-indigo-500" />
 
                         <div className="p-6 md:p-10 border-b border-slate-100 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-800/30 flex items-center gap-3">
@@ -577,7 +568,7 @@ export default function ReviewReport({ auth, report }) {
 
                     {/* Manager Review Action */}
                     {(report.reviewer_id === null || report.status === 'pending') && auth.user.id !== report.submitter_id ? (
-                        <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-primary-200 dark:border-primary-900/50 shadow-2xl shadow-primary-500/10 overflow-hidden relative">
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-primary-200 dark:border-primary-900/50 shadow-2xl shadow-primary-500/10 overflow-hidden relative">
                             <div className="absolute top-0 right-0 w-full h-1.5 bg-gradient-to-r from-primary-500 via-indigo-500 to-purple-500"></div>
                             <div className="p-6 md:p-10 border-b border-slate-100 dark:border-slate-800/50 flex items-center gap-3">
                                 <AlertCircle className="text-primary-500" size={24} />
@@ -638,7 +629,7 @@ export default function ReviewReport({ auth, report }) {
                             </div>
                         </div>
                     ) : (
-                        <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200/50 dark:border-slate-800 shadow-xl overflow-hidden">
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/50 dark:border-slate-800 shadow-xl overflow-hidden">
                             <div className="p-6 md:p-8 border-b border-slate-100 dark:border-slate-800/50 flex items-center gap-3 bg-slate-50/50 dark:bg-slate-800/30">
                                 <CheckCircle className="text-emerald-500" size={24} />
                                 <h3 className="text-xl font-black text-slate-900 dark:text-white">حالة ونتيجة المراجعة</h3>

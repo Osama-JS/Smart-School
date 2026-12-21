@@ -101,7 +101,7 @@ export default function Create({ divisions, students: initialStudents, filters }
         <AdminLayout>
             <Head title="التحضير اليومي اليدوي" />
 
-            <div className="max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 
                 {/* Header Section */}
                 <div className="bg-white dark:bg-[#121820]/60 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm p-6">

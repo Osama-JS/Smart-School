@@ -77,11 +77,11 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
         <AdminLayout user={auth.user} activeMenu="المكتبة الرقمية">
             <Head title="مكتبتي الرقمية" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 pb-24 animate-fade-in">
+            <div className="max-w-[1400px] space-y-8 pb-24 animate-fade-in">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
                 {/* Modern Header Section */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-primary-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -98,7 +98,7 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-6 bg-slate-50 dark:bg-slate-900/50 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center gap-6 bg-slate-50 dark:bg-slate-900/50 p-6 rounded-lg border border-slate-100 dark:border-slate-800">
                             <div className="text-center px-4 border-l border-slate-200 dark:border-slate-700">
                                 <p className="text-sm font-bold text-slate-500 mb-1">إجمالي المراجع</p>
                                 <div className="flex items-center justify-center gap-2">
@@ -118,7 +118,7 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
                 </div>
 
                 {/* Filter Section */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2.5rem] p-5 sm:p-6 mb-8 shadow-sm">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-5 sm:p-6 mb-8 shadow-sm">
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="relative flex-1 max-w-xl group">
                             <div className="absolute inset-y-0 right-0 flex items-center pr-5 pointer-events-none text-slate-400 group-focus-within:text-primary-600 transition-colors">
@@ -218,7 +218,7 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
 
                 {/* Content */}
                 {itemsData.length === 0 ? (
-                    <div className="bg-white dark:bg-[#1e293b] border border-dashed border-slate-200 dark:border-slate-700 rounded-[3rem] p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[400px]">
+                    <div className="bg-white dark:bg-[#1e293b] border border-dashed border-slate-200 dark:border-slate-700 rounded-lg p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[400px]">
                         <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6">
                             <Sparkles className="w-10 h-10 text-slate-400 dark:text-slate-500" />
                         </div>
@@ -237,11 +237,11 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
                         {viewMode === 'cards' ? (
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                                 {itemsData.map(item => (
-                                    <div key={item.id} className="group bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-[2rem] p-4 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col">
+                                    <div key={item.id} className="group bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-lg p-4 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 relative overflow-hidden flex flex-col">
                                         <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/5 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-500 pointer-events-none" />
                                         
                                         {/* Thumbnail Cover */}
-                                        <div className="relative w-full h-40 rounded-[1.5rem] bg-slate-100 dark:bg-slate-800 overflow-hidden mb-4 border border-slate-200/50 dark:border-slate-700/50 group-hover:border-primary-500/30 transition-colors">
+                                        <div className="relative w-full h-40 rounded-lg bg-slate-100 dark:bg-slate-800 overflow-hidden mb-4 border border-slate-200/50 dark:border-slate-700/50 group-hover:border-primary-500/30 transition-colors">
                                             {item.thumbnail_url ? (
                                                 <img src={item.thumbnail_url} alt={item.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
                                             ) : (
@@ -312,7 +312,7 @@ export default function StudentLibrary({ auth, items, subjects, stats, filters, 
                                 ))}
                             </div>
                         ) : (
-                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2rem] overflow-hidden shadow-sm">
+                            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden shadow-sm">
                                 <div className="overflow-x-auto">
                                     <table className="w-full text-right border-collapse">
                                         <thead>

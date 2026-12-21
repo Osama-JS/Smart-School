@@ -237,7 +237,7 @@ export default function EmployeeLeaves({ employeesData, kpis, departmentChartDat
         <AdminLayout activeMenu="التقارير">
             <Head title="تقرير إجازات الموظفين" />
 
-            <div className="bg-slate-50/50 min-h-[calc(100vh-4rem)] p-4 sm:p-6 lg:p-8 font-cairo print:bg-white print:p-0">
+            <div className="bg-slate-50/50 min-h-[calc(100vh-4rem)] font-cairo print:bg-white print:p-0">
                 <div className="space-y-6">
                 <div className="print:hidden relative overflow-hidden bg-white p-6 rounded-2xl shadow-sm border border-slate-200 mb-2 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-5">
                     {/* Decorative Top Line */}

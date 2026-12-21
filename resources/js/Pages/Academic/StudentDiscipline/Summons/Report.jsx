@@ -214,12 +214,12 @@ export default function Report({ summons, filters }) {
         <AdminLayout activeMenu="استدعاء أولياء الأمور">
             <Head title="كشف استدعاء أولياء الأمور" />
 
-            <div className="p-6">
+            <div className="space-y-6">
                 <div className="max-w-7xl mx-auto space-y-6">
                     
                     {/* Header */}
-                    <div className="relative overflow-hidden bg-gradient-to-br from-slate-50/70 via-white to-white dark:from-slate-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-slate-100 dark:border-slate-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-slate-600 via-slate-700 to-slate-800" />
+                    <div className="erp-page-header">
+                        
                         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                             <div className="flex items-center gap-4">
                                 <div className="w-14 h-14 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-200 rounded-2xl flex items-center justify-center shadow border border-slate-100 dark:border-slate-700">

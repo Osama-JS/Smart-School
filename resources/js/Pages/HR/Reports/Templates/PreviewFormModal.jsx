@@ -75,7 +75,7 @@ export default function PreviewFormModal({ template, onClose }) {
     const renderPeriodSelector = () => {
         if (template.period_type === 'daily') {
             return (
-                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-[1.5rem] border border-slate-200/60 dark:border-slate-700/50">
+                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-lg border border-slate-200/60 dark:border-slate-700/50">
                     <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
                         <CalendarIcon size={18} className="text-primary-500" />
                         تاريخ التقرير اليومي <span className="text-rose-500">*</span>
@@ -90,7 +90,7 @@ export default function PreviewFormModal({ template, onClose }) {
         
         if (template.period_type === 'monthly') {
             return (
-                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-[1.5rem] border border-slate-200/60 dark:border-slate-700/50">
+                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-lg border border-slate-200/60 dark:border-slate-700/50">
                     <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
                         <CalendarRange size={18} className="text-primary-500" />
                         شهر التقرير <span className="text-rose-500">*</span>
@@ -102,7 +102,7 @@ export default function PreviewFormModal({ template, onClose }) {
 
         if (template.period_type === 'weekly' || template.period_type === 'custom' || template.period_type === 'quarterly' || template.period_type === 'yearly') {
             return (
-                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-[1.5rem] border border-slate-200/60 dark:border-slate-700/50">
+                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 p-6 rounded-lg border border-slate-200/60 dark:border-slate-700/50">
                     <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
                         <CalendarRange size={18} className="text-primary-500" />
                         {template.period_type === 'weekly' ? 'تحديد الأسبوع (من - إلى)' : 'الفترة الزمنية للتقرير'} <span className="text-rose-500">*</span>
@@ -550,7 +550,7 @@ export default function PreviewFormModal({ template, onClose }) {
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-            <div className="relative bg-slate-50 dark:bg-slate-900 w-full max-w-5xl rounded-[32px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
+            <div className="relative bg-slate-50 dark:bg-slate-900 w-full max-w-5xl rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
                 <div className="p-6 md:p-8 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900 z-10 sticky top-0 shadow-sm">
                     <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-100 dark:border-indigo-500/20 shadow-inner">
@@ -572,7 +572,7 @@ export default function PreviewFormModal({ template, onClose }) {
                         
                         <div className="space-y-6">
                             {(template?.fields || []).map((field, idx) => (
-                                <div key={idx} className="bg-white dark:bg-slate-800/50 p-6 rounded-[1.5rem] border border-slate-200 dark:border-slate-700/50 shadow-sm">
+                                <div key={idx} className="bg-white dark:bg-slate-800/50 p-6 rounded-lg border border-slate-200 dark:border-slate-700/50 shadow-sm">
                                     <label className="block text-sm font-black text-slate-800 dark:text-slate-200 mb-3 flex items-center gap-2">
                                         <div className="w-1.5 h-4 bg-primary-500 rounded-full" />
                                         {field.name}

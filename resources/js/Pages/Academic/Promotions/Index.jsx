@@ -175,48 +175,39 @@ export default function PromotionsIndex({ academicYears, sections }) {
         <AdminLayout activeMenu="الترفيع الجماعي">
             <Head title="الترفيع الجماعي للطلاب | النظام الأكاديمي" />
 
-            <div className="p-6 space-y-6 max-w-7xl mx-auto">
+            <div className="space-y-6 animate-fade-in">
 
                 {/* Flash Messages */}
                 {flash?.success && (
-                    <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-6 py-4 rounded-3xl text-sm font-bold shadow-sm animate-in fade-in slide-in-from-top-4 duration-500">
-                        <div className="p-2 bg-emerald-500/20 rounded-xl">
-                            <CheckCircle2 size={20} className="text-emerald-600 dark:text-emerald-400" />
+                    <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-4 py-3 rounded-lg text-sm font-bold">
+                        <div className="p-1.5 bg-emerald-500/15 rounded-md">
+                            <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400" />
                         </div>
                         {flash.success}
                     </div>
                 )}
                 {flash?.error && (
-                    <div className="flex items-center gap-3 bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 px-6 py-4 rounded-3xl text-sm font-bold shadow-sm animate-in fade-in slide-in-from-top-4 duration-500">
-                        <div className="p-2 bg-rose-500/20 rounded-xl">
-                            <XCircle size={20} className="text-rose-600 dark:text-rose-400" />
+                    <div className="flex items-center gap-3 bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-400 px-4 py-3 rounded-lg text-sm font-bold">
+                        <div className="p-1.5 bg-rose-500/15 rounded-md">
+                            <XCircle size={18} className="text-rose-600 dark:text-rose-400" />
                         </div>
                         {flash.error}
                     </div>
                 )}
 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-indigo-50/70 via-white to-white dark:from-indigo-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-indigo-100 dark:border-indigo-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-600" />
-                    
-                    {/* Geometric background */}
-                    <div className="absolute inset-0 opacity-[0.07] pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-indigo-600" />
-                            <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-indigo-500" fill="none" />
-                            <circle cx="200" cy="80" r="5" className="fill-indigo-500" />
-                            <circle cx="600" cy="140" r="7" className="fill-purple-400" />
-                            <circle cx="400" cy="50" r="3" className="fill-indigo-300" />
-                        </svg>
-                    </div>
-                    
-                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                        <div>
-                            <h1 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white tracking-tight">الترفيع الجماعي للطلاب</h1>
-                            <p className="text-indigo-700/80 dark:text-indigo-300/80 mt-2 text-sm font-semibold flex items-center gap-2">
-                                <ArrowUpCircle className="w-4 h-4" />
-                                نقل الطلاب الناجحين إلى العام الدراسي الجديد بضغطة واحدة
-                            </p>
+                <div className="erp-page-header">
+                    <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                        <div className="flex items-center gap-4">
+                            <div className="erp-page-header-icon">
+                                <ArrowUpCircle size={24} strokeWidth={1.8} />
+                            </div>
+                            <div>
+                                <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">الترفيع الجماعي للطلاب</h1>
+                                <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                    نقل الطلاب الناجحين إلى العام الدراسي الجديد بضغطة واحدة
+                                </p>
+                            </div>
                         </div>
 
                         {/* Quick Stats */}

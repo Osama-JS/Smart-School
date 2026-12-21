@@ -186,48 +186,37 @@ export default function CertificatesIndex({
         <AdminLayout activeMenu="إصدار الشهادات">
             <Head title="مركز إصدار الشهادات | النظام الأكاديمي" />
 
-            <div className="max-w-7xl mx-auto space-y-6 pb-12 animate-fade-in">
-                {/* Executive Hero Header (Logo-Harmonized Palette) */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-[#f7fbe9] via-white to-red-50/35 dark:from-slate-900 dark:via-slate-900 dark:to-lime-950/25 border border-lime-200/70 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div
-                        className="absolute top-0 right-0 left-0 h-1.5"
-                        style={{ background: 'linear-gradient(to left, #18181b 0%, #18181b 20%, #dc2626 20%, #dc2626 42%, #84b819 42%, #4d7c0f 100%)' }}
-                    />
-                    <div className="absolute -left-16 -top-16 w-56 h-56 rounded-full bg-[#84b819]/15 blur-3xl pointer-events-none" />
-                    <div className="absolute -right-12 -bottom-20 w-56 h-56 rounded-full bg-[#dc2626]/10 blur-3xl pointer-events-none" />
-
-                    <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-6 pb-12 animate-fade-in">
+                {/* Unified Header */}
+                <div className="erp-page-header">
+                    <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div className="flex items-start sm:items-center gap-4">
-                            <div className="w-16 h-16 shrink-0 rounded-2xl bg-gradient-to-br from-[#4d7c0f] to-[#84b819] text-white flex items-center justify-center shadow-lg shadow-lime-700/25 ring-4 ring-lime-500/15">
-                                <Award size={32} />
+                            <div className="erp-page-header-icon">
+                                <Award size={24} strokeWidth={1.8} />
                             </div>
-                            <div className="space-y-1.5">
-                                <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[11px] font-black bg-[#f7fbe9] text-[#4d7c0f] border border-[#84b819]/40 dark:bg-lime-500/15 dark:text-lime-300 dark:border-lime-500/30">
-                                    <Sparkles size={12} className="text-[#dc2626] dark:text-red-400" />
-                                    الشؤون الأكاديمية • الشهادات والنتائج
-                                </div>
-                                <h1 className="text-2xl md:text-3xl font-black text-zinc-900 dark:text-white tracking-tight">
+                            <div className="space-y-1">
+                                <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
                                     مركز إصدار وطباعة الشهادات
                                 </h1>
-                                <p className="text-sm font-medium text-zinc-500 dark:text-slate-400">
-                                    استعراض وطباعة الشهادات الشهرية والفصلية للطلاب بشكل فردي، أو تصدير PDF، أو طباعة شعبة كاملة بضغطة واحدة.
+                                <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400">
+                                    استعراض وطباعة الشهادات الشهرية والفصلية للطلاب بشكل فردي، أو تصدير PDF، أو طباعة شعبة كاملة.
                                 </p>
 
                                 {selectedDivisionObj && (
-                                    <div className="flex flex-wrap items-center gap-2 pt-1">
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-white/95 dark:bg-slate-800 border border-lime-200/80 dark:border-slate-700 text-zinc-800 dark:text-slate-200 shadow-xs">
-                                            <Users size={13} className="text-[#4d7c0f] dark:text-lime-400" />
+                                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                                            <Users size={12} className="text-primary-600 dark:text-primary-400" />
                                             {selectedDivisionObj.grade?.name} - {selectedDivisionObj.name}
                                         </span>
                                         {selectedSemesterObj && (
-                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-white/95 dark:bg-slate-800 border border-lime-200/80 dark:border-slate-700 text-zinc-800 dark:text-slate-200 shadow-xs">
-                                                <GraduationCap size={13} className="text-[#dc2626] dark:text-red-400" />
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                                                <GraduationCap size={12} className="text-primary-600 dark:text-primary-400" />
                                                 {selectedSemesterObj.name}
                                             </span>
                                         )}
                                         {isMonthly && selectedPeriodObj && (
-                                            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-black bg-white/95 dark:bg-slate-800 border border-lime-200/80 dark:border-slate-700 text-zinc-800 dark:text-slate-200 shadow-xs">
-                                                <Calendar size={13} className="text-[#84b819]" />
+                                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                                                <Calendar size={12} className="text-primary-600 dark:text-primary-400" />
                                                 {selectedPeriodObj.month_name}
                                             </span>
                                         )}
@@ -236,13 +225,13 @@ export default function CertificatesIndex({
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3 shrink-0">
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
                             {canOpenBatch ? (
                                 <a
                                     href={buildBatchUrl()}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-2xl text-sm font-black bg-gradient-to-l from-[#4d7c0f] to-[#65a30d] hover:from-[#3f6212] hover:to-[#4d7c0f] text-white shadow-lg shadow-lime-700/25 hover:-translate-y-0.5 transition-all"
+                                    className="erp-btn erp-btn-primary"
                                 >
                                     <Layers size={18} />
                                     <span>طباعة شهادات الشعبة كاملة</span>

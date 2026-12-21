@@ -1175,13 +1175,11 @@ export default function StudentsIndex({
 
             <div className="space-y-6 animate-fade-in">
                 {/* Header & Actions */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/80 via-white to-emerald-50/40 dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/15 rounded-3xl p-6 md:p-7 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-500 via-emerald-500 to-primary-700" />
-                    
+                <div className="erp-page-header">
                     <div className="relative z-10 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-5">
                         <div className="flex items-center gap-4">
-                            <div className="w-14 h-14 bg-gradient-to-br from-primary-500 to-primary-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-primary-500/25 shrink-0">
-                                <GraduationCap size={28} strokeWidth={1.7} />
+                            <div className="erp-page-header-icon">
+                                <GraduationCap size={24} strokeWidth={1.8} />
                             </div>
                             <div>
                                 <div className="flex flex-wrap items-center gap-2.5">

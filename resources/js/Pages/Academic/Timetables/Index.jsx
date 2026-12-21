@@ -145,22 +145,10 @@ export default function TimetableIndex({ academicYears, sections, periods, timet
         <AdminLayout activeMenu="الجدول الدراسي">
             <Head title="الجدول الدراسي | النظام الأكاديمي" />
 
-            <div className="max-w-7xl mx-auto space-y-6 animate-fade-in pb-12">
+            <div className="space-y-6 animate-fade-in pb-12">
                 
                 {/* Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    {/* Fine abstract geometric background lines */}
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                            <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
 
                     <div className="relative z-10 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
                         <div className="flex items-center gap-4">
@@ -405,7 +393,7 @@ export default function TimetableIndex({ academicYears, sections, periods, timet
 
             {/* Assignment Modal */}
             <Modal show={isModalOpen} onClose={() => setIsModalOpen(false)} maxWidth="md">
-                <div className="relative bg-white dark:bg-dark-900 rounded-[2rem] shadow-2xl w-full overflow-hidden border border-dark-100 dark:border-dark-800 transform transition-all">
+                <div className="relative bg-white dark:bg-dark-900 rounded-lg shadow-2xl w-full overflow-hidden border border-dark-100 dark:border-dark-800 transform transition-all">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-500 via-primary-400 to-primary-600" />
                     <div className="p-6 md:p-8">
                         <div className="flex items-center justify-between mb-8 pb-4 border-b border-dark-100 dark:border-dark-800">

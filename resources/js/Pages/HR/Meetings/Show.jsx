@@ -140,7 +140,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
             {isLiveMode && (
                 <div className="fixed inset-0 z-50 bg-[#0b1120] flex flex-col overflow-hidden text-white print:hidden">
                     {/* Top Bar */}
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 p-4 sm:p-6 border-b border-white/10 bg-white/5 backdrop-blur-xl">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-white/10 bg-white/5 backdrop-blur-xl">
                         <div className="flex items-center gap-3 sm:gap-4 min-w-0">
                             <div className="relative flex items-center justify-center w-4 h-4 shrink-0">
                                 <div className="absolute w-full h-full bg-red-500 rounded-full animate-ping opacity-75"></div>
@@ -247,7 +247,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
             <div className="p-6 print:hidden">
                 <div className="max-w-5xl mx-auto space-y-6">
                     {/* Premium Header */}
-                    <div className="relative overflow-hidden bg-white dark:bg-dark-900 border border-dark-200/60 dark:border-dark-800 rounded-[2rem] p-8 md:p-10 shadow-xl shadow-dark-200/20 dark:shadow-none">
+                    <div className="relative overflow-hidden bg-white dark:bg-dark-900 border border-dark-200/60 dark:border-dark-800 rounded-lg p-8 md:p-10 shadow-xl shadow-dark-200/20 dark:shadow-none">
                         <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600" />
                         <div className="absolute -top-32 -right-32 w-64 h-64 bg-primary-500/10 blur-[80px] rounded-full pointer-events-none" />
                         <div className="absolute -bottom-32 -left-32 w-64 h-64 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
@@ -342,7 +342,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                 <>
                                     {/* Info Grid (Smart Widgets) */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-[2rem] border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-lg border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                                             <div className="flex items-start gap-5">
                                                 <div className="p-4 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded-2xl group-hover:scale-110 transition-transform"><Calendar size={24} /></div>
                                                 <div>
@@ -351,7 +351,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-[2rem] border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-lg border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                                             <div className="flex items-start gap-5">
                                                 <div className="p-4 bg-accent-50 dark:bg-accent-900/20 text-accent-600 dark:text-accent-400 rounded-2xl group-hover:scale-110 transition-transform"><Clock size={24} /></div>
                                                 <div>
@@ -360,7 +360,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-[2rem] border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-lg border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                                             <div className="flex items-start gap-5">
                                                 <div className="p-4 bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400 rounded-2xl group-hover:scale-110 transition-transform"><MapPin size={24} /></div>
                                                 <div>
@@ -369,7 +369,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                                 </div>
                                             </div>
                                         </div>
-                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-[2rem] border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
+                                        <div className="bg-white dark:bg-dark-900 p-6 rounded-lg border border-dark-100 dark:border-dark-800 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all group">
                                             <div className="flex items-start gap-5">
                                                 <div className="p-4 bg-primary-50 dark:bg-primary-900/20 text-primary-600 dark:text-primary-400 rounded-2xl group-hover:scale-110 transition-transform"><Users size={24} /></div>
                                                 <div>
@@ -381,7 +381,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
                                     </div>
 
                                     {/* Agenda Timeline */}
-                                    <div className="bg-white dark:bg-dark-900 rounded-[2rem] p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
+                                    <div className="bg-white dark:bg-dark-900 rounded-lg p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
                                         <h3 className="text-xl font-black text-dark-900 dark:text-white mb-8 flex items-center gap-3">
                                             <div className="w-10 h-10 rounded-xl bg-dark-50 dark:bg-dark-800 flex items-center justify-center text-dark-500 dark:text-dark-400">
                                                 <Clock size={20} />
@@ -414,7 +414,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
 
                             {/* AGENDA TAB */}
                             {activeTab === 'agenda' && (
-                                <div className="bg-white dark:bg-dark-900 rounded-[2rem] p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
+                                <div className="bg-white dark:bg-dark-900 rounded-lg p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
                                     <div className="flex items-center gap-4 mb-8">
                                         <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-600 flex items-center justify-center">
                                             <CheckSquare size={24} />
@@ -442,7 +442,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
 
                             {/* OUTCOMES TAB */}
                             {activeTab === 'outcomes' && (
-                                <div className="bg-white dark:bg-dark-900 rounded-[2rem] p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
+                                <div className="bg-white dark:bg-dark-900 rounded-lg p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
                                     <div className="flex items-center gap-4 mb-8">
                                         <div className="w-12 h-12 rounded-2xl bg-accent-50 dark:bg-accent-900/20 text-accent-600 flex items-center justify-center">
                                             <FileText size={24} />
@@ -519,7 +519,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
 
                             {/* ATTACHMENTS TAB */}
                             {activeTab === 'attachments' && (
-                                <div className="bg-white dark:bg-dark-900 rounded-[2rem] p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
+                                <div className="bg-white dark:bg-dark-900 rounded-lg p-8 md:p-10 border border-dark-100 dark:border-dark-800 shadow-sm">
                                     <div className="flex items-center gap-4 mb-8">
                                         <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-600 flex items-center justify-center">
                                             <Paperclip size={24} />
@@ -605,7 +605,7 @@ export default function MeetingShow({ auth, meeting, isSupervisor }) {
 
                         {/* Sidebar: Attendance */}
                         <div className="space-y-6">
-                            <div className="bg-white dark:bg-dark-900 rounded-[2rem] border border-dark-100 dark:border-dark-800 shadow-sm flex flex-col h-full sticky top-[90px] overflow-hidden">
+                            <div className="bg-white dark:bg-dark-900 rounded-lg border border-dark-100 dark:border-dark-800 shadow-sm flex flex-col h-full sticky top-[90px] overflow-hidden">
                                 <div className="p-6 border-b border-dark-100 dark:border-dark-800 flex justify-between items-center bg-dark-50 dark:bg-dark-800/30">
                                     <h3 className="text-lg font-black text-dark-900 dark:text-white flex items-center gap-2">
                                         <Users size={20} className="text-primary-500" /> قائمة الحضور

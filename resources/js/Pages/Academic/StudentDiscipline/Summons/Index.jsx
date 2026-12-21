@@ -134,20 +134,10 @@ export default function Summons({ auth, summons, students, staffUsers = [], viol
         <AdminLayout user={auth.user} activeMenu="استدعاءات أولياء الأمور">
             <Head title="استدعاءات أولياء الأمور" />
 
-            <div className="max-w-[1600px] mx-auto space-y-6">
+            <div className="max-w-[1600px] space-y-6">
                 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    {/* Visual geometric lines */}
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
                     
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
@@ -347,7 +337,7 @@ export default function Summons({ auth, summons, students, staffUsers = [], viol
             {/* Create/Edit Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white dark:bg-[#121820] rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
+                    <div className="bg-white dark:bg-[#121820] rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
                         {/* Header */}
                         <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
                             <div className="flex items-center gap-3">
@@ -497,7 +487,7 @@ export default function Summons({ auth, summons, students, staffUsers = [], viol
             {/* Delete Confirmation Modal */}
             {isDeleteModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm">
-                    <div className="bg-white dark:bg-[#121820] rounded-[2.5rem] w-full max-w-sm p-8 text-center shadow-2xl border border-slate-100 dark:border-slate-800 transform transition-all">
+                    <div className="bg-white dark:bg-[#121820] rounded-lg w-full max-w-sm p-8 text-center shadow-2xl border border-slate-100 dark:border-slate-800 transform transition-all">
                         <div className="w-20 h-20 bg-rose-50 dark:bg-rose-500/10 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-6 relative">
                             <Trash2 size={32} className="relative z-10" />
                             <div className="absolute inset-0 bg-rose-500 opacity-20 rounded-full blur-xl animate-pulse" />

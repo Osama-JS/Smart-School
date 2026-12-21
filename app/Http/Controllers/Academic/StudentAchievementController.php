@@ -60,7 +60,10 @@ class StudentAchievementController extends Controller
         $gradesQuery = Grade::with(['divisions' => function ($q) use ($branchId) {
             $q->where('branch_id', $branchId);
         }])->where('branch_id', $branchId);
-        $this->scopeService->scopeGradesQuery($gradesQuery, $user);
+        $allowedGradeIds = $this->scopeService->getAllowedGradeIds($user);
+        if ($allowedGradeIds !== null) {
+            $gradesQuery->whereIn('id', $allowedGradeIds);
+        }
         $grades = $gradesQuery->get();
 
         $achievementTypes = \App\Models\StudentAchievementType::where('branch_id', $branchId)

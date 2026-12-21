@@ -37,11 +37,11 @@ export default function AttendanceIndex({ stats, subjectBreakdown, history, heat
         <AdminLayout activeMenu="الحضور والغياب">
             <Head title="الحضور والغياب" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
                 {/* Main Stats Header */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
                     
@@ -88,7 +88,7 @@ export default function AttendanceIndex({ stats, subjectBreakdown, history, heat
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                     {/* Danger Bar: Days */}
-                    <div className="bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm">
+                    <div className="bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-sm">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="p-2.5 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-xl">
                                 <AlertTriangle size={20} />
@@ -122,7 +122,7 @@ export default function AttendanceIndex({ stats, subjectBreakdown, history, heat
                     </div>
 
                     {/* Danger Bar: Classes */}
-                    <div className="bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm">
+                    <div className="bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-sm">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="p-2.5 bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 rounded-xl">
                                 <ShieldAlert size={20} />
@@ -158,7 +158,7 @@ export default function AttendanceIndex({ stats, subjectBreakdown, history, heat
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     {/* Subject Breakdown */}
-                    <div className="lg:col-span-1 bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm flex flex-col h-[500px]">
+                    <div className="lg:col-span-1 bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-sm flex flex-col h-[500px]">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="p-2.5 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl">
                                 <Activity size={20} />
@@ -199,7 +199,7 @@ export default function AttendanceIndex({ stats, subjectBreakdown, history, heat
                     </div>
 
                     {/* Detailed History */}
-                    <div className="lg:col-span-2 bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm flex flex-col h-[500px]">
+                    <div className="lg:col-span-2 bg-white dark:bg-[#121820]/40 border border-slate-200 dark:border-slate-800 rounded-lg p-6 shadow-sm flex flex-col h-[500px]">
                         <div className="flex items-center gap-3 mb-6">
                             <div className="p-2.5 bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 rounded-xl">
                                 <Clock size={20} />

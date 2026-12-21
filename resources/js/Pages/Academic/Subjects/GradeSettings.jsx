@@ -85,7 +85,7 @@ export default function GradeSettings({ subjects, settings: initialSettings, isA
         <AdminLayout activeMenu="توزيع الدرجات">
             <Head title="توزيع درجات المواد" />
 
-            <div className="max-w-[1600px] mx-auto space-y-6">
+            <div className="max-w-[1600px] space-y-6">
                 {/* Premium Header */}
                 <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl p-8 rounded-3xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/10 dark:bg-primary-400/5 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>

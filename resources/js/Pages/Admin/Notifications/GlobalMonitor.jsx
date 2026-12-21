@@ -264,11 +264,11 @@ export default function GlobalMonitor({ notifications, stats, filters, roles = [
         <AdminLayout activeMenu="مراقبة الإشعارات">
             <Head title="مراقبة الإشعارات" />
 
-            <div className="py-8 bg-gray-50/30 min-h-screen">
+            <div className="bg-gray-50/30 min-h-screen">
                 <div className="mx-auto max-w-[90rem] px-4 sm:px-6 lg:px-8">
                     
                     {/* Header Section */}
-                    <div className="relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-3xl border border-white/40 dark:border-slate-800/60 rounded-[2.5rem] p-6 md:p-10 mb-8 shadow-sm">
+                    <div className="relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-3xl border border-white/40 dark:border-slate-800/60 rounded-lg p-6 md:p-10 mb-8 shadow-sm">
                         <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-indigo-500" />
                         
                         {/* Visual geometric lines */}
@@ -1161,11 +1161,11 @@ export default function GlobalMonitor({ notifications, stats, filters, roles = [
             {/* Live Preview Modal */}
             <Modal show={!!previewNotification} onClose={() => setPreviewNotification(null)} maxWidth="sm">
                 <div className="p-6 bg-gradient-to-b from-gray-50 to-gray-100 rounded-lg flex justify-center">
-                    <div className="relative w-[320px] h-[650px] bg-black rounded-[3rem] p-3 shadow-2xl border-4 border-gray-800">
+                    <div className="relative w-[320px] h-[650px] bg-black rounded-lg p-3 shadow-2xl border-4 border-gray-800">
                         <div className="absolute top-0 inset-x-0 h-7 flex justify-center z-20">
                             <div className="w-32 h-6 bg-black rounded-b-3xl"></div>
                         </div>
-                        <div className="relative w-full h-full bg-gradient-to-br from-blue-400 via-indigo-500 to-purple-600 rounded-[2.5rem] overflow-hidden">
+                        <div className="relative w-full h-full bg-gradient-to-br from-blue-400 via-indigo-500 to-purple-600 rounded-lg overflow-hidden">
                             <div className="absolute top-0 inset-x-0 h-12 flex justify-between items-center px-6 text-white text-xs font-medium z-10">
                                 <span>9:41</span>
                                 <div className="flex gap-1.5 items-center">

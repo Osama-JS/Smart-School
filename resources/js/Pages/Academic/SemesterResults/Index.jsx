@@ -70,32 +70,33 @@ export default function SemesterResultsIndex({ academicYears, semesters, semeste
         <AdminLayout activeMenu="نتائج الفصل">
             <Head title="نتائج الفصل الدراسي" />
 
-            <div className="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
-                {/* Header */}
-                <div className="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/10 dark:bg-primary-500/5 rounded-bl-full -z-10"></div>
-                    <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                            <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center border border-primary-100 dark:border-primary-800/50 shadow-inner">
-                                <FileText className="w-6 h-6 text-primary-600 dark:text-primary-400" />
+            <div className="space-y-6">
+                {/* Unified Header */}
+                <div className="erp-page-header">
+                    <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <div className="erp-page-header-icon">
+                                <FileText size={24} strokeWidth={1.8} />
                             </div>
-                            <h2 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white">نتائج الفصل الدراسي</h2>
+                            <div>
+                                <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">نتائج الفصل الدراسي</h1>
+                                <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                    إدخال اختبارات نهاية الفصل واعتماد النتيجة النهائية ({semester?.full_name || '...'})
+                                </p>
+                            </div>
                         </div>
-                        <p className="text-slate-500 dark:text-slate-400 font-medium">
-                            إدخال اختبارات نهاية الفصل واعتماد النتيجة النهائية ({semester?.full_name || '...'})
-                        </p>
                     </div>
                 </div>
 
                 {error && (
-                    <div className="bg-red-50 text-red-700 px-6 py-4 rounded-2xl font-bold flex items-center gap-3">
-                        <AlertCircle className="w-5 h-5" />
+                    <div className="bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/25 text-rose-700 dark:text-rose-300 px-4 py-3 rounded-lg text-sm font-bold flex items-center gap-2.5">
+                        <AlertCircle className="w-4 h-4 shrink-0" />
                         {error}
                     </div>
                 )}
 
                 {/* Filters */}
-                <div className="bg-white dark:bg-slate-800 p-6 rounded-3xl shadow-sm border border-slate-200/60 dark:border-slate-700/60">
+                <div className="erp-card p-5">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                         <div>
                             <label className="text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 flex items-center gap-2">

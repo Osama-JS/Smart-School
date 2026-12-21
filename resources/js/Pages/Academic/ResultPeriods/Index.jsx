@@ -1,14 +1,62 @@
 import React, { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Head, useForm, router } from '@inertiajs/react';
-import { Plus, Edit2, Trash2, Calendar as CalendarIcon, Filter, X, Save } from 'lucide-react';
+import { Head, useForm, router, Link } from '@inertiajs/react';
+import {
+    Plus, Edit2, Trash2, Calendar as CalendarIcon, Search, X, Save,
+    RotateCcw, ChevronRight, ChevronLeft
+} from 'lucide-react';
 import Modal from '@/Components/Modal';
 import SelectInput from '@/Components/SelectInput';
 import FlatpickrInput from '@/Components/FlatpickrInput';
 
-export default function ResultPeriods({ periods, semesters, branches, isAdmin }) {
+export default function ResultPeriods({ periods, semesters = [], branches = [], isAdmin, filters = {} }) {
     const [showModal, setShowModal] = useState(false);
     const [editingPeriod, setEditingPeriod] = useState(null);
+
+    // Filter State
+    const [search, setSearch] = useState(filters.search || '');
+    const [periodType, setPeriodType] = useState(filters.period_type || '');
+    const [semesterId, setSemesterId] = useState(filters.semester_id || '');
+    const [status, setStatus] = useState(filters.status || '');
+    const [branchId, setBranchId] = useState(filters.branch_id || '');
+
+    const rows = Array.isArray(periods) ? periods : (periods?.data || []);
+    const links = Array.isArray(periods) ? [] : (periods?.links || []);
+    const totalCount = Array.isArray(periods) ? periods.length : (periods?.total ?? rows.length);
+    const fromCount = Array.isArray(periods) ? (rows.length ? 1 : 0) : (periods?.from ?? 0);
+    const toCount = Array.isArray(periods) ? rows.length : (periods?.to ?? 0);
+
+    const applyFilters = (overrides = {}) => {
+        const params = {
+            search,
+            period_type: periodType,
+            semester_id: semesterId,
+            status,
+            branch_id: branchId,
+            ...overrides,
+        };
+        const clean = Object.fromEntries(Object.entries(params).filter(([, v]) => v !== '' && v != null));
+        router.get(route('academic.result-periods.index'), clean, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
+
+    const resetFilters = () => {
+        setSearch('');
+        setPeriodType('');
+        setSemesterId('');
+        setStatus('');
+        setBranchId('');
+        router.get(route('academic.result-periods.index'), {}, {
+            preserveState: true,
+            preserveScroll: true,
+            replace: true,
+        });
+    };
+
+    const hasActiveFilters = Boolean(search || periodType || semesterId || status || branchId);
 
     const defaultWeeks = Array(4).fill(null).map((_, i) => ({
         name: `الأسبوع ${i + 1}`,
@@ -35,17 +83,17 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
         const totalDays = Math.floor((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
         const daysPerWeek = Math.floor(totalDays / 4);
         let currentStart = new Date(startDate);
-        
+
         return Array(4).fill(null).map((_, i) => {
             const weekStart = new Date(currentStart);
             let weekEnd = new Date(currentStart);
-            
+
             if (i === 3) {
-                weekEnd = new Date(endDate); // Last week takes the remaining days
+                weekEnd = new Date(endDate);
             } else {
                 weekEnd.setDate(weekStart.getDate() + daysPerWeek - 1);
             }
-            
+
             currentStart = new Date(weekEnd);
             currentStart.setDate(currentStart.getDate() + 1);
 
@@ -106,65 +154,174 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
         <AdminLayout activeMenu="فترات الرصد">
             <Head title="إدارة فترات الرصد" />
 
-            <div className="max-w-7xl mx-auto space-y-6 animate-fade-in pb-12">
-                {/* Header section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="absolute left-0 top-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-                            <path d="M0 100 C 20 0 50 0 100 100 Z" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-primary-500" />
-                            <path d="M0 50 C 50 100 80 0 100 50 Z" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-primary-400" />
-                        </svg>
-                    </div>
-
-                    <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-                        <div className="flex items-center gap-5">
-                            <div className="relative">
-                                <div className="absolute inset-0 bg-primary-500 blur-xl opacity-20 rounded-full"></div>
-                                <div className="bg-gradient-to-br from-primary-500 to-primary-600 text-white p-4 rounded-2xl shadow-md relative ring-4 ring-white dark:ring-[#121820]">
-                                    <CalendarIcon size={28} strokeWidth={2.5} />
-                                </div>
+            <div className="space-y-6 animate-fade-in">
+                {/* Unified Header */}
+                <div className="erp-page-header">
+                    <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-4">
+                            <div className="erp-page-header-icon">
+                                <CalendarIcon size={24} strokeWidth={1.8} />
                             </div>
                             <div>
-                                <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight">
-                                    فترات الرصد (النتائج الشهرية)
-                                </h1>
-                                <p className="text-slate-500 dark:text-slate-400 mt-2 font-medium flex items-center gap-2">
-                                    <Filter size={16} className="text-primary-500" /> إدارة الفترات الزمنية المسموح فيها برصد الدرجات من قبل المعلمين
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                                        فترات الرصد
+                                    </h1>
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold bg-primary-50 text-primary-700 border border-primary-200 dark:bg-primary-500/15 dark:text-primary-300 dark:border-primary-500/25 tabular-nums">
+                                        {totalCount} فترة
+                                    </span>
+                                </div>
+                                <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                    إدارة الفترات الزمنية المسموح فيها برصد الدرجات ومواعيد الاختبارات
                                 </p>
                             </div>
                         </div>
-                        
+
                         <button
+                            type="button"
                             onClick={() => openModal()}
-                            className="group relative inline-flex items-center justify-center gap-2 px-6 py-3 font-bold text-white bg-primary-600 rounded-xl overflow-hidden transition-all hover:scale-105 active:scale-95 shadow-lg shadow-primary-600/30 shrink-0"
+                            className="erp-btn erp-btn-primary shrink-0"
                         >
-                            <div className="absolute inset-0 bg-gradient-to-r from-primary-500 to-primary-700 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                            <Plus size={20} className="relative z-10" />
-                            <span className="relative z-10">إضافة فترة رصد</span>
+                            <Plus size={16} />
+                            <span>إضافة فترة رصد</span>
                         </button>
                     </div>
                 </div>
 
+                {/* Filters Bar */}
+                <div className="erp-card p-4">
+                    <form
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            applyFilters();
+                        }}
+                        className={`grid grid-cols-1 sm:grid-cols-2 ${isAdmin ? 'xl:grid-cols-6' : 'xl:grid-cols-5'} gap-3 items-end`}
+                    >
+                        <div className="sm:col-span-2 xl:col-span-1">
+                            <label className="erp-label text-xs">بحث بالاسم</label>
+                            <div className="relative">
+                                <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                <input
+                                    type="text"
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    placeholder="اسم الفترة..."
+                                    className="erp-input pr-9 !min-h-[38px] !py-1.5 text-sm"
+                                />
+                            </div>
+                        </div>
+
+                        <div>
+                            <label className="erp-label text-xs">نوع الفترة</label>
+                            <select
+                                value={periodType}
+                                onChange={(e) => {
+                                    setPeriodType(e.target.value);
+                                    applyFilters({ period_type: e.target.value });
+                                }}
+                                className="erp-select !min-h-[38px] !py-1.5 text-sm"
+                            >
+                                <option value="">الكل</option>
+                                <option value="monthly">رصد درجات شهري</option>
+                                <option value="exam">موعد امتحانات</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="erp-label text-xs">الفصل الدراسي</label>
+                            <select
+                                value={semesterId}
+                                onChange={(e) => {
+                                    setSemesterId(e.target.value);
+                                    applyFilters({ semester_id: e.target.value });
+                                }}
+                                className="erp-select !min-h-[38px] !py-1.5 text-sm"
+                            >
+                                <option value="">جميع الفصول</option>
+                                {semesters.map((s) => {
+                                    const yName = s.academic_year?.name || s.academic_year?.year_name;
+                                    return (
+                                        <option key={s.id} value={s.id}>
+                                            {s.name}{yName ? ` (${yName})` : ''}
+                                        </option>
+                                    );
+                                })}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="erp-label text-xs">الحالة</label>
+                            <select
+                                value={status}
+                                onChange={(e) => {
+                                    setStatus(e.target.value);
+                                    applyFilters({ status: e.target.value });
+                                }}
+                                className="erp-select !min-h-[38px] !py-1.5 text-sm"
+                            >
+                                <option value="">جميع الحالات</option>
+                                <option value="open">مفتوحة للرصد</option>
+                                <option value="scheduled">مجدولة</option>
+                                <option value="closed">مغلقة</option>
+                            </select>
+                        </div>
+
+                        {isAdmin && (
+                            <div>
+                                <label className="erp-label text-xs">الفرع</label>
+                                <select
+                                    value={branchId}
+                                    onChange={(e) => {
+                                        setBranchId(e.target.value);
+                                        applyFilters({ branch_id: e.target.value });
+                                    }}
+                                    className="erp-select !min-h-[38px] !py-1.5 text-sm"
+                                >
+                                    <option value="">جميع الفروع</option>
+                                    {branches.map((b) => (
+                                        <option key={b.id} value={b.id}>{b.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        )}
+
+                        <div className="flex items-center gap-2">
+                            <button type="submit" className="erp-btn erp-btn-primary flex-1 !min-h-[38px] !py-1.5 text-xs">
+                                <Search size={14} />
+                                <span>بحث</span>
+                            </button>
+                            {hasActiveFilters && (
+                                <button
+                                    type="button"
+                                    onClick={resetFilters}
+                                    title="إعادة ضبط الفلاتر"
+                                    className="erp-btn erp-btn-secondary !min-h-[38px] !py-1.5 !px-3 text-xs"
+                                >
+                                    <RotateCcw size={14} />
+                                </button>
+                            )}
+                        </div>
+                    </form>
+                </div>
+
                 {/* Table */}
-                <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm text-right">
-                            <thead className="bg-gray-50 dark:bg-gray-700/50 text-gray-600 dark:text-gray-300 font-semibold border-b border-gray-100 dark:border-gray-700">
+                <div className="erp-table-wrapper">
+                    <div className="erp-table-scroll">
+                        <table className="erp-table">
+                            <thead>
                                 <tr>
-                                    <th className="px-6 py-4">اسم الفترة</th>
-                                    <th className="px-6 py-4">النوع</th>
-                                    <th className="px-6 py-4">الفصل الدراسي</th>
-                                    {isAdmin && <th className="px-6 py-4">الفرع</th>}
-                                    <th className="px-6 py-4 text-center">بداية الرصد</th>
-                                    <th className="px-6 py-4 text-center">نهاية الرصد</th>
-                                    <th className="px-6 py-4 text-center">الحالة</th>
-                                    <th className="px-6 py-4 text-center">الإجراءات</th>
+                                    <th>اسم الفترة</th>
+                                    <th>النوع</th>
+                                    <th>الفصل الدراسي</th>
+                                    {isAdmin && <th>الفرع</th>}
+                                    <th className="text-center">بداية الرصد</th>
+                                    <th className="text-center">نهاية الرصد</th>
+                                    <th className="text-center">الحالة</th>
+                                    <th className="text-center">الإجراءات</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-gray-100 dark:divide-gray-700">
-                                {periods.map((period) => {
+                            <tbody>
+                                {rows.map((period) => {
                                     const now = new Date().toISOString().split('T')[0];
                                     const startDate = normalizeDateStr(period.fill_start_date);
                                     const endDate = normalizeDateStr(period.fill_end_date);
@@ -172,205 +329,309 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                                     const isPast = now > endDate;
                                     const isFuture = now < startDate;
                                     const yearName = period.semester?.academic_year?.name || period.semester?.academic_year?.year_name;
+
                                     return (
-                                        <tr key={period.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/25 transition-colors">
-                                            <td className="px-6 py-4 font-bold text-gray-900 dark:text-white">
+                                        <tr key={period.id}>
+                                            <td className="font-bold text-slate-900 dark:text-white whitespace-nowrap">
                                                 {period.month_name}
                                             </td>
-                                            <td className="px-6 py-4 text-gray-600 dark:text-gray-400 font-medium">
-                                                {period.period_type === 'monthly' ? 'رصد درجات شهري' : 'موعد امتحانات'}
+                                            <td className="whitespace-nowrap">
+                                                <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${
+                                                    period.period_type === 'monthly'
+                                                        ? 'bg-primary-50 text-primary-700 border-primary-200 dark:bg-primary-500/15 dark:text-primary-300 dark:border-primary-500/25'
+                                                        : 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/25'
+                                                }`}>
+                                                    {period.period_type === 'monthly' ? 'رصد درجات شهري' : 'موعد امتحانات'}
+                                                </span>
                                             </td>
-                                            <td className="px-6 py-4 text-gray-600 dark:text-gray-400">
+                                            <td className="whitespace-nowrap">
                                                 {period.semester?.name}{yearName ? ` (${yearName})` : ''}
                                             </td>
                                             {isAdmin && (
-                                                <td className="px-6 py-4 text-gray-600 dark:text-gray-300">
-                                                    {period.branch?.name}
-                                                </td>
+                                                <td className="whitespace-nowrap">{period.branch?.name || '-'}</td>
                                             )}
-                                            <td className="px-6 py-4 text-center text-gray-600 dark:text-gray-300">
+                                            <td className="text-center font-mono text-xs tabular-nums whitespace-nowrap">
                                                 {startDate}
                                             </td>
-                                            <td className="px-6 py-4 text-center text-gray-600 dark:text-gray-300">
+                                            <td className="text-center font-mono text-xs tabular-nums whitespace-nowrap">
                                                 {endDate}
                                             </td>
-                                            <td className="px-6 py-4 text-center">
-                                                {isOpen && <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">مفتوحة للرصد</span>}
-                                                {isPast && <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">مغلقة</span>}
-                                                {isFuture && <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">مجدولة</span>}
+                                            <td className="text-center whitespace-nowrap">
+                                                {isOpen && (
+                                                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                                                        مفتوحة للرصد
+                                                    </span>
+                                                )}
+                                                {isPast && (
+                                                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                                                        مغلقة
+                                                    </span>
+                                                )}
+                                                {isFuture && (
+                                                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/25">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+                                                        مجدولة
+                                                    </span>
+                                                )}
                                             </td>
-                                            <td className="px-6 py-4 text-center flex items-center justify-center gap-3">
-                                                <button onClick={() => openModal(period)} className="text-blue-500 hover:text-blue-600" title="تعديل">
-                                                    <Edit2 className="w-5 h-5" />
-                                                </button>
-                                                <button onClick={() => handleDelete(period.id)} className="text-red-500 hover:text-red-600" title="حذف">
-                                                    <Trash2 className="w-5 h-5" />
-                                                </button>
+                                            <td className="text-center whitespace-nowrap">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openModal(period)}
+                                                        className="erp-action-btn edit"
+                                                        title="تعديل"
+                                                    >
+                                                        <Edit2 size={14} />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDelete(period.id)}
+                                                        className="erp-action-btn delete"
+                                                        title="حذف"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     );
                                 })}
-                                {periods.length === 0 && (
+
+                                {rows.length === 0 && (
                                     <tr>
-                                        <td colSpan={isAdmin ? 8 : 7} className="px-6 py-12 text-center text-gray-500 dark:text-gray-400">
-                                            لا توجد فترات رصد مضافة حالياً.
+                                        <td colSpan={isAdmin ? 8 : 7} className="px-6 py-12 text-center text-slate-500 dark:text-slate-400">
+                                            لا توجد فترات رصد مطابقة.
                                         </td>
                                     </tr>
                                 )}
                             </tbody>
                         </table>
                     </div>
+
+                    {/* Pagination */}
+                    {links.length > 3 && (
+                        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 flex flex-col sm:flex-row items-center justify-between gap-3">
+                            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                                عرض <span className="font-bold text-slate-800 dark:text-white">{fromCount}</span> إلى{' '}
+                                <span className="font-bold text-slate-800 dark:text-white">{toCount}</span> من أصل{' '}
+                                <span className="font-bold text-slate-800 dark:text-white">{totalCount}</span> فترة
+                            </p>
+
+                            <nav className="flex flex-wrap items-center gap-1" aria-label="التنقل بين الصفحات">
+                                {links.map((link, idx) => {
+                                    const labelText = link.label
+                                        .replace('&laquo; Previous', 'السابق')
+                                        .replace('Next &raquo;', 'التالي')
+                                        .replace('&laquo;', '')
+                                        .replace('&raquo;', '')
+                                        .trim();
+
+                                    if (!link.url) {
+                                        return (
+                                            <span
+                                                key={idx}
+                                                className="px-2.5 py-1.5 rounded text-xs font-semibold text-slate-300 dark:text-slate-600 border border-slate-200/60 dark:border-slate-800 cursor-not-allowed select-none"
+                                            >
+                                                {labelText}
+                                            </span>
+                                        );
+                                    }
+
+                                    return (
+                                        <Link
+                                            key={idx}
+                                            href={link.url}
+                                            preserveScroll
+                                            preserveState
+                                            className={`px-2.5 py-1.5 rounded text-xs font-bold border transition-colors tabular-nums ${
+                                                link.active
+                                                    ? 'bg-primary-600 text-white border-primary-600'
+                                                    : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                                            }`}
+                                        >
+                                            {labelText}
+                                        </Link>
+                                    );
+                                })}
+                            </nav>
+                        </div>
+                    )}
                 </div>
             </div>
 
-            {/* Modal */}
+            {/* Add / Edit Modal */}
             <Modal show={showModal} onClose={closeModal} maxWidth="2xl">
                 <form onSubmit={handleSubmit} className="flex flex-col max-h-[90vh]">
-                    <div className="flex justify-between items-center p-6 border-b border-gray-100 dark:border-gray-800 shrink-0 bg-white dark:bg-slate-800 sticky top-0 z-10">
-                        <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+                    <div className="flex justify-between items-center px-6 py-4 border-b border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50 dark:bg-slate-900/50 sticky top-0 z-10">
+                        <h2 className="text-base font-black text-slate-900 dark:text-white">
                             {editingPeriod ? 'تعديل فترة الرصد' : 'إضافة فترة رصد'}
                         </h2>
-                        <button type="button" onClick={closeModal} className="text-gray-400 hover:text-gray-500">
-                            <X className="w-6 h-6" />
+                        <button
+                            type="button"
+                            onClick={closeModal}
+                            className="w-8 h-8 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors"
+                        >
+                            <X className="w-5 h-5" />
                         </button>
                     </div>
 
-                    <div className="p-6 overflow-y-auto space-y-5 grow">
+                    <div className="p-6 overflow-y-auto space-y-4 grow">
                         {isAdmin && (
                             <div>
-                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">الفرع</label>
+                                <label className="erp-label">الفرع</label>
                                 <SelectInput
                                     value={data.branch_id}
-                                    onChange={val => setData('branch_id', val)}
-                                    options={branches.map(b => ({ value: b.id, label: b.name }))}
+                                    onChange={(val) => setData('branch_id', val)}
+                                    options={branches.map((b) => ({ value: b.id, label: b.name }))}
                                     placeholder="اختر الفرع..."
                                 />
-                                {errors.branch_id && <p className="mt-1 text-sm font-bold text-red-500">{errors.branch_id}</p>}
+                                {errors.branch_id && <p className="mt-1 text-xs font-bold text-rose-500">{errors.branch_id}</p>}
                             </div>
                         )}
 
                         <div>
-                            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">الفصل الدراسي</label>
+                            <label className="erp-label">الفصل الدراسي</label>
                             <SelectInput
                                 value={data.semester_id}
-                                onChange={val => setData('semester_id', val)}
-                                options={semesters.map(s => {
+                                onChange={(val) => setData('semester_id', val)}
+                                options={semesters.map((s) => {
                                     const yName = s.academic_year?.name || s.academic_year?.year_name;
                                     return { value: s.id, label: `${s.name}${yName ? ` (${yName})` : ''}` };
                                 })}
                                 placeholder="اختر الفصل الدراسي..."
                             />
-                            {errors.semester_id && <p className="mt-1 text-sm font-bold text-red-500">{errors.semester_id}</p>}
+                            {errors.semester_id && <p className="mt-1 text-xs font-bold text-rose-500">{errors.semester_id}</p>}
                         </div>
 
                         <div>
-                            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">نوع الفترة</label>
+                            <label className="erp-label">نوع الفترة</label>
                             <SelectInput
                                 value={data.period_type}
-                                onChange={val => {
-                                    setData(prev => ({
+                                onChange={(val) => {
+                                    setData((prev) => ({
                                         ...prev,
                                         period_type: val,
-                                        weeks_dates: val === 'monthly' && prev.fill_start_date && prev.fill_end_date
-                                            ? (prev.weeks_dates && prev.weeks_dates[0]?.start_date ? prev.weeks_dates : calculateWeeks(prev.fill_start_date, prev.fill_end_date))
-                                            : prev.weeks_dates
+                                        weeks_dates:
+                                            val === 'monthly' && prev.fill_start_date && prev.fill_end_date
+                                                ? prev.weeks_dates && prev.weeks_dates[0]?.start_date
+                                                    ? prev.weeks_dates
+                                                    : calculateWeeks(prev.fill_start_date, prev.fill_end_date)
+                                                : prev.weeks_dates,
                                     }));
                                 }}
                                 options={[
                                     { value: 'monthly', label: 'رصد درجات شهري' },
-                                    { value: 'exam', label: 'موعد امتحانات' }
+                                    { value: 'exam', label: 'موعد امتحانات' },
                                 ]}
                                 placeholder="اختر نوع الفترة..."
                             />
-                            {errors.period_type && <p className="mt-1 text-sm font-bold text-red-500">{errors.period_type}</p>}
+                            {errors.period_type && <p className="mt-1 text-xs font-bold text-rose-500">{errors.period_type}</p>}
                         </div>
 
                         <div>
-                            <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">اسم الفترة (مثال: الشهر الأول، منتصف الفصل)</label>
+                            <label className="erp-label">اسم الفترة (مثال: الشهر الأول، منتصف الفصل)</label>
                             <input
                                 type="text"
                                 value={data.month_name}
-                                onChange={e => setData('month_name', e.target.value)}
-                                className="block w-full p-3 font-bold text-slate-800 border-2 border-slate-200 rounded-xl bg-slate-50 focus:ring-primary-500 focus:border-primary-500 dark:bg-slate-900/50 dark:border-slate-700 dark:text-white transition-all shadow-sm"
+                                onChange={(e) => setData('month_name', e.target.value)}
+                                className="erp-input font-semibold"
                                 placeholder="أدخل اسم الفترة..."
                             />
-                            {errors.month_name && <p className="mt-1 text-sm font-bold text-red-500">{errors.month_name}</p>}
+                            {errors.month_name && <p className="mt-1 text-xs font-bold text-rose-500">{errors.month_name}</p>}
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
-                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">بداية فترة الرصد</label>
+                                <label className="erp-label">بداية فترة الرصد</label>
                                 <FlatpickrInput
                                     type="date"
                                     value={data.fill_start_date || ''}
-                                    onChange={date => {
-                                        setData(prev => ({
+                                    onChange={(date) => {
+                                        setData((prev) => ({
                                             ...prev,
                                             fill_start_date: date,
-                                            weeks_dates: prev.period_type === 'monthly' && prev.fill_end_date 
-                                                ? calculateWeeks(date, prev.fill_end_date) 
-                                                : prev.weeks_dates
+                                            weeks_dates:
+                                                prev.period_type === 'monthly' && prev.fill_end_date
+                                                    ? calculateWeeks(date, prev.fill_end_date)
+                                                    : prev.weeks_dates,
                                         }));
                                     }}
-                                    className="block w-full p-3 font-bold text-slate-800 border-2 border-slate-200 rounded-xl bg-slate-50 focus:ring-primary-500 focus:border-primary-500 dark:bg-slate-900/50 dark:border-slate-700 dark:text-white transition-all shadow-sm"
+                                    className="erp-input font-semibold"
                                 />
-                                {errors.fill_start_date && <p className="mt-1 text-sm font-bold text-red-500">{errors.fill_start_date}</p>}
+                                {errors.fill_start_date && <p className="mt-1 text-xs font-bold text-rose-500">{errors.fill_start_date}</p>}
                             </div>
                             <div>
-                                <label className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2">نهاية فترة الرصد (إغلاق نهائي)</label>
+                                <label className="erp-label">نهاية فترة الرصد (إغلاق نهائي)</label>
                                 <FlatpickrInput
                                     type="date"
                                     value={data.fill_end_date || ''}
-                                    onChange={date => {
-                                        setData(prev => ({
+                                    onChange={(date) => {
+                                        setData((prev) => ({
                                             ...prev,
                                             fill_end_date: date,
-                                            weeks_dates: prev.period_type === 'monthly' && prev.fill_start_date 
-                                                ? calculateWeeks(prev.fill_start_date, date) 
-                                                : prev.weeks_dates
+                                            weeks_dates:
+                                                prev.period_type === 'monthly' && prev.fill_start_date
+                                                    ? calculateWeeks(prev.fill_start_date, date)
+                                                    : prev.weeks_dates,
                                         }));
                                     }}
-                                    className="block w-full p-3 font-bold text-slate-800 border-2 border-slate-200 rounded-xl bg-slate-50 focus:ring-primary-500 focus:border-primary-500 dark:bg-slate-900/50 dark:border-slate-700 dark:text-white transition-all shadow-sm"
+                                    className="erp-input font-semibold"
                                 />
-                                {errors.fill_end_date && <p className="mt-1 text-sm font-bold text-red-500">{errors.fill_end_date}</p>}
+                                {errors.fill_end_date && <p className="mt-1 text-xs font-bold text-rose-500">{errors.fill_end_date}</p>}
                             </div>
                         </div>
 
                         {data.period_type === 'monthly' && (
                             <div className="pt-4 border-t border-slate-200 dark:border-slate-700">
-                                <h3 className="font-bold text-slate-800 dark:text-white mb-4">تقسيم أسابيع الشهر (إلزامي 4 أسابيع)</h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <h3 className="font-bold text-sm text-slate-800 dark:text-white mb-3">
+                                    تقسيم أسابيع الشهر (إلزامي 4 أسابيع)
+                                </h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     {data.weeks_dates.map((week, idx) => (
-                                        <div key={idx} className="bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200 dark:border-slate-700">
-                                            <p className="font-bold text-sm text-slate-600 dark:text-slate-400 mb-3">{week.name}</p>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div
+                                            key={idx}
+                                            className="bg-slate-50 dark:bg-slate-900/50 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700"
+                                        >
+                                            <p className="font-bold text-xs text-slate-600 dark:text-slate-300 mb-2.5">{week.name}</p>
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                                 <div>
-                                                    <label className="block text-xs font-bold text-slate-500 mb-1">تاريخ البداية</label>
+                                                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">البداية</label>
                                                     <FlatpickrInput
                                                         type="date"
                                                         value={week.start_date || ''}
-                                                        onChange={date => {
+                                                        onChange={(date) => {
                                                             const newWeeks = [...data.weeks_dates];
                                                             newWeeks[idx].start_date = date;
                                                             setData('weeks_dates', newWeeks);
                                                         }}
-                                                        className="block w-full p-2 text-sm font-bold text-slate-800 border-2 border-slate-200 rounded-lg bg-white focus:ring-primary-500 focus:border-primary-500 dark:bg-slate-800 dark:border-slate-600 dark:text-white"
+                                                        className="erp-input !min-h-[36px] !py-1.5 text-xs"
                                                     />
-                                                    {errors[`weeks_dates.${idx}.start_date`] && <p className="mt-1 text-xs font-bold text-red-500">{errors[`weeks_dates.${idx}.start_date`]}</p>}
+                                                    {errors[`weeks_dates.${idx}.start_date`] && (
+                                                        <p className="mt-1 text-[11px] font-bold text-rose-500">
+                                                            {errors[`weeks_dates.${idx}.start_date`]}
+                                                        </p>
+                                                    )}
                                                 </div>
                                                 <div>
-                                                    <label className="block text-xs font-bold text-slate-500 mb-1">تاريخ النهاية</label>
+                                                    <label className="block text-[11px] font-semibold text-slate-500 mb-1">النهاية</label>
                                                     <FlatpickrInput
                                                         type="date"
                                                         value={week.end_date || ''}
-                                                        onChange={date => {
+                                                        onChange={(date) => {
                                                             const newWeeks = [...data.weeks_dates];
                                                             newWeeks[idx].end_date = date;
                                                             setData('weeks_dates', newWeeks);
                                                         }}
-                                                        className="block w-full p-2 text-sm font-bold text-slate-800 border-2 border-slate-200 rounded-lg bg-white focus:ring-primary-500 focus:border-primary-500 dark:bg-slate-800 dark:border-slate-600 dark:text-white"
+                                                        className="erp-input !min-h-[36px] !py-1.5 text-xs"
                                                     />
-                                                    {errors[`weeks_dates.${idx}.end_date`] && <p className="mt-1 text-xs font-bold text-red-500">{errors[`weeks_dates.${idx}.end_date`]}</p>}
+                                                    {errors[`weeks_dates.${idx}.end_date`] && (
+                                                        <p className="mt-1 text-[11px] font-bold text-rose-500">
+                                                            {errors[`weeks_dates.${idx}.end_date`]}
+                                                        </p>
+                                                    )}
                                                 </div>
                                             </div>
                                         </div>
@@ -380,21 +641,13 @@ export default function ResultPeriods({ periods, semesters, branches, isAdmin })
                         )}
                     </div>
 
-                    <div className="p-6 flex justify-end gap-3 border-t border-gray-100 dark:border-gray-800 shrink-0 bg-gray-50 dark:bg-slate-900/50 sticky bottom-0 z-10">
-                        <button
-                            type="button"
-                            onClick={closeModal}
-                            className="px-5 py-2.5 text-sm font-bold text-slate-700 bg-white border border-slate-300 rounded-xl hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-600 dark:hover:bg-slate-700 transition-colors"
-                        >
+                    <div className="px-6 py-4 flex justify-end gap-2 border-t border-slate-200 dark:border-slate-800 shrink-0 bg-slate-50 dark:bg-slate-900/50 sticky bottom-0 z-10">
+                        <button type="button" onClick={closeModal} className="erp-btn erp-btn-secondary">
                             إلغاء
                         </button>
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-white bg-primary-600 rounded-xl hover:bg-primary-700 focus:ring-4 focus:ring-primary-500/20 transition-all disabled:opacity-70 disabled:cursor-not-allowed"
-                        >
-                            <Save size={18} />
-                            {processing ? 'جاري الحفظ...' : 'حفظ'}
+                        <button type="submit" disabled={processing} className="erp-btn erp-btn-primary disabled:opacity-60">
+                            <Save size={15} />
+                            <span>{processing ? 'جاري الحفظ...' : 'حفظ'}</span>
                         </button>
                     </div>
                 </form>

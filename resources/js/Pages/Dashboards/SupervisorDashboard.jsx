@@ -96,10 +96,10 @@ export default function SupervisorDashboard({
         <AdminLayout user={auth.user} activeMenu="الرئيسية">
             <Head title="لوحة الموجه | شامل" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
                 {/* Hero Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-indigo-50/90 via-white to-white dark:from-indigo-950/30 dark:via-[#121820] dark:to-[#121820] border border-indigo-100/80 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-indigo-500 via-primary-500 to-emerald-500" />
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div>
                             <div className="flex flex-wrap items-center gap-2 mb-2">

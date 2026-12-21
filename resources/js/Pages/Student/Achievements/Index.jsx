@@ -34,11 +34,11 @@ export default function StudentAchievements({ auth, achievements, groupedAchieve
         <AdminLayout user={auth.user} activeMenu="سجل الإنجازات">
             <Head title="سجل الإنجازات" />
 
-            <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6 animate-fade-in pb-20">
+            <div className="space-y-6 animate-fade-in pb-20">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-10 shadow-sm group">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-10 shadow-sm group">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-amber-400 via-primary-500 to-primary-600" />
                     
                     {/* Decorative elements */}
@@ -59,7 +59,7 @@ export default function StudentAchievements({ auth, achievements, groupedAchieve
                             </div>
                         </div>
 
-                        <div className="flex items-center gap-6 bg-slate-50 dark:bg-slate-900/50 p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center gap-6 bg-slate-50 dark:bg-slate-900/50 p-6 rounded-lg border border-slate-100 dark:border-slate-800">
                             <div className="text-center px-4 border-l border-slate-200 dark:border-slate-700">
                                 <p className="text-sm font-bold text-slate-500 mb-1">النقاط الكلية</p>
                                 <div className="flex items-center justify-center gap-2">
@@ -97,7 +97,7 @@ export default function StudentAchievements({ auth, achievements, groupedAchieve
 
                                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                                     {items.map((achievement) => (
-                                        <div key={achievement.id} className="bg-white dark:bg-[#1e293b] rounded-[2rem] p-6 shadow-sm border border-slate-100 dark:border-slate-800 transition-all hover:shadow-xl hover:-translate-y-1 group relative overflow-hidden">
+                                        <div key={achievement.id} className="bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border border-slate-100 dark:border-slate-800 transition-all hover:shadow-xl hover:-translate-y-1 group relative overflow-hidden">
                                             
                                             {/* Decorative Background Element */}
                                             <div className="absolute -left-10 -top-10 opacity-[0.03] group-hover:opacity-10 transition-opacity duration-500 pointer-events-none">
@@ -141,7 +141,7 @@ export default function StudentAchievements({ auth, achievements, groupedAchieve
                         ))}
                     </div>
                 ) : (
-                    <div className="text-center py-32 bg-white dark:bg-[#1e293b] rounded-[3rem] border border-dashed border-slate-200 dark:border-slate-700">
+                    <div className="text-center py-32 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                         <div className="w-24 h-24 mx-auto bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6 border border-slate-100 dark:border-slate-700 relative">
                             <Star size={40} className="text-slate-300 dark:text-slate-600" />
                             <Sparkles size={20} className="absolute -top-2 -right-2 text-slate-200" />

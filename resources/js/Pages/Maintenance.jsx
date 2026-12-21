@@ -12,7 +12,7 @@ export default function Maintenance({ message }) {
                 <div className="w-[600px] h-[600px] bg-primary-500 rounded-full blur-[120px]" />
             </div>
 
-            <div className="relative z-10 w-full max-w-lg bg-white/80 dark:bg-[#121820]/80 backdrop-blur-xl border border-white/50 dark:border-slate-800/50 p-8 sm:p-12 rounded-[2rem] shadow-2xl shadow-primary-500/5 text-center animate-in fade-in zoom-in duration-700">
+            <div className="relative z-10 w-full max-w-lg bg-white/80 dark:bg-[#121820]/80 backdrop-blur-xl border border-white/50 dark:border-slate-800/50 p-8 sm:p-12 rounded-lg shadow-2xl shadow-primary-500/5 text-center animate-in fade-in zoom-in duration-700">
                 <div className="mx-auto w-24 h-24 bg-primary-50 dark:bg-primary-500/10 rounded-3xl flex items-center justify-center mb-8 shadow-inner rotate-3 transition-transform hover:rotate-6">
                     <Settings className="w-12 h-12 text-primary-500 animate-[spin_4s_linear_infinite]" />
                 </div>

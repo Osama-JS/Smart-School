@@ -120,19 +120,9 @@ export default function MyReportsIndex({ auth, templates, myReports, stats }) {
         <AdminLayout user={auth.user}>
             <Head title="تقاريري" />
 
-            <div className="max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    {/* Visual geometric lines */}
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
                     
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
@@ -151,7 +141,7 @@ export default function MyReportsIndex({ auth, templates, myReports, stats }) {
                         <h2 className="text-lg font-black text-slate-800 dark:text-white">نماذج التقارير المتاحة</h2>
                     </div>
                     {templates.length === 0 ? (
-                        <div className="bg-white/50 dark:bg-[#121820]/60 backdrop-blur-sm border border-slate-200/50 dark:border-slate-800/50 rounded-[2rem] p-10 text-center shadow-inner">
+                        <div className="bg-white/50 dark:bg-[#121820]/60 backdrop-blur-sm border border-slate-200/50 dark:border-slate-800/50 rounded-lg p-10 text-center shadow-inner">
                             <FileText className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={56} strokeWidth={1.5} />
                             <h3 className="text-slate-800 dark:text-slate-200 font-black text-lg mb-2">لا توجد قوالب متاحة</h3>
                             <p className="text-slate-500 dark:text-slate-400 text-sm font-semibold">لم يتم تعيين أي قوالب تقارير لدرجتك الوظيفية حالياً. يرجى مراجعة إدارة النظام.</p>
@@ -159,7 +149,7 @@ export default function MyReportsIndex({ auth, templates, myReports, stats }) {
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                             {templates.map(template => (
-                                <div key={template.id} className="group bg-white/70 dark:bg-[#121820]/60 backdrop-blur-md border border-slate-100 dark:border-slate-800/80 rounded-[1.5rem] p-5 hover:shadow-2xl hover:shadow-primary-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
+                                <div key={template.id} className="group bg-white/70 dark:bg-[#121820]/60 backdrop-blur-md border border-slate-100 dark:border-slate-800/80 rounded-lg p-5 hover:shadow-2xl hover:shadow-primary-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col justify-between relative overflow-hidden">
                                     {/* Ambient glow */}
                                     <div className="absolute -top-10 -right-10 w-32 h-32 bg-primary-500/10 rounded-full blur-2xl group-hover:bg-primary-500/20 transition-all duration-500 pointer-events-none" />
                                     
@@ -234,14 +224,14 @@ export default function MyReportsIndex({ auth, templates, myReports, stats }) {
                     
                     <div className="space-y-4">
                         {myReports.data.length === 0 ? (
-                            <div className="bg-white/50 dark:bg-[#121820]/60 backdrop-blur-sm border border-slate-200/50 dark:border-slate-800/50 rounded-[2rem] p-10 text-center shadow-inner">
+                            <div className="bg-white/50 dark:bg-[#121820]/60 backdrop-blur-sm border border-slate-200/50 dark:border-slate-800/50 rounded-lg p-10 text-center shadow-inner">
                                 <FileText className="mx-auto text-slate-300 dark:text-slate-700 mb-4" size={48} strokeWidth={1.5} />
                                 <h3 className="text-slate-800 dark:text-slate-200 font-black text-lg mb-2">لم تقم برفع أي تقارير بعد</h3>
                                 <p className="text-slate-500 dark:text-slate-400 text-sm font-semibold">استخدم القوالب المتاحة أعلاه لإنشاء تقريرك الأول.</p>
                             </div>
                         ) : (
                             myReports.data.map(report => (
-                                <div key={report.id} className="group bg-white dark:bg-[#121820]/80 backdrop-blur-md border border-slate-200/60 dark:border-slate-800/60 rounded-[1.5rem] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 hover:border-primary-200 dark:hover:border-primary-800/50 transition-all duration-300">
+                                <div key={report.id} className="group bg-white dark:bg-[#121820]/80 backdrop-blur-md border border-slate-200/60 dark:border-slate-800/60 rounded-lg p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:shadow-xl hover:shadow-slate-200/50 dark:hover:shadow-black/50 hover:border-primary-200 dark:hover:border-primary-800/50 transition-all duration-300">
                                     <div className="flex items-center gap-4">
                                         <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300 ${
                                             report.status === 'pending' ? 'bg-yellow-50 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-400' :

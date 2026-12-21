@@ -622,78 +622,75 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
             <Head title={`بناء الجدول - ${examSchedule.title}`} />
             {toast && <ToastNotification message={toast.message} type={toast.type} onClose={() => setToast(null)} />}
 
-            {/* Premium Unified Control Panel */}
-            <div className="sticky top-0 z-20 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 pb-4 shadow-sm mb-6">
-                {/* Top Row: Title & Primary Actions */}
-                <div className="bg-white/80 dark:bg-slate-800/80 px-6 py-4 border-b border-slate-100 dark:border-slate-700/50">
-                    <div className="max-w-[1600px] mx-auto flex flex-col xl:flex-row justify-between items-center gap-4">
-                        <div className="flex items-center gap-4 w-full xl:w-auto">
-                            <Link href={route('academic.exam-schedules.index')} className="shrink-0 group flex items-center justify-center w-11 h-11 rounded-full bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700 hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:border-primary-200 dark:hover:border-primary-800 transition-all">
-                                <ChevronRight size={22} className="text-slate-500 group-hover:text-primary-600 dark:text-slate-400 dark:group-hover:text-primary-400" />
-                            </Link>
-                            <div>
-                                <div className="flex flex-wrap items-center gap-2.5">
-                                    <h1 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-l from-primary-700 to-primary-500 dark:from-primary-400 dark:to-primary-300 tracking-tight">
+            {/* Unified Header & Controls */}
+            <div className="space-y-4 mb-6">
+                <div className="erp-page-header">
+                    <div className="relative z-10 flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4">
+                        <div className="flex items-center gap-4 w-full xl:w-auto min-w-0">
+                            <div className="erp-page-header-icon">
+                                <CalendarIcon size={24} strokeWidth={1.8} />
+                            </div>
+                            <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight truncate">
                                         {examSchedule.title}
                                     </h1>
                                     {examSchedule.status === 'published' ? (
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
-                                            <CheckCircle2 size={13} />
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
+                                            <CheckCircle2 size={12} />
                                             منشور ومعتمد
                                         </span>
                                     ) : examSchedule.status === 'archived' ? (
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-600">
-                                            <Archive size={13} />
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
+                                            <Archive size={12} />
                                             مؤرشف
                                         </span>
                                     ) : (
-                                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
-                                            <FileEdit size={13} />
+                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-bold bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30">
+                                            <FileEdit size={12} />
                                             مسودة (مخفي عن الطلاب والمعلمين)
                                         </span>
                                     )}
                                 </div>
-                                <p className="text-sm text-slate-500 dark:text-slate-400 font-bold mt-1 flex items-center gap-2">
-                                    <CalendarIcon size={14} className="text-primary-500" />
-                                    <span>
-                                        {examSchedule.period?.month_name || examSchedule.period?.name || ''}
-                                        {examSchedule.period?.semester?.name ? ` - ${examSchedule.period.semester.name}` : ''}
-                                        {(examSchedule.period?.semester?.academic_year?.name || examSchedule.period?.semester?.academicYear?.name)
-                                            ? ` (${examSchedule.period?.semester?.academic_year?.name || examSchedule.period?.semester?.academicYear?.name})`
-                                            : ''}
-                                    </span>
+                                <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-semibold mt-1">
+                                    {examSchedule.period?.month_name || examSchedule.period?.name || ''}
+                                    {examSchedule.period?.semester?.name ? ` - ${examSchedule.period.semester.name}` : ''}
+                                    {(examSchedule.period?.semester?.academic_year?.name || examSchedule.period?.semester?.academicYear?.name)
+                                        ? ` (${examSchedule.period?.semester?.academic_year?.name || examSchedule.period?.semester?.academicYear?.name})`
+                                        : ''}
                                 </p>
                             </div>
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-center xl:justify-end gap-3 w-full xl:w-auto">
+                        <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto xl:justify-end">
+                            <Link href={route('academic.exam-schedules.index')} className="erp-btn erp-btn-secondary !min-h-[38px] !py-1.5 !px-3 text-xs">
+                                <ChevronRight size={15} />
+                                <span>العودة</span>
+                            </Link>
+
                             {/* Auto Save Toggle */}
-                            <div className="flex items-center gap-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-4 py-2 rounded-xl shadow-sm transition-all hover:border-primary-200 dark:hover:border-primary-800/50">
-                                <span className="text-sm font-bold text-slate-600 dark:text-slate-300">الحفظ التلقائي:</span>
-                                <div 
-                                    onClick={() => setAutoSave(!autoSave)} 
-                                    className={`cursor-pointer transition-all duration-300 ${autoSave ? 'text-primary-500 hover:text-primary-600 scale-105 drop-shadow-md' : 'text-slate-400 hover:text-slate-500'}`}
-                                    title={autoSave ? "الحفظ التلقائي مفعل" : "الحفظ التلقائي متوقف"}
-                                >
-                                    {autoSave ? (
-                                        <div className="relative">
-                                            <ToggleRight size={32} className="fill-primary-50/50" />
-                                            <span className="absolute top-1 right-1 w-2 h-2 bg-primary-500 rounded-full animate-ping opacity-75"></span>
-                                        </div>
-                                    ) : (
-                                        <ToggleLeft size={32} />
-                                    )}
-                                </div>
-                            </div>
-                            
-                            <div className="relative flex-1 md:flex-none flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-xl font-bold hover:border-primary-400 focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 shadow-sm transition-all">
-                                <Plus size={18} className="text-primary-500" />
-                                <span className="text-sm shrink-0">إضافة يوم:</span>
-                                <FlatpickrInput 
-                                    type="date" 
-                                    className="!border-none !bg-transparent !focus:ring-0 !text-sm !font-bold !w-32 !p-0 !cursor-pointer dark:!text-white !shadow-none min-h-[auto]" 
-                                    value={newDateValue} 
-                                    onChange={handleDateInput} 
+                            <button
+                                type="button"
+                                onClick={() => setAutoSave(!autoSave)}
+                                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs font-bold transition-colors ${
+                                    autoSave
+                                        ? 'bg-primary-50 dark:bg-primary-500/15 border-primary-200 dark:border-primary-500/30 text-primary-700 dark:text-primary-300'
+                                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                                }`}
+                                title={autoSave ? 'الحفظ التلقائي مفعل' : 'الحفظ التلقائي متوقف'}
+                            >
+                                <span>الحفظ التلقائي</span>
+                                {autoSave ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
+                            </button>
+
+                            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-md text-xs font-bold">
+                                <Plus size={15} className="text-primary-600" />
+                                <span className="shrink-0">إضافة يوم:</span>
+                                <FlatpickrInput
+                                    type="date"
+                                    className="!border-none !bg-transparent !focus:ring-0 !text-xs !font-bold !w-28 !p-0 !cursor-pointer dark:!text-white !shadow-none min-h-[auto]"
+                                    value={newDateValue}
+                                    onChange={handleDateInput}
                                     placeholder="اختر..."
                                     options={{
                                         minDate: examSchedule.period?.fill_start_date,
@@ -701,12 +698,13 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                                     }}
                                 />
                             </div>
-                            <button 
+
+                            <button
                                 onClick={handleAutoSchedule}
-                                className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-gradient-to-r from-accent-500 to-accent-600 hover:from-accent-600 hover:to-accent-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-accent-500/20 transition-all active:scale-95 group"
+                                className="erp-btn erp-btn-danger !min-h-[38px] !py-1.5 !px-3.5 text-xs"
                                 title="التوزيع التلقائي العادل للمواد"
                             >
-                                <Wand size={18} className="animate-pulse group-hover:rotate-12 transition-transform" />
+                                <Wand size={15} />
                                 توزيع تلقائي
                             </button>
                             <button
@@ -772,7 +770,7 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                 </div>
 
                 {/* Bottom Row: Controls */}
-                <div className="max-w-[1600px] mx-auto px-6 pt-4 flex flex-col gap-5">
+                <div className="erp-card p-4 flex flex-col gap-4">
                     {/* Search and View Mode */}
                     <div className="flex flex-col lg:flex-row items-center justify-between gap-4">
                         {/* Search Bar */}
@@ -1055,7 +1053,7 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                                     leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                     leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 >
-                                    <Dialog.Panel className="relative transform overflow-hidden rounded-[2.5rem] bg-white/95 dark:bg-slate-900/95 backdrop-blur-3xl text-right shadow-2xl transition-all sm:my-8 w-full max-w-5xl border border-slate-200/60 dark:border-slate-700/60">
+                                    <Dialog.Panel className="relative transform overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-3xl text-right shadow-2xl transition-all sm:my-8 w-full max-w-5xl border border-slate-200/60 dark:border-slate-700/60">
                                         
                                         <div className="px-8 py-6 bg-slate-50/80 dark:bg-slate-800/80 backdrop-blur-xl border-b border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between sticky top-0 z-20 shadow-sm">
                                             <div>

@@ -353,47 +353,44 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
                 </div>
             )}
 
-            {/* Header Section with Brand Colors and Geometric Accent */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                {/* Brand Line Accent */}
-                <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                
-                {/* Fine abstract geometric background lines */}
-                <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                    <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                        <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                        <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                        <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                    </svg>
-                </div>
-                
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div>
-                        <h1 className="text-2xl md:text-3xl font-black text-slate-805 dark:text-white tracking-tight">إدارة الأقسام والإدارات</h1>
-                        <p className="text-primary-705/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">بناء وتعديل الهيكل التنظيمي للمدرسة</p>
+            {/* Unified Header */}
+            <div className="erp-page-header mb-6">
+                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <div className="erp-page-header-icon">
+                            <Building size={24} strokeWidth={1.8} />
+                        </div>
+                        <div>
+                            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                                إدارة الأقسام والإدارات
+                            </h1>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                بناء وتعديل الهيكل التنظيمي للمدرسة
+                            </p>
+                        </div>
                     </div>
-                    <div className="flex items-center gap-4 flex-wrap shrink-0">
-                        {/* View Mode Capsule Switch */}
-                        <div className="flex bg-slate-100/80 dark:bg-slate-950/80 p-1 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-inner">
+
+                    <div className="flex items-center gap-2.5 flex-wrap shrink-0">
+                        <div className="inline-flex bg-white dark:bg-slate-900 p-1 border border-slate-200 dark:border-slate-700 rounded-md">
                             <button
+                                type="button"
                                 onClick={() => setView('grid')}
-                                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-300 ${
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded transition-colors ${
                                     view === 'grid'
-                                        ? 'bg-white dark:bg-[#121820] text-primary-600 dark:text-primary-400 shadow-sm'
-                                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                                        ? 'bg-primary-600 text-white'
+                                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                                 }`}
                             >
                                 <Building size={14} />
                                 <span>عرض البطاقات</span>
                             </button>
                             <button
+                                type="button"
                                 onClick={() => setView('tree')}
-                                className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-xl transition-all duration-300 ${
+                                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded transition-colors ${
                                     view === 'tree'
-                                        ? 'bg-white dark:bg-[#121820] text-primary-600 dark:text-primary-400 shadow-sm'
-                                        : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-300'
+                                        ? 'bg-primary-600 text-white'
+                                        : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                                 }`}
                             >
                                 <FolderTree size={14} />
@@ -403,10 +400,11 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
 
                         {hasPermission('إضافة قسم') && (
                             <button
+                                type="button"
                                 onClick={openAdd}
-                                className="flex items-center gap-2 px-5 py-3 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white rounded-2xl hover:shadow-lg hover:shadow-primary-500/10 text-sm font-bold transition-all shrink-0 active:scale-95"
+                                className="erp-btn erp-btn-primary shrink-0"
                             >
-                                <Plus size={18} /> 
+                                <Plus size={16} />
                                 <span>إضافة قسم جديد</span>
                             </button>
                         )}
@@ -416,9 +414,9 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
 
             {/* ── Tree View ── */}
             {view === 'tree' ? (
-                <div className="bg-white dark:bg-[#121820] rounded-3xl border border-slate-100 dark:border-primary-500/10 shadow-sm p-6">
-                    <h2 className="text-base font-bold text-dark-900 dark:text-white mb-4 flex items-center gap-2">
-                        <FolderTree size={18} className="text-primary-500 dark:text-primary-400" /> الهيكل التنظيمي الشجري
+                <div className="erp-card p-5">
+                    <h2 className="text-sm font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                        <FolderTree size={17} className="text-primary-600 dark:text-primary-400" /> الهيكل التنظيمي الشجري
                     </h2>
                     {tree && tree.length > 0
                         ? tree.map(node => <TreeNode key={node.id} node={node} depth={0} />)
@@ -426,31 +424,29 @@ export default function DepartmentsIndex({ departments, tree, parentOptions, sta
                 </div>
             ) : (
                 <>
-                    {/* Stats Dashboard */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-8">
-                        {statCards.map((stat, idx) => (
-                            <div key={idx} className="group relative bg-white dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 rounded-[2rem] p-6 transition-all duration-300 hover:shadow-[0_20px_50px_-12px_rgba(0,0,0,0.06)] dark:hover:shadow-none hover:-translate-y-1.5 overflow-hidden cursor-default">
-                                {/* Animated gradient accent line */}
-                                <div className={`absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r ${
-                                    idx === 0 ? 'from-primary-400 to-primary-600' :
-                                    idx === 1 ? 'from-emerald-400 to-emerald-600' :
-                                    idx === 2 ? 'from-dark-400 to-dark-600' :
-                                    'from-accent-400 to-accent-600'
-                                } opacity-0 group-hover:opacity-100 transition-opacity duration-300`} />
-                                {/* Ambient glow */}
-                                <div className={`absolute -left-8 -top-8 w-32 h-32 ${stat.glowColor} rounded-full blur-2xl group-hover:scale-[1.8] transition-all duration-500 pointer-events-none opacity-60`} />
-                                <div className="relative z-10">
-                                    <div className={`w-14 h-14 rounded-2xl ${stat.bg} flex items-center justify-center ${stat.color} mb-5 transition-transform duration-300 group-hover:scale-110 shadow-sm border border-white/60 dark:border-transparent`}>
-                                        <stat.icon size={26} strokeWidth={2.5} />
+                    {/* Stats Row */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                        {statCards.map((stat, idx) => {
+                            const variant = idx === 0 ? 'primary' : idx === 1 ? 'success' : idx === 2 ? 'accent' : 'danger';
+                            return (
+                                <div key={idx} className={`stat-card ${variant} flex items-center justify-between gap-3`}>
+                                    <div className="min-w-0">
+                                        <p className="text-xs font-bold text-slate-500 dark:text-slate-400 truncate">
+                                            {stat.label}
+                                        </p>
+                                        <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
+                                            {stat.value}
+                                        </p>
                                     </div>
-                                    <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mb-2">{stat.label}</p>
-                                    <p className="text-3xl lg:text-4xl font-black text-slate-900 dark:text-white tracking-tight font-sans">{stat.value}</p>
+                                    <div className={`w-10 h-10 rounded-md border border-slate-200/70 dark:border-slate-700/70 flex items-center justify-center shrink-0 ${stat.bg} ${stat.color}`}>
+                                        <stat.icon size={19} strokeWidth={2} />
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
 
-                    <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900/70 border border-slate-100 dark:border-slate-800 rounded-3xl p-5 shadow-sm mb-6">
+                    <div className="erp-card p-4 mb-6">
                         {/* Search and Toggle Filters */}
                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                             <div className="relative flex-1 max-w-md group">

@@ -252,7 +252,7 @@ export default function UserEngagementIndex({ users, filters, stats, charts, ava
         <AdminLayout activeMenu="سجل التفاعل والنشاط">
             <Head title="سجل التفاعل والنشاط" />
 
-            <div className="max-w-[100rem] mx-auto p-4 sm:p-6 lg:p-8 space-y-6 pb-20 animate-fade-in">
+            <div className="max-w-[100rem] space-y-6 pb-20 animate-fade-in">
                 {/* Executive Hero Header (Logo-Harmonized) */}
                 <div className="relative overflow-hidden bg-gradient-to-br from-[#f7fbe9] via-white to-red-50/35 dark:from-slate-900 dark:via-[#121820] dark:to-lime-950/25 border border-lime-200/70 dark:border-slate-800 rounded-3xl p-5 sm:p-7 md:p-8 shadow-sm">
                     <div

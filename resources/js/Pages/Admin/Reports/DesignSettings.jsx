@@ -76,11 +76,11 @@ export default function ReportDesignSettings({ design }) {
         <AdminLayout activeMenu="التقارير">
             <Head title="تخصيص هوية وتصميم تقارير الـ PDF" />
 
-            <div className="max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 
                 {/* Header Banner */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
+                <div className="erp-page-header">
+                    
                     
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>

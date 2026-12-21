@@ -191,12 +191,12 @@ export default function Report({ visits = [], stats = {}, filters = {} }) {
         <AdminLayout activeMenu="زيارات أولياء الأمور">
             <Head title="كشف زيارات أولياء الأمور" />
 
-            <div className="p-6">
+            <div className="space-y-6">
                 <div className="max-w-7xl mx-auto space-y-6">
                     
                     {/* Header Banner */}
-                    <div className="relative overflow-hidden bg-gradient-to-br from-sky-50/70 via-white to-white dark:from-sky-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-sky-100 dark:border-sky-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-sky-500 via-blue-600 to-indigo-600" />
+                    <div className="erp-page-header">
+                        
                         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                             <div className="flex items-center gap-4">
                                 <div className="w-14 h-14 bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 rounded-2xl flex items-center justify-center shadow border border-slate-100 dark:border-slate-700">

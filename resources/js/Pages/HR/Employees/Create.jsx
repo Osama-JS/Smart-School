@@ -165,10 +165,10 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
         <AdminLayout activeMenu="دليل الموظفين">
             <Head title="إضافة موظف جديد | النظام الإداري" />
 
-            <div className="max-w-5xl mx-auto space-y-6">
+            <div className="max-w-5xl space-y-6">
                 
                 {/* Premium Header */}
-                <div className="relative overflow-hidden bg-white dark:bg-dark-900 border border-dark-200/60 dark:border-dark-800 rounded-[2rem] p-8 md:p-10 shadow-xl shadow-dark-200/20 dark:shadow-none mb-6">
+                <div className="relative overflow-hidden bg-white dark:bg-dark-900 border border-dark-200/60 dark:border-dark-800 rounded-lg p-8 md:p-10 shadow-xl shadow-dark-200/20 dark:shadow-none mb-6">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600" />
                     <div className="absolute -top-32 -right-32 w-64 h-64 bg-primary-500/10 blur-[80px] rounded-full pointer-events-none" />
                     <div className="absolute -bottom-32 -left-32 w-64 h-64 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
@@ -228,7 +228,7 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
                     
                     {/* Step 1: Account Info */}
                     <div className={currentStep === 1 ? 'block animate-in fade-in slide-in-from-bottom-4 duration-500' : 'hidden'}>
-                        <div className="bg-white dark:bg-dark-900 rounded-[2.5rem] border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
+                        <div className="bg-white dark:bg-dark-900 rounded-lg border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
                             <div className="border-b border-dark-100 dark:border-dark-800/50 bg-dark-50/50 dark:bg-dark-800/30 px-6 py-5 md:px-10 md:py-6">
                                 <h2 className="text-xl font-black text-dark-900 dark:text-white flex items-center gap-3">
                                     <UserCheck className="text-primary-500" size={24} /> بيانات الحساب والدخول
@@ -369,7 +369,7 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
 
                     {/* Step 2: Employee Info */}
                     <div className={currentStep === 2 ? 'block animate-in fade-in slide-in-from-bottom-4 duration-500' : 'hidden'}>
-                        <div className="bg-white dark:bg-dark-900 rounded-[2.5rem] border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
+                        <div className="bg-white dark:bg-dark-900 rounded-lg border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
                             <div className="border-b border-dark-100 dark:border-dark-800/50 bg-dark-50/50 dark:bg-dark-800/30 px-6 py-5 md:px-10 md:py-6">
                                 <h2 className="text-xl font-black text-dark-900 dark:text-white flex items-center gap-3">
                                     <Briefcase className="text-primary-500" size={24} /> البيانات الوظيفية والشخصية
@@ -532,7 +532,7 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
 
                     {/* Step 3: Shift & Attendance */}
                     <div className={currentStep === 3 ? 'block animate-in fade-in slide-in-from-bottom-4 duration-500' : 'hidden'}>
-                        <div className="bg-white dark:bg-dark-900 rounded-[2.5rem] border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
+                        <div className="bg-white dark:bg-dark-900 rounded-lg border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
                             <div className="border-b border-dark-100 dark:border-dark-800/50 bg-dark-50/50 dark:bg-dark-800/30 px-6 py-5 md:px-10 md:py-6">
                                 <h2 className="text-xl font-black text-dark-900 dark:text-white flex items-center gap-3">
                                     <Clock className="text-primary-500" size={24} /> إعدادات الدوام والشفتات
@@ -622,7 +622,7 @@ export default function EmployeesCreate({ departments, jobGrades, roles, branche
 
                     {/* Step 4: Attachments */}
                     <div className={currentStep === 4 ? 'block animate-in fade-in slide-in-from-bottom-4 duration-500' : 'hidden'}>
-                        <div className="bg-white dark:bg-dark-900 rounded-[2.5rem] border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
+                        <div className="bg-white dark:bg-dark-900 rounded-lg border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
                             <div className="border-b border-dark-100 dark:border-dark-800/50 bg-dark-50/50 dark:bg-dark-800/30 px-6 py-5 md:px-10 md:py-6">
                                 <h2 className="text-xl font-black text-dark-900 dark:text-white flex items-center gap-3">
                                     <Paperclip className="text-primary-500" size={24} /> المرفقات والصور الشخصية

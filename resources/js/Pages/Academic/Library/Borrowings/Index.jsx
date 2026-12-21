@@ -24,7 +24,7 @@ function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl' }) {
                 className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" 
                 onClick={onClose} 
             />
-            <div className={`relative bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full ${maxWidth} z-10 overflow-hidden border border-white/20 dark:border-slate-700/50 transform transition-all duration-300 scale-100 opacity-100 scale-in-center`}>
+            <div className={`relative bg-white dark:bg-slate-900 rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full ${maxWidth} z-10 overflow-hidden border border-white/20 dark:border-slate-700/50 transform transition-all duration-300 scale-100 opacity-100 scale-in-center`}>
                 <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px] opacity-20 pointer-events-none" />
                 <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-indigo-500 to-primary-500" />
                 {title && (
@@ -154,22 +154,11 @@ export default function BorrowingsIndex({ borrowings, books, students, filters }
         <AdminLayout activeMenu="الاستعارات">
             <Head title="المكتبة - الاستعارات" />
 
-            <div className="py-6 sm:py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 relative">
-                
-                {/* Fine abstract geometric background lines */}
-                <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden -z-10">
-                    <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                        <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                        <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                        <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                    </svg>
-                </div>
+            <div className="space-y-6 relative">
                 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-400 to-primary-600" />
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10">
                         <h2 className="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3">
                             <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center text-primary-600 dark:text-primary-400 shadow-[inset_0_0_20px_rgba(99,102,241,0.1)]">
@@ -215,7 +204,7 @@ export default function BorrowingsIndex({ borrowings, books, students, filters }
                 </div>
 
                 {/* Modern Filter Section */}
-                <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-[2rem] p-4 sm:p-6 mb-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)] relative overflow-hidden">
+                <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-lg p-4 sm:p-6 mb-8 shadow-[0_8px_30px_rgb(0,0,0,0.02)] relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl -z-10 animate-pulse" />
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="relative flex-1 max-w-xl group">
@@ -301,9 +290,9 @@ export default function BorrowingsIndex({ borrowings, books, students, filters }
 
                 {/* Content */}
                 {borrowingsData.length === 0 ? (
-                    <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-[2rem] p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden backdrop-blur-xl">
+                    <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-lg p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden backdrop-blur-xl">
                         <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px] opacity-50" />
-                        <div className="w-24 h-24 bg-primary-50 dark:bg-primary-500/10 rounded-[2rem] flex items-center justify-center mb-6 relative z-10 shadow-[0_0_40px_rgba(99,102,241,0.2)] animate-pulse">
+                        <div className="w-24 h-24 bg-primary-50 dark:bg-primary-500/10 rounded-lg flex items-center justify-center mb-6 relative z-10 shadow-[0_0_40px_rgba(99,102,241,0.2)] animate-pulse">
                             <ArrowRightLeft className="w-10 h-10 text-primary-500 dark:text-primary-400" strokeWidth={1.5} />
                         </div>
                         <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-2 relative z-10 tracking-tight">سجل الاستعارات فارغ</h3>
@@ -323,7 +312,7 @@ export default function BorrowingsIndex({ borrowings, books, students, filters }
                     </div>
                 ) : (
                     <>
-                        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-[2rem] overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.02)] relative">
+                        <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-lg overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.02)] relative">
                             <div className="absolute inset-0 bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px] -z-10" />
                             <div className="overflow-x-auto">
                                 <table className="w-full text-right border-collapse">

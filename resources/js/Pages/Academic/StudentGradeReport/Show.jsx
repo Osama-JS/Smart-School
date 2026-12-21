@@ -49,7 +49,7 @@ export default function StudentGradeReport({ student, enrollment, reportData = [
         <AdminLayout activeMenu="الطلاب المسجلين">
             <Head title={`كشف درجات | ${student?.user?.name || ''}`} />
 
-            <div className="max-w-6xl mx-auto space-y-6 sm:px-6 lg:px-8 pb-12 animate-fade-in">
+            <div className="max-w-6xl space-y-6 pb-12 animate-fade-in">
                 {/* Action Toolbar (No Print) */}
                 <div className="print:hidden bg-white dark:bg-slate-900 p-5 md:p-6 rounded-3xl shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-center gap-4">

@@ -203,7 +203,7 @@ export default function ActivityLogsIndex({ logs, filters, tables, branches = []
             </div>
 
             {/* Filters */}
-            <div className="bg-white/60 dark:bg-dark-900/40 backdrop-blur-xl p-5 rounded-[2rem] shadow-sm border border-dark-100 dark:border-dark-800 mb-8">
+            <div className="bg-white/60 dark:bg-dark-900/40 backdrop-blur-xl p-5 rounded-lg shadow-sm border border-dark-100 dark:border-dark-800 mb-8">
                 <form onSubmit={handleFilter} className="flex flex-wrap gap-4 items-end">
                     <div className="flex-1 min-w-[200px]">
                         <label className="block text-xs font-bold text-dark-500 dark:text-dark-400 mb-2">بحث شامل (مستخدم، جدول)</label>
@@ -339,7 +339,7 @@ export default function ActivityLogsIndex({ logs, filters, tables, branches = []
                     ))}
 
                     {logs.data.length === 0 && (
-                        <div className="p-16 text-center bg-white dark:bg-dark-900 rounded-[2rem] border border-dashed border-dark-200 dark:border-dark-700">
+                        <div className="p-16 text-center bg-white dark:bg-dark-900 rounded-lg border border-dashed border-dark-200 dark:border-dark-700">
                             <div className="flex flex-col items-center justify-center">
                                 <div className="w-24 h-24 bg-dark-50 dark:bg-dark-800 rounded-full flex items-center justify-center mb-6 border border-dark-100 dark:border-dark-700">
                                     <History size={40} className="text-dark-300 dark:text-dark-500" />
@@ -360,7 +360,7 @@ export default function ActivityLogsIndex({ logs, filters, tables, branches = []
 
             {/* Details Modal */}
             <Modal show={!!selectedLog} onClose={() => setSelectedLog(null)} maxWidth="2xl">
-                <div className="relative bg-white dark:bg-dark-900 rounded-[2rem] shadow-2xl w-full overflow-hidden border border-dark-100 dark:border-dark-800">
+                <div className="relative bg-white dark:bg-dark-900 rounded-lg shadow-2xl w-full overflow-hidden border border-dark-100 dark:border-dark-800">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-500 via-emerald-400 to-primary-600" />
                     <div className="p-6">
                         <div className="flex items-center justify-between mb-5 pb-4 border-b border-dark-100 dark:border-dark-800">

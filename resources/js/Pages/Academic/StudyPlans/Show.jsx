@@ -155,18 +155,7 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
             <div className="p-6 md:p-8 space-y-8 max-w-[1400px] mx-auto relative z-10">
                 
                 {/* 1. Header & Status */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                            <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
                     
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="flex items-center gap-5">
@@ -200,7 +189,7 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
 
                 {/* 2. Metadata Cards */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5 relative z-10">
-                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-5 rounded-[24px] shadow-sm hover:shadow-md transition-all flex items-center gap-5 group">
+                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-5 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center gap-5 group">
                         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-indigo-100 to-indigo-50 dark:from-indigo-900/40 dark:to-indigo-800/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                             <User size={26} strokeWidth={2.5} />
                         </div>
@@ -209,7 +198,7 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
                             <p className="font-black text-lg text-slate-800 dark:text-slate-200">{studyPlan.teacher?.name}</p>
                         </div>
                     </div>
-                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-5 rounded-[24px] shadow-sm hover:shadow-md transition-all flex items-center gap-5 group">
+                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-5 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center gap-5 group">
                         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-sky-100 to-sky-50 dark:from-sky-900/40 dark:to-sky-800/20 flex items-center justify-center text-sky-600 dark:text-sky-400 group-hover:scale-110 group-hover:-rotate-3 transition-transform duration-300">
                             <Book size={26} strokeWidth={2.5} />
                         </div>
@@ -218,7 +207,7 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
                             <p className="font-black text-lg text-slate-800 dark:text-slate-200">{studyPlan.subject?.name}</p>
                         </div>
                     </div>
-                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-5 rounded-[24px] shadow-sm hover:shadow-md transition-all flex items-center gap-5 group">
+                    <div className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-5 rounded-lg shadow-sm hover:shadow-md transition-all flex items-center gap-5 group">
                         <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-purple-100 to-purple-50 dark:from-purple-900/40 dark:to-purple-800/20 flex items-center justify-center text-purple-600 dark:text-purple-400 group-hover:scale-110 group-hover:rotate-3 transition-transform duration-300">
                             <Layers size={26} strokeWidth={2.5} />
                         </div>
@@ -233,7 +222,7 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
                 {(studyPlan.rows?.length > 0 || studyPlan.content) && studyPlan.template && (
                     <div className="grid grid-cols-1 xl:grid-cols-4 gap-6 relative z-10">
                         {/* Table */}
-                        <div className="xl:col-span-3 overflow-hidden border border-slate-200/80 dark:border-slate-700/80 rounded-[28px] shadow-sm hover:shadow-md transition-shadow bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl flex flex-col max-h-[70vh]">
+                        <div className="xl:col-span-3 overflow-hidden border border-slate-200/80 dark:border-slate-700/80 rounded-lg shadow-sm hover:shadow-md transition-shadow bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl flex flex-col max-h-[70vh]">
                             <div className="p-4 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-800/30 flex items-center gap-2">
                                 <BookOpen size={18} className="text-slate-400" />
                                 <span className="font-bold text-slate-700 dark:text-slate-300 text-sm">محتوى الخطة الدراسية</span>
@@ -332,7 +321,7 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
                         </div>
 
                         {/* Comments Sidebar */}
-                        <div className="xl:col-span-1 border border-slate-200/80 dark:border-slate-700/80 rounded-[28px] shadow-sm hover:shadow-md transition-shadow bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl flex flex-col h-[70vh] relative overflow-hidden">
+                        <div className="xl:col-span-1 border border-slate-200/80 dark:border-slate-700/80 rounded-lg shadow-sm hover:shadow-md transition-shadow bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl flex flex-col h-[70vh] relative overflow-hidden">
                             <div className="p-5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between">
                                 <div className="flex items-center gap-2 font-black text-slate-800 dark:text-white">
                                     <div className="p-1.5 bg-primary-100 dark:bg-primary-900/30 rounded-lg text-primary-600 dark:text-primary-400">
@@ -424,8 +413,8 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
 
                 {/* 4. Attachment */}
                 {studyPlan.attachment_path && (
-                    <div className="bg-gradient-to-r from-primary-500 to-indigo-500 p-[1px] rounded-[24px] shadow-lg shadow-primary-500/10 relative z-10 hover:-translate-y-0.5 transition-transform">
-                        <div className="flex flex-col sm:flex-row items-center justify-between p-5 rounded-[23px] bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl gap-4">
+                    <div className="bg-gradient-to-r from-primary-500 to-indigo-500 p-[1px] rounded-lg shadow-lg shadow-primary-500/10 relative z-10 hover:-translate-y-0.5 transition-transform">
+                        <div className="flex flex-col sm:flex-row items-center justify-between p-5 rounded-lg bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl gap-4">
                             <div className="flex items-center gap-4 text-center sm:text-right">
                                 <div className="w-12 h-12 rounded-xl bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center text-primary-500 shadow-sm border border-primary-100 dark:border-primary-800/30">
                                     <FileText size={24} />
@@ -443,7 +432,7 @@ export default function AcademicStudyPlansShow({ auth, studyPlan }) {
                 )}
 
                 {/* 5. Action Area */}
-                <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-6 md:p-8 rounded-[28px] shadow-lg relative overflow-hidden z-10">
+                <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border border-slate-200/60 dark:border-slate-800/60 p-6 md:p-8 rounded-lg shadow-lg relative overflow-hidden z-10">
                     <div className="absolute -top-32 -left-32 w-64 h-64 bg-primary-500/10 rounded-full blur-3xl pointer-events-none"></div>
                     
                     <div className="relative z-10">

@@ -24,11 +24,11 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
         <AdminLayout user={auth.user} activeMenu="المخالفات والتعهدات">
             <Head title="المخالفات والتعهدات" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -50,19 +50,19 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
 
                 {/* Stats Dashboard */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
                         <AlertTriangle className="text-emerald-500 mb-2" size={28} />
                         <p className="text-3xl font-black text-slate-800 dark:text-white">{stats.totalViolations}</p>
                         <p className="text-sm text-slate-500 font-bold mt-1">إجمالي المخالفات</p>
                     </div>
                     
-                    <div className={`bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border ${stats.pendingPledges > 0 ? 'border-amber-200 dark:border-amber-900/50' : 'border-slate-100 dark:border-slate-800'} shadow-sm flex flex-col items-center justify-center relative overflow-hidden`}>
+                    <div className={`bg-white dark:bg-[#1e293b] p-6 rounded-lg border ${stats.pendingPledges > 0 ? 'border-amber-200 dark:border-amber-900/50' : 'border-slate-100 dark:border-slate-800'} shadow-sm flex flex-col items-center justify-center relative overflow-hidden`}>
                         <FileSignature className={stats.pendingPledges > 0 ? 'text-amber-500 mb-2' : 'text-slate-400 mb-2'} size={28} />
                         <p className={`text-3xl font-black ${stats.pendingPledges > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-800 dark:text-white'}`}>{stats.pendingPledges}</p>
                         <p className="text-sm text-slate-500 font-bold mt-1">تعهدات بانتظار التوقيع</p>
                     </div>
 
-                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
+                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden">
                         <CheckCircle2 className="text-emerald-500 mb-2" size={28} />
                         <p className="text-3xl font-black text-slate-800 dark:text-white">{stats.resolvedViolations}</p>
                         <p className="text-sm text-slate-500 font-bold mt-1">مخالفات تمت تسويتها</p>
@@ -110,7 +110,7 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
                         <div className="space-y-4">
                             {violations.length > 0 ? (
                                 violations.map(violation => (
-                                    <div key={violation.id} className="bg-white dark:bg-[#1e293b] rounded-[2rem] p-6 shadow-sm border border-slate-100 dark:border-slate-800 transition-all hover:shadow-md">
+                                    <div key={violation.id} className="bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border border-slate-100 dark:border-slate-800 transition-all hover:shadow-md">
                                         <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                                             <div>
                                                 <div className="flex items-center gap-3 mb-2">
@@ -162,7 +162,7 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
                                     </div>
                                 ))
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                                     <div className="w-20 h-20 mx-auto bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-5">
                                         <CheckCircle2 size={36} className="text-emerald-400" />
                                     </div>
@@ -179,7 +179,7 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
                         <div className="space-y-4">
                             {pledges.length > 0 ? (
                                 pledges.map(pledge => (
-                                    <div key={pledge.id} className={`bg-white dark:bg-[#1e293b] rounded-[2rem] p-6 shadow-sm border transition-all hover:shadow-md ${!pledge.is_signed_by_student ? 'border-amber-200 dark:border-amber-900/50 bg-amber-50/10' : 'border-slate-100 dark:border-slate-800'}`}>
+                                    <div key={pledge.id} className={`bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border transition-all hover:shadow-md ${!pledge.is_signed_by_student ? 'border-amber-200 dark:border-amber-900/50 bg-amber-50/10' : 'border-slate-100 dark:border-slate-800'}`}>
                                         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
                                             <div className="flex-1">
                                                 <div className="flex flex-wrap items-center gap-3 mb-3">
@@ -240,7 +240,7 @@ export default function StudentDiscipline({ auth, violations, pledges, stats, ch
                                     </div>
                                 ))
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                                     <div className="w-20 h-20 mx-auto bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-5">
                                         <FileSignature size={36} className="text-slate-400" />
                                     </div>

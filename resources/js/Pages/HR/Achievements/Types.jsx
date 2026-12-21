@@ -82,10 +82,10 @@ export default function Types({ auth, types, stats }) {
         <AdminLayout user={auth.user} activeMenu="أنواع الإنجازات">
             <Head title="أنواع الإنجازات" />
 
-            <div className="max-w-[1600px] mx-auto space-y-6">
+            <div className="max-w-[1600px] space-y-6">
 
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700" />
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
                             <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
@@ -181,13 +181,13 @@ export default function Types({ auth, types, stats }) {
 
                 <div className="min-h-[400px]">
                     {filteredTypes.length === 0 ? (
-                        <div className="bg-white dark:bg-[#121820]/60 rounded-[2.5rem] border border-slate-100 dark:border-slate-800 py-24 text-center">
+                        <div className="bg-white dark:bg-[#121820]/60 rounded-lg border border-slate-100 dark:border-slate-800 py-24 text-center">
                             <p className="text-slate-500">لا توجد أنواع إنجازات تطابق بحثك.</p>
                         </div>
                     ) : (
                         <div className={viewMode === 'cards' ? 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5' : 'hidden'}>
                             {filteredTypes.map(type => (
-                                <div key={type.id} className="bg-white dark:bg-[#121820]/80 rounded-[2rem] border border-slate-200/80 dark:border-slate-800 p-6 hover:-translate-y-1 transition-all">
+                                <div key={type.id} className="bg-white dark:bg-[#121820]/80 rounded-lg border border-slate-200/80 dark:border-slate-800 p-6 hover:-translate-y-1 transition-all">
                                     <div className="flex justify-between items-start mb-4">
                                         <div>
                                             <h3 className="text-lg font-black text-slate-800 dark:text-white mb-1 flex items-center gap-2">
@@ -277,7 +277,7 @@ export default function Types({ auth, types, stats }) {
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity" onClick={closeModal}></div>
-                    <div className="relative bg-white dark:bg-[#121820] rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 dark:border-slate-800 flex flex-col max-h-[90vh]">
+                    <div className="relative bg-white dark:bg-[#121820] rounded-lg w-full max-w-2xl overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 dark:border-slate-800 flex flex-col max-h-[90vh]">
 
                         <div className="relative p-6 sm:p-8 pb-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
                             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-500 to-primary-600"></div>
@@ -430,7 +430,7 @@ export default function Types({ auth, types, stats }) {
             {isDeleteModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity" onClick={() => setIsDeleteModalOpen(false)}></div>
-                    <div className="relative bg-white dark:bg-[#121820] rounded-[2rem] w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 dark:border-slate-800 flex flex-col">
+                    <div className="relative bg-white dark:bg-[#121820] rounded-lg w-full max-w-md overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 dark:border-slate-800 flex flex-col">
                         <div className="p-8 text-center flex-1">
                             <div className="w-20 h-20 bg-rose-50 dark:bg-rose-500/10 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-6">
                                 <Trash2 size={40} />

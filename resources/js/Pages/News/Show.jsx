@@ -212,15 +212,15 @@ export default function Show({ newsItem }) {
                                     prose-a:text-primary-600 hover:prose-a:text-primary-700 prose-a:font-bold prose-a:no-underline hover:prose-a:underline
                                     prose-img:rounded-3xl prose-img:shadow-2xl prose-img:w-full prose-img:object-cover prose-img:my-10 prose-img:border prose-img:border-slate-100 dark:prose-img:border-slate-800
                                     prose-strong:text-slate-900 dark:prose-strong:text-white prose-strong:font-black
-                                    prose-blockquote:border-r-4 prose-blockquote:border-l-0 prose-blockquote:border-primary-500 prose-blockquote:bg-gradient-to-l prose-blockquote:from-slate-50 prose-blockquote:to-white dark:prose-blockquote:from-slate-800/50 dark:prose-blockquote:to-[#121820] prose-blockquote:p-8 prose-blockquote:rounded-[2rem] prose-blockquote:text-slate-700 dark:prose-blockquote:text-slate-300 prose-blockquote:italic prose-blockquote:shadow-sm
+                                    prose-blockquote:border-r-4 prose-blockquote:border-l-0 prose-blockquote:border-primary-500 prose-blockquote:bg-gradient-to-l prose-blockquote:from-slate-50 prose-blockquote:to-white dark:prose-blockquote:from-slate-800/50 dark:prose-blockquote:to-[#121820] prose-blockquote:p-8 prose-blockquote:rounded-lg prose-blockquote:text-slate-700 dark:prose-blockquote:text-slate-300 prose-blockquote:italic prose-blockquote:shadow-sm
                                     prose-ul:list-inside prose-ul:space-y-3 prose-li:text-slate-600 dark:prose-li:text-slate-300
-                                    bg-white dark:bg-[#121820] p-8 sm:p-12 lg:p-16 rounded-[3rem] shadow-[0_8px_30px_rgb(0,0,0,0.02)] border border-slate-100 dark:border-slate-800/80
+                                    bg-white dark:bg-[#121820] p-8 sm:p-12 lg:p-16 rounded-lg shadow-[0_8px_30px_rgb(0,0,0,0.02)] border border-slate-100 dark:border-slate-800/80
                                     bg-[radial-gradient(#f8fafc_1px,transparent_1px)] dark:bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:20px_20px]"
                                 dangerouslySetInnerHTML={{ __html: newsItem.content || '' }}
                             />
 
                             {/* Author Bio Block */}
-                            <div className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/40 dark:to-[#121820] p-8 rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.02)] border border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-right gap-6">
+                            <div className="bg-gradient-to-br from-slate-50 to-white dark:from-slate-800/40 dark:to-[#121820] p-8 rounded-lg shadow-[0_8px_30px_rgb(0,0,0,0.02)] border border-slate-100 dark:border-slate-800/80 flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-right gap-6">
                                 <div className="w-20 h-20 rounded-full bg-gradient-to-br from-primary-500 to-indigo-600 flex items-center justify-center text-white text-2xl font-black shadow-xl shadow-primary-500/20 shrink-0 ring-4 ring-white dark:ring-[#121820]">
                                     {newsItem.author?.name?.charAt(0) || 'م'}
                                 </div>
@@ -234,7 +234,7 @@ export default function Show({ newsItem }) {
                             </div>
 
                             {/* Floating Action Bar (Inline for Article end) */}
-                            <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-primary-50 to-indigo-50 dark:from-primary-900/10 dark:to-indigo-900/10 p-4 sm:p-6 rounded-[2rem] shadow-inner border border-primary-100/50 dark:border-primary-500/10">
+                            <div className="flex flex-wrap items-center justify-between gap-4 bg-gradient-to-r from-primary-50 to-indigo-50 dark:from-primary-900/10 dark:to-indigo-900/10 p-4 sm:p-6 rounded-lg shadow-inner border border-primary-100/50 dark:border-primary-500/10">
                                 <div className="flex items-center gap-4">
                                     <span className="text-sm font-bold text-slate-600 dark:text-slate-400 hidden sm:block">ما رأيك بهذا الخبر؟</span>
                                     <button 
@@ -265,7 +265,7 @@ export default function Show({ newsItem }) {
                         <div className="lg:col-span-4 xl:col-span-4 space-y-8">
                             
                             {/* Sticky Comments Panel */}
-                            <div className="sticky top-24 bg-white dark:bg-[#121820] rounded-[2.5rem] shadow-sm border border-slate-100 dark:border-slate-800/80 overflow-hidden flex flex-col max-h-[calc(100vh-8rem)]">
+                            <div className="sticky top-24 bg-white dark:bg-[#121820] rounded-lg shadow-sm border border-slate-100 dark:border-slate-800/80 overflow-hidden flex flex-col max-h-[calc(100vh-8rem)]">
                                 {/* Header */}
                                 <div className="p-6 sm:p-8 border-b border-slate-100 dark:border-slate-800/50 bg-gradient-to-r from-slate-50 to-white dark:from-slate-900/40 dark:to-[#121820]">
                                     <h3 className="text-xl font-black text-slate-800 dark:text-white flex items-center justify-between">

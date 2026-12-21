@@ -51,22 +51,10 @@ export default function MyTimetable({ academicYears, periods, timetable, coverag
         <AdminLayout activeMenu="جدولي">
             <Head title="جدولي الدراسي | النظام الأكاديمي" />
 
-            <div className="max-w-7xl mx-auto space-y-6 animate-fade-in pb-12">
+            <div className="space-y-6 animate-fade-in pb-12">
                 
                 {/* Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    {/* Fine abstract geometric background lines */}
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                            <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="flex items-center gap-4">
@@ -191,7 +179,7 @@ export default function MyTimetable({ academicYears, periods, timetable, coverag
                 ) : (
                     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-12 text-center relative overflow-hidden">
                         <div className="relative z-10 flex flex-col items-center">
-                            <div className="inline-flex items-center justify-center w-24 h-24 rounded-[2rem] bg-slate-100 dark:bg-slate-800 text-slate-400 mb-6 shadow-inner transform rotate-3">
+                            <div className="inline-flex items-center justify-center w-24 h-24 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 mb-6 shadow-inner transform rotate-3">
                                 <Search size={40} strokeWidth={1.5} />
                             </div>
                             <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">الجدول الدراسي غير متوفر</h3>
@@ -203,8 +191,8 @@ export default function MyTimetable({ academicYears, periods, timetable, coverag
                 {/* Today's Coverage Assignments */}
                 {coverages && coverages.length > 0 && (
                     <div className="relative group/coverage mt-10 z-20">
-                        <div className="absolute -inset-1 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400 rounded-[2.5rem] blur opacity-25 animate-[pulse_4s_ease-in-out_infinite]"></div>
-                        <div className="relative bg-white/80 dark:bg-[#121820]/90 backdrop-blur-2xl rounded-[2.5rem] border border-amber-200/50 dark:border-amber-500/20 shadow-xl shadow-amber-500/10 overflow-hidden">
+                        <div className="absolute -inset-1 bg-gradient-to-r from-amber-400 via-orange-500 to-amber-400 rounded-lg blur opacity-25 animate-[pulse_4s_ease-in-out_infinite]"></div>
+                        <div className="relative bg-white/80 dark:bg-[#121820]/90 backdrop-blur-2xl rounded-lg border border-amber-200/50 dark:border-amber-500/20 shadow-xl shadow-amber-500/10 overflow-hidden">
                             <div className="flex items-center justify-between p-6 md:p-8 border-b border-amber-100/50 dark:border-amber-500/10 bg-gradient-to-b from-amber-50/50 to-transparent dark:from-amber-900/10">
                                 <div className="flex items-center gap-4">
                                     <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shadow-lg shadow-amber-500/30">

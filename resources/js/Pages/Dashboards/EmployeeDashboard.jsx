@@ -257,7 +257,7 @@ export default function EmployeeDashboard({
                 {/* ═══════════════════════════════════════════════════════
                     HERO GREETING HEADER - Brand-Aligned Premium Design
                 ═══════════════════════════════════════════════════════ */}
-                <div className="relative overflow-hidden rounded-[2.5rem] shadow-xl shadow-primary-500/5 dark:shadow-primary-900/20 dash-animate-in">
+                <div className="relative overflow-hidden rounded-lg shadow-xl shadow-primary-500/5 dark:shadow-primary-900/20 dash-animate-in">
                     {/* Layered Background */}
                     <div className="absolute inset-0 bg-gradient-to-br from-primary-50 via-white to-primary-50/50 dark:from-[#121820] dark:via-[#141e28] dark:to-[#0f1419]" />
                     <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--primary-100)_0%,_transparent_60%)] dark:bg-[radial-gradient(ellipse_at_top_right,_rgba(107,155,55,0.08)_0%,_transparent_60%)]" />
@@ -426,7 +426,7 @@ export default function EmployeeDashboard({
                         {/* ─── Performance & Metrics ─── */}
                         <div ref={statsRef} className="grid grid-cols-1 md:grid-cols-2 gap-5 dash-animate-in" style={{ animationDelay: '0.15s' }}>
                             {/* Attendance KPI Card */}
-                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800/80 rounded-[2rem] p-6 flex items-center justify-between shadow-sm hover:shadow-xl hover:shadow-primary-500/8 transition-all duration-500 hover:-translate-y-1">
+                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800/80 rounded-lg p-6 flex items-center justify-between shadow-sm hover:shadow-xl hover:shadow-primary-500/8 transition-all duration-500 hover:-translate-y-1">
                                 <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600 z-20" />
                                 <div className="absolute top-0 right-0 w-40 h-40 bg-primary-400/5 dark:bg-primary-500/5 rounded-full blur-3xl group-hover:bg-primary-400/10 transition-colors duration-700" />
                                 <div className="relative z-10 flex-1">
@@ -457,7 +457,7 @@ export default function EmployeeDashboard({
                             </div>
 
                             {/* Leaves Balance Card */}
-                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800/80 rounded-[2rem] p-6 flex items-center justify-between shadow-sm hover:shadow-xl hover:shadow-blue-500/8 transition-all duration-500 hover:-translate-y-1">
+                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800/80 rounded-lg p-6 flex items-center justify-between shadow-sm hover:shadow-xl hover:shadow-blue-500/8 transition-all duration-500 hover:-translate-y-1">
                                 <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-blue-400 via-blue-500 to-primary-500 z-20" />
                                 <div className="absolute top-0 right-0 w-40 h-40 bg-blue-400/5 dark:bg-blue-500/5 rounded-full blur-3xl group-hover:bg-blue-400/10 transition-colors duration-700" />
                                 <div className="relative z-10 flex-1">
@@ -498,7 +498,7 @@ export default function EmployeeDashboard({
                         {/* ─── Recent Appraisal ─── */}
                         {recentAppraisal && (
                             <div className="dash-animate-in" style={{ animationDelay: '0.2s' }}>
-                                <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800/80 rounded-[2rem] p-6 sm:p-8 shadow-sm hover:shadow-xl hover:shadow-primary-500/5 transition-all duration-500">
+                                <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800/80 rounded-lg p-6 sm:p-8 shadow-sm hover:shadow-xl hover:shadow-primary-500/5 transition-all duration-500">
                                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-400 via-amber-400 to-primary-500 z-20" />
                                     <div className="absolute top-0 right-0 w-40 h-40 bg-amber-400/5 dark:bg-amber-500/5 rounded-full blur-3xl group-hover:bg-amber-400/10 transition-colors duration-700" />
 
@@ -569,7 +569,7 @@ export default function EmployeeDashboard({
                                             )}
                                         </div>
 
-                                        <div className="shrink-0 flex flex-col items-center justify-center p-6 bg-gradient-to-br from-primary-50 to-amber-50 dark:from-primary-900/15 dark:to-amber-900/10 rounded-[1.5rem] border border-primary-100/50 dark:border-primary-800/40 shadow-inner min-w-[150px] group-hover:scale-105 transition-transform duration-500">
+                                        <div className="shrink-0 flex flex-col items-center justify-center p-6 bg-gradient-to-br from-primary-50 to-amber-50 dark:from-primary-900/15 dark:to-amber-900/10 rounded-lg border border-primary-100/50 dark:border-primary-800/40 shadow-inner min-w-[150px] group-hover:scale-105 transition-transform duration-500">
                                             <Award size={20} className="text-amber-500 mb-2" />
                                             <p className="text-xs font-bold text-primary-600 dark:text-primary-400 mb-1">النتيجة النهائية</p>
                                             <h4 className="text-5xl font-black text-primary-700 dark:text-primary-300 flex items-baseline gap-1">
@@ -584,7 +584,7 @@ export default function EmployeeDashboard({
                         {/* ─── Daily Status Highlights (Attendance & Violations) ─── */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-5 dash-animate-in" style={{ animationDelay: '0.25s' }}>
                             {/* Today's Attendance Card */}
-                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800 rounded-[2rem] p-6 shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
+                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800 rounded-lg p-6 shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
                                 <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-400 to-primary-600 z-20" />
                                 <div className={`absolute -right-10 -top-10 w-36 h-36 rounded-full blur-3xl opacity-15 group-hover:opacity-30 transition-opacity duration-700 ${attendanceStatus?.status === 'present' ? 'bg-primary-500' :
                                         attendanceStatus?.status === 'late' ? 'bg-amber-500' :
@@ -621,7 +621,7 @@ export default function EmployeeDashboard({
                             </div>
 
                             {/* Pending Violations Card */}
-                            <Link href={pendingViolations?.length > 0 ? route('hr.my-violations') : '#'} className={`group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border rounded-[2rem] p-6 shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-1 ${pendingViolations?.length > 0 ? 'border-accent-200/80 dark:border-accent-900/50 hover:border-accent-300 cursor-pointer' : 'border-slate-100/80 dark:border-slate-800 cursor-default'
+                            <Link href={pendingViolations?.length > 0 ? route('hr.my-violations') : '#'} className={`group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border rounded-lg p-6 shadow-sm hover:shadow-xl transition-all duration-500 hover:-translate-y-1 ${pendingViolations?.length > 0 ? 'border-accent-200/80 dark:border-accent-900/50 hover:border-accent-300 cursor-pointer' : 'border-slate-100/80 dark:border-slate-800 cursor-default'
                                 }`}>
                                 <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-400 to-primary-600 z-20" />
                                 <div className={`absolute -left-10 -bottom-10 w-36 h-36 rounded-full blur-3xl opacity-15 group-hover:opacity-30 transition-opacity duration-700 ${pendingViolations?.length > 0 ? 'bg-accent-500' : 'bg-primary-500'
@@ -659,7 +659,7 @@ export default function EmployeeDashboard({
                         {/* ─── Leaderboard Widget ─── */}
                         {leaderboard && leaderboard.length > 0 && (
                             <div className="dash-animate-in" style={{ animationDelay: '0.3s' }}>
-                                <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800 rounded-[2rem] p-6 sm:p-8 shadow-sm hover:shadow-xl hover:shadow-amber-500/5 transition-all duration-500">
+                                <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100/80 dark:border-slate-800 rounded-lg p-6 sm:p-8 shadow-sm hover:shadow-xl hover:shadow-amber-500/5 transition-all duration-500">
                                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-amber-400 via-primary-500 to-amber-400 z-20" />
                                     <div className="absolute top-0 right-0 w-72 h-72 bg-amber-400/5 dark:bg-amber-500/5 rounded-full blur-3xl group-hover:bg-amber-400/10 transition-colors duration-700" />
 
@@ -741,7 +741,7 @@ export default function EmployeeDashboard({
                         {/* ─── Daily Timeline (Agenda) ─── */}
                         <div className="dash-animate-in" style={{ animationDelay: '0.15s' }}>
                             <div className="relative group/widget">
-                                <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-slate-100/80 dark:border-slate-800/80 rounded-[2rem] p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500 relative overflow-hidden z-10">
+                                <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-slate-100/80 dark:border-slate-800/80 rounded-lg p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500 relative overflow-hidden z-10">
                                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-400 to-primary-600 z-20" />
                                     <div className="absolute top-0 right-0 w-32 h-32 bg-primary-400/5 dark:bg-primary-500/5 rounded-full blur-2xl group-hover/widget:bg-primary-400/10 transition-colors duration-700" />
 
@@ -838,7 +838,7 @@ export default function EmployeeDashboard({
                         {/* ─── Tasks & Reminders (To-Do List) ─── */}
                         <div className="dash-animate-in" style={{ animationDelay: '0.2s' }}>
                             <div className="relative group/widget">
-                                <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-slate-100/80 dark:border-slate-800/80 rounded-[2rem] p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col relative overflow-hidden z-10">
+                                <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-slate-100/80 dark:border-slate-800/80 rounded-lg p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500 flex flex-col relative overflow-hidden z-10">
                                     <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-primary-400 to-primary-600 z-20" />
                                     <div className="absolute -left-20 -top-20 w-40 h-40 bg-primary-400/5 dark:bg-primary-500/5 rounded-full blur-3xl group-hover/widget:bg-primary-400/10 transition-colors duration-700" />
 

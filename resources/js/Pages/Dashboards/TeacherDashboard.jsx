@@ -153,11 +153,11 @@ export default function TeacherDashboard({
     return (
         <AdminLayout user={auth.user} activeMenu="الرئيسية">
             <Head title="لوحة تحكم المعلم | شامل" />
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
 
                 {/* Real Next / Active Class Alert */}
                 {classBannerInfo && (
-                    <div className="group relative overflow-hidden bg-gradient-to-l from-emerald-600 to-emerald-800 dark:from-emerald-700 dark:to-emerald-900 rounded-[2.5rem] p-5 sm:p-6 shadow-lg shadow-emerald-500/20 text-white">
+                    <div className="group relative overflow-hidden bg-gradient-to-l from-emerald-600 to-emerald-800 dark:from-emerald-700 dark:to-emerald-900 rounded-lg p-5 sm:p-6 shadow-lg shadow-emerald-500/20 text-white">
                         <div className="absolute -left-10 -top-10 w-40 h-40 bg-white/10 rounded-full blur-3xl group-hover:bg-white/20 transition-colors"></div>
                         <div className="absolute -right-10 -bottom-10 w-32 h-32 bg-emerald-400/20 rounded-full blur-2xl"></div>
                         <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-4">
@@ -211,7 +211,7 @@ export default function TeacherDashboard({
                 )}
 
                 {/* Dynamic Greeting Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50/90 via-emerald-50/30 to-white dark:from-[#064e3b]/30 dark:via-[#121820] dark:to-[#121820] border border-emerald-100/50 dark:border-emerald-800/30 rounded-3xl p-6 md:p-8 shadow-sm">
+                <div className="erp-page-header">
                     <div className="absolute top-0 right-0 left-0 h-2" style={{ backgroundColor: 'var(--color-primary-400)' }} />
                     <div className="absolute -left-32 -bottom-32 w-96 h-96 bg-emerald-400/10 dark:bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
                     <div className="absolute right-0 top-0 w-64 h-64 bg-amber-400/5 dark:bg-amber-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -277,41 +277,41 @@ export default function TeacherDashboard({
                         </h3>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-5">
-                        <Link href={route('teacher.class-attendances.index')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-[2rem] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(16,185,129,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
-                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-[2rem]"></div>
+                        <Link href={route('teacher.class-attendances.index')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-lg transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(16,185,129,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
+                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-lg"></div>
                             <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-400/10 rounded-full blur-3xl group-hover:bg-emerald-400/30 transition-colors duration-500"></div>
                             <div className="relative z-10 flex flex-col items-center justify-center gap-4 text-center">
-                                <div className="w-16 h-16 bg-gradient-to-br from-emerald-400 to-emerald-600 text-white rounded-[1.25rem] flex items-center justify-center shadow-lg shadow-emerald-500/30 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><CheckCircle size={28} /></div>
+                                <div className="w-16 h-16 bg-gradient-to-br from-emerald-400 to-emerald-600 text-white rounded-lg flex items-center justify-center shadow-lg shadow-emerald-500/30 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><CheckCircle size={28} /></div>
                                 <span className="font-bold text-slate-700 dark:text-slate-200 text-sm tracking-wide group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">تحضير الطلاب</span>
                             </div>
                             <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                         </Link>
                         
-                        <Link href={route('academic.monthly-grades.index')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-[2rem] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
-                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-[2rem]"></div>
+                        <Link href={route('academic.monthly-grades.index')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-lg transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(59,130,246,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
+                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-lg"></div>
                             <div className="absolute top-0 right-0 w-32 h-32 bg-blue-400/10 rounded-full blur-3xl group-hover:bg-blue-400/30 transition-colors duration-500"></div>
                             <div className="relative z-10 flex flex-col items-center justify-center gap-4 text-center">
-                                <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 text-white rounded-[1.25rem] flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><FileText size={28} /></div>
+                                <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 text-white rounded-lg flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><FileText size={28} /></div>
                                 <span className="font-bold text-slate-700 dark:text-slate-200 text-sm tracking-wide group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">رصد الدرجات</span>
                             </div>
                             <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                         </Link>
 
-                        <Link href={route('teacher.lesson-preparations.index')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-[2rem] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(99,102,241,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
-                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-[2rem]"></div>
+                        <Link href={route('teacher.lesson-preparations.index')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-lg transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(99,102,241,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
+                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-lg"></div>
                             <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-400/10 rounded-full blur-3xl group-hover:bg-indigo-400/30 transition-colors duration-500"></div>
                             <div className="relative z-10 flex flex-col items-center justify-center gap-4 text-center">
-                                <div className="w-16 h-16 bg-gradient-to-br from-indigo-400 to-indigo-600 text-white rounded-[1.25rem] flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><ClipboardList size={28} /></div>
+                                <div className="w-16 h-16 bg-gradient-to-br from-indigo-400 to-indigo-600 text-white rounded-lg flex items-center justify-center shadow-lg shadow-indigo-500/30 group-hover:scale-110 group-hover:rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><ClipboardList size={28} /></div>
                                 <span className="font-bold text-slate-700 dark:text-slate-200 text-sm tracking-wide group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">دفتر التحضير</span>
                             </div>
                             <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
                         </Link>
 
-                        <Link href={route('teacher.my-classroom-visits')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-[2rem] transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(245,158,11,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
-                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-[2rem]"></div>
+                        <Link href={route('teacher.my-classroom-visits')} className="group relative overflow-hidden bg-white/40 dark:bg-[#121820]/40 backdrop-blur-xl border border-white/80 dark:border-slate-700/50 p-6 rounded-lg transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_40px_-15px_rgba(245,158,11,0.2)] hover:bg-white/80 dark:hover:bg-[#121820]/80">
+                            <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none rounded-lg"></div>
                             <div className="absolute top-0 right-0 w-32 h-32 bg-amber-400/10 rounded-full blur-3xl group-hover:bg-amber-400/30 transition-colors duration-500"></div>
                             <div className="relative z-10 flex flex-col items-center justify-center gap-4 text-center">
-                                <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-amber-600 text-white rounded-[1.25rem] flex items-center justify-center shadow-lg shadow-amber-500/30 group-hover:scale-110 group-hover:-rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><Users size={28} /></div>
+                                <div className="w-16 h-16 bg-gradient-to-br from-amber-400 to-amber-600 text-white rounded-lg flex items-center justify-center shadow-lg shadow-amber-500/30 group-hover:scale-110 group-hover:-rotate-3 transition-all duration-300 ring-2 ring-white/50 dark:ring-slate-800/50"><Users size={28} /></div>
                                 <span className="font-bold text-slate-700 dark:text-slate-200 text-sm tracking-wide group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">زيارة صفية</span>
                             </div>
                             <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -321,11 +321,11 @@ export default function TeacherDashboard({
 
                 {/* Stats Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-[2rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
+                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-lg p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
                         <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity duration-500 ${attendanceStatus?.status === 'present' ? 'bg-emerald-500' : 'bg-slate-500'}`}></div>
                         <div className="relative z-10 flex flex-col gap-4">
                             <div className="flex justify-between items-start">
-                                <div className={`inline-flex p-3 rounded-[1.25rem] shadow-inner transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3 ring-1 ring-white/50 dark:ring-slate-800/50 ${attendanceStatus?.status === 'present' ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
+                                <div className={`inline-flex p-3 rounded-lg shadow-inner transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3 ring-1 ring-white/50 dark:ring-slate-800/50 ${attendanceStatus?.status === 'present' ? 'bg-gradient-to-br from-emerald-400 to-emerald-600 text-white shadow-emerald-500/30' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}`}>
                                     <CheckCircle size={24} />
                                 </div>
                                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-100 dark:border-emerald-800/30">
@@ -339,11 +339,11 @@ export default function TeacherDashboard({
                         </div>
                     </div>
 
-                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-[2rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
+                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-lg p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
                         <div className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity duration-500 bg-blue-500"></div>
                         <div className="relative z-10 flex flex-col gap-4">
                             <div className="flex justify-between items-start">
-                                <div className="inline-flex p-3 rounded-[1.25rem] bg-gradient-to-br from-blue-400 to-blue-600 text-white shadow-inner shadow-blue-500/30 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3 ring-1 ring-white/50 dark:ring-slate-800/50">
+                                <div className="inline-flex p-3 rounded-lg bg-gradient-to-br from-blue-400 to-blue-600 text-white shadow-inner shadow-blue-500/30 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3 ring-1 ring-white/50 dark:ring-slate-800/50">
                                     <Users size={24} />
                                 </div>
                                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-bold border border-blue-100 dark:border-blue-800/30">
@@ -359,11 +359,11 @@ export default function TeacherDashboard({
                         </div>
                     </div>
 
-                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-[2rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
+                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-lg p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
                         <div className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity duration-500 bg-indigo-500"></div>
                         <div className="relative z-10 flex flex-col gap-4">
                             <div className="flex justify-between items-start">
-                                <div className="inline-flex p-3 rounded-[1.25rem] bg-gradient-to-br from-indigo-400 to-indigo-600 text-white shadow-inner shadow-indigo-500/30 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3 ring-1 ring-white/50 dark:ring-slate-800/50">
+                                <div className="inline-flex p-3 rounded-lg bg-gradient-to-br from-indigo-400 to-indigo-600 text-white shadow-inner shadow-indigo-500/30 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-3 ring-1 ring-white/50 dark:ring-slate-800/50">
                                     <BookOpen size={24} />
                                 </div>
                             </div>
@@ -376,7 +376,7 @@ export default function TeacherDashboard({
                         </div>
                     </div>
 
-                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-[2rem] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
+                    <div className="group relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-lg p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] hover:shadow-xl transition-all duration-500 hover:-translate-y-1">
                         <div className="absolute top-0 right-0 w-32 h-32 rounded-full blur-3xl opacity-20 group-hover:opacity-40 transition-opacity duration-500 bg-emerald-500"></div>
                         <div className="relative z-10 flex flex-col gap-4">
                             <div className="flex justify-between items-start">
@@ -427,7 +427,7 @@ export default function TeacherDashboard({
 
                         {/* Class Performance Chart */}
                         {classPerformance && classPerformance.length > 0 && (
-                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-[2.5rem] p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500">
+                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-lg p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500">
                                 <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary-500 to-primary-400 z-20 opacity-80"></div>
                                 <div className="absolute top-0 left-0 w-64 h-64 bg-primary-400/5 dark:bg-primary-500/5 rounded-full blur-3xl group-hover:bg-primary-400/10 transition-colors"></div>
                                 <div className="relative z-10">
@@ -501,7 +501,7 @@ export default function TeacherDashboard({
                         )}
 
                         {/* Top Students */}
-                        <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-[2.5rem] p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500">
+                        <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-lg p-6 sm:p-8 shadow-sm hover:shadow-xl transition-all duration-500">
                             <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 to-amber-400 z-20 opacity-80"></div>
                             <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/5 dark:bg-amber-500/5 rounded-full blur-3xl group-hover:bg-amber-400/10 transition-colors"></div>
                             <div className="relative z-10">
@@ -539,7 +539,7 @@ export default function TeacherDashboard({
 
                         {/* Leaderboard */}
                         {leaderboard && leaderboard.length > 0 && (
-                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-[2.5rem] p-6 sm:p-8 shadow-sm hover:shadow-xl hover:shadow-amber-500/5 transition-all duration-500">
+                            <div className="group relative overflow-hidden bg-white/70 dark:bg-[#121820]/70 backdrop-blur-xl border border-slate-100 dark:border-slate-800 rounded-lg p-6 sm:p-8 shadow-sm hover:shadow-xl hover:shadow-amber-500/5 transition-all duration-500">
                                 <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 to-amber-400 z-20 opacity-80"></div>
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-amber-400/5 dark:bg-amber-500/5 rounded-full blur-3xl group-hover:bg-amber-400/10 transition-colors"></div>
                                 <div className="relative z-10">
@@ -555,7 +555,7 @@ export default function TeacherDashboard({
                                     
                                     {/* Teacher Personal Progress */}
                                     {teacherProgress && (
-                                        <div className="mb-6 p-5 bg-gradient-to-br from-primary-50/50 to-primary-100/30 dark:from-primary-900/10 dark:to-primary-900/5 rounded-[1.5rem] border border-primary-100/50 dark:border-primary-800/30 shadow-sm relative overflow-hidden">
+                                        <div className="mb-6 p-5 bg-gradient-to-br from-primary-50/50 to-primary-100/30 dark:from-primary-900/10 dark:to-primary-900/5 rounded-lg border border-primary-100/50 dark:border-primary-800/30 shadow-sm relative overflow-hidden">
                                             <div className="absolute -right-10 -top-10 w-32 h-32 bg-primary-400/10 rounded-full blur-2xl"></div>
                                             <div className="relative z-10 flex justify-between items-end mb-3">
                                                 <div>
@@ -640,7 +640,7 @@ export default function TeacherDashboard({
                     <div className="lg:col-span-4 space-y-8">
                         {/* Today's Substitute Coverages */}
                         {todayCoverages && todayCoverages.length > 0 && (
-                            <div className="bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-[2rem] p-6 shadow-sm space-y-3">
+                            <div className="bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800/40 rounded-lg p-6 shadow-sm space-y-3">
                                 <h3 className="text-base font-black text-amber-900 dark:text-amber-200 flex items-center gap-2">
                                     <RefreshCw size={18} className="text-amber-600" />
                                     حصص الانتظار والتغطية اليوم ({todayCoverages.length})
@@ -662,7 +662,7 @@ export default function TeacherDashboard({
 
                         {/* Latest Supervisor Feedback on Lesson Prep */}
                         {todayPrepSummary?.latest_feedback && (
-                            <div className="bg-white/80 dark:bg-[#121820]/80 border border-indigo-100 dark:border-indigo-900/30 rounded-[2rem] p-6 shadow-sm space-y-3">
+                            <div className="bg-white/80 dark:bg-[#121820]/80 border border-indigo-100 dark:border-indigo-900/30 rounded-lg p-6 shadow-sm space-y-3">
                                 <div className="flex items-center justify-between">
                                     <h3 className="text-sm font-black text-slate-800 dark:text-white flex items-center gap-2">
                                         <ClipboardList size={16} className="text-indigo-500" />
@@ -693,8 +693,8 @@ export default function TeacherDashboard({
 
                         {/* To-Do List */}
                         <div className="relative group/widget">
-                            <div className="absolute inset-0 bg-gradient-to-br from-primary-400/10 to-transparent rounded-[2.5rem] blur-xl opacity-50 group-hover/widget:opacity-70 transition-all duration-700"></div>
-                            <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-[2.5rem] p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col relative overflow-hidden z-10">
+                            <div className="absolute inset-0 bg-gradient-to-br from-primary-400/10 to-transparent rounded-lg blur-xl opacity-50 group-hover/widget:opacity-70 transition-all duration-700"></div>
+                            <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-lg p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] flex flex-col relative overflow-hidden z-10">
                                 <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary-500 to-primary-400 z-20 opacity-80"></div>
                                 <div className="absolute -left-20 -top-20 w-40 h-40 bg-primary-400/5 dark:bg-primary-500/5 rounded-full blur-3xl group-hover:bg-primary-400/10 transition-colors"></div>
                                 <div className="relative z-10 flex flex-col gap-4 mb-6">
@@ -753,7 +753,7 @@ export default function TeacherDashboard({
 
                         {/* Timetable */}
                         <div className="relative group/widget">
-                            <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-[2.5rem] p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden z-10">
+                            <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-lg p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden z-10">
                                 <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-primary-500 to-primary-400 z-20 opacity-80"></div>
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-primary-400/5 dark:bg-primary-500/5 rounded-full blur-2xl group-hover:bg-primary-400/10 transition-colors"></div>
                                 <h2 className="relative text-xl font-black text-slate-800 dark:text-white flex items-center gap-3 mb-8">
@@ -821,7 +821,7 @@ export default function TeacherDashboard({
 
                         {/* Meetings */}
                         <div className="relative group/widget">
-                            <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-[2.5rem] p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden z-10">
+                            <div className="bg-white/80 dark:bg-[#121820]/80 backdrop-blur-2xl border border-white/60 dark:border-slate-800/80 rounded-lg p-6 sm:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] relative overflow-hidden z-10">
                                 <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-500 to-amber-400 z-20 opacity-80"></div>
                                 <div className="absolute top-0 right-0 w-32 h-32 bg-amber-400/5 dark:bg-amber-500/5 rounded-full blur-2xl"></div>
                                 <div className="relative z-10 flex items-center justify-between mb-6">

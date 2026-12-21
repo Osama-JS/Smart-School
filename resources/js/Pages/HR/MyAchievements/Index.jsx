@@ -31,9 +31,9 @@ export default function MyAchievements({ auth, achievements, types, filters, tot
     return (
         <AdminLayout user={auth.user}>
             <Head title="إنجازاتي" />
-            <div className="max-w-7xl mx-auto space-y-6">
-                <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50/70 via-white to-white dark:from-emerald-500/10 dark:via-[#121820]/95 border border-emerald-100 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-emerald-500" />
+            <div className="space-y-6">
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10">
                         <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white flex items-center gap-3">
                             <ShieldCheck size={28} className="text-emerald-600" />

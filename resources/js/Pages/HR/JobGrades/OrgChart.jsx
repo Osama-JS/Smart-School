@@ -22,7 +22,7 @@ const TreeNode = ({ node }) => {
             {/* The Node Card */}
             <div className={`relative group px-4 py-3 rounded-2xl border shadow-md hover:shadow-lg hover:-translate-y-1 transition-all duration-300 min-w-[130px] max-w-[165px] z-10 break-inside-avoid print:shadow-none print:hover:translate-y-0 ${levelColor(node.level)}`}>
                 {isTopLevel && (
-                    <div className="no-print absolute -inset-0.5 bg-gradient-to-r from-primary-400 to-primary-600 rounded-[1.2rem] blur opacity-20 group-hover:opacity-40 transition-opacity -z-10"></div>
+                    <div className="no-print absolute -inset-0.5 bg-gradient-to-r from-primary-400 to-primary-600 rounded-lg blur opacity-20 group-hover:opacity-40 transition-opacity -z-10"></div>
                 )}
                 
                 <div className="flex flex-col items-center justify-center text-center">
@@ -253,7 +253,7 @@ export default function OrgChart({ data }) {
     return (
         <div 
             ref={wrapperRef}
-            className={`w-full bg-white dark:bg-[#0f141a] rounded-[2rem] border border-slate-100 dark:border-slate-800/60 shadow-lg relative select-none print:h-auto print:min-h-0 print:overflow-visible print:border-0 print:shadow-none print:rounded-none ${
+            className={`w-full bg-white dark:bg-[#0f141a] rounded-lg border border-slate-100 dark:border-slate-800/60 shadow-lg relative select-none print:h-auto print:min-h-0 print:overflow-visible print:border-0 print:shadow-none print:rounded-none ${
                 isPrinting
                     ? 'h-auto min-h-0 overflow-visible'
                     : `overflow-hidden h-[calc(100vh-280px)] min-h-[500px] ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`
@@ -278,7 +278,7 @@ export default function OrgChart({ data }) {
                     * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
                 }
             `}</style>
-            <div className="no-print absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1f2937_1px,transparent_1px),linear-gradient(to_bottom,#1f2937_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-[0.25] pointer-events-none rounded-[2rem]" />
+            <div className="no-print absolute inset-0 bg-[linear-gradient(to_right,#e2e8f0_1px,transparent_1px),linear-gradient(to_bottom,#e2e8f0_1px,transparent_1px)] dark:bg-[linear-gradient(to_right,#1f2937_1px,transparent_1px),linear-gradient(to_bottom,#1f2937_1px,transparent_1px)] bg-[size:4rem_4rem] opacity-[0.25] pointer-events-none rounded-lg" />
             
             {/* Control Panel */}
             <div className="no-print absolute bottom-6 left-6 flex items-center gap-2 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md p-1.5 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 z-50">

@@ -120,11 +120,11 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
         <AdminLayout user={auth.user} activeMenu="درجاتي ونتائجي">
             <Head title="درجاتي ونتائجي" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 pb-24">
+            <div className="max-w-[1400px] space-y-8 pb-24">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
                 {/* Main Header Card */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
                     <div className="absolute right-10 bottom-0 w-48 h-48 bg-primary-400/3 rounded-full blur-2xl pointer-events-none" />
@@ -188,7 +188,7 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
 
                 {/* Tab Content */}
                 {isResultBlocked ? (
-                    <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-amber-200 dark:border-amber-800/40 shadow-sm px-6">
+                    <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-amber-200 dark:border-amber-800/40 shadow-sm px-6">
                         <div className="w-20 h-20 mx-auto bg-amber-50 dark:bg-amber-900/20 rounded-full flex items-center justify-center mb-5 text-amber-600 dark:text-amber-400">
                             <Lock size={36} />
                         </div>
@@ -208,7 +208,7 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
                                     const isExpanded = expandedPeriods[period] !== false; // default expanded
 
                                     return (
-                                        <div key={period} className="bg-white dark:bg-[#1e293b] rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden transition-all duration-300"
+                                        <div key={period} className="bg-white dark:bg-[#1e293b] rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden transition-all duration-300"
                                              style={{ animationDelay: `${periodIdx * 0.08}s` }}>
                                             {/* Period Header */}
                                             <div
@@ -331,7 +331,7 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
                                     );
                                 })
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                                     <div className="w-20 h-20 mx-auto bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-5">
                                         <Award size={36} className="text-slate-300 dark:text-slate-600" />
                                     </div>
@@ -351,7 +351,7 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
                                     const gradeInfo = getGradeInfo(avgPct);
 
                                     return (
-                                        <div key={semesterName} className="bg-white dark:bg-[#1e293b] rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden"
+                                        <div key={semesterName} className="bg-white dark:bg-[#1e293b] rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden"
                                              style={{ animationDelay: `${semIdx * 0.08}s` }}>
                                             {/* Semester Header with gradient */}
                                             <div className="relative overflow-hidden bg-gradient-to-l from-primary-600 via-primary-500 to-primary-700 p-6 text-white">
@@ -449,7 +449,7 @@ export default function GradesIndex({ auth, monthlyGrades, semesterResults, chil
                                     );
                                 })
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                                     <div className="w-20 h-20 mx-auto bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-5">
                                         <FileText size={36} className="text-slate-300 dark:text-slate-600" />
                                     </div>

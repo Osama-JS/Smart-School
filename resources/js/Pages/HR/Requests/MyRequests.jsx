@@ -237,16 +237,16 @@ export default function MyRequests({
         <AdminLayout activeMenu="طلباتي">
             <Head title="طلباتي" />
 
-            <div className="max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 {/* Hero Header & Command Center */}
-                <div className="relative overflow-hidden bg-white/70 dark:bg-[#121820]/80 backdrop-blur-2xl rounded-[2.5rem] p-8 md:p-10 border border-white/50 dark:border-white/5 shadow-xl shadow-slate-200/50 dark:shadow-black/20 z-10">
+                <div className="relative overflow-hidden bg-white/70 dark:bg-[#121820]/80 backdrop-blur-2xl rounded-lg p-8 md:p-10 border border-white/50 dark:border-white/5 shadow-xl shadow-slate-200/50 dark:shadow-black/20 z-10">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-primary-400 opacity-80" />
                     <div className="absolute top-1/2 left-1/4 w-96 h-96 bg-primary-500/10 rounded-full blur-[120px] pointer-events-none -translate-y-1/2" />
                     <div className="absolute top-0 right-1/4 w-64 h-64 bg-cyan-500/10 rounded-full blur-[100px] pointer-events-none" />
                     
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-8">
                         <div className="flex items-center gap-5">
-                            <div className="w-16 h-16 rounded-[1.5rem] bg-gradient-to-br from-primary-500 to-primary-600 text-white flex items-center justify-center shadow-lg shadow-primary-500/30 shrink-0 transform -rotate-3">
+                            <div className="w-16 h-16 rounded-lg bg-gradient-to-br from-primary-500 to-primary-600 text-white flex items-center justify-center shadow-lg shadow-primary-500/30 shrink-0 transform -rotate-3">
                                 <FileText size={32} strokeWidth={1.5} />
                             </div>
                             <div>
@@ -284,14 +284,14 @@ export default function MyRequests({
                         { label: 'قيد الانتظار', value: pendingCount, color: 'from-amber-400 to-orange-500', iconColor: 'text-amber-500', bgIcon: 'bg-amber-50 dark:bg-amber-500/10', icon: Clock },
                         { label: 'تم الاعتماد', value: approvedCount, color: 'from-emerald-400 to-emerald-600', iconColor: 'text-emerald-500', bgIcon: 'bg-emerald-50 dark:bg-emerald-500/10', icon: CheckCircle },
                     ].map((stat, i) => (
-                        <div key={i} className="relative group overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl p-6 rounded-[2rem] border border-white/50 dark:border-white/5 shadow-lg shadow-slate-200/30 dark:shadow-black/10 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+                        <div key={i} className="relative group overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl p-6 rounded-lg border border-white/50 dark:border-white/5 shadow-lg shadow-slate-200/30 dark:shadow-black/10 hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
                             <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${stat.color} opacity-5 rounded-bl-[100px] pointer-events-none group-hover:opacity-10 transition-opacity duration-500`} />
                             <div className="relative z-10 flex items-center justify-between">
                                 <div>
                                     <p className="text-sm font-bold text-slate-500 dark:text-slate-400 mb-2">{stat.label}</p>
                                     <h3 className="text-4xl font-black text-slate-800 dark:text-white drop-shadow-sm">{stat.value}</h3>
                                 </div>
-                                <div className={`w-16 h-16 ${stat.bgIcon} rounded-[1.25rem] flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500`}>
+                                <div className={`w-16 h-16 ${stat.bgIcon} rounded-lg flex items-center justify-center shrink-0 shadow-inner group-hover:scale-110 group-hover:rotate-3 transition-transform duration-500`}>
                                     <stat.icon size={28} className={stat.iconColor} strokeWidth={2} />
                                 </div>
                             </div>
@@ -301,7 +301,7 @@ export default function MyRequests({
 
                 {/* Leave Balances */}
                 {leaveBalances && leaveBalances.length > 0 && (
-                    <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-[2rem] border border-white/50 dark:border-white/5 p-8 shadow-lg shadow-slate-200/30 dark:shadow-black/10 relative overflow-hidden">
+                    <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-lg border border-white/50 dark:border-white/5 p-8 shadow-lg shadow-slate-200/30 dark:shadow-black/10 relative overflow-hidden">
                         <div className="absolute top-0 right-0 w-full h-1 bg-gradient-to-r from-transparent via-cyan-500/30 to-transparent" />
                         <h3 className="font-black text-xl text-slate-800 dark:text-white mb-6 flex items-center gap-3">
                             <div className="p-2 bg-cyan-50 dark:bg-cyan-500/10 rounded-xl text-cyan-500">
@@ -318,7 +318,7 @@ export default function MyRequests({
                                 const bgPill = isLow ? 'bg-red-50 dark:bg-red-500/10' : 'bg-emerald-50 dark:bg-emerald-500/10';
                                 
                                 return (
-                                    <div key={balance.id} className="p-5 bg-white dark:bg-slate-900/50 rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 shadow-sm hover:shadow-md transition-shadow group relative overflow-hidden">
+                                    <div key={balance.id} className="p-5 bg-white dark:bg-slate-900/50 rounded-lg border border-slate-100 dark:border-slate-800/50 shadow-sm hover:shadow-md transition-shadow group relative overflow-hidden">
                                         <p className="text-base font-black text-slate-800 dark:text-slate-200 mb-4">{balance.leave_type_name}</p>
                                         <div className="flex items-end justify-between mb-3">
                                             <div className="flex flex-col">
@@ -349,10 +349,10 @@ export default function MyRequests({
                 {/* Requests List */}
                 <div className={viewMode === 'table' ? 'w-full' : 'space-y-4'}>
                     {myRequests.length === 0 ? (
-                        <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-[2rem] border border-white/50 dark:border-white/5 py-24 text-center shadow-lg shadow-slate-200/30 dark:shadow-black/10 relative overflow-hidden group">
+                        <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-lg border border-white/50 dark:border-white/5 py-24 text-center shadow-lg shadow-slate-200/30 dark:shadow-black/10 relative overflow-hidden group">
                             <div className="absolute inset-0 bg-gradient-to-br from-primary-500/5 to-transparent pointer-events-none" />
                             <div className="relative z-10 flex flex-col items-center">
-                                <div className="w-24 h-24 bg-slate-100 dark:bg-slate-800 rounded-[2rem] flex items-center justify-center mb-6 shadow-inner transform rotate-6 group-hover:rotate-12 transition-transform duration-500">
+                                <div className="w-24 h-24 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center mb-6 shadow-inner transform rotate-6 group-hover:rotate-12 transition-transform duration-500">
                                     <FileText size={40} className="text-slate-400" strokeWidth={1.5} />
                                 </div>
                                 <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-2">سجل الطلبات فارغ</h3>
@@ -430,9 +430,9 @@ export default function MyRequests({
                             const isExpanded = expandedId === req.id;
 
                             return (
-                                <div key={req.id} className={`bg-white dark:bg-[#121820]/80 rounded-[2rem] border transition-all duration-300 shadow-sm ${isExpanded ? 'shadow-md border-slate-300 dark:border-slate-700' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-md'}`}>
+                                <div key={req.id} className={`bg-white dark:bg-[#121820]/80 rounded-lg border transition-all duration-300 shadow-sm ${isExpanded ? 'shadow-md border-slate-300 dark:border-slate-700' : 'border-slate-100 dark:border-slate-800 hover:border-slate-200 dark:hover:border-slate-700 hover:shadow-md'}`}>
                                     <div className="p-5 md:p-6 flex items-center gap-5 cursor-pointer select-none" onClick={() => setExpandedId(isExpanded ? null : req.id)}>
-                                        <div className={`w-14 h-14 ${statusCfg.bg} rounded-[1.25rem] flex items-center justify-center shrink-0`}>
+                                        <div className={`w-14 h-14 ${statusCfg.bg} rounded-lg flex items-center justify-center shrink-0`}>
                                             <TypeIcon size={24} className={statusCfg.text} strokeWidth={1.5} />
                                         </div>
                                         <div className="flex-1 min-w-0">
@@ -474,7 +474,7 @@ export default function MyRequests({
 
                                                 {/* Request Details Grid */}
                                                 {req.details && Object.keys(req.details).length > 0 && (
-                                                    <div className="bg-slate-50/50 dark:bg-slate-900/30 p-5 rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50">
+                                                    <div className="bg-slate-50/50 dark:bg-slate-900/30 p-5 rounded-lg border border-slate-100 dark:border-slate-800/50">
                                                         <h5 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-4">التفاصيل الفنية</h5>
                                                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                                                             {Object.entries(req.details).map(([k, v]) => {
@@ -559,7 +559,7 @@ export default function MyRequests({
             {isModalOpen && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={closeModal} />
-                    <div className="relative bg-white/95 dark:bg-[#121820]/95 backdrop-blur-xl rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl border border-white/20 dark:border-white/10 animate-in zoom-in-95 duration-300 max-h-[90vh] flex flex-col">
+                    <div className="relative bg-white/95 dark:bg-[#121820]/95 backdrop-blur-xl rounded-lg w-full max-w-2xl overflow-hidden shadow-2xl border border-white/20 dark:border-white/10 animate-in zoom-in-95 duration-300 max-h-[90vh] flex flex-col">
                         
                         {/* Decorative background glow */}
                         <div className="absolute top-0 right-0 w-full h-40 bg-gradient-to-b from-primary-500/10 to-transparent pointer-events-none" />
@@ -598,7 +598,7 @@ export default function MyRequests({
                                                 key={key}
                                                 type="button"
                                                 onClick={() => setData('type', key)}
-                                                className={`group flex flex-col items-center justify-center gap-3 p-4 rounded-[1.25rem] border-2 font-bold text-sm transition-all duration-300 ${
+                                                className={`group flex flex-col items-center justify-center gap-3 p-4 rounded-lg border-2 font-bold text-sm transition-all duration-300 ${
                                                     isSelected
                                                         ? 'border-primary-500 bg-primary-50/50 dark:bg-primary-500/10 text-primary-700 dark:text-primary-300 shadow-sm'
                                                         : 'border-slate-100 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-900/30 text-slate-600 dark:text-slate-400 hover:border-primary-200 dark:hover:border-primary-500/30 hover:bg-white dark:hover:bg-slate-800'
@@ -617,7 +617,7 @@ export default function MyRequests({
 
                             {/* Dynamic fields based on type */}
                             {selectedType === 'leave' && (
-                                <div className="space-y-5 p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 shadow-inner">
+                                <div className="space-y-5 p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-lg border border-slate-100 dark:border-slate-800/50 shadow-inner">
                                     <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                                         <h4 className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-2">
                                             <Umbrella size={18} className="text-cyan-500" />
@@ -774,7 +774,7 @@ export default function MyRequests({
                             )}
 
                             {selectedType === 'permission' && (
-                                <div className="space-y-5 p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 shadow-inner">
+                                <div className="space-y-5 p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-lg border border-slate-100 dark:border-slate-800/50 shadow-inner">
                                     <h4 className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-2 mb-2">
                                         <LogOut size={18} className="text-orange-500" />
                                         بيانات الاستئذان
@@ -793,7 +793,7 @@ export default function MyRequests({
                             )}
 
                             {selectedType === 'loan' && (
-                                <div className="space-y-5 p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 shadow-inner">
+                                <div className="space-y-5 p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-lg border border-slate-100 dark:border-slate-800/50 shadow-inner">
                                     <h4 className="font-black text-slate-800 dark:text-slate-200 flex items-center gap-2 mb-2">
                                         <CreditCard size={18} className="text-emerald-500" />
                                         بيانات السلفة
@@ -809,7 +809,7 @@ export default function MyRequests({
                             )}
 
                             {(selectedType === 'maintenance' || selectedType === 'supplies') && (
-                                <div className="p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 shadow-inner">
+                                <div className="p-5 bg-white/50 dark:bg-slate-900/50 backdrop-blur-sm rounded-lg border border-slate-100 dark:border-slate-800/50 shadow-inner">
                                     <label className="block text-xs font-black text-slate-500 dark:text-slate-400 mb-2 uppercase tracking-wide">
                                         {selectedType === 'maintenance' ? 'تفاصيل العطل / الصيانة المطلوبة' : 'المستلزمات المطلوبة'}
                                     </label>
@@ -832,7 +832,7 @@ export default function MyRequests({
                                     value={data.employee_notes}
                                     onChange={e => setData('employee_notes', e.target.value)}
                                     required={data.details?.overflow_mode === 'exception'}
-                                    className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-4 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-none"
+                                    className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-4 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-none"
                                     placeholder="أضف أي ملاحظات أو مسوغات تتعلق بطلبك..."
                                 />
                                 {errors.employee_notes && <p className="text-xs font-bold text-red-500 mt-1">{errors.employee_notes}</p>}
@@ -844,7 +844,7 @@ export default function MyRequests({
                                     <PenLine size={18} className="text-primary-500" />
                                     توقيعي الإلكتروني <span className="text-red-500">*</span>
                                 </label>
-                                <div className="bg-slate-50 dark:bg-[#0f141a] p-2 rounded-[1.5rem] border border-slate-200 dark:border-slate-800 shadow-inner">
+                                <div className="bg-slate-50 dark:bg-[#0f141a] p-2 rounded-lg border border-slate-200 dark:border-slate-800 shadow-inner">
                                     <SignaturePad
                                         ref={signaturePadRef}
                                         onChange={handleSignature}
@@ -871,12 +871,12 @@ export default function MyRequests({
                                 <button
                                     type="submit"
                                     disabled={processing || !data.type || !signatureData}
-                                    className="flex-2 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white px-8 py-4 rounded-[1.25rem] font-black text-base flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg hover:shadow-primary-500/30 hover:-translate-y-0.5 active:scale-95"
+                                    className="flex-2 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white px-8 py-4 rounded-lg font-black text-base flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-lg hover:shadow-primary-500/30 hover:-translate-y-0.5 active:scale-95"
                                 >
                                     <Send size={20} />
                                     {processing ? 'جاري الإرسال...' : 'إرسال الطلب الآن'}
                                 </button>
-                                <button type="button" onClick={closeModal} className="flex-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-6 py-4 rounded-[1.25rem] font-bold transition-all hover:bg-slate-200 dark:hover:bg-slate-700">
+                                <button type="button" onClick={closeModal} className="flex-1 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-6 py-4 rounded-lg font-bold transition-all hover:bg-slate-200 dark:hover:bg-slate-700">
                                     إلغاء
                                 </button>
                             </div>
@@ -889,7 +889,7 @@ export default function MyRequests({
             {viewingRequest && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={() => setViewingRequest(null)} />
-                    <div className="relative bg-white/95 dark:bg-[#121820]/95 backdrop-blur-xl rounded-[2rem] w-full max-w-2xl overflow-hidden shadow-2xl border border-white/20 dark:border-white/10 animate-in zoom-in-95 duration-300">
+                    <div className="relative bg-white/95 dark:bg-[#121820]/95 backdrop-blur-xl rounded-lg w-full max-w-2xl overflow-hidden shadow-2xl border border-white/20 dark:border-white/10 animate-in zoom-in-95 duration-300">
                         {/* Decorative glow */}
                         <div className="absolute top-0 left-0 w-full h-32 bg-gradient-to-b from-slate-500/5 to-transparent pointer-events-none" />
                         
@@ -946,7 +946,7 @@ export default function MyRequests({
                             {renderWorkflowStepper(viewingRequest.workflow_steps)}
 
                             {viewingRequest.steps && viewingRequest.steps.length > 0 && (
-                                <div className="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50 space-y-3">
+                                <div className="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-lg border border-slate-100 dark:border-slate-800/50 space-y-3">
                                     <h4 className="text-xs font-black uppercase tracking-wider text-slate-400">سجل المراحل والموافقات</h4>
                                     <div className="space-y-3">
                                         {viewingRequest.steps.map(step => (
@@ -970,7 +970,7 @@ export default function MyRequests({
                             )}
                             
                             {viewingRequest.details && Object.keys(viewingRequest.details).length > 0 && (
-                                <div className="bg-white dark:bg-slate-900/30 p-5 rounded-[1.5rem] border border-slate-200/50 dark:border-slate-700/50 shadow-sm space-y-3">
+                                <div className="bg-white dark:bg-slate-900/30 p-5 rounded-lg border border-slate-200/50 dark:border-slate-700/50 shadow-sm space-y-3">
                                     <h4 className="text-sm font-black text-slate-800 dark:text-white flex items-center gap-2 mb-4">
                                         <FileText size={16} className="text-primary-500" />
                                         البيانات الإضافية للطلب
@@ -1004,14 +1004,14 @@ export default function MyRequests({
                             )}
 
                             {viewingRequest.employee_notes && (
-                                <div className="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-[1.5rem] border border-slate-100 dark:border-slate-800/50">
+                                <div className="bg-slate-50 dark:bg-slate-800/40 p-5 rounded-lg border border-slate-100 dark:border-slate-800/50">
                                     <h4 className="text-xs font-black uppercase tracking-wider text-slate-400 mb-2">ملاحظاتي</h4>
                                     <p className="text-sm font-medium text-slate-700 dark:text-slate-300 leading-relaxed">{viewingRequest.employee_notes}</p>
                                 </div>
                             )}
 
                             {viewingRequest.status !== 'pending' && (
-                                <div className={`p-6 border rounded-[1.5rem] space-y-5 shadow-inner ${viewingRequest.status === 'approved' ? 'bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/30' : 'bg-red-50/50 dark:bg-red-900/10 border-red-200 dark:border-red-800/30'}`}>
+                                <div className={`p-6 border rounded-lg space-y-5 shadow-inner ${viewingRequest.status === 'approved' ? 'bg-emerald-50/50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/30' : 'bg-red-50/50 dark:bg-red-900/10 border-red-200 dark:border-red-800/30'}`}>
                                     <h4 className={`font-black text-sm flex items-center gap-2 ${viewingRequest.status === 'approved' ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-700 dark:text-red-400'}`}>
                                         <CheckCircle size={18} />
                                         نتيجة المراجعة والإعتماد
@@ -1042,7 +1042,7 @@ export default function MyRequests({
                                 {viewingRequest.employee_signature_url && (
                                     <div className="flex-1 min-w-[200px]">
                                         <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">توقيع الموظف (أنا)</p>
-                                        <div className="h-20 bg-white border border-slate-200 dark:border-slate-700 rounded-[1.25rem] p-3 flex items-center justify-center shadow-inner">
+                                        <div className="h-20 bg-white border border-slate-200 dark:border-slate-700 rounded-lg p-3 flex items-center justify-center shadow-inner">
                                             <img src={viewingRequest.employee_signature_url} className="max-h-full max-w-full object-contain filter dark:invert opacity-80" alt="توقيع الموظف" />
                                         </div>
                                     </div>
@@ -1050,7 +1050,7 @@ export default function MyRequests({
                                 {viewingRequest.manager_signature_url && (
                                     <div className="flex-1 min-w-[200px]">
                                         <p className="text-[11px] font-black uppercase tracking-wider text-slate-400 mb-2">توقيع مدير النظام</p>
-                                        <div className="h-20 bg-white border border-slate-200 dark:border-slate-700 rounded-[1.25rem] p-3 flex items-center justify-center shadow-inner">
+                                        <div className="h-20 bg-white border border-slate-200 dark:border-slate-700 rounded-lg p-3 flex items-center justify-center shadow-inner">
                                             <img src={viewingRequest.manager_signature_url} className="max-h-full max-w-full object-contain filter dark:invert opacity-80" alt="توقيع المدير" />
                                         </div>
                                     </div>

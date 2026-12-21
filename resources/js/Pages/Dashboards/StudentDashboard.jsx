@@ -85,11 +85,11 @@ export default function StudentDashboard({
         <AdminLayout user={auth.user} activeMenu="الرئيسية">
             <Head title="لوحة الطالب" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
                 <ChildSelector children={children} activeChildId={activeChildId} />
                 
                 {/* Header Widget */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/90 via-white to-white dark:from-[#1e293b] dark:via-[#121820] dark:to-[#121820] border border-primary-100 dark:border-slate-800 rounded-[2.5rem] p-8 md:p-10 shadow-sm">
+                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/90 via-white to-white dark:from-[#1e293b] dark:via-[#121820] dark:to-[#121820] border border-primary-100 dark:border-slate-800 rounded-lg p-8 md:p-10 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600" />
                     
                     <div className="relative z-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-8">
@@ -109,7 +109,7 @@ export default function StudentDashboard({
                                 </div>
                             )}
                         </div>
-                        <div className="shrink-0 flex gap-4 md:gap-8 bg-white/40 dark:bg-slate-900/40 backdrop-blur-md p-4 rounded-[2.5rem] border border-white/50 dark:border-slate-700/50">
+                        <div className="shrink-0 flex gap-4 md:gap-8 bg-white/40 dark:bg-slate-900/40 backdrop-blur-md p-4 rounded-lg border border-white/50 dark:border-slate-700/50">
                             <CircularProgress 
                                 value={stats?.totalPoints || 0} 
                                 max={500} 
@@ -195,7 +195,7 @@ export default function StudentDashboard({
                     <div className="lg:col-span-2 space-y-8">
                         
                         {/* Today's Timetable */}
-                        <div className="bg-white dark:bg-[#1e293b] rounded-[2.5rem] p-6 shadow-sm border border-slate-100 dark:border-slate-800">
+                        <div className="bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border border-slate-100 dark:border-slate-800">
                             <div className="flex justify-between items-center mb-6 px-2">
                                 <h2 className="text-xl font-bold flex items-center gap-3 text-slate-800 dark:text-white">
                                     <div className="p-2 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl">
@@ -259,7 +259,7 @@ export default function StudentDashboard({
                         {/* Recent Homeworks & Latest Grades */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {/* Recent Homeworks */}
-                            <div className="bg-white dark:bg-[#1e293b] rounded-[2.5rem] p-6 shadow-sm border border-slate-100 dark:border-slate-800">
+                            <div className="bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border border-slate-100 dark:border-slate-800">
                                 <h2 className="text-lg font-bold flex items-center gap-2 text-slate-800 dark:text-white mb-5">
                                     <div className="p-2 bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 rounded-xl">
                                         <ClipboardList size={20} />
@@ -285,7 +285,7 @@ export default function StudentDashboard({
                             </div>
 
                             {/* Recent Grades */}
-                            <div className="bg-white dark:bg-[#1e293b] rounded-[2.5rem] p-6 shadow-sm border border-slate-100 dark:border-slate-800">
+                            <div className="bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border border-slate-100 dark:border-slate-800">
                                 <div className="flex items-center justify-between mb-5">
                                     <h2 className="text-lg font-bold flex items-center gap-2 text-slate-800 dark:text-white">
                                         <div className="p-2 bg-blue-50 dark:bg-blue-500/10 text-blue-600 dark:text-blue-400 rounded-xl">
@@ -321,7 +321,7 @@ export default function StudentDashboard({
 
                         {/* Upcoming Deadlines & Tasks */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                            <div className="bg-white dark:bg-[#1e293b] rounded-[2.5rem] p-6 shadow-sm border border-slate-100 dark:border-slate-800">
+                            <div className="bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border border-slate-100 dark:border-slate-800">
                                 <h2 className="text-lg font-bold flex items-center gap-2 text-slate-800 dark:text-white mb-6">
                                     <div className="p-2 bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 rounded-xl">
                                         <AlertCircle size={20} />
@@ -357,7 +357,7 @@ export default function StudentDashboard({
                             </div>
                             
                             {/* Recommended Library */}
-                            <div className="bg-white dark:bg-[#1e293b] rounded-[2.5rem] p-6 shadow-sm border border-slate-100 dark:border-slate-800">
+                            <div className="bg-white dark:bg-[#1e293b] rounded-lg p-6 shadow-sm border border-slate-100 dark:border-slate-800">
                                 <div className="flex justify-between items-center mb-6">
                                     <h2 className="text-lg font-bold flex items-center gap-2 text-slate-800 dark:text-white">
                                         <div className="p-2 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-xl">
@@ -395,7 +395,7 @@ export default function StudentDashboard({
                     <div className="space-y-8">
                         
                         {/* Achievements Widget */}
-                        <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-[2.5rem] p-6 shadow-lg shadow-indigo-500/20 text-white relative overflow-hidden">
+                        <div className="bg-gradient-to-br from-indigo-500 to-purple-600 rounded-lg p-6 shadow-lg shadow-indigo-500/20 text-white relative overflow-hidden">
                             <div className="absolute top-0 right-0 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
                             <div className="relative z-10">
                                 <h2 className="text-xl font-bold flex items-center gap-2 mb-6">

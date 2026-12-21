@@ -42,10 +42,10 @@ export default function MyNotifications({ auth, notifications, stats, filters })
         <AdminLayout user={auth.user} activeMenu="إشعاراتي">
             <Head title="إشعاراتي وتنبيهاتي" />
 
-            <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 animate-fade-in pb-20">
+            <div className="animate-fade-in pb-20">
                 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -67,7 +67,7 @@ export default function MyNotifications({ auth, notifications, stats, filters })
                 <div className="space-y-6">
                     {/* Header Stats */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-5 relative overflow-hidden group hover:shadow-md transition-all">
+                        <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-5 relative overflow-hidden group hover:shadow-md transition-all">
                             <div className="w-16 h-16 rounded-2xl bg-primary-50 dark:bg-primary-900/20 text-primary-600 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <Bell size={28} />
                             </div>
@@ -77,7 +77,7 @@ export default function MyNotifications({ auth, notifications, stats, filters })
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-5 relative overflow-hidden group hover:shadow-md transition-all">
+                        <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-5 relative overflow-hidden group hover:shadow-md transition-all">
                             <div className="w-16 h-16 rounded-2xl bg-amber-50 dark:bg-amber-900/20 text-amber-600 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <Star size={28} />
                             </div>
@@ -87,7 +87,7 @@ export default function MyNotifications({ auth, notifications, stats, filters })
                             </div>
                         </div>
 
-                        <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-5 relative overflow-hidden group hover:shadow-md transition-all">
+                        <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex items-center gap-5 relative overflow-hidden group hover:shadow-md transition-all">
                             <div className="w-16 h-16 rounded-2xl bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 flex items-center justify-center group-hover:scale-110 transition-transform">
                                 <AlertTriangle size={28} />
                             </div>
@@ -98,7 +98,7 @@ export default function MyNotifications({ auth, notifications, stats, filters })
                         </div>
                     </div>
 
-                    <div className="bg-white dark:bg-[#1e293b] rounded-[2.5rem] border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden p-2">
+                    <div className="bg-white dark:bg-[#1e293b] rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden p-2">
                         {/* Toolbar */}
                         <div className="p-4 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-center gap-4 flex-wrap">
@@ -160,7 +160,7 @@ export default function MyNotifications({ auth, notifications, stats, filters })
                                 notifications.data.map(notification => (
                                     <div 
                                         key={notification.id} 
-                                        className={`p-5 m-3 rounded-[1.5rem] flex flex-col sm:flex-row gap-5 transition-all duration-300 group ${!notification.is_read ? 'bg-white dark:bg-slate-800 shadow-[0_4px_20px_rgb(0,0,0,0.05)] dark:shadow-none border-r-4 border-primary-500 hover:shadow-xl hover:-translate-y-1 relative overflow-hidden' : 'bg-slate-50/50 dark:bg-slate-900/30 border border-slate-100 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:shadow-md'}`}
+                                        className={`p-5 m-3 rounded-lg flex flex-col sm:flex-row gap-5 transition-all duration-300 group ${!notification.is_read ? 'bg-white dark:bg-slate-800 shadow-[0_4px_20px_rgb(0,0,0,0.05)] dark:shadow-none border-r-4 border-primary-500 hover:shadow-xl hover:-translate-y-1 relative overflow-hidden' : 'bg-slate-50/50 dark:bg-slate-900/30 border border-slate-100 dark:border-slate-800 hover:bg-white dark:hover:bg-slate-800 hover:shadow-md'}`}
                                     >
                                         {!notification.is_read && (
                                             <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/5 rounded-full blur-2xl pointer-events-none"></div>

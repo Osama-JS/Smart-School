@@ -240,11 +240,11 @@ export default function TeacherStudyPlanForm({ studyPlan, grades, subjects, divi
         <AdminLayout activeMenu="الخطط الدراسية">
             <Head title={isEdit ? 'تعديل الخطة الدراسية | النظام الأكاديمي' : 'رفع خطة جديدة | النظام الأكاديمي'} />
 
-            <div className="p-6 max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 
                 {/* Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
+                <div className="erp-page-header">
+                    
                     
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
@@ -358,7 +358,7 @@ export default function TeacherStudyPlanForm({ studyPlan, grades, subjects, divi
                                 )}
                                 
                                 <div className="mt-4 space-y-6">
-                                    <div className="w-full overflow-hidden border border-slate-200/80 dark:border-slate-700/80 rounded-[28px] shadow-sm bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl relative">
+                                    <div className="w-full overflow-hidden border border-slate-200/80 dark:border-slate-700/80 rounded-lg shadow-sm bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl relative">
                                         <div className="overflow-x-auto custom-scrollbar">
                                             <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-800/60">
                                                 <thead className="bg-slate-50/80 dark:bg-slate-800/40 backdrop-blur-md">
@@ -544,7 +544,7 @@ export default function TeacherStudyPlanForm({ studyPlan, grades, subjects, divi
                                         </div>
                                     </div>
                                     {isEdit && (
-                                        <div className="w-full border border-slate-200/80 dark:border-slate-700/80 rounded-[28px] shadow-sm hover:shadow-md transition-shadow bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl flex flex-col h-[400px] relative overflow-hidden">
+                                        <div className="w-full border border-slate-200/80 dark:border-slate-700/80 rounded-lg shadow-sm hover:shadow-md transition-shadow bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl flex flex-col h-[400px] relative overflow-hidden">
                                             <div className="p-5 border-b border-slate-100 dark:border-slate-800/80 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between">
                                                 <div className="flex items-center gap-2 font-black text-slate-800 dark:text-white">
                                                     <div className="p-1.5 bg-primary-100 dark:bg-primary-900/30 rounded-lg text-primary-600 dark:text-primary-400">

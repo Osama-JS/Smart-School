@@ -150,7 +150,7 @@ export default function GradeEntry({ division, subject, period, gradeSetting, en
         <AdminLayout activeMenu="سجل الدرجات">
             <Head title="رصد الدرجات" />
 
-            <div className="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
+            <div className="space-y-6">
                 {/* Header Card */}
                 <div className="bg-white dark:bg-slate-800 p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200/60 dark:border-slate-700/60 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/10 dark:bg-primary-500/5 rounded-bl-full -z-10"></div>

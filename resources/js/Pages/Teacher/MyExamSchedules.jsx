@@ -162,19 +162,9 @@ export default function MyExamSchedules({ schedules, isTeacher }) {
         <AdminLayout activeMenu="جدول المراقبة والاختبارات">
             <Head title="جدول المراقبة الخاص بي" />
             
-            <div className="p-4 md:p-8 max-w-7xl mx-auto">
+            <div className="space-y-6">
                 {/* Styled Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    {/* Visual geometric lines */}
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
                     
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
@@ -208,7 +198,7 @@ export default function MyExamSchedules({ schedules, isTeacher }) {
                                 {/* Decorative elements */}
                                 <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary-500/5 dark:bg-primary-500/10 rounded-full blur-3xl -z-10 pointer-events-none"></div>
                                 
-                                <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-end gap-4 bg-white/40 dark:bg-slate-900/20 backdrop-blur-xl p-6 rounded-[2rem] border border-white dark:border-slate-800 shadow-sm">
+                                <div className="mb-6 flex flex-col md:flex-row justify-between items-start md:items-end gap-4 bg-white/40 dark:bg-slate-900/20 backdrop-blur-xl p-6 rounded-lg border border-white dark:border-slate-800 shadow-sm">
                                     <div className="flex-1">
                                         <h2 className="text-2xl font-black text-slate-800 dark:text-white inline-block relative">
                                             {schedule.title}
@@ -247,7 +237,7 @@ export default function MyExamSchedules({ schedules, isTeacher }) {
                         ))}
                     </div>
                 ) : (
-                    <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-12 md:p-20 border border-slate-100 dark:border-slate-700 text-center shadow-sm relative overflow-hidden">
+                    <div className="bg-white dark:bg-slate-800 rounded-lg p-12 md:p-20 border border-slate-100 dark:border-slate-700 text-center shadow-sm relative overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-b from-slate-50 to-white dark:from-slate-800 dark:to-slate-900 -z-10"></div>
                         <div className="w-32 h-32 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-8 border-[10px] border-white dark:border-slate-800 shadow-xl">
                             <ShieldCheck className="text-primary-300 dark:text-primary-600/50" size={56} />

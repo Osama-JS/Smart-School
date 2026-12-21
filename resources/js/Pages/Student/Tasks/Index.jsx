@@ -77,11 +77,11 @@ export default function StudentTasks({ auth, tasks, stats, children, activeChild
         <AdminLayout user={auth.user} activeMenu="المهام والواجبات">
             <Head title="المهام والواجبات" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -110,28 +110,28 @@ export default function StudentTasks({ auth, tasks, stats, children, activeChild
 
                 {/* Stats Dashboard */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all">
+                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all">
                         <div className="absolute -right-4 -top-4 w-16 h-16 bg-blue-50 dark:bg-blue-900/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
                         <ListTodo className="text-blue-500 mb-2" size={28} />
                         <p className="text-3xl font-black text-slate-800 dark:text-white">{stats.total}</p>
                         <p className="text-sm text-slate-500 font-bold mt-1">إجمالي المهام</p>
                     </div>
                     
-                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all">
+                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all">
                         <div className="absolute -right-4 -top-4 w-16 h-16 bg-amber-50 dark:bg-amber-900/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
                         <Clock className="text-amber-500 mb-2" size={28} />
                         <p className="text-3xl font-black text-slate-800 dark:text-white">{stats.pending}</p>
                         <p className="text-sm text-slate-500 font-bold mt-1">قيد التنفيذ</p>
                     </div>
 
-                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all">
+                    <div className="bg-white dark:bg-[#1e293b] p-6 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all">
                         <div className="absolute -right-4 -top-4 w-16 h-16 bg-emerald-50 dark:bg-emerald-900/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
                         <CheckCircle2 className="text-emerald-500 mb-2" size={28} />
                         <p className="text-3xl font-black text-slate-800 dark:text-white">{stats.completed}</p>
                         <p className="text-sm text-slate-500 font-bold mt-1">المكتملة</p>
                     </div>
 
-                    <div className={`bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] border ${stats.overdue > 0 ? 'border-rose-200 dark:border-rose-800/50' : 'border-slate-100 dark:border-slate-800'} shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all`}>
+                    <div className={`bg-white dark:bg-[#1e293b] p-6 rounded-lg border ${stats.overdue > 0 ? 'border-rose-200 dark:border-rose-800/50' : 'border-slate-100 dark:border-slate-800'} shadow-sm flex flex-col items-center justify-center relative overflow-hidden group hover:shadow-md transition-all`}>
                         <div className="absolute -right-4 -top-4 w-16 h-16 bg-rose-50 dark:bg-rose-900/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
                         <AlertTriangle className={stats.overdue > 0 ? 'text-rose-500 mb-2' : 'text-slate-400 mb-2'} size={28} />
                         <p className={`text-3xl font-black ${stats.overdue > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-800 dark:text-white'}`}>{stats.overdue}</p>
@@ -163,7 +163,7 @@ export default function StudentTasks({ auth, tasks, stats, children, activeChild
                         filteredTasks.map(task => {
                             const isCompleted = task.status === 'completed';
                             return (
-                                <div key={task.id} className={`group bg-white dark:bg-[#1e293b] rounded-[2rem] p-5 shadow-sm border ${isCompleted ? 'border-emerald-100 dark:border-emerald-900/30 bg-emerald-50/30' : task.is_overdue ? 'border-rose-200 dark:border-rose-900/50' : 'border-slate-100 dark:border-slate-800'} transition-all hover:shadow-md flex flex-col sm:flex-row gap-5 items-start sm:items-center`}>
+                                <div key={task.id} className={`group bg-white dark:bg-[#1e293b] rounded-lg p-5 shadow-sm border ${isCompleted ? 'border-emerald-100 dark:border-emerald-900/30 bg-emerald-50/30' : task.is_overdue ? 'border-rose-200 dark:border-rose-900/50' : 'border-slate-100 dark:border-slate-800'} transition-all hover:shadow-md flex flex-col sm:flex-row gap-5 items-start sm:items-center`}>
                                     
                                     {/* Checkbox */}
                                     <button 
@@ -218,7 +218,7 @@ export default function StudentTasks({ auth, tasks, stats, children, activeChild
                             );
                         })
                     ) : (
-                        <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                        <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                             <div className="w-20 h-20 mx-auto bg-primary-50 dark:bg-primary-900/20 rounded-full flex items-center justify-center mb-5">
                                 <CheckCircle2 size={36} className="text-primary-400" />
                             </div>

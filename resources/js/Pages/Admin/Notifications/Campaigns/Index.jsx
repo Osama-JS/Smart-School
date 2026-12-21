@@ -119,7 +119,7 @@ export default function CampaignsIndex({ campaigns, stats = {}, filters = {}, ca
         <AdminLayout activeMenu="إنشاء إشعار وطلباتي">
             <Head title="طلباتي وحملات الإشعارات" />
 
-            <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 <NotificationHubHeader
                     title="طلباتي وحملات الإشعارات"
                     subtitle="إدارة متكاملة لطلبات الإشعارات، متابعة سلاسل الاعتماد، الجدولة، والسحب الفوري."
@@ -161,7 +161,7 @@ export default function CampaignsIndex({ campaigns, stats = {}, filters = {}, ca
                 </div>
 
                 {/* Filter & Scope Bar */}
-                <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-sm">
+                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 space-y-4 shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/60 dark:border-slate-700 self-start">
                             <button
@@ -267,7 +267,7 @@ export default function CampaignsIndex({ campaigns, stats = {}, filters = {}, ca
                         return (
                             <div
                                 key={c.id}
-                                className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm hover:shadow-md transition-all"
+                                className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm hover:shadow-md transition-all"
                             >
                                 {/* Right-side status stripe */}
                                 <div className={`absolute top-0 right-0 bottom-0 w-1.5 ${st.bar}`} />
@@ -433,7 +433,7 @@ export default function CampaignsIndex({ campaigns, stats = {}, filters = {}, ca
                     })}
 
                     {(campaigns?.data || []).length === 0 && (
-                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-dashed border-slate-300 dark:border-slate-700 p-14 text-center space-y-3">
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-14 text-center space-y-3">
                             <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
                                 <Bell className="w-8 h-8" />
                             </div>

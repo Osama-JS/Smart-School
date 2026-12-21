@@ -274,10 +274,10 @@ export default function TeacherEntry({
         <AdminLayout activeMenu="التقييم">
             <Head title="إدخال تقييم المعلمين" />
 
-            <div className="max-w-[1600px] mx-auto space-y-5 pb-28">
+            <div className="max-w-[1600px] space-y-5 pb-28">
                 {/* Hero Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/85 via-white to-indigo-50/40 dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/15 rounded-3xl p-6 md:p-7 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-indigo-500 to-emerald-500" />
+                <div className="erp-page-header">
+                    
 
                     <div className="relative z-10 space-y-5">
                         <div className="flex flex-col lg:flex-row lg:items-start justify-between gap-4">

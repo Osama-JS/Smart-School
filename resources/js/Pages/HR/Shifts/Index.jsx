@@ -429,7 +429,7 @@ export default function ShiftsIndex({ shifts, filters, stats, branches = [], isA
         <AdminLayout activeMenu="الشفتات">
             <Head title="إدارة الشفتات | النظام الإداري" />
 
-            <div className="p-6 space-y-6">
+            <div className="space-y-6">
 
             {flash?.success && (
                 <div className="mb-8 flex items-center justify-between bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-6 py-4 rounded-3xl text-sm font-bold shadow-sm shadow-emerald-500/5 animate-in fade-in slide-in-from-top-4 duration-500">
@@ -443,20 +443,9 @@ export default function ShiftsIndex({ shifts, filters, stats, branches = [], isA
             )}
             
             {/* Header Section with Brand Colors and Geometric Accent */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none">
+            <div className="erp-page-header">
                 {/* Brand Line Accent */}
                 <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                
-                {/* Fine abstract geometric background lines */}
-                <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                    <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                        <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                        <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                        <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                    </svg>
-                </div>
                 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
@@ -509,7 +498,7 @@ export default function ShiftsIndex({ shifts, filters, stats, branches = [], isA
             )}
 
             {/* Modern Filter Section */}
-            <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-[2rem] p-4 sm:p-6 mb-8 shadow-sm">
+            <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-lg p-4 sm:p-6 mb-8 shadow-sm">
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="relative flex-1 max-w-xl group">
                         <div className="absolute inset-y-0 right-0 flex items-center pr-5 pointer-events-none text-slate-400 group-focus-within:text-primary-600 transition-colors">
@@ -645,7 +634,7 @@ export default function ShiftsIndex({ shifts, filters, stats, branches = [], isA
 
             {/* Shift Content */}
             {shiftsData.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-900 rounded-[2.5rem] border border-slate-200/50 dark:border-slate-800 shadow-sm">
+                <div className="flex flex-col items-center justify-center py-20 bg-white dark:bg-slate-900 rounded-lg border border-slate-200/50 dark:border-slate-800 shadow-sm">
                     <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 rounded-full flex items-center justify-center mb-6">
                         <Search size={40} className="text-slate-300 dark:text-slate-600" />
                     </div>
@@ -737,7 +726,7 @@ export default function ShiftsIndex({ shifts, filters, stats, branches = [], isA
                             return (
                                 <div 
                                     key={shift.id} 
-                                    className="group relative bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200/80 dark:border-slate-800 p-6 transition-all duration-500 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] dark:hover:shadow-none hover:-translate-y-2 overflow-hidden flex flex-col h-full"
+                                    className="group relative bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-6 transition-all duration-500 hover:shadow-[0_20px_40px_-15px_rgba(0,0,0,0.05)] dark:hover:shadow-none hover:-translate-y-2 overflow-hidden flex flex-col h-full"
                                     style={{ animationDelay: `${index * 50}ms` }}
                                 >
                                     {/* Glassmorphism Background Accent */}

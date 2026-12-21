@@ -94,11 +94,11 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
         <AdminLayout user={auth.user} activeMenu="السجل الأكاديمي">
             <Head title="السجل الأكاديمي والانضباط" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
                 {/* Header Profile Summary */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -121,7 +121,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                 {/* Stats Dashboard */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
                     {/* Behavior Score Ring */}
-                    <div className="sm:col-span-2 lg:col-span-1 bg-white dark:bg-[#1e293b] p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center row-span-1">
+                    <div className="sm:col-span-2 lg:col-span-1 bg-white dark:bg-[#1e293b] p-5 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col items-center justify-center row-span-1">
                         <div className="relative w-24 h-24 mb-3">
                             <svg className="w-24 h-24 -rotate-90" viewBox="0 0 90 90">
                                 <circle cx="45" cy="45" r="40" fill="none" className="stroke-slate-100 dark:stroke-slate-700" strokeWidth="6" />
@@ -139,7 +139,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                     </div>
 
                     {/* Absent */}
-                    <div className="bg-white dark:bg-[#1e293b] p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm group hover:shadow-md transition-all">
+                    <div className="bg-white dark:bg-[#1e293b] p-5 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm group hover:shadow-md transition-all">
                         <div className="flex items-center justify-between mb-3">
                             <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-900/20 flex items-center justify-center">
                                 <AlertTriangle size={20} className="text-rose-500" />
@@ -154,7 +154,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                     </div>
 
                     {/* Late */}
-                    <div className="bg-white dark:bg-[#1e293b] p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm group hover:shadow-md transition-all">
+                    <div className="bg-white dark:bg-[#1e293b] p-5 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm group hover:shadow-md transition-all">
                         <div className="flex items-center justify-between mb-3">
                             <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center">
                                 <Clock size={20} className="text-amber-500" />
@@ -169,7 +169,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                     </div>
 
                     {/* Violations */}
-                    <div className="bg-white dark:bg-[#1e293b] p-5 rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm group hover:shadow-md transition-all">
+                    <div className="bg-white dark:bg-[#1e293b] p-5 rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm group hover:shadow-md transition-all">
                         <div className="flex items-center justify-between mb-3">
                             <div className="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-900/20 flex items-center justify-center">
                                 <ShieldCheck size={20} className="text-red-500" />
@@ -184,7 +184,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                     </div>
 
                     {/* Points - Featured */}
-                    <div className="relative overflow-hidden bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700 p-5 rounded-[2rem] shadow-lg shadow-primary-500/20 text-white group hover:shadow-xl transition-all">
+                    <div className="relative overflow-hidden bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700 p-5 rounded-lg shadow-lg shadow-primary-500/20 text-white group hover:shadow-xl transition-all">
                         <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full blur-xl" />
                         <div className="absolute left-4 bottom-2 w-16 h-16 bg-white/5 rounded-full blur-lg" />
                         <div className="relative z-10">
@@ -232,7 +232,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                         <div className="space-y-5">
                             {attendanceDates.length > 0 ? (
                                 attendanceDates.map(date => (
-                                    <div key={date} className="bg-white dark:bg-[#1e293b] rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
+                                    <div key={date} className="bg-white dark:bg-[#1e293b] rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden">
                                         {/* Date Header */}
                                         <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30 flex items-center justify-between">
                                             <div className="flex items-center gap-3">
@@ -276,7 +276,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                                     </div>
                                 ))
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                                     <div className="w-20 h-20 mx-auto bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-5">
                                         <CheckCircle size={36} className="text-emerald-400" />
                                     </div>
@@ -295,7 +295,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                                     const severity = getSeverityStyle(item.status);
                                     const Icon = severity.icon;
                                     return (
-                                        <div key={item.id} className={`bg-white dark:bg-[#1e293b] rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden border-r-4 ${severity.border}`}
+                                        <div key={item.id} className={`bg-white dark:bg-[#1e293b] rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden border-r-4 ${severity.border}`}
                                              style={{ animationDelay: `${idx * 0.05}s` }}>
                                             <div className="p-5 md:p-6">
                                                 <div className="flex items-start gap-4">
@@ -343,7 +343,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                                     );
                                 })
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                                     <div className="w-20 h-20 mx-auto bg-emerald-50 dark:bg-emerald-900/20 rounded-full flex items-center justify-center mb-5">
                                         <ShieldCheck size={36} className="text-emerald-400" />
                                     </div>
@@ -360,7 +360,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                             {achievements && achievements.length > 0 ? (
                                 <>
                                     {/* Points Summary Banner */}
-                                    <div className="relative overflow-hidden bg-gradient-to-l from-primary-500 via-primary-600 to-primary-700 rounded-[2rem] p-6 md:p-8 mb-6 text-white">
+                                    <div className="relative overflow-hidden bg-gradient-to-l from-primary-500 via-primary-600 to-primary-700 rounded-lg p-6 md:p-8 mb-6 text-white">
                                         <div className="absolute -right-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-xl" />
                                         <div className="absolute left-10 bottom-0 w-32 h-32 bg-white/5 rounded-full blur-lg" />
                                         <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-6">
@@ -387,7 +387,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                                         {achievements.map((item, idx) => {
                                             const medal = medalColors[idx % medalColors.length];
                                             return (
-                                                <div key={item.id} className="bg-white dark:bg-[#1e293b] rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden hover:shadow-lg transition-all duration-300 group"
+                                                <div key={item.id} className="bg-white dark:bg-[#1e293b] rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 overflow-hidden hover:shadow-lg transition-all duration-300 group"
                                                      style={{ animationDelay: `${idx * 0.06}s` }}>
                                                     <div className="p-6 flex flex-col items-center text-center">
                                                         {/* Medal Icon */}
@@ -431,7 +431,7 @@ export default function RecordsIndex({ auth, attendance, violations, achievement
                                     </div>
                                 </>
                             ) : (
-                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-dashed border-slate-200 dark:border-slate-700">
+                                <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-dashed border-slate-200 dark:border-slate-700">
                                     <div className="w-20 h-20 mx-auto bg-amber-50 dark:bg-amber-900/20 rounded-full flex items-center justify-center mb-5">
                                         <Star size={36} className="text-amber-400" />
                                     </div>

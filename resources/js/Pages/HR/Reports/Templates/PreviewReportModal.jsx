@@ -499,7 +499,7 @@ export default function PreviewReportModal({ template, onClose }) {
 
     return (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-fade-in">
-            <div className="relative bg-slate-50 dark:bg-slate-900 w-full max-w-5xl rounded-[32px] shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
+            <div className="relative bg-slate-50 dark:bg-slate-900 w-full max-w-5xl rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-scale-in">
                 <div className="p-6 md:p-8 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-white dark:bg-slate-900 z-10 sticky top-0 shadow-sm">
                     <div className="flex items-center gap-4">
                         <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-500/10 text-primary-600 dark:text-primary-400 flex items-center justify-center border border-primary-100 dark:border-primary-500/20 shadow-inner">
@@ -521,7 +521,7 @@ export default function PreviewReportModal({ template, onClose }) {
                     ) : (
                         <div className="max-w-4xl mx-auto space-y-8">
                             
-                            <div className="bg-white dark:bg-slate-800/50 p-6 rounded-[1.5rem] border border-slate-200 dark:border-slate-700/50 shadow-sm flex items-center justify-between">
+                            <div className="bg-white dark:bg-slate-800/50 p-6 rounded-lg border border-slate-200 dark:border-slate-700/50 shadow-sm flex items-center justify-between">
                                 <div>
                                     <h3 className="text-lg font-black text-slate-800 dark:text-white mb-1">تفاصيل مقدم التقرير</h3>
                                     <p className="text-sm text-slate-500 font-semibold">بيانات تجريبية لمعاينة شكل التقرير</p>
@@ -534,7 +534,7 @@ export default function PreviewReportModal({ template, onClose }) {
 
                             <div className="space-y-6">
                                 {(template?.fields || []).map((field, idx) => (
-                                    <div key={idx} className="bg-white dark:bg-slate-800/50 p-6 rounded-[1.5rem] border border-slate-200 dark:border-slate-700/50 shadow-sm">
+                                    <div key={idx} className="bg-white dark:bg-slate-800/50 p-6 rounded-lg border border-slate-200 dark:border-slate-700/50 shadow-sm">
                                         <h3 className="text-base font-black text-slate-800 dark:text-slate-200 mb-4 pb-3 border-b border-slate-100 dark:border-slate-700/50 flex items-center gap-2">
                                             <div className="w-1.5 h-4 bg-primary-500 rounded-full" />
                                             {field.name}

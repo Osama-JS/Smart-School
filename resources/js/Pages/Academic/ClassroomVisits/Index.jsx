@@ -94,7 +94,7 @@ function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-2xl', icon:
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
             <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-md transition-opacity" onClick={onClose} />
-            <div className={`relative bg-white dark:bg-[#121820] rounded-[2rem] w-full ${maxWidth} overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 dark:border-slate-800 flex flex-col max-h-[90vh]`}>
+            <div className={`relative bg-white dark:bg-[#121820] rounded-lg w-full ${maxWidth} overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200 border border-slate-100 dark:border-slate-800 flex flex-col max-h-[90vh]`}>
                 {title && (
                     <div className="relative p-6 sm:p-8 pb-6 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/20">
                         <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary-500 to-primary-600"></div>
@@ -657,16 +657,7 @@ export default function ClassroomVisitsIndex({ auth, activeTab: initialTab = 'li
                                 )}
 
                                 {/* Header Section */}
-                                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-
-                                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                                        </svg>
-                                    </div>
+                                <div className="erp-page-header">
 
                                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                                         <div>

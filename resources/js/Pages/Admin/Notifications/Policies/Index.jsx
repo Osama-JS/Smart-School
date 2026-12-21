@@ -223,7 +223,7 @@ export default function PoliciesIndex({
         <AdminLayout activeMenu="سياسات الاعتماد">
             <Head title="سياسات الإشعارات وقواعد الاعتماد" />
 
-            <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 <NotificationHubHeader
                     title="سياسات الإشعارات وقواعد الاعتماد"
                     subtitle="اضبط صلاحيات وحدود الإرسال لكل دور، وصمّم مسارات الاعتماد متعددة المستويات والقوالب المعتمدة."
@@ -232,7 +232,7 @@ export default function PoliciesIndex({
                 />
 
                 {/* 3-Tab Switcher */}
-                <div className="bg-white dark:bg-slate-900 p-2 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-800 flex flex-wrap gap-2 shadow-sm">
+                <div className="bg-white dark:bg-slate-900 p-2 rounded-lg border border-slate-200/80 dark:border-slate-800 flex flex-wrap gap-2 shadow-sm">
                     {canManagePolicies && (
                         <>
                             <button
@@ -296,7 +296,7 @@ export default function PoliciesIndex({
                             return (
                                 <div
                                     key={rule.id}
-                                    className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4"
+                                    className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-4"
                                 >
                                     <div className={`absolute top-0 right-0 bottom-0 w-1.5 ${rule.is_active ? 'bg-primary-500' : 'bg-slate-300 dark:bg-slate-700'}`} />
 
@@ -409,7 +409,7 @@ export default function PoliciesIndex({
                             const modeMeta = APPROVAL_MODE_LABELS[role.policy?.requires_approval] || { label: role.policy?.requires_approval || 'افتراضي', cls: 'bg-slate-100 text-slate-600' };
 
                             return (
-                                <div key={role.id} className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition space-y-4">
+                                <div key={role.id} className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm hover:shadow-md transition space-y-4">
                                     <div className="flex items-center justify-between gap-2">
                                         <div className="flex items-center gap-2.5">
                                             <div className="w-9 h-9 rounded-xl bg-primary-50 dark:bg-primary-900/30 text-primary-600 dark:text-primary-400 flex items-center justify-center">
@@ -485,7 +485,7 @@ export default function PoliciesIndex({
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             {templates.map((tpl) => (
-                                <div key={tpl.id} className="bg-white dark:bg-slate-900 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3">
+                                <div key={tpl.id} className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-3">
                                     <div className="flex items-start justify-between gap-2">
                                         <div className="space-y-1">
                                             <div className="flex flex-wrap items-center gap-1.5">
@@ -524,7 +524,7 @@ export default function PoliciesIndex({
                                 </div>
                             ))}
                             {templates.length === 0 && (
-                                <div className="col-span-full bg-white dark:bg-slate-900 rounded-[2rem] border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center text-xs text-slate-400">
+                                <div className="col-span-full bg-white dark:bg-slate-900 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-12 text-center text-xs text-slate-400">
                                     لا توجد قوالب إشعارات مضافة بعد.
                                 </div>
                             )}

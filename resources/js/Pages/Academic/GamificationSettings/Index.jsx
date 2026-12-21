@@ -155,72 +155,103 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
         <AdminLayout>
             <Head title="إعدادات التلعيب والشارات" />
 
-            {/* Premium Header */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                
-                <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                    <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                        <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                        <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                    </svg>
-                </div>
-                
-                <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div>
-                        <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
-                            <Settings size={28} className="text-primary-600" />
-                            إعدادات التلعيب والشارات (Gamification)
-                        </h1>
-                        <p className="text-primary-700/80 dark:text-primary-300/80 mt-2 text-sm font-semibold">
-                            تحكم في المستويات الديناميكية وشروط منح الشارات التلقائية للطلاب.
-                        </p>
+            {/* Unified Header */}
+            <div className="erp-page-header">
+                <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                        <div className="erp-page-header-icon">
+                            <Award size={24} strokeWidth={1.8} />
+                        </div>
+                        <div>
+                            <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">
+                                إعدادات التلعيب والشارات
+                            </h1>
+                            <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">
+                                تحكم في المستويات الديناميكية وشروط منح الشارات التلقائية للطلاب
+                            </p>
+                        </div>
                     </div>
                 </div>
             </div>
 
-            {/* Tabs */}
-            <div className="flex overflow-x-auto gap-2 sm:gap-4 mb-6 border-b border-slate-200 dark:border-slate-800 whitespace-nowrap">
-                <button
-                    onClick={() => setActiveTab('tiers')}
-                    className={`pb-3 sm:pb-4 px-3 sm:px-4 font-bold text-sm sm:text-lg border-b-2 transition-colors shrink-0 ${
-                        activeTab === 'tiers' 
-                            ? 'border-primary-500 text-primary-600 dark:text-primary-400' 
-                            : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                    }`}
-                >
-                    <Trophy className="inline-block mr-2" size={20} />
-                    المستويات (Tiers)
-                </button>
-                <button
-                    onClick={() => setActiveTab('badges')}
-                    className={`pb-3 sm:pb-4 px-3 sm:px-4 font-bold text-sm sm:text-lg border-b-2 transition-colors shrink-0 ${
-                        activeTab === 'badges' 
-                            ? 'border-primary-500 text-primary-600 dark:text-primary-400' 
-                            : 'border-transparent text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
-                    }`}
-                >
-                    <Award className="inline-block mr-2" size={20} />
-                    الشارات التخصصية (Badges)
-                </button>
+            {/* Tabs & Primary Action Toolbar */}
+            <div className="mt-6 mb-5 bg-white dark:bg-[#121820] border border-slate-200 dark:border-slate-800 rounded-lg p-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-1.5 overflow-x-auto">
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('tiers')}
+                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-bold whitespace-nowrap transition-colors duration-150 ${
+                            activeTab === 'tiers'
+                                ? 'bg-primary-600 text-white'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <Trophy size={16} />
+                        <span>المستويات</span>
+                        <span
+                            className={`px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums leading-none ${
+                                activeTab === 'tiers'
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                            }`}
+                        >
+                            {tiers.length}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setActiveTab('badges')}
+                        className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-sm font-bold whitespace-nowrap transition-colors duration-150 ${
+                            activeTab === 'badges'
+                                ? 'bg-primary-600 text-white'
+                                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }`}
+                    >
+                        <Award size={16} />
+                        <span>الشارات التخصصية</span>
+                        <span
+                            className={`px-1.5 py-0.5 rounded text-[11px] font-bold tabular-nums leading-none ${
+                                activeTab === 'badges'
+                                    ? 'bg-white/20 text-white'
+                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                            }`}
+                        >
+                            {badges.length}
+                        </span>
+                    </button>
+                </div>
+
+                <div className="shrink-0">
+                    {activeTab === 'tiers' ? (
+                        <button
+                            type="button"
+                            onClick={() => openTierModal()}
+                            className="erp-btn erp-btn-primary w-full sm:w-auto"
+                        >
+                            <Plus size={16} />
+                            <span>إضافة مستوى جديد</span>
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            onClick={() => openBadgeModal()}
+                            className="erp-btn erp-btn-primary w-full sm:w-auto"
+                        >
+                            <Plus size={16} />
+                            <span>إضافة شارة جديدة</span>
+                        </button>
+                    )}
+                </div>
             </div>
 
             {/* Tiers Tab */}
             {activeTab === 'tiers' && (
                 <div className="space-y-6">
-                    <div className="flex justify-end">
-                        <button
-                            onClick={() => openTierModal()}
-                            className="bg-primary-500 hover:bg-primary-600 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 shadow-lg shadow-primary-500/30 transition-transform hover:scale-105"
-                        >
-                            <Plus size={20} /> إضافة مستوى جديد
-                        </button>
-                    </div>
 
                     {tiers.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center p-16 bg-white dark:bg-[#121820] rounded-[2.5rem] border border-slate-100 dark:border-slate-800 text-center shadow-sm">
-                            <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800/50 rounded-[2rem] flex items-center justify-center mb-6">
+                        <div className="flex flex-col items-center justify-center p-16 bg-white dark:bg-[#121820] rounded-lg border border-slate-100 dark:border-slate-800 text-center shadow-sm">
+                            <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-center mb-6">
                                 <Trophy size={48} className="text-slate-300 dark:text-slate-600" />
                             </div>
                             <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-3">لا توجد مستويات بعد</h3>
@@ -237,7 +268,7 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
                             {tiers.map(tier => (
-                                <div key={tier.id} className="bg-white dark:bg-[#121820] rounded-[2rem] border border-slate-100 dark:border-slate-800 p-6 shadow-sm hover:shadow-xl transition-all flex flex-col items-center text-center relative group">
+                                <div key={tier.id} className="bg-white dark:bg-[#121820] rounded-lg border border-slate-100 dark:border-slate-800 p-6 shadow-sm hover:shadow-xl transition-all flex flex-col items-center text-center relative group">
                                     <div className="absolute top-4 left-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
                                         <button onClick={() => openTierModal(tier)} className="p-2 bg-slate-100 hover:bg-primary-50 text-slate-400 hover:text-primary-500 rounded-full transition-colors">
                                             <Edit2 size={16} />
@@ -264,18 +295,10 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
             {/* Badges Tab */}
             {activeTab === 'badges' && (
                 <div className="space-y-6">
-                    <div className="flex justify-end">
-                        <button
-                            onClick={() => openBadgeModal()}
-                            className="bg-primary-500 hover:bg-primary-600 text-white px-6 py-3 rounded-2xl font-bold flex items-center gap-2 shadow-lg shadow-primary-500/30 transition-transform hover:scale-105"
-                        >
-                            <Plus size={20} /> ابتكار شارة جديدة
-                        </button>
-                    </div>
 
                     {badges.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center p-16 bg-white dark:bg-[#121820] rounded-[2.5rem] border border-slate-100 dark:border-slate-800 text-center shadow-sm">
-                            <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800/50 rounded-[2rem] flex items-center justify-center mb-6">
+                        <div className="flex flex-col items-center justify-center p-16 bg-white dark:bg-[#121820] rounded-lg border border-slate-100 dark:border-slate-800 text-center shadow-sm">
+                            <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800/50 rounded-lg flex items-center justify-center mb-6">
                                 <Award size={48} className="text-slate-300 dark:text-slate-600" />
                             </div>
                             <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-3">لا توجد شارات بعد</h3>
@@ -292,7 +315,7 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
                     ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                             {badges.map(badge => (
-                                <div key={badge.id} className="bg-white dark:bg-[#121820] rounded-[2rem] border border-slate-100 dark:border-slate-800 p-6 shadow-sm hover:shadow-xl transition-all flex gap-4 relative group items-start">
+                                <div key={badge.id} className="bg-white dark:bg-[#121820] rounded-lg border border-slate-100 dark:border-slate-800 p-6 shadow-sm hover:shadow-xl transition-all flex gap-4 relative group items-start">
                                     <div className="absolute top-4 left-4 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col gap-2">
                                         <button onClick={() => openBadgeModal(badge)} className="p-2 bg-slate-100 hover:bg-primary-50 text-slate-400 hover:text-primary-500 rounded-full transition-colors">
                                             <Edit2 size={16} />
@@ -325,7 +348,7 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
             {/* Premium Tier Modal */}
             {isTierModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white dark:bg-[#121820] rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
+                    <div className="bg-white dark:bg-[#121820] rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
                         <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-2xl bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
@@ -426,7 +449,7 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
             {/* Premium Badge Modal */}
             {isBadgeModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white dark:bg-[#121820] rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
+                    <div className="bg-white dark:bg-[#121820] rounded-lg w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
                         <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 rounded-2xl bg-primary-100 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
@@ -563,8 +586,8 @@ export default function GamificationSettings({ tiers = [], badges = [] }) {
             {/* Delete Modal */}
             {isDeleteModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white dark:bg-[#121820] rounded-[2.5rem] w-full max-w-sm p-8 text-center shadow-2xl border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
-                        <div className="w-20 h-20 bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400 rounded-[1.5rem] flex items-center justify-center mx-auto mb-6">
+                    <div className="bg-white dark:bg-[#121820] rounded-lg w-full max-w-sm p-8 text-center shadow-2xl border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
+                        <div className="w-20 h-20 bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400 rounded-lg flex items-center justify-center mx-auto mb-6">
                             <Trash2 size={32} />
                         </div>
                         <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-2">تأكيد الحذف</h3>

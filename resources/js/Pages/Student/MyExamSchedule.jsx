@@ -140,10 +140,10 @@ export default function MyExamSchedule({ schedules, isStudent, children, activeC
         <AdminLayout activeMenu="جدول اختباراتي">
             <Head title="جدول الاختبارات الخاص بي" />
             
-            <div className="p-4 md:p-8 max-w-6xl mx-auto">
+            <div className="max-w-6xl">
                 <ChildSelector children={children} activeChildId={activeChildId} />
 
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-10 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-10 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-primary-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
 
@@ -219,7 +219,7 @@ export default function MyExamSchedule({ schedules, isStudent, children, activeC
                                 </div>
                                 
                                 {schedule.items.length > 0 ? (
-                                    <div className="bg-white/40 dark:bg-slate-900/20 backdrop-blur-xl rounded-[2.5rem] p-4 md:p-10 border border-white dark:border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
+                                    <div className="bg-white/40 dark:bg-slate-900/20 backdrop-blur-xl rounded-lg p-4 md:p-10 border border-white dark:border-slate-800 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.1)]">
                                         {renderTimeline(schedule)}
                                     </div>
                                 ) : (
@@ -235,7 +235,7 @@ export default function MyExamSchedule({ schedules, isStudent, children, activeC
                         ))}
                     </div>
                 ) : (
-                    <div className="bg-white dark:bg-slate-800 rounded-[2.5rem] p-12 md:p-20 border border-slate-100 dark:border-slate-700 text-center shadow-sm relative overflow-hidden">
+                    <div className="bg-white dark:bg-slate-800 rounded-lg p-12 md:p-20 border border-slate-100 dark:border-slate-700 text-center shadow-sm relative overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-b from-slate-50 to-white dark:from-slate-800 dark:to-slate-900 -z-10"></div>
                         <div className="w-32 h-32 bg-slate-50 dark:bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-8 border-[10px] border-white dark:border-slate-800 shadow-xl">
                             <Calendar className="text-primary-300 dark:text-primary-600/50" size={56} />

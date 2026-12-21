@@ -32,11 +32,11 @@ export default function TimetableIndex({ auth, timetable, enrollment, children, 
         <AdminLayout user={auth.user} activeMenu="الجدول الأسبوعي">
             <Head title="الجدول الأسبوعي" />
             
-            <div className="max-w-[1200px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-6">
+            <div className="max-w-[1200px] space-y-6">
                 <ChildSelector children={children} activeChildId={activeChildId} />
                 
                 {/* Header Widget */}
-                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-[2.5rem] p-8 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white dark:bg-[#121820]/95 border border-slate-200 dark:border-slate-800/80 rounded-lg p-8 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
                     
@@ -77,7 +77,7 @@ export default function TimetableIndex({ auth, timetable, enrollment, children, 
                 <div className="space-y-4">
                     {sortedSchedule.length > 0 ? (
                         sortedSchedule.map((item, index) => (
-                            <div key={item.id} className="bg-white dark:bg-[#1e293b] p-6 rounded-[2rem] shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col md:flex-row items-center gap-6 hover:border-primary-200 transition-colors">
+                            <div key={item.id} className="bg-white dark:bg-[#1e293b] p-6 rounded-lg shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col md:flex-row items-center gap-6 hover:border-primary-200 transition-colors">
                                 <div className="flex-shrink-0 w-20 h-20 bg-indigo-50 dark:bg-indigo-900/30 rounded-2xl flex flex-col items-center justify-center text-indigo-600 dark:text-indigo-400">
                                     <span className="text-sm font-bold opacity-70">الحصة</span>
                                     <span className="text-2xl font-black">{item.period?.name?.replace(/[^0-9]/g, '') || index + 1}</span>
@@ -98,7 +98,7 @@ export default function TimetableIndex({ auth, timetable, enrollment, children, 
                             </div>
                         ))
                     ) : (
-                        <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm">
+                        <div className="text-center py-20 bg-white dark:bg-[#1e293b] rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm">
                             <Calendar size={48} className="mx-auto text-slate-300 dark:text-slate-600 mb-4" />
                             <h3 className="text-xl font-bold text-slate-700 dark:text-slate-300 mb-2">لا توجد حصص</h3>
                             <p className="text-slate-500">لا يوجد جدول مخصص لك في هذا اليوم.</p>

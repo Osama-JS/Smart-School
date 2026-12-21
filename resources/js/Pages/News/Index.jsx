@@ -108,7 +108,7 @@ const FileInput = ({ onChange, accept, error }) => (
 );
 
 const SkeletonCard = () => (
-    <div className="bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/60 rounded-[2rem] overflow-hidden shadow-sm flex flex-col h-[420px] relative bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px]">
+    <div className="bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/60 rounded-lg overflow-hidden shadow-sm flex flex-col h-[420px] relative bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px]">
         <div className="h-48 sm:h-56 bg-slate-200/60 dark:bg-slate-800/60 animate-pulse relative overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 dark:via-white/5 to-transparent -translate-x-full animate-[shimmer_1.5s_infinite]" />
         </div>
@@ -371,8 +371,8 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
         >
             <div className="space-y-6 mb-8">
                 {/* Header Title Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px] flex flex-col md:flex-row md:items-center justify-between gap-4">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-400 to-primary-600" />
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10">
                         <h2 className="text-2xl font-black text-slate-800 dark:text-white flex items-center gap-3">
                             <div className="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-500/10 flex items-center justify-center text-primary-600 dark:text-primary-400 shadow-[inset_0_0_20px_rgba(99,102,241,0.1)]">
@@ -457,7 +457,7 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
             <div className="max-w-7xl mx-auto space-y-8">
                 
                 {/* Modern Filter Section */}
-                <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-[2rem] p-4 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.02)] relative overflow-hidden">
+                <div className="bg-white/80 backdrop-blur-xl dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-lg p-4 sm:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.02)] relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl -z-10 animate-pulse" />
                     <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                         <div className="relative flex-1 max-w-xl group">
@@ -521,9 +521,9 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
                         {[1, 2, 3, 4, 5, 6].map(i => <SkeletonCard key={i} />)}
                     </div>
                 ) : newsData.length === 0 ? (
-                    <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-[2rem] p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden backdrop-blur-xl">
+                    <div className="bg-white/80 dark:bg-slate-900/80 border border-slate-200/80 dark:border-slate-800/80 rounded-lg p-12 text-center shadow-sm flex flex-col items-center justify-center min-h-[400px] relative overflow-hidden backdrop-blur-xl">
                         <div className="absolute inset-0 bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px] opacity-50" />
-                        <div className="w-24 h-24 bg-primary-50 dark:bg-primary-500/10 rounded-[2rem] flex items-center justify-center mb-6 relative z-10 shadow-[0_0_40px_rgba(99,102,241,0.2)] animate-pulse">
+                        <div className="w-24 h-24 bg-primary-50 dark:bg-primary-500/10 rounded-lg flex items-center justify-center mb-6 relative z-10 shadow-[0_0_40px_rgba(99,102,241,0.2)] animate-pulse">
                             <Newspaper className="w-10 h-10 text-primary-500 dark:text-primary-400" strokeWidth={1.5} />
                         </div>
                         <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-2 relative z-10 tracking-tight">لا توجد أخبار حالياً</h3>
@@ -544,7 +544,7 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
                             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-12">
                                 {/* Main Featured News (2/3 width) */}
                                 <div 
-                                    className="lg:col-span-2 group relative bg-slate-900 rounded-[2.5rem] overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-500 min-h-[400px] md:min-h-[500px] flex flex-col justify-end cursor-pointer"
+                                    className="lg:col-span-2 group relative bg-slate-900 rounded-lg overflow-hidden shadow-xl hover:shadow-2xl transition-all duration-500 min-h-[400px] md:min-h-[500px] flex flex-col justify-end cursor-pointer"
                                     onClick={() => handleView(featuredNews[0])}
                                 >
                                     <div className="absolute inset-0">
@@ -594,7 +594,7 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
                                     {[featuredNews[1], featuredNews[2]].map((item, idx) => (
                                         <div 
                                             key={item.id} 
-                                            className="group relative bg-slate-900 rounded-[2rem] overflow-hidden shadow-lg hover:shadow-xl transition-all duration-500 flex-1 min-h-[220px] md:min-h-[238px] flex flex-col justify-end cursor-pointer"
+                                            className="group relative bg-slate-900 rounded-lg overflow-hidden shadow-lg hover:shadow-xl transition-all duration-500 flex-1 min-h-[220px] md:min-h-[238px] flex flex-col justify-end cursor-pointer"
                                             onClick={() => handleView(item)}
                                         >
                                             <div className="absolute inset-0">
@@ -633,7 +633,7 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
                                 {regularNews.map(item => {
                                     const cat = getCategoryDetails(item.category);
                             return (
-                                <div key={item.id} className="group bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/60 rounded-[2rem] overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.06)] hover:-translate-y-1.5 transition-all duration-500 relative flex flex-col bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px]">
+                                <div key={item.id} className="group bg-white dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800/60 rounded-lg overflow-hidden shadow-[0_8px_30px_rgb(0,0,0,0.02)] hover:shadow-[0_20px_40px_rgb(0,0,0,0.06)] hover:-translate-y-1.5 transition-all duration-500 relative flex flex-col bg-[radial-gradient(#f1f5f9_1.2px,transparent_1.2px)] dark:bg-[radial-gradient(#1e293b_1.2px,transparent_1.2px)] [background-size:16px_16px]">
                                     {cat.urgent && (
                                         <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-rose-400 via-rose-500 to-rose-600 animate-pulse z-10" />
                                     )}
@@ -741,7 +741,7 @@ export default function Index({ news, filters, stats, canManageNews = false }) {
                         )}
                     </div>
                     <div className="absolute inset-0 bg-slate-200/50 dark:bg-slate-900/60 backdrop-blur-2xl transition-opacity" onClick={() => setViewItem(null)} />
-                    <div className="relative bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full h-[85vh] max-w-4xl z-10 flex flex-col overflow-hidden border border-white/20 dark:border-slate-700/50 transform transition-all scale-in-center">
+                    <div className="relative bg-white dark:bg-slate-900 rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.4)] w-full h-[85vh] max-w-4xl z-10 flex flex-col overflow-hidden border border-white/20 dark:border-slate-700/50 transform transition-all scale-in-center">
                         
                         {/* Reading Progress Bar */}
                         <div className="absolute top-0 left-0 right-0 h-1.5 bg-slate-100/10 z-[70]">

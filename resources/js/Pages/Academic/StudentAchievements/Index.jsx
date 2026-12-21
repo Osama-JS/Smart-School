@@ -138,16 +138,7 @@ export default function StudentAchievements({ achievements = [], students = [], 
             <Head title="إنجازات الطلاب" />
 
             {/* Premium Header */}
-            <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                
-                <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                    <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                        <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                        <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                    </svg>
-                </div>
+            <div className="erp-page-header">
                 
                 <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div>
@@ -173,7 +164,7 @@ export default function StudentAchievements({ achievements = [], students = [], 
 
             {/* Leaderboard Podium (Top 3) */}
             {leaderboard && leaderboard.length > 0 && (
-                <div className="mb-8 bg-gradient-to-br from-slate-900 to-[#121820] rounded-[2.5rem] p-8 shadow-2xl border border-slate-800 relative overflow-hidden">
+                <div className="mb-8 bg-gradient-to-br from-slate-900 to-[#121820] rounded-lg p-8 shadow-2xl border border-slate-800 relative overflow-hidden">
                     <div className="absolute inset-0 bg-[url('/img/grid.svg')] opacity-10"></div>
                     <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/10 rounded-full blur-3xl -mr-20 -mt-20"></div>
                     
@@ -463,7 +454,7 @@ export default function StudentAchievements({ achievements = [], students = [], 
             {/* Premium Create/Edit Modal */}
             {isModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white dark:bg-[#121820] rounded-[2.5rem] w-full max-w-2xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col my-auto transform transition-all">
+                    <div className="bg-white dark:bg-[#121820] rounded-lg w-full max-w-2xl shadow-2xl border border-slate-100 dark:border-slate-800 overflow-hidden flex flex-col my-auto transform transition-all">
                         
                         <div className="px-8 py-6 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-900/50">
                             <div className="flex items-center gap-3">
@@ -600,10 +591,10 @@ export default function StudentAchievements({ achievements = [], students = [], 
             {/* Premium Delete Modal */}
             {isDeleteModalOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 dark:bg-black/60 backdrop-blur-sm overflow-y-auto">
-                    <div className="bg-white dark:bg-[#121820] rounded-[2.5rem] w-full max-w-sm p-8 text-center shadow-2xl border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
-                        <div className="w-20 h-20 bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400 rounded-[1.5rem] flex items-center justify-center mx-auto mb-6 relative">
+                    <div className="bg-white dark:bg-[#121820] rounded-lg w-full max-w-sm p-8 text-center shadow-2xl border border-slate-100 dark:border-slate-800 my-auto transform transition-all">
+                        <div className="w-20 h-20 bg-rose-50 dark:bg-rose-500/10 text-rose-500 dark:text-rose-400 rounded-lg flex items-center justify-center mx-auto mb-6 relative">
                             <Trash2 size={32} className="relative z-10" />
-                            <div className="absolute inset-0 bg-rose-500 opacity-20 rounded-[1.5rem] blur-xl animate-pulse" />
+                            <div className="absolute inset-0 bg-rose-500 opacity-20 rounded-lg blur-xl animate-pulse" />
                         </div>
                         <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-2">حذف الإنجاز</h3>
                         <p className="text-slate-500 dark:text-slate-400 mb-8 font-semibold text-sm">

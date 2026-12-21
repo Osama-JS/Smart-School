@@ -28,9 +28,38 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
 
         if (!$isAdmin) {
             $query->where('branch_id', $user->branch_id);
+        } elseif ($request->filled('branch_id')) {
+            $query->where('branch_id', $request->branch_id);
         }
 
-        $periods = $query->orderBy('fill_start_date', 'desc')->get();
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $query->where('month_name', 'like', "%{$search}%");
+        }
+
+        if ($request->filled('period_type')) {
+            $query->where('period_type', $request->period_type);
+        }
+
+        if ($request->filled('semester_id')) {
+            $query->where('semester_id', $request->semester_id);
+        }
+
+        if ($request->filled('status')) {
+            $today = now()->toDateString();
+            if ($request->status === 'open') {
+                $query->whereDate('fill_start_date', '<=', $today)
+                      ->whereDate('fill_end_date', '>=', $today);
+            } elseif ($request->status === 'closed') {
+                $query->whereDate('fill_end_date', '<', $today);
+            } elseif ($request->status === 'scheduled') {
+                $query->whereDate('fill_start_date', '>', $today);
+            }
+        }
+
+        $periods = $query->orderBy('fill_start_date', 'desc')
+            ->paginate(15)
+            ->withQueryString();
 
         $semesters = Semester::with('academicYear')->orderBy('start_date', 'desc')->get();
         $branches = $isAdmin ? Branch::select('id', 'name')->get() : [];
@@ -40,6 +69,7 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
             'semesters' => $semesters,
             'branches'  => $branches,
             'isAdmin'   => $isAdmin,
+            'filters'   => $request->only(['search', 'period_type', 'semester_id', 'status', 'branch_id']),
         ]);
     }
 

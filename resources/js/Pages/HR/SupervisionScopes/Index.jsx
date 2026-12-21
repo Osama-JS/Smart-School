@@ -1844,7 +1844,7 @@ export default function SupervisionScopesIndex({
         <AdminLayout activeMenu="توزيع الإشراف والنطاقات">
             <Head title="مركز توزيع الإشراف والنطاقات | النظام الإداري" />
 
-            <div className="max-w-7xl mx-auto space-y-6 pb-12" dir="rtl">
+            <div className="space-y-6 pb-12" dir="rtl">
                 {flash?.success && (
                     <div className="bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-200 px-5 py-3.5 rounded-2xl text-sm font-bold flex items-center gap-2">
                         <CheckCircle2 size={18} className="shrink-0" /><span>{flash.success}</span>
@@ -1864,7 +1864,7 @@ export default function SupervisionScopesIndex({
                 )}
 
                 {/* Hero Header */}
-                <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-[2rem] p-6 md:p-8 shadow-sm space-y-6">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-lg p-6 md:p-8 shadow-sm space-y-6">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                         <div>
                             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-50 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 text-xs font-black mb-2 border border-primary-200/70 dark:border-primary-500/30">

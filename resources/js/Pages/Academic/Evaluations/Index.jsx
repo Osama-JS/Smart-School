@@ -349,10 +349,10 @@ export default function EvaluationsIndex({
         <AdminLayout activeMenu="التقييم">
             <Head title="التقييم | التوجيه والمتابعة" />
 
-            <div className="max-w-[1600px] mx-auto space-y-6 animate-fade-in">
+            <div className="max-w-[1600px] space-y-6 animate-fade-in">
                 {/* Hero Header Card */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/80 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/15 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-emerald-500 to-teal-500" />
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10 flex flex-col xl:flex-row xl:items-center justify-between gap-5">
                         <div>
                             <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">

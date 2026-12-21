@@ -19,7 +19,7 @@ const customSelectStyles = {
     control: (base, state) => ({
         ...base,
         minHeight: '42px',
-        borderRadius: '1rem',
+        borderRadius: '4px',
         borderColor: state.isFocused ? '#10b981' : '#e2e8f0', // emerald-500
         backgroundColor: state.isFocused ? '#ffffff' : '#f8fafc',
         boxShadow: state.isFocused ? '0 0 0 2px rgba(16, 185, 129, 0.2)' : 'none',
@@ -30,7 +30,7 @@ const customSelectStyles = {
     menuPortal: base => ({ ...base, zIndex: 9999 }),
     menu: (provided) => ({
         ...provided,
-        borderRadius: '0.75rem',
+        borderRadius: '6px',
         boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
         overflow: 'hidden',
         border: '1px solid #e2e8f0',
@@ -228,29 +228,24 @@ export default function Report({ visits, filters }) {
         <AdminLayout activeMenu="السجل الطبي ومتابعة الزيارات اليومية">
             <Head title="إدارة السجلات الطبية والزيارات" />
 
-            <div className="p-6">
-                <div className="max-w-7xl mx-auto space-y-6">
-                    
-                    {/* Header */}
-                    <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50/70 via-white to-white dark:from-emerald-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-emerald-100 dark:border-emerald-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700" />
-                        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+            <div className="space-y-6 animate-fade-in">
+                    {/* Unified Header */}
+                    <div className="erp-page-header">
+                        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                             <div className="flex items-center gap-4">
-                                <div className="w-14 h-14 bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 rounded-2xl flex items-center justify-center shadow border border-slate-100 dark:border-slate-700">
-                                    <Stethoscope size={28} strokeWidth={1.5} />
+                                <div className="erp-page-header-icon">
+                                    <Stethoscope size={24} strokeWidth={1.8} />
                                 </div>
                                 <div>
-                                    <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight">سجل العيادة المدرسية</h1>
-                                    <p className="text-emerald-700/80 dark:text-emerald-300/80 mt-2 text-sm font-semibold">تقرير يومي للحالات الطبية والزيارات والإسعافات الأولية</p>
+                                    <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">سجل العيادة المدرسية</h1>
+                                    <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">تقرير يومي للحالات الطبية والزيارات والإسعافات الأولية</p>
                                 </div>
                             </div>
                         </div>
                     </div>
 
                     {/* Filters */}
-                    <div className="print:hidden bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden relative mb-6">
-                        {/* Decorative Top Line */}
-                        <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-emerald-600 to-emerald-400"></div>
+                    <div className="print:hidden bg-white dark:bg-[#121820] rounded-lg shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden relative mb-6">
                         
                         <div className="p-6">
                             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-5">
@@ -545,7 +540,6 @@ export default function Report({ visits, filters }) {
                             )}
                         </div>
                     </ReportPrintLayout>
-                </div>
             </div>
         </AdminLayout>
     );

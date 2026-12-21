@@ -11,20 +11,10 @@ export default function Analytics({ auth, commonViolations, violationsByDay, vio
         <AdminLayout user={auth.user}>
             <Head title="التحليل السلوكي للمخالفات" />
 
-            <div className="min-h-screen bg-slate-50/50 dark:bg-[#0a0f16] p-4 sm:p-6 lg:p-8 font-cairo" dir="rtl">
+            <div className="min-h-screen bg-slate-50/50 dark:bg-[#0a0f16] font-cairo" dir="rtl">
                 <div className="max-w-7xl mx-auto space-y-8">
                     {/* Header Section */}
-                    <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                        <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                        
-                        {/* Visual geometric lines */}
-                        <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                            <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                                <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                                <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                            </svg>
-                        </div>
+                    <div className="erp-page-header">
                         
                         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                             <div className="flex items-center gap-4">
@@ -47,7 +37,7 @@ export default function Analytics({ auth, commonViolations, violationsByDay, vio
 
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Common Violations Chart */}
-                        <div className="bg-white dark:bg-[#121820] rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm p-6 lg:p-8">
+                        <div className="bg-white dark:bg-[#121820] rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm p-6 lg:p-8">
                             <h3 className="text-lg font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
                                 <AlertTriangle className="text-rose-500" size={20} />
                                 أكثر المخالفات شيوعاً
@@ -79,7 +69,7 @@ export default function Analytics({ auth, commonViolations, violationsByDay, vio
                         </div>
 
                         {/* Violations by Day */}
-                        <div className="bg-white dark:bg-[#121820] rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm p-6 lg:p-8">
+                        <div className="bg-white dark:bg-[#121820] rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm p-6 lg:p-8">
                             <h3 className="text-lg font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
                                 <CalendarDays className="text-amber-500" size={20} />
                                 معدل المخالفات حسب أيام الأسبوع
@@ -110,7 +100,7 @@ export default function Analytics({ auth, commonViolations, violationsByDay, vio
                         </div>
 
                         {/* Violations by Division */}
-                        <div className="lg:col-span-2 bg-white dark:bg-[#121820] rounded-[2rem] border border-slate-100 dark:border-slate-800 shadow-sm p-6 lg:p-8">
+                        <div className="lg:col-span-2 bg-white dark:bg-[#121820] rounded-lg border border-slate-100 dark:border-slate-800 shadow-sm p-6 lg:p-8">
                             <h3 className="text-lg font-black text-slate-800 dark:text-white mb-6 flex items-center gap-2">
                                 <Users className="text-emerald-500" size={20} />
                                 أكثر الفصول تسجيلاً للمخالفات

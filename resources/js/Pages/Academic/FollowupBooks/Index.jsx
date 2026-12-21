@@ -238,8 +238,8 @@ export default function Index({
 
             <div className="max-w-[1600px] mx-auto space-y-6">
                 {/* Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-emerald-500 to-teal-500" />
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                         <div>
                             <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">
@@ -582,7 +582,7 @@ export default function Index({
                         <div className={viewMode === 'cards' ? 'cards-view' : 'hidden'}>
                             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                                 {items.map((item) => (
-                                    <div key={item.id} className="bg-white dark:bg-[#121820]/80 rounded-[2rem] border border-slate-200/70 dark:border-slate-800 p-6 flex flex-col justify-between hover:shadow-lg transition-all">
+                                    <div key={item.id} className="bg-white dark:bg-[#121820]/80 rounded-lg border border-slate-200/70 dark:border-slate-800 p-6 flex flex-col justify-between hover:shadow-lg transition-all">
                                         <div>
                                             <div className="flex items-start justify-between gap-3 mb-4">
                                                 <div className="min-w-0">

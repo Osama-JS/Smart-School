@@ -262,7 +262,7 @@ export default function CampaignCreate({
         <AdminLayout activeMenu="إنشاء إشعار وطلباتي">
             <Head title={isEdit ? 'تعديل طلب إشعار' : 'إنشاء إشعار جديد'} />
 
-            <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 <NotificationHubHeader
                     title={isEdit ? 'تعديل طلب الإشعار' : 'معالج إنشاء الإشعارات'}
                     subtitle="صمّم إشعارك عبر 4 خطوات واضحة، راقب المستلمين ومسار الاعتماد لحظياً قبل الإرسال."
@@ -281,7 +281,7 @@ export default function CampaignCreate({
                 />
 
                 {/* Connected Visual Stepper */}
-                <div className="bg-white dark:bg-slate-900 rounded-[1.75rem] border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
+                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
                     <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                         {STEPS.map((s) => {
                             const Icon = s.icon;
@@ -329,7 +329,7 @@ export default function CampaignCreate({
                 {/* Main Workspace */}
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
                     {/* Form Panel */}
-                    <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
+                    <div className="lg:col-span-8 bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">
                         {Object.keys(errors).length > 0 && (
                             <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-sm space-y-1.5">
                                 {Object.values(errors).map((err, i) => (
@@ -914,7 +914,7 @@ export default function CampaignCreate({
                     {/* Sticky Live Preview & Governance Panel */}
                     <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-6">
                         {/* Governance & Audience Live Card */}
-                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/80 dark:border-slate-800 p-5 shadow-sm space-y-4">
                             <div className="flex items-center justify-between">
                                 <h3 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
                                     <ShieldCheck className="w-4 h-4 text-primary-600" />
@@ -984,7 +984,7 @@ export default function CampaignCreate({
                         </div>
 
                         {/* Realistic Smartphone Lockscreen Preview */}
-                        <div className="bg-slate-950 rounded-[2.5rem] p-4 text-white shadow-2xl border-4 border-slate-800 space-y-4">
+                        <div className="bg-slate-950 rounded-lg p-4 text-white shadow-2xl border-4 border-slate-800 space-y-4">
                             {/* Notch & Status Bar */}
                             <div className="flex items-center justify-between px-2 pt-1 text-[11px] text-slate-300 font-semibold">
                                 <span>9:41</span>

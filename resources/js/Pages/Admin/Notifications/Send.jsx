@@ -96,7 +96,7 @@ export default function SendNotification({ roles }) {
             <div className="max-w-7xl mx-auto space-y-6">
                 
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-3xl border border-white/40 dark:border-slate-800/60 rounded-[2.5rem] p-6 md:p-10 mb-8 shadow-sm">
+                <div className="relative overflow-hidden bg-white/60 dark:bg-[#121820]/60 backdrop-blur-3xl border border-white/40 dark:border-slate-800/60 rounded-lg p-6 md:p-10 mb-8 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-indigo-500" />
                     
                     {/* Visual geometric lines */}
@@ -138,7 +138,7 @@ export default function SendNotification({ roles }) {
                         <div className="lg:col-span-8 space-y-6">
                             
                             {/* Target Selection */}
-                            <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-[2rem] shadow-sm border border-white/40 dark:border-slate-800/60 p-6 sm:p-8">
+                            <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-lg shadow-sm border border-white/40 dark:border-slate-800/60 p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className="w-10 h-10 rounded-xl bg-primary-50 dark:bg-primary-900/20 text-primary-500 flex items-center justify-center shadow-inner">
                                         <Users size={20} strokeWidth={2.5} />
@@ -215,7 +215,7 @@ export default function SendNotification({ roles }) {
                                 )}
                             </div>
 
-                            <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-[2rem] shadow-sm border border-white/40 dark:border-slate-800/60 p-6 sm:p-8">
+                            <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-lg shadow-sm border border-white/40 dark:border-slate-800/60 p-6 sm:p-8">
                                 <div className="flex items-center gap-3 mb-6">
                                     <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-900/20 text-indigo-500 flex items-center justify-center shadow-inner">
                                         <Mail size={20} strokeWidth={2.5} />
@@ -330,7 +330,7 @@ export default function SendNotification({ roles }) {
 
                         {/* Live Preview Section */}
                         <div className="lg:col-span-4 sticky top-6 hidden lg:block">
-                            <div className="bg-slate-900 rounded-[2.5rem] border-[8px] border-slate-800 p-2 shadow-2xl relative overflow-hidden h-[600px] flex flex-col mx-auto max-w-sm ring-4 ring-slate-200/50 dark:ring-black/50 transition-all duration-500 group">
+                            <div className="bg-slate-900 rounded-lg border-[8px] border-slate-800 p-2 shadow-2xl relative overflow-hidden h-[600px] flex flex-col mx-auto max-w-sm ring-4 ring-slate-200/50 dark:ring-black/50 transition-all duration-500 group">
                                 {/* Notch */}
                                 <div className="absolute top-0 inset-x-0 h-6 bg-slate-800 rounded-b-3xl w-40 mx-auto z-20 flex justify-center items-center">
                                     <div className="w-12 h-1.5 bg-slate-950 rounded-full"></div>
@@ -398,7 +398,7 @@ export default function SendNotification({ roles }) {
                                 { label: 'تنبيهات هامة', value: stats.important, icon: <CheckCircle size={24} />, color: 'from-purple-400 to-purple-600', bg: 'bg-purple-50 dark:bg-purple-900/20 text-purple-500' },
                                 { label: 'إشعارات عامة', value: stats.general, icon: <Info size={24} />, color: 'from-primary-400 to-primary-600', bg: 'bg-primary-50 dark:bg-primary-900/20 text-primary-500' },
                             ].map((stat, i) => (
-                                <div key={i} className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl p-5 rounded-[2rem] shadow-sm hover:shadow-lg transition-all border border-white/40 dark:border-slate-800/60 flex items-center gap-4 group">
+                                <div key={i} className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl p-5 rounded-lg shadow-sm hover:shadow-lg transition-all border border-white/40 dark:border-slate-800/60 flex items-center gap-4 group">
                                     <div className={`w-14 h-14 rounded-2xl ${stat.bg} flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform`}>
                                         {stat.icon}
                                     </div>
@@ -410,7 +410,7 @@ export default function SendNotification({ roles }) {
                             ))}
                         </div>
 
-                        <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-[2.5rem] shadow-sm border border-white/40 dark:border-slate-800/60 p-6 sm:p-10">
+                        <div className="bg-white/60 dark:bg-[#121820]/60 backdrop-blur-xl rounded-lg shadow-sm border border-white/40 dark:border-slate-800/60 p-6 sm:p-10">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-10">
                                 <h2 className="text-2xl font-black text-slate-900 dark:text-white flex items-center gap-3">
                                     <History className="text-primary-500" size={28} /> سجل الإرسال

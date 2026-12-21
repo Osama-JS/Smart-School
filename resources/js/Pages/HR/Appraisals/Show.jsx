@@ -630,7 +630,7 @@ export default function AppraisalsShow({
         <AdminLayout activeMenu="تقييمات الأداء">
             <Head title="تفاصيل التقييم الإداري" />
 
-            <div className="max-w-7xl mx-auto space-y-6 animate-fade-in">
+            <div className="space-y-6 animate-fade-in">
                 {flash?.success && (
                     <div className="flex items-center gap-3 bg-emerald-50/80 dark:bg-emerald-500/10 backdrop-blur border border-emerald-250 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-5 py-3.5 rounded-2xl text-sm font-semibold shadow-sm">
                         <Check size={16} /> {flash.success}
@@ -677,8 +677,8 @@ export default function AppraisalsShow({
                 )}
 
                 {/* Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
+                <div className="erp-page-header">
+                    
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
                             <h1 className="text-2xl md:text-3xl font-black text-slate-800 dark:text-white tracking-tight flex items-center gap-3">

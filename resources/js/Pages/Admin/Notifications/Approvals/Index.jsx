@@ -140,7 +140,7 @@ export default function ApprovalsIndex({
         <AdminLayout activeMenu="صندوق الاعتمادات">
             <Head title="صندوق اعتمادات الإشعارات" />
 
-            <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 <NotificationHubHeader
                     title="صندوق اعتمادات الإشعارات"
                     subtitle="مراجعة طلبات الإشعارات المعلّقة، التحقق من صياغتها ومستلميها، واتخاذ القرار الفوري."
@@ -221,7 +221,7 @@ export default function ApprovalsIndex({
                 )}
 
                 {/* Tabs & Bulk Toolbar */}
-                <div className="bg-white dark:bg-slate-900 p-3 rounded-[1.5rem] border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div className="bg-white dark:bg-slate-900 p-3 rounded-lg border border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                     <div className="flex flex-wrap gap-1.5">
                         {tabs.map((t) => (
                             <button
@@ -280,7 +280,7 @@ export default function ApprovalsIndex({
                         return (
                             <div
                                 key={step.id}
-                                className={`relative overflow-hidden bg-white dark:bg-slate-900 rounded-[1.5rem] border p-5 sm:p-6 shadow-sm transition-all ${
+                                className={`relative overflow-hidden bg-white dark:bg-slate-900 rounded-lg border p-5 sm:p-6 shadow-sm transition-all ${
                                     checked
                                         ? 'border-primary-500 ring-2 ring-primary-500/20'
                                         : 'border-slate-200/80 dark:border-slate-800 hover:shadow-md'
@@ -421,7 +421,7 @@ export default function ApprovalsIndex({
                     })}
 
                     {currentList.length === 0 && (
-                        <div className="bg-white dark:bg-slate-900 rounded-[2rem] border border-dashed border-slate-300 dark:border-slate-700 p-14 text-center space-y-2">
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-dashed border-slate-300 dark:border-slate-700 p-14 text-center space-y-2">
                             <div className="w-16 h-16 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto">
                                 <ShieldCheck className="w-8 h-8" />
                             </div>
@@ -442,7 +442,7 @@ export default function ApprovalsIndex({
                                 <X className="w-4 h-4" />
                             </button>
                         </div>
-                        <div className="bg-slate-950 text-white rounded-[2rem] p-5 border-4 border-slate-800 space-y-4">
+                        <div className="bg-slate-950 text-white rounded-lg p-5 border-4 border-slate-800 space-y-4">
                             <div className="flex items-center justify-between text-[11px] text-slate-400">
                                 <span>9:41</span>
                                 <div className="flex items-center gap-1.5">

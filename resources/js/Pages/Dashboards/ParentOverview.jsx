@@ -35,10 +35,10 @@ export default function ParentOverview({ auth, children, overviewData, timeline 
         <AdminLayout user={auth.user} activeMenu="مركز التحكم الشامل">
             <Head title="نظرة عامة - بوابة ولي الأمر" />
 
-            <div className="max-w-[1400px] mx-auto py-8 px-4 sm:px-6 lg:px-8 space-y-8 animate-fade-in pb-20">
+            <div className="max-w-[1400px] space-y-8 animate-fade-in pb-20">
                 
                 {/* Hero Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/90 via-white to-white dark:from-[#1e293b] dark:via-[#121820] dark:to-[#121820] border border-primary-100 dark:border-slate-800 rounded-[2.5rem] p-8 md:p-10 shadow-sm">
+                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/90 via-white to-white dark:from-[#1e293b] dark:via-[#121820] dark:to-[#121820] border border-primary-100 dark:border-slate-800 rounded-lg p-8 md:p-10 shadow-sm">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-600 to-dark-800" />
                     <div className="absolute -left-20 -top-20 w-64 h-64 bg-primary-500/10 rounded-full blur-3xl pointer-events-none" />
                     <div className="absolute right-0 bottom-0 w-96 h-96 bg-primary-400/5 rounded-full blur-3xl pointer-events-none" />
@@ -81,7 +81,7 @@ export default function ParentOverview({ auth, children, overviewData, timeline 
                                     : 'غير مسجل';
 
                                 return (
-                                    <div key={child.id} className="group relative bg-white dark:bg-slate-800/50 rounded-[2rem] border border-slate-200 dark:border-slate-700/50 p-6 shadow-sm hover:shadow-xl transition-all duration-300">
+                                    <div key={child.id} className="group relative bg-white dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700/50 p-6 shadow-sm hover:shadow-xl transition-all duration-300">
                                         <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-400 to-primary-600 rounded-t-[2rem] opacity-0 group-hover:opacity-100 transition-opacity" />
                                         
                                         <div className="flex items-start gap-4 mb-6">
@@ -147,7 +147,7 @@ export default function ParentOverview({ auth, children, overviewData, timeline 
                             <span>الأحداث الأخيرة المجمعة</span>
                         </h2>
                         
-                        <div className="bg-white dark:bg-slate-800/50 rounded-[2rem] border border-slate-200 dark:border-slate-700/50 p-6 shadow-sm">
+                        <div className="bg-white dark:bg-slate-800/50 rounded-lg border border-slate-200 dark:border-slate-700/50 p-6 shadow-sm">
                             {timeline.length > 0 ? (
                                 <div className="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-200 dark:before:via-slate-700 before:to-transparent">
                                     {timeline.map((item, index) => {

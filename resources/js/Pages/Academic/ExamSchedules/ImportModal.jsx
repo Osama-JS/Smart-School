@@ -384,7 +384,7 @@ export default function ImportModal({
                             leaveFrom="opacity-100 scale-100 translate-y-0"
                             leaveTo="opacity-0 scale-95 translate-y-4"
                         >
-                            <Dialog.Panel className="w-full max-w-6xl transform overflow-hidden rounded-[2rem] bg-white dark:bg-slate-900 text-right shadow-2xl transition-all border border-slate-200 dark:border-slate-800 flex flex-col max-h-[92vh]">
+                            <Dialog.Panel className="w-full max-w-6xl transform overflow-hidden rounded-lg bg-white dark:bg-slate-900 text-right shadow-2xl transition-all border border-slate-200 dark:border-slate-800 flex flex-col max-h-[92vh]">
                                 {/* Modal Header */}
                                 <div className="px-6 py-5 bg-slate-50/90 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shrink-0">
                                     <div className="flex items-center gap-3.5">

@@ -42,11 +42,11 @@ export default function TimelineView({ dates, grades, getGroupedItemsForCell, ge
     return (
         <div className="space-y-12 pb-8">
             {dates.length === 0 ? (
-                <div className="mt-8 relative rounded-[2rem] bg-white dark:bg-slate-900 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_40px_-12px_rgba(0,0,0,0.3)] border border-slate-200/80 dark:border-slate-700/80 overflow-hidden p-20 flex flex-col items-center text-center">
+                <div className="mt-8 relative rounded-lg bg-white dark:bg-slate-900 shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_40px_-12px_rgba(0,0,0,0.3)] border border-slate-200/80 dark:border-slate-700/80 overflow-hidden p-20 flex flex-col items-center text-center">
                     <div className="absolute inset-0 bg-gradient-to-br from-slate-50/50 to-white dark:from-slate-800/30 dark:to-slate-900/80 pointer-events-none"></div>
                     <div className="relative w-32 h-32 flex items-center justify-center mb-8">
                         <div className="absolute inset-0 bg-primary-100 dark:bg-primary-900/30 rounded-full blur-2xl opacity-60"></div>
-                        <div className="relative w-28 h-28 bg-gradient-to-br from-white to-primary-50 dark:from-slate-800 dark:to-slate-900 rounded-[2rem] rotate-3 flex items-center justify-center border border-white dark:border-slate-700 shadow-2xl shadow-primary-500/10 transition-transform hover:rotate-6 hover:scale-105 duration-500">
+                        <div className="relative w-28 h-28 bg-gradient-to-br from-white to-primary-50 dark:from-slate-800 dark:to-slate-900 rounded-lg rotate-3 flex items-center justify-center border border-white dark:border-slate-700 shadow-2xl shadow-primary-500/10 transition-transform hover:rotate-6 hover:scale-105 duration-500">
                             <Clock size={48} className="text-primary-400 dark:text-primary-500 -rotate-3" />
                         </div>
                     </div>
@@ -58,7 +58,7 @@ export default function TimelineView({ dates, grades, getGroupedItemsForCell, ge
                     const dateObj = dayjs(date);
                     
                     return (
-                        <div key={date} className="bg-white dark:bg-slate-900 rounded-[2rem] shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_40px_-12px_rgba(0,0,0,0.3)] border border-slate-200/80 dark:border-slate-700/80 overflow-hidden relative mb-4">
+                        <div key={date} className="bg-white dark:bg-slate-900 rounded-lg shadow-[0_8px_40px_-12px_rgba(0,0,0,0.1)] dark:shadow-[0_8px_40px_-12px_rgba(0,0,0,0.3)] border border-slate-200/80 dark:border-slate-700/80 overflow-hidden relative mb-4">
                             {/* Header: Date */}
                             <div className="bg-slate-50/80 dark:bg-slate-800/50 px-8 py-6 border-b border-slate-200/80 dark:border-slate-700/80 flex items-center justify-between shadow-sm backdrop-blur-2xl relative overflow-hidden">
                                 <div className="absolute top-0 right-0 w-64 h-64 bg-primary-100/40 dark:bg-primary-900/20 rounded-full blur-3xl -mt-20 -mr-20 pointer-events-none"></div>

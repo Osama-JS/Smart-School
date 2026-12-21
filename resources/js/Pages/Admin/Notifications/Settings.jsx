@@ -94,7 +94,7 @@ export default function NotificationSettings({ notificationTypes = [], currentSe
         <AdminLayout>
             <Head title="إعدادات الإشعارات التلقائية" />
 
-            <div className="py-6 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 {/* Header & Quick Navigation */}
                 <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>

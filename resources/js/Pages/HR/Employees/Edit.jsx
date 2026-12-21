@@ -106,10 +106,10 @@ export default function EmployeesEdit({ employee, departments, jobGrades, roles,
         <AdminLayout activeMenu="دليل الموظفين">
             <Head title={`تعديل بيانات الموظف | ${employee.user?.name}`} />
 
-            <div className="max-w-5xl mx-auto space-y-6">
+            <div className="max-w-5xl space-y-6">
                 
                 {/* Premium Header */}
-                <div className="relative overflow-hidden bg-white dark:bg-dark-900 border border-dark-200/60 dark:border-dark-800 rounded-[2rem] p-8 md:p-10 shadow-xl shadow-dark-200/20 dark:shadow-none mb-6">
+                <div className="relative overflow-hidden bg-white dark:bg-dark-900 border border-dark-200/60 dark:border-dark-800 rounded-lg p-8 md:p-10 shadow-xl shadow-dark-200/20 dark:shadow-none mb-6">
                     <div className="absolute top-0 right-0 left-0 h-1.5 bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600" />
                     <div className="absolute -top-32 -right-32 w-64 h-64 bg-primary-500/10 blur-[80px] rounded-full pointer-events-none" />
                     <div className="absolute -bottom-32 -left-32 w-64 h-64 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
@@ -175,7 +175,7 @@ export default function EmployeesEdit({ employee, departments, jobGrades, roles,
                         </button>
                     </div>
 
-                    <div className="bg-white dark:bg-dark-900 rounded-[2.5rem] border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
+                    <div className="bg-white dark:bg-dark-900 rounded-lg border border-dark-200/50 dark:border-dark-800 shadow-xl overflow-hidden">
                         {/* Tab Content: Personal */}
                         {activeTab === 'personal' && (
                             <div className="p-6 md:p-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">

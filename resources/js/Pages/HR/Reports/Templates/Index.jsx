@@ -643,7 +643,7 @@ export default function TemplatesIndex({ auth, templates, jobGrades, stats, filt
         <AdminLayout activeMenu="إدارة القوالب">
             <Head title="إدارة قوالب التقارير" />
 
-            <div className="max-w-7xl mx-auto space-y-6 pb-10 animate-fade-in">
+            <div className="space-y-6 pb-10 animate-fade-in">
                 {/* Executive Hero Header */}
                 <div className="relative overflow-hidden bg-gradient-to-br from-[#f7fbe9] via-white to-red-50/35 dark:from-slate-900 dark:via-[#121820] dark:to-lime-950/25 border border-lime-200/70 dark:border-slate-800 rounded-3xl p-6 md:p-8 shadow-sm">
                     <div

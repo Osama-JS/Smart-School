@@ -450,7 +450,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                 </div>
                 <textarea
                     id={id}
-                    className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-3 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
+                    className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-3 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
                     rows={rows}
                     placeholder={placeholder}
                     value={data[field]}
@@ -481,18 +481,9 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
         <AdminLayout user={auth.user}>
             <Head title="دفاتر التحضير والمتابعة" />
 
-            <div className="max-w-7xl mx-auto space-y-6">
+            <div className="space-y-6">
                 {/* Header Section */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div>
@@ -931,7 +922,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                     <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity" onClick={closeModal}></div>
                     <div
                         dir={isEn ? 'ltr' : 'rtl'}
-                        className={`relative bg-white/95 dark:bg-[#121820]/95 backdrop-blur-xl rounded-[2rem] w-full max-w-4xl overflow-hidden shadow-2xl border border-white/20 dark:border-white/10 animate-in zoom-in-95 duration-300 flex flex-col max-h-[95vh] ${isEn ? 'text-left' : 'text-right'}`}
+                        className={`relative bg-white/95 dark:bg-[#121820]/95 backdrop-blur-xl rounded-lg w-full max-w-4xl overflow-hidden shadow-2xl border border-white/20 dark:border-white/10 animate-in zoom-in-95 duration-300 flex flex-col max-h-[95vh] ${isEn ? 'text-left' : 'text-right'}`}
                     >
                         <div className="absolute top-0 right-0 w-full h-40 bg-gradient-to-b from-primary-500/10 to-transparent pointer-events-none" />
                         <div className="absolute top-10 right-10 w-32 h-32 bg-primary-500/20 rounded-full blur-[50px] pointer-events-none" />
@@ -1220,7 +1211,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                     </label>
                                     <textarea
                                         id="learning_objectives"
-                                        className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
+                                        className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
                                         rows="3"
                                         placeholder={t.objectivesPlaceholder}
                                         value={data.learning_objectives}
@@ -1242,7 +1233,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                     </label>
                                     <textarea
                                         id="warm_up"
-                                        className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
+                                        className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
                                         rows="2"
                                         placeholder={t.warmUpPlaceholder}
                                         value={data.warm_up}
@@ -1371,7 +1362,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                     </label>
                                     <textarea
                                         id="topics_covered"
-                                        className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-4 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
+                                        className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-4 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
                                         rows="3"
                                         placeholder={t.topicsPlaceholder}
                                         value={data.topics_covered}
@@ -1428,7 +1419,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                         </label>
                                         <textarea
                                             id="assessment_methods"
-                                            className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
+                                            className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
                                             rows="3"
                                             placeholder={t.assessmentPlaceholder}
                                             value={data.assessment_methods}
@@ -1466,7 +1457,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                         </label>
                                         <textarea
                                             id="homework"
-                                            className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
+                                            className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
                                             rows="2"
                                             placeholder={t.homeworkPlaceholder}
                                             value={data.homework}
@@ -1482,7 +1473,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                         </label>
                                         <textarea
                                             id="notes"
-                                            className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-[1.25rem] px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
+                                            className="w-full bg-slate-50 dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 rounded-lg px-5 py-3.5 text-sm font-medium outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 transition-all shadow-inner resize-y"
                                             rows="2"
                                             placeholder={t.notesPlaceholder}
                                             value={data.notes}
@@ -1580,7 +1571,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                     type="button"
                                     onClick={() => submitWithStatus('draft')}
                                     disabled={processing}
-                                    className="flex-1 bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white dark:bg-amber-500/20 dark:hover:bg-amber-500 dark:text-amber-400 dark:hover:text-white border border-amber-200 dark:border-amber-500/30 px-6 py-4 rounded-[1.25rem] font-black flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50"
+                                    className="flex-1 bg-amber-500/10 hover:bg-amber-500 text-amber-600 hover:text-white dark:bg-amber-500/20 dark:hover:bg-amber-500 dark:text-amber-400 dark:hover:text-white border border-amber-200 dark:border-amber-500/30 px-6 py-4 rounded-lg font-black flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50"
                                 >
                                     <Clock size={20} />
                                     {t.saveDraft}
@@ -1589,7 +1580,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                     type="button"
                                     onClick={() => submitWithStatus('published')}
                                     disabled={processing}
-                                    className="flex-2 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white px-8 py-4 rounded-[1.25rem] font-black flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 shadow-lg shadow-primary-500/30 hover:-translate-y-0.5 active:scale-95"
+                                    className="flex-2 bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white px-8 py-4 rounded-lg font-black flex items-center justify-center gap-2 transition-all duration-300 disabled:opacity-50 shadow-lg shadow-primary-500/30 hover:-translate-y-0.5 active:scale-95"
                                 >
                                     <CheckCircle size={20} />
                                     {t.publishLesson}
@@ -1597,7 +1588,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                                 <button
                                     type="button"
                                     onClick={closeModal}
-                                    className="w-full sm:w-auto px-8 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 py-4 rounded-[1.25rem] font-bold transition-all"
+                                    className="w-full sm:w-auto px-8 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 py-4 rounded-lg font-bold transition-all"
                                 >
                                     {t.cancel}
                                 </button>
@@ -1618,7 +1609,7 @@ export default function Index({ auth, preparations, grades, subjects, schedules 
                         <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setViewingPrep(null)}></div>
                         <div
                             dir={viewIsEn ? 'ltr' : 'rtl'}
-                            className={`relative bg-white dark:bg-[#121820] rounded-[2rem] w-full max-w-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] ${viewIsEn ? 'text-left' : 'text-right'}`}
+                            className={`relative bg-white dark:bg-[#121820] rounded-lg w-full max-w-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col max-h-[90vh] ${viewIsEn ? 'text-left' : 'text-right'}`}
                         >
                             <div className="p-6 bg-gradient-to-r from-primary-600 to-primary-700 text-white flex items-start justify-between gap-4">
                                 <div>

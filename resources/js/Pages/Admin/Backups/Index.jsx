@@ -262,18 +262,10 @@ export default function BackupsIndex({ backups = [], stats = {} }) {
         <AdminLayout activeMenu="النسخ الاحتياطي">
             <Head title="إدارة النسخ الاحتياطي | لوحة تحكم النظام" />
 
-            <div className="max-w-[100rem] mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="max-w-[100rem] space-y-6">
 
                 {/* ══════════ HEADER ══════════ */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    <div className="absolute inset-0 opacity-5 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <circle cx="250" cy="90" r="40" className="fill-primary-500 opacity-30" />
-                            <circle cx="600" cy="140" r="60" className="fill-primary-300 opacity-20" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="flex items-center gap-4">

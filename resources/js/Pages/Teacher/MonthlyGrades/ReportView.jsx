@@ -210,7 +210,7 @@ export default function MonthlyGradesReportView({ division, subject, period, gra
         <AdminLayout activeMenu="الدرجات الشهرية">
             <Head title={`تقرير درجات - ${subject.name}`} />
 
-            <div className="max-w-7xl mx-auto space-y-6 sm:px-6 lg:px-8">
+            <div className="space-y-6">
                 {/* Header Card */}
                 <div className="relative overflow-hidden bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 print:hidden">
                     {/* Top gradient accent */}

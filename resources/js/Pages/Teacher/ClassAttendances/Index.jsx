@@ -109,22 +109,10 @@ export default function Index({ timetables, filters }) {
         <AdminLayout activeMenu="تحضير الحصص">
             <Head title="تحضير الحصص | النظام الأكاديمي" />
 
-            <div className="max-w-7xl mx-auto space-y-6 animate-fade-in pb-12">
+            <div className="space-y-6 animate-fade-in pb-12">
                 
                 {/* Premium Header */}
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 shadow-sm">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    {/* Abstract geometric background lines */}
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <path d="M-50 145 C 170 45, 270 305, 470 145 C 670 -15, 770 245, 970 145" stroke="currentColor" strokeWidth="1" className="text-primary-500" fill="none" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                            <circle cx="750" cy="60" r="3" className="fill-primary-300" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
 
                     <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                         <div className="flex items-center gap-4">
@@ -390,7 +378,7 @@ export default function Index({ timetables, filters }) {
                     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-16 text-center relative overflow-hidden animate-scale-in">
                         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.02)_1px,transparent_1px)] dark:bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:24px_24px]"></div>
                         <div className="relative z-10">
-                            <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-inner transform -rotate-6">
+                            <div className="w-24 h-24 bg-slate-50 dark:bg-slate-800 text-slate-300 dark:text-slate-600 rounded-lg flex items-center justify-center mx-auto mb-6 shadow-inner transform -rotate-6">
                                 <Users size={48} strokeWidth={1.5} />
                             </div>
                             <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">لا يوجد طلاب مسجلين</h3>
@@ -401,7 +389,7 @@ export default function Index({ timetables, filters }) {
                     <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-16 text-center relative overflow-hidden">
                         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,0,0,0.02)_1px,transparent_1px)] dark:bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:24px_24px]"></div>
                         <div className="relative z-10">
-                            <div className="w-24 h-24 bg-primary-50 dark:bg-primary-500/10 text-primary-300 dark:text-primary-600 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-inner transform rotate-3">
+                            <div className="w-24 h-24 bg-primary-50 dark:bg-primary-500/10 text-primary-300 dark:text-primary-600 rounded-lg flex items-center justify-center mx-auto mb-6 shadow-inner transform rotate-3">
                                 <Search size={48} strokeWidth={1.5} />
                             </div>
                             <h3 className="text-xl font-black text-slate-800 dark:text-white mb-2">في انتظار اختيار الحصة</h3>

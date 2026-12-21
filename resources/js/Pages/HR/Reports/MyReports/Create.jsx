@@ -101,7 +101,7 @@ export default function MyReportsCreate({ auth, template }) {
     const renderPeriodSelector = () => {
         if (template.period_type === 'daily') {
             return (
-                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-[1.5rem] border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
+                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-lg border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
                     <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
                         <CalendarIcon size={18} className="text-primary-500" />
                         تاريخ التقرير اليومي <span className="text-rose-500">*</span>
@@ -130,7 +130,7 @@ export default function MyReportsCreate({ auth, template }) {
         
         if (template.period_type === 'monthly') {
             return (
-                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-[1.5rem] border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
+                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-lg border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
                     <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
                         <CalendarRange size={18} className="text-primary-500" />
                         شهر التقرير <span className="text-rose-500">*</span>
@@ -166,7 +166,7 @@ export default function MyReportsCreate({ auth, template }) {
         // For weekly, we use a datepicker with mode: 'range'
         if (template.period_type === 'weekly') {
             return (
-                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-[1.5rem] border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
+                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-lg border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
                     <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
                         <CalendarRange size={18} className="text-primary-500" />
                         تحديد الأسبوع (من - إلى) <span className="text-rose-500">*</span>
@@ -210,7 +210,7 @@ export default function MyReportsCreate({ auth, template }) {
 
         if (template.period_type === 'custom' || template.period_type === 'quarterly' || template.period_type === 'yearly') {
             return (
-                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-[1.5rem] border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
+                <div className="mb-8 bg-slate-50/50 dark:bg-slate-800/30 backdrop-blur-sm p-6 rounded-lg border border-slate-200/60 dark:border-slate-700/50 shadow-inner">
                     <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
                         <CalendarRange size={18} className="text-primary-500" />
                         الفترة الزمنية للتقرير <span className="text-rose-500">*</span>
@@ -1068,16 +1068,7 @@ export default function MyReportsCreate({ auth, template }) {
             <Toaster position="top-center" />
 
             <div className="max-w-7xl mx-auto space-y-6">
-                <div className="relative overflow-hidden bg-gradient-to-br from-primary-50/70 via-white to-white dark:from-primary-500/10 dark:via-[#121820]/95 dark:to-[#121820]/95 border border-primary-100 dark:border-primary-500/10 rounded-3xl p-6 md:p-8 mb-8 shadow-sm dark:shadow-none bg-[radial-gradient(#e2e8f0_1px,transparent_1px)] dark:bg-[radial-gradient(#27313f_1px,transparent_1px)] [background-size:20px_20px]">
-                    <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700" />
-                    
-                    <div className="absolute inset-0 opacity-10 pointer-events-none overflow-hidden">
-                        <svg className="w-full h-full" viewBox="0 0 800 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <path d="M-50 120 C 150 20, 250 280, 450 120 C 650 -40, 750 220, 950 120" stroke="currentColor" strokeWidth="2.5" className="text-primary-600" />
-                            <circle cx="250" cy="90" r="4" className="fill-primary-500" />
-                            <circle cx="500" cy="160" r="6" className="fill-primary-400" />
-                        </svg>
-                    </div>
+                <div className="erp-page-header">
                     
                     <div className="relative z-10">
                         <Link href={route('hr.reports.my-reports.index')} className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-primary-600 dark:text-slate-400 dark:hover:text-primary-400 transition-colors mb-6 bg-white/50 dark:bg-slate-800/50 hover:bg-white dark:hover:bg-slate-700 px-4 py-2 rounded-xl border border-slate-200/50 dark:border-slate-700 w-fit backdrop-blur-sm">
@@ -1108,7 +1099,7 @@ export default function MyReportsCreate({ auth, template }) {
                     </div>
                 </div>
 
-                <form onSubmit={submit} className="relative bg-white/80 dark:bg-[#121820]/80 backdrop-blur-xl border border-white/20 dark:border-slate-800/80 rounded-[2.5rem] shadow-2xl shadow-slate-200/50 dark:shadow-black/50 overflow-hidden">
+                <form onSubmit={submit} className="relative bg-white/80 dark:bg-[#121820]/80 backdrop-blur-xl border border-white/20 dark:border-slate-800/80 rounded-lg shadow-2xl shadow-slate-200/50 dark:shadow-black/50 overflow-hidden">
                     {/* Decorative glow */}
                     <div className="absolute top-0 right-0 w-full h-1 bg-gradient-to-r from-primary-500 via-primary-600 to-primary-400" />
                     <div className="absolute top-0 left-10 w-40 h-40 bg-primary-500/10 rounded-full blur-3xl pointer-events-none" />
@@ -1150,14 +1141,14 @@ export default function MyReportsCreate({ auth, template }) {
                     <div className="relative z-10 bg-slate-50/80 dark:bg-slate-900/50 backdrop-blur-md p-6 md:px-10 border-t border-slate-200/60 dark:border-slate-800/60 flex flex-col sm:flex-row justify-end gap-3 sm:gap-4">
                         <Link 
                             href={route('hr.reports.my-reports.index')}
-                            className="w-full sm:w-auto px-8 py-3.5 rounded-[1.25rem] font-bold text-slate-600 bg-white dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 dark:text-slate-300 hover:text-primary-600 transition-all text-center active:scale-95 shadow-sm"
+                            className="w-full sm:w-auto px-8 py-3.5 rounded-lg font-bold text-slate-600 bg-white dark:bg-[#0f141a] border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 dark:text-slate-300 hover:text-primary-600 transition-all text-center active:scale-95 shadow-sm"
                         >
                             إلغاء
                         </Link>
                         <button 
                             type="submit" 
                             disabled={form.processing}
-                            className="w-full sm:w-auto px-10 py-3.5 rounded-[1.25rem] font-black bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 hover:-translate-y-0.5 active:scale-95"
+                            className="w-full sm:w-auto px-10 py-3.5 rounded-lg font-black bg-gradient-to-r from-primary-600 to-primary-500 hover:from-primary-500 hover:to-primary-400 text-white shadow-lg shadow-primary-500/25 hover:shadow-primary-500/40 transition-all flex items-center justify-center gap-2.5 disabled:opacity-50 hover:-translate-y-0.5 active:scale-95"
                         >
                             <Save size={20} strokeWidth={2.5} />
                             إرسال التقرير
