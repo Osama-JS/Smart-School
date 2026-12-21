@@ -61,6 +61,46 @@ class NotificationSettingsController extends Controller
                 'default_channels' => ['firebase', 'in_app'],
                 'supports_approval' => true,
             ],
+            [
+                'key' => 'finance_invoice_issued',
+                'name' => 'إشعار إصدار فاتورة رسوم دراسية',
+                'description' => 'إرسال إشعار لولي الأمر عند إصدار فاتورة رسوم دراسية جديدة للطالب مع الصافي المستحق.',
+                'category' => 'students',
+                'supported_channels' => ['firebase', 'in_app'],
+                'default_channels' => ['firebase', 'in_app'],
+            ],
+            [
+                'key' => 'finance_payment_received',
+                'name' => 'إشعار تأكيد سداد وإصدار سند قبض',
+                'description' => 'إرسال إشعار فوري لولي الأمر عند تسجيل أو اعتماد دفعة مالية مع رقم سند القبض والمبلغ.',
+                'category' => 'students',
+                'supported_channels' => ['firebase', 'in_app'],
+                'default_channels' => ['firebase', 'in_app'],
+            ],
+            [
+                'key' => 'finance_installment_reminder',
+                'name' => 'تذكير موعد استحقاق قسط دراسي',
+                'description' => 'إرسال تذكير تلقائي لولي الأمر قبل موعد استحقاق القسط وفق الأيام المحددة في إعدادات المالية.',
+                'category' => 'students',
+                'supported_channels' => ['firebase', 'in_app'],
+                'default_channels' => ['firebase', 'in_app'],
+            ],
+            [
+                'key' => 'finance_installment_overdue',
+                'name' => 'تنبيه تأخر سداد قسط دراسي',
+                'description' => 'إرسال تنبيه لولي الأمر عند تجاوز تاريخ استحقاق قسط دراسي دون سداد.',
+                'category' => 'students',
+                'supported_channels' => ['firebase', 'in_app'],
+                'default_channels' => ['firebase', 'in_app'],
+            ],
+            [
+                'key' => 'finance_bank_transfer_review',
+                'name' => 'إشعار مراجعة واعتماد التحويلات البنكية',
+                'description' => 'إشعار المحاسبين عند رفع إيصال تحويل بنكي وإشعار ولي الأمر عند اعتماده أو رفضه.',
+                'category' => 'students',
+                'supported_channels' => ['firebase', 'in_app'],
+                'default_channels' => ['firebase', 'in_app'],
+            ],
 
             // ─── 2. قسم شؤون الموظفين والمعلمين ───
             [

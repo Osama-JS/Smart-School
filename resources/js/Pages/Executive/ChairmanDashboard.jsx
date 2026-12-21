@@ -18,6 +18,7 @@ export default function ChairmanDashboard({
     attendanceTrend = [],
     actionCenter = {},
     latestNews = [],
+    finance_comparison = { branches: [], grand_totals: {} },
 }) {
     const { auth, chairmanActiveBranch } = usePage().props;
     const [timeStr, setTimeStr] = useState('');
@@ -815,6 +816,76 @@ export default function ChairmanDashboard({
                             </div>
                         )}
                     </div>
+                </div>
+
+                {/* Executive Student Finance Comparison */}
+                <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h2 className="text-base font-black text-slate-900 dark:text-white">مؤشرات التحصيل المالي مقارنة بين الفروع</h2>
+                            <p className="text-xs text-slate-500">ملخص فوري للرسوم الدراسية والتحصيل والمتأخرات عبر جميع الفروع</p>
+                        </div>
+                        <Link
+                            href={route('finance.dashboard')}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+                        >
+                            لوحة المالية <ArrowLeft size={14} />
+                        </Link>
+                    </div>
+
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-center">
+                        <div className="p-3 rounded-2xl bg-slate-50 dark:bg-slate-800">
+                            <p className="text-[11px] text-slate-500 font-bold">إجمالي الفواتير</p>
+                            <p className="text-sm font-black text-slate-900 dark:text-white">{Number(finance_comparison?.grand_totals?.total_billed || 0).toLocaleString('en-US')}</p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30">
+                            <p className="text-[11px] text-emerald-700 font-bold">إجمالي المحصّل</p>
+                            <p className="text-sm font-black text-emerald-700">{Number(finance_comparison?.grand_totals?.total_collected || 0).toLocaleString('en-US')}</p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30">
+                            <p className="text-[11px] text-amber-700 font-bold">المتبقي</p>
+                            <p className="text-sm font-black text-amber-700">{Number(finance_comparison?.grand_totals?.total_remaining || 0).toLocaleString('en-US')}</p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/30">
+                            <p className="text-[11px] text-rose-700 font-bold">المتأخرات</p>
+                            <p className="text-sm font-black text-rose-700">{Number(finance_comparison?.grand_totals?.total_overdue || 0).toLocaleString('en-US')}</p>
+                        </div>
+                        <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-950/30">
+                            <p className="text-[11px] text-indigo-700 font-bold">نسبة التحصيل</p>
+                            <p className="text-sm font-black text-indigo-700">{Number(finance_comparison?.grand_totals?.collection_rate || 0).toFixed(1)}%</p>
+                        </div>
+                    </div>
+
+                    {(finance_comparison?.branches || []).length > 0 && (
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-xs text-right">
+                                <thead className="bg-slate-50 dark:bg-slate-800 text-slate-500">
+                                    <tr>
+                                        <th className="px-3 py-2.5">الفرع</th>
+                                        <th className="px-3 py-2.5">الفواتير</th>
+                                        <th className="px-3 py-2.5">المحصّل</th>
+                                        <th className="px-3 py-2.5">المتبقي</th>
+                                        <th className="px-3 py-2.5">المتأخرات</th>
+                                        <th className="px-3 py-2.5">النسبة</th>
+                                        <th className="px-3 py-2.5">المحجوبون</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    {finance_comparison.branches.map((br) => (
+                                        <tr key={br.branch_id}>
+                                            <td className="px-3 py-2.5 font-bold">{br.branch_name}</td>
+                                            <td className="px-3 py-2.5">{Number(br.total_billed || 0).toLocaleString('en-US')}</td>
+                                            <td className="px-3 py-2.5 text-emerald-600 font-bold">{Number(br.total_collected || 0).toLocaleString('en-US')}</td>
+                                            <td className="px-3 py-2.5">{Number(br.total_remaining || 0).toLocaleString('en-US')}</td>
+                                            <td className="px-3 py-2.5 text-rose-600 font-bold">{Number(br.total_overdue || 0).toLocaleString('en-US')}</td>
+                                            <td className="px-3 py-2.5 font-bold">{Number(br.collection_rate || 0).toFixed(1)}%</td>
+                                            <td className="px-3 py-2.5">{br.blocked_students_count ?? 0}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    )}
                 </div>
             </div>
         </AdminLayout>

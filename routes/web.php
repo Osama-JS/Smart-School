@@ -12,6 +12,8 @@ Route::post('/install/step', [\App\Http\Controllers\InstallController::class, 'r
 
 // ── Public Verification ──
 Route::get('/verify/study-plan/{id}', [\App\Http\Controllers\StudyPlanVerificationController::class, 'show'])->name('verify.study-plan');
+Route::get('/verify/finance/invoice/{invoiceId}', [\App\Http\Controllers\Finance\FinanceVerificationController::class, 'verifyInvoice'])->name('verify.finance.invoice');
+Route::get('/verify/finance/receipt/{paymentId}', [\App\Http\Controllers\Finance\FinanceVerificationController::class, 'verifyReceipt'])->name('verify.finance.receipt');
 
 // ── Signed Mobile Launch for Interactive Curricula (kaim_school WebView) ──
 Route::get('/library/interactive/{libraryItem}/launch', [\App\Http\Controllers\Academic\InteractiveCurriculumController::class, 'launchSigned'])
@@ -455,6 +457,10 @@ Route::middleware('auth')->group(function () {
         Route::get('/grades/certificate-monthly/{period}', [\App\Http\Controllers\Student\MyGradesController::class, 'monthlyCertificate'])->name('certificate.monthly');
         Route::get('/achievements', [\App\Http\Controllers\Student\MyAchievementsController::class, 'index'])->name('achievements');
         Route::get('/library', [\App\Http\Controllers\Student\MyLibraryController::class, 'index'])->name('library');
+        Route::get('/finance', [\App\Http\Controllers\Student\MyFinanceController::class, 'index'])->name('finance');
+        Route::post('/finance/bank-transfer', [\App\Http\Controllers\Student\MyFinanceController::class, 'submitBankTransfer'])->name('finance.bank-transfer');
+        Route::get('/finance/receipts/{payment}/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'receiptPdf'])->name('finance.receipt.pdf');
+        Route::get('/finance/statement/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'statementPdf'])->name('finance.statement.pdf');
     });
 
     // ── Student Portal ──
@@ -497,6 +503,11 @@ Route::middleware('auth')->group(function () {
 
         // Library
         Route::get('/my-library', [\App\Http\Controllers\Student\MyLibraryController::class, 'index'])->name('library');
+
+        // Finance & Installments
+        Route::get('/my-finance', [\App\Http\Controllers\Student\MyFinanceController::class, 'index'])->name('finance');
+        Route::get('/my-finance/receipts/{payment}/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'receiptPdf'])->name('finance.receipt.pdf');
+        Route::get('/my-finance/statement/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'statementPdf'])->name('finance.statement.pdf');
     });
     // Teacher's Class Attendances (Web)
     Route::get('/teacher/class-attendances', [\App\Http\Controllers\Teacher\ClassAttendanceController::class, 'index'])->name('teacher.class-attendances.index');
@@ -1064,6 +1075,157 @@ Route::middleware('auth')->group(function () {
         // Visits
         Route::get('/visits/create', [\App\Http\Controllers\Clinic\VisitController::class, 'create'])->name('visits.create');
         Route::post('/visits', [\App\Http\Controllers\Clinic\VisitController::class, 'store'])->name('visits.store');
+    });
+
+    // ── Student Financial System Routes ──
+    Route::prefix('finance')->name('finance.')->group(function () {
+        // Dashboard
+        Route::get('/', [\App\Http\Controllers\Finance\FinanceDashboardController::class, 'index'])
+            ->middleware('permission:عرض لوحة المالية')
+            ->name('dashboard');
+
+        // Settings, Fee Types, Fee Structures, Installment Plans & Discount Rules
+        Route::middleware('permission:إدارة إعدادات الرسوم والخطط')->group(function () {
+            Route::get('/settings', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'index'])->name('settings.index');
+            Route::put('/settings', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateSettings'])->name('settings.update');
+            Route::post('/settings/clone-year', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'cloneYear'])->name('settings.clone-year');
+
+            Route::post('/fee-types', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeFeeType'])->name('fee-types.store');
+            Route::put('/fee-types/{feeType}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateFeeType'])->name('fee-types.update');
+            Route::delete('/fee-types/{feeType}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyFeeType'])->name('fee-types.destroy');
+
+            Route::post('/fee-structures', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeFeeStructure'])->name('fee-structures.store');
+            Route::post('/fee-structures/matrix', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'saveMatrix'])->name('fee-structures.matrix');
+            Route::put('/fee-structures/{feeStructure}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateFeeStructure'])->name('fee-structures.update');
+            Route::delete('/fee-structures/{feeStructure}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyFeeStructure'])->name('fee-structures.destroy');
+
+            Route::post('/fee-plans', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeFeePlan'])->name('fee-plans.store');
+            Route::put('/fee-plans/{feePlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateFeePlan'])->name('fee-plans.update');
+            Route::delete('/fee-plans/{feePlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyFeePlan'])->name('fee-plans.destroy');
+            Route::post('/fee-plans/simulate', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'simulatePlan'])->name('fee-plans.simulate');
+            Route::get('/fee-plans/guide/pdf', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'feePlanGuidePdf'])->name('fee-plans.guide.pdf');
+
+            Route::post('/installment-plans', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeInstallmentPlan'])->name('installment-plans.store');
+            Route::put('/installment-plans/{installmentPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateInstallmentPlan'])->name('installment-plans.update');
+            Route::delete('/installment-plans/{installmentPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyInstallmentPlan'])->name('installment-plans.destroy');
+
+            Route::post('/discount-rules', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeDiscountRule'])->name('discount-rules.store');
+            Route::put('/discount-rules/{discountRule}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateDiscountRule'])->name('discount-rules.update');
+            Route::delete('/discount-rules/{discountRule}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyDiscountRule'])->name('discount-rules.destroy');
+
+            Route::post('/discount-plans', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeDiscountPlan'])->name('discount-plans.store');
+            Route::put('/discount-plans/{discountPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateDiscountPlan'])->name('discount-plans.update');
+            Route::delete('/discount-plans/{discountPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyDiscountPlan'])->name('discount-plans.destroy');
+            Route::post('/discount-plans/simulate', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'simulateDiscountPlan'])->name('discount-plans.simulate');
+            Route::get('/discount-plans/policy/pdf', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'discountPolicyPdf'])->name('discount-plans.policy.pdf');
+        });
+
+        // Student Invoices & Financial Profile
+        Route::middleware('permission:عرض فواتير الطلاب')->group(function () {
+            Route::get('/invoices', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'index'])->name('invoices.index');
+            Route::get('/students/{student}', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'showStudent'])->name('students.show');
+            Route::get('/invoices/{invoice}/pdf', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'pdf'])->name('invoices.pdf');
+            Route::get('/students/{student}/statement/pdf', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'statementPdf'])->name('students.statement.pdf');
+        });
+
+        Route::middleware('permission:إصدار وتعديل الفواتير')->group(function () {
+            Route::post('/invoices', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'store'])->name('invoices.store');
+            Route::post('/invoices/bulk', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'bulkGenerate'])->name('invoices.bulk');
+            Route::post('/invoices/{invoice}/cancel', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'cancel'])->name('invoices.cancel');
+
+            // Tuition Assessment & Billing Batches
+            Route::get('/billing', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'index'])->name('billing.index');
+            Route::post('/billing/preview', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'preview'])->name('billing.preview');
+            Route::post('/billing/execute', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'execute'])->name('billing.execute');
+            Route::post('/billing/batches/{batch}/reverse', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'reverse'])->name('billing.batches.reverse');
+            Route::post('/billing/batches/{batch}/notify', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'notify'])->name('billing.batches.notify');
+            Route::get('/billing/batches/{batch}/pdf', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'batchPdf'])->name('billing.batches.pdf');
+        });
+
+        Route::post('/invoices/{invoice}/discounts', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'addDiscount'])
+            ->middleware('permission:إدارة واعتماد الخصومات والمنح|إصدار وتعديل الفواتير')
+            ->name('invoices.discounts.store');
+
+        Route::middleware('permission:إدارة الحجب المالي للنتائج')->group(function () {
+            Route::post('/enrollments/{enrollment}/override', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'grantHoldOverride'])->name('enrollments.override.grant');
+            Route::delete('/enrollments/{enrollment}/override', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'revokeHoldOverride'])->name('enrollments.override.revoke');
+        });
+
+        // Fee Increase & Decrease Engine
+        Route::middleware('permission:رفع وخفض الرسوم الدراسية')->group(function () {
+            Route::get('/fee-adjustments', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'index'])->name('fee-adjustments.index');
+            Route::post('/fee-adjustments/preview', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'preview'])->name('fee-adjustments.preview');
+            Route::post('/fee-adjustments/execute', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'execute'])->name('fee-adjustments.execute');
+            Route::post('/fee-adjustments/{batch}/reverse', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'reverse'])->name('fee-adjustments.reverse');
+            Route::get('/fee-adjustments/{batch}/pdf', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'batchPdf'])->name('fee-adjustments.pdf');
+        });
+
+        // Payments & Receipts
+        Route::middleware('permission:تحصيل وتسجيل سندات القبض|عرض فواتير الطلاب')->group(function () {
+            Route::get('/payments', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'index'])->name('payments.index');
+            Route::get('/payments/{payment}/pdf', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'receiptPdf'])->name('payments.pdf');
+            Route::get('/payments/{payment}/thermal', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'thermalReceiptPdf'])->name('payments.thermal');
+        });
+
+        Route::middleware('permission:تحصيل وتسجيل سندات القبض')->group(function () {
+            Route::post('/payments', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'store'])->name('payments.store');
+            Route::put('/payments/{payment}/draft', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'updateDraft'])->name('payments.draft.update');
+            Route::delete('/payments/{payment}/draft', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'destroyDraft'])->name('payments.draft.destroy');
+            Route::post('/payments/parent-bulk', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'storeParentBulk'])->name('payments.parent-bulk');
+        });
+
+        Route::middleware('permission:ترحيل السندات وإقفال الصندوق')->group(function () {
+            Route::post('/payments/{payment}/post', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'postSingle'])->name('payments.post');
+            Route::post('/payments/post-batch', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'postBatch'])->name('payments.post-batch');
+            Route::post('/payments/close-cashbox', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'closeCashbox'])->name('payments.close-cashbox');
+        });
+
+        Route::middleware('permission:مراقبة وتعديل تواريخ السندات')->group(function () {
+            Route::get('/payments/date-monitor', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'index'])->name('payments.date-monitor.index');
+            Route::post('/payments/{payment}/change-date', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'changeDate'])->name('payments.change-date');
+            Route::post('/payments/bulk-change-date', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'bulkChangeDate'])->name('payments.bulk-change-date');
+            Route::get('/payments/date-monitor/pdf', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'auditPdf'])->name('payments.date-monitor.pdf');
+        });
+
+        Route::get('/payments/batches/{batch}/pdf', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'batchPdf'])
+            ->middleware('permission:ترحيل السندات وإقفال الصندوق|عرض التقارير المالية')
+            ->name('payments.batches.pdf');
+
+        Route::middleware('permission:إلغاء واسترداد السندات')->group(function () {
+            Route::post('/payments/refund', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'storeRefund'])->name('payments.refund');
+            Route::post('/payments/{payment}/void', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'void'])->name('payments.void');
+        });
+
+        // Approvals (Bank Transfers & Discounts)
+        Route::middleware('permission:مراجعة واعتماد التحويلات البنكية|إدارة واعتماد الخصومات والمنح')->group(function () {
+            Route::get('/approvals', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'index'])->name('approvals.index');
+        });
+
+        Route::middleware('permission:مراجعة واعتماد التحويلات البنكية')->group(function () {
+            Route::post('/approvals/transfers/{submission}/approve', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'approveTransfer'])->name('approvals.transfers.approve');
+            Route::post('/approvals/transfers/{submission}/reject', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'rejectTransfer'])->name('approvals.transfers.reject');
+        });
+
+        Route::middleware('permission:إدارة واعتماد الخصومات والمنح')->group(function () {
+            Route::post('/approvals/discounts/{discount}/approve', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'approveDiscount'])->name('approvals.discounts.approve');
+            Route::post('/approvals/discounts/{discount}/reject', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'rejectDiscount'])->name('approvals.discounts.reject');
+        });
+
+        // Reports & Exports
+        Route::get('/reports', [\App\Http\Controllers\Finance\FinanceReportController::class, 'index'])
+            ->middleware('permission:عرض التقارير المالية')
+            ->name('reports.index');
+
+        Route::post('/reports/aging/remind', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remindOverdue'])
+            ->middleware('permission:عرض التقارير المالية')
+            ->name('reports.aging.remind');
+
+        Route::middleware('permission:تصدير التقارير المالية')->group(function () {
+            Route::get('/reports/collection/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportCollectionCsv'])->name('reports.collection.csv');
+            Route::get('/reports/aging/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportAgingCsv'])->name('reports.aging.csv');
+            Route::get('/reports/collection/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'collectionPdf'])->name('reports.collection.pdf');
+            Route::get('/reports/aging/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'agingPdf'])->name('reports.aging.pdf');
+        });
     });
 
 });

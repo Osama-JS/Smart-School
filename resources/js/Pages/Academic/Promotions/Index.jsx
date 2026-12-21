@@ -55,6 +55,8 @@ export default function PromotionsIndex({ academicYears, sections }) {
     const [selectedStudents, setSelectedStudents] = useState([]);
     const [isLoadingStudents, setIsLoadingStudents] = useState(false);
     const [isPromoting, setIsPromoting] = useState(false);
+    const [autoGenerateInvoices, setAutoGenerateInvoices] = useState(false);
+    const [includeCarryForward, setIncludeCarryForward] = useState(true);
 
     // Helpers
     const getGrades = (sectionId) => {
@@ -152,7 +154,9 @@ export default function PromotionsIndex({ academicYears, sections }) {
                     source_year_id: sourceYear,
                     target_year_id: targetYear,
                     target_division_id: targetDivision,
-                    enrollment_ids: selectedStudents
+                    enrollment_ids: selectedStudents,
+                    auto_generate_invoices: autoGenerateInvoices,
+                    include_carry_forward: includeCarryForward,
                 }, {
                     onFinish: () => setIsPromoting(false),
                     preserveScroll: true,
@@ -524,6 +528,20 @@ export default function PromotionsIndex({ academicYears, sections }) {
                                         <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 leading-relaxed">
                                             سيتم إغلاق سجل الطلاب في السنة القديمة (خريج) وإنشاء سجل جديد لهم في السنة والشعبة المحددة أعلاه بصفحة بيضاء للدرجات والغياب.
                                         </p>
+                                    </div>
+
+                                    {/* Optional Auto-Billing on Promotion */}
+                                    <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 rounded-2xl p-4 mb-5 space-y-2">
+                                        <label className="flex items-center gap-2 text-xs font-black text-emerald-900 dark:text-emerald-200 cursor-pointer">
+                                            <input type="checkbox" checked={autoGenerateInvoices} onChange={(e) => setAutoGenerateInvoices(e.target.checked)} className="rounded text-emerald-600" />
+                                            إصدار فواتير السنة الجديدة تلقائياً للطلاب المرفّعين
+                                        </label>
+                                        {autoGenerateInvoices && (
+                                            <label className="flex items-center gap-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 pr-5 cursor-pointer">
+                                                <input type="checkbox" checked={includeCarryForward} onChange={(e) => setIncludeCarryForward(e.target.checked)} className="rounded text-emerald-600" />
+                                                ترحيل المتأخرات المالية من السنة السابقة
+                                            </label>
+                                        )}
                                     </div>
 
                                     {/* Submit Button */}

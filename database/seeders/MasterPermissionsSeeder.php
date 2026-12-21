@@ -6,6 +6,7 @@ use Illuminate\Database\Seeder;
 use App\Models\Permission;
 use App\Models\PermissionModule;
 use App\Models\Role;
+use App\Support\FinancePermissions;
 use App\Support\NotificationPermissions;
 use Illuminate\Support\Facades\Schema;
 
@@ -370,6 +371,9 @@ class MasterPermissionsSeeder extends Seeder
             ['name' => 'اعتماد طلبات المشتريات', 'module' => 'requests_workflow'],
             ['name' => 'اعتماد طلبات الحسابات', 'module' => 'requests_workflow'],
 
+            // ── 13. وحدة النظام المالي للطلاب (finance) ──
+            ...FinancePermissions::all(),
+
         ];
     }
 
@@ -389,7 +393,7 @@ class MasterPermissionsSeeder extends Seeder
 
             // رئيس مجلس الإدارة: صلاحية التعديل والاعتماد الكاملة داخل جميع الفروع + إدارة الفروع ولوحة القيادة التنفيذية
             'رئيس مجلس الإدارة' => [
-                'modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic', 'notifications'],
+                'modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic', 'notifications', 'finance'],
                 'permissions' => [
                     'إدارة الفروع', 'عرض الفروع', 'إضافة فرع', 'تعديل فرع', 'حذف فرع',
                     'إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم',
@@ -401,7 +405,7 @@ class MasterPermissionsSeeder extends Seeder
                 ],
             ],
             'رئيس مجلس الأدارة' => [
-                'modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic', 'notifications'],
+                'modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic', 'notifications', 'finance'],
                 'permissions' => [
                     'إدارة الفروع', 'عرض الفروع', 'إضافة فرع', 'تعديل فرع', 'حذف فرع',
                     'إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم',
@@ -413,8 +417,8 @@ class MasterPermissionsSeeder extends Seeder
                 ],
             ],
 
-            'مدير الفرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults()]],
-            'مدير فرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults()]],
+            'مدير الفرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults(), ...FinancePermissions::branchManagerDefaults()]],
+            'مدير فرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults(), ...FinancePermissions::branchManagerDefaults()]],
             'وكيل' => ['permissions' => [
                 'إدارة الطلاب', 'عرض الطلاب', 'إضافة طالب', 'تعديل طالب',
                 'إدارة التسجيلات', 'عرض التسجيلات', 'إضافة تسجيل', 'تعديل تسجيل',
@@ -492,7 +496,8 @@ class MasterPermissionsSeeder extends Seeder
             'شؤون الموظفين' => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات شؤون الموظفين', 'عرض أرصدة الإجازات', 'إدارة الإجازات والعطلات', 'عرض الإجازات والعطلات']],
             'مسؤول الصيانة' => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات الصيانة', 'عرض الأصول', 'تتبع حالة الأصول']],
             'المشتريات'     => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات المشتريات']],
-            'الحسابات'      => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات الحسابات']],
+            'الحسابات'      => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات الحسابات', ...FinancePermissions::accountantDefaults()]],
+            'محاسب'         => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات', ...FinancePermissions::accountantDefaults()]],
         ];
     }
 
@@ -517,6 +522,10 @@ class MasterPermissionsSeeder extends Seeder
             PermissionModule::updateOrCreate(
                 ['key' => 'requests_workflow'],
                 ['label' => 'مسارات اعتماد طلبات الموظفين', 'is_system' => true]
+            );
+            PermissionModule::updateOrCreate(
+                ['key' => FinancePermissions::MODULE],
+                ['label' => FinancePermissions::MODULE_LABEL, 'is_system' => true]
             );
         }
 
@@ -596,8 +605,11 @@ class MasterPermissionsSeeder extends Seeder
             $this->command->line("   [OK] {$roleName}: {$cnt} صلاحية");
         }
 
-        // إسناد صلاحيات وحدة الإشعارات للأدوار التنفيذية الإضافية إذا كانت موجودة مسبقاً
+        // إسناد صلاحيات وحدة الإشعارات والنظام المالي للأدوار التنفيذية الإضافية إذا كانت موجودة مسبقاً
         $notificationPermIds = Permission::where('module', NotificationPermissions::MODULE)
+            ->pluck('id')
+            ->toArray();
+        $financePermIds = Permission::where('module', FinancePermissions::MODULE)
             ->pluck('id')
             ->toArray();
 
@@ -606,6 +618,10 @@ class MasterPermissionsSeeder extends Seeder
             if ($execRole && !empty($notificationPermIds)) {
                 $execRole->permissions()->syncWithoutDetaching($notificationPermIds);
                 $this->command->line("   [OK] {$execRoleName}: " . count($notificationPermIds) . ' صلاحية إشعارات');
+            }
+            if ($execRole && !empty($financePermIds)) {
+                $execRole->permissions()->syncWithoutDetaching($financePermIds);
+                $this->command->line("   [OK] {$execRoleName}: " . count($financePermIds) . ' صلاحية مالية');
             }
         }
 

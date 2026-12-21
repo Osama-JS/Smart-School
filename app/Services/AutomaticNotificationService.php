@@ -831,5 +831,211 @@ class AutomaticNotificationService
 
         return $counts;
     }
+
+    // =========================================================================
+    //  إشعارات النظام المالي للطلاب
+    // =========================================================================
+
+    public function notifyInvoiceIssued(\App\Models\StudentInvoice $invoice): void
+    {
+        try {
+            $sendFirebase = $this->canSend('finance_invoice_issued', 'firebase');
+            $sendInApp = $this->canSend('finance_invoice_issued', 'in_app');
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $invoice->loadMissing('student.user', 'student.parents');
+            $studentName = $invoice->student?->user?->name ?? 'الطالب';
+            $title = 'إصدار فاتورة رسوم دراسية جديدة';
+            $body = "تم إصدار الفاتورة رقم {$invoice->invoice_number} للطالب {$studentName} بمبلغ صافي " . number_format((float) $invoice->net_total, 2) . '.';
+
+            $this->dispatchToStudentParents($invoice->student, $title, $body, 'finance_invoice', [
+                'invoice_id' => $invoice->id,
+                'url' => '/parent/finance',
+            ], $sendFirebase, $sendInApp, $invoice->created_by);
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyInvoiceIssued failed: ' . $e->getMessage());
+        }
+    }
+
+    public function notifyPaymentReceived(\App\Models\StudentPayment $payment): void
+    {
+        try {
+            $sendFirebase = $this->canSend('finance_payment_received', 'firebase');
+            $sendInApp = $this->canSend('finance_payment_received', 'in_app');
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $payment->loadMissing('student.user', 'student.parents');
+            $studentName = $payment->student?->user?->name ?? 'الطالب';
+            $title = 'تأكيد سداد وإصدار سند قبض';
+            $body = "تم استلام مبلغ " . number_format((float) $payment->amount, 2) . " لحساب الطالب {$studentName} (سند رقم {$payment->receipt_number}).";
+
+            $this->dispatchToStudentParents($payment->student, $title, $body, 'finance_payment', [
+                'payment_id' => $payment->id,
+                'url' => '/parent/finance',
+            ], $sendFirebase, $sendInApp, $payment->received_by);
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyPaymentReceived failed: ' . $e->getMessage());
+        }
+    }
+
+    public function notifyInstallmentReminder(\App\Models\StudentInstallment $installment, int $daysRemaining): void
+    {
+        try {
+            $sendFirebase = $this->canSend('finance_installment_reminder', 'firebase');
+            $sendInApp = $this->canSend('finance_installment_reminder', 'in_app');
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $installment->loadMissing('student.user', 'student.parents');
+            $studentName = $installment->student?->user?->name ?? 'الطالب';
+            $title = 'تذكير بموعد استحقاق قسط دراسي';
+            $body = "نود تذكيركم بأن {$installment->title} للطالب {$studentName} بمبلغ متبقٍ " . number_format((float) $installment->remaining_amount, 2) . " يستحق خلال {$daysRemaining} يوم ({$installment->due_date?->format('Y-m-d')}).";
+
+            $this->dispatchToStudentParents($installment->student, $title, $body, 'finance_reminder', [
+                'installment_id' => $installment->id,
+                'url' => '/parent/finance',
+            ], $sendFirebase, $sendInApp);
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyInstallmentReminder failed: ' . $e->getMessage());
+        }
+    }
+
+    public function notifyInstallmentOverdue(\App\Models\StudentInstallment $installment): void
+    {
+        try {
+            $sendFirebase = $this->canSend('finance_installment_overdue', 'firebase');
+            $sendInApp = $this->canSend('finance_installment_overdue', 'in_app');
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $installment->loadMissing('student.user', 'student.parents');
+            $studentName = $installment->student?->user?->name ?? 'الطالب';
+            $title = 'تنبيه بتأخر سداد قسط دراسي';
+            $body = "تجاوز {$installment->title} للطالب {$studentName} موعد استحقاقه ({$installment->due_date?->format('Y-m-d')}). المتبقي: " . number_format((float) $installment->remaining_amount, 2) . '.';
+
+            $this->dispatchToStudentParents($installment->student, $title, $body, 'finance_overdue', [
+                'installment_id' => $installment->id,
+                'url' => '/parent/finance',
+            ], $sendFirebase, $sendInApp);
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyInstallmentOverdue failed: ' . $e->getMessage());
+        }
+    }
+
+    public function notifyBankTransferSubmitted(\App\Models\BankTransferSubmission $submission): void
+    {
+        try {
+            $sendFirebase = $this->canSend('finance_bank_transfer_review', 'firebase');
+            $sendInApp = $this->canSend('finance_bank_transfer_review', 'in_app');
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $submission->loadMissing('student.user');
+            $studentName = $submission->student?->user?->name ?? 'طالب';
+            $title = 'إيصال تحويل بنكي جديد للمراجعة';
+            $body = "تم رفع إيصال تحويل بنكي للطالب {$studentName} بمبلغ " . number_format((float) $submission->amount, 2) . " ({$submission->bank_name}).";
+
+            $reviewers = User::withoutGlobalScope('branch_isolation')
+                ->where('branch_id', $submission->branch_id)
+                ->where('is_active', true)
+                ->whereHas('role.permissions', fn ($q) => $q->where('name', 'مراجعة واعتماد التحويلات البنكية'))
+                ->get();
+
+            foreach ($reviewers as $reviewer) {
+                if ($sendFirebase) {
+                    $this->notificationService->sendFirebaseNotification($reviewer, $title, $body, [
+                        'type' => 'finance_bank_transfer',
+                        'submission_id' => $submission->id,
+                        'url' => '/finance/approvals',
+                    ]);
+                }
+                if ($sendInApp) {
+                    $this->notificationService->sendInternalNotification(
+                        $reviewer->id,
+                        $title,
+                        $body,
+                        'finance_bank_transfer',
+                        $submission->parent_user_id
+                    );
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyBankTransferSubmitted failed: ' . $e->getMessage());
+        }
+    }
+
+    public function notifyBankTransferReviewed(\App\Models\BankTransferSubmission $submission): void
+    {
+        try {
+            $sendFirebase = $this->canSend('finance_bank_transfer_review', 'firebase');
+            $sendInApp = $this->canSend('finance_bank_transfer_review', 'in_app');
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $submission->loadMissing('parentUser', 'student.user');
+            $parent = $submission->parentUser;
+            if (!$parent) {
+                return;
+            }
+
+            $studentName = $submission->student?->user?->name ?? 'الطالب';
+            $approved = $submission->status === \App\Models\BankTransferSubmission::STATUS_APPROVED;
+            $title = $approved ? 'تم اعتماد التحويل البنكي' : 'تم رفض إيصال التحويل البنكي';
+            $body = $approved
+                ? "تم اعتماد إيصال التحويل البنكي للطالب {$studentName} بمبلغ " . number_format((float) $submission->amount, 2) . '.'
+                : "تم رفض إيصال التحويل البنكي للطالب {$studentName}. السبب: " . ($submission->review_notes ?: 'يرجى التواصل مع الحسابات.');
+
+            if ($sendFirebase) {
+                $this->notificationService->sendFirebaseNotification($parent, $title, $body, [
+                    'type' => 'finance_bank_transfer_review',
+                    'submission_id' => $submission->id,
+                    'url' => '/parent/finance',
+                ]);
+            }
+            if ($sendInApp) {
+                $this->notificationService->sendInternalNotification(
+                    $parent->id,
+                    $title,
+                    $body,
+                    'finance_bank_transfer_review',
+                    $submission->reviewed_by
+                );
+            }
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyBankTransferReviewed failed: ' . $e->getMessage());
+        }
+    }
+
+    private function dispatchToStudentParents(
+        ?Student $student,
+        string $title,
+        string $body,
+        string $type,
+        array $data,
+        bool $sendFirebase,
+        bool $sendInApp,
+        ?int $senderId = null
+    ): void {
+        if (!$student || !$student->parents) {
+            return;
+        }
+
+        foreach ($student->parents as $parent) {
+            if ($sendFirebase) {
+                $this->notificationService->sendFirebaseNotification($parent, $title, $body, array_merge(['type' => $type], $data));
+            }
+            if ($sendInApp) {
+                $this->notificationService->sendInternalNotification($parent->id, $title, $body, $type, $senderId);
+            }
+        }
+    }
 }
 

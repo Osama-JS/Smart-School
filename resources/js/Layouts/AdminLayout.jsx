@@ -5,7 +5,7 @@ import {
     Menu, X, BookOpen, Clock, ShieldCheck, Map, Activity,
     Home, LogOut, ChevronDown, CheckSquare, Plus, CheckCircle, Store, Sun, Moon, PanelLeftClose, PanelLeftOpen, User,
     FileText, Sliders, Layers, BarChart, UserPlus, FileSignature, ShieldAlert,
-    ListTodo, AlertTriangle, Eye, Shield, Key, HeartPulse, GraduationCap, ArrowUp, ClipboardList, Book, Newspaper, Library, Briefcase, Mail, Star, AlertCircle, Megaphone, Trophy, Medal, Database, Award, Building2, Palette, Globe
+    ListTodo, AlertTriangle, Eye, Shield, Key, HeartPulse, GraduationCap, ArrowUp, ClipboardList, Book, Newspaper, Library, Briefcase, Mail, Star, AlertCircle, Megaphone, Trophy, Medal, Database, Award, Building2, Palette, Globe, Wallet, Receipt
 } from 'lucide-react';
 import NotificationDropdown from '@/Components/NotificationDropdown';
 import ToastNotification from '@/Components/ToastNotification';
@@ -211,6 +211,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 { name: 'المخالفات والتعهدات', icon: AlertTriangle, url: route('parent.discipline'), role: 'ولي أمر' },
                 { name: 'درجاتي ونتائجي', icon: Award, url: route('parent.grades'), role: 'ولي أمر' },
                 { name: 'سجل الإنجازات', icon: Trophy, url: route('parent.achievements'), role: 'ولي أمر' },
+                { name: 'المالية والأقساط', icon: Wallet, url: route('parent.finance'), role: 'ولي أمر' },
                 { name: 'المكتبة الرقمية', icon: Library, url: route('parent.library'), role: 'ولي أمر' },
                 { name: 'إشعاراتي', icon: Bell, url: route('notifications.my-notifications'), role: 'ولي أمر' },
             ]
@@ -226,6 +227,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 { name: 'المخالفات والتعهدات', icon: AlertTriangle, url: route('student.discipline'), role: 'طالب' },
                 { name: 'درجاتي ونتائجي', icon: Award, url: route('student.grades'), role: 'طالب' },
                 { name: 'سجل الإنجازات', icon: Trophy, url: route('student.achievements'), role: 'طالب' },
+                { name: 'المالية والأقساط', icon: Wallet, url: route('student.finance'), role: 'طالب' },
                 { name: 'المكتبة الرقمية', icon: Library, url: route('student.library'), role: 'طالب' },
                 { name: 'إشعاراتي', icon: Bell, url: route('notifications.my-notifications'), role: 'طالب' },
             ]
@@ -320,6 +322,20 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 { name: 'متابعة الخطط الدراسية', icon: BookOpen, url: route('academic.study-plans.index'), permission: 'إدارة الخطط الدراسية' },
                 { name: 'قوالب الخطط الدراسية', icon: FileSignature, url: route('academic.study-plan-templates.index'), permission: 'إدارة قوالب الخطط الدراسية' },
                 { name: 'دفاتر تحضير المعلمين', icon: Book, url: route('academic.lesson-preparations'), permission: 'عرض دفاتر التحضير' },
+            ]
+        },
+        {
+            title: 'الإدارة المالية للطلاب',
+            items: [
+                { name: 'لوحة المالية', icon: Wallet, url: route('finance.dashboard'), permission: 'عرض لوحة المالية' },
+                { name: 'فواتير وحسابات الطلاب', icon: FileText, url: route('finance.invoices.index'), permission: 'عرض فواتير الطلاب' },
+                { name: 'إنزال الرسوم الدراسية', icon: Layers, url: route('finance.billing.index'), permission: 'إصدار وتعديل الفواتير' },
+                { name: 'رفع وخفض الرسوم', icon: ArrowUp, url: route('finance.fee-adjustments.index'), permission: 'رفع وخفض الرسوم الدراسية' },
+                { name: 'التحصيل وسندات القبض', icon: Receipt, url: route('finance.payments.index'), permission: 'تحصيل وتسجيل سندات القبض' },
+                { name: 'مراقب تواريخ السندات', icon: Clock, url: route('finance.payments.date-monitor.index'), permission: 'مراقبة وتعديل تواريخ السندات' },
+                { name: 'مراجعة التحويلات والخصومات', icon: CheckCircle, url: route('finance.approvals.index'), permission: 'مراجعة واعتماد التحويلات البنكية|إدارة واعتماد الخصومات والمنح' },
+                { name: 'التقارير المالية', icon: BarChart, url: route('finance.reports.index'), permission: 'عرض التقارير المالية' },
+                { name: 'إعدادات الرسوم والخطط', icon: Sliders, url: route('finance.settings.index'), permission: 'إدارة إعدادات الرسوم والخطط' },
             ]
         },
         {

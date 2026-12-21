@@ -11,8 +11,10 @@ use App\Models\EmployeeRequest;
 use App\Models\EmployeeRequestStep;
 use App\Models\Leave;
 use App\Models\Report;
+use App\Models\StudentDiscount;
 use App\Models\StudyPlan;
 use App\Models\User;
+use App\Services\Finance\StudentBillingService;
 use App\Services\HR\LeavePolicyService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -38,8 +40,9 @@ class ChairmanApprovalService
                 'request'    => $this->decideEmployeeRequest($chairman, $itemId, $isApprove, $notes),
                 'leave'      => $this->decideLeave($chairman, $itemId, $isApprove, $notes),
                 'appraisal'  => $this->decideAppraisal($chairman, $itemId, $isApprove, $notes),
-                'study_plan' => $this->decideStudyPlan($chairman, $itemId, $isApprove, $notes),
-                'report'     => $this->decideReport($chairman, $itemId, $isApprove, $notes),
+                'study_plan'       => $this->decideStudyPlan($chairman, $itemId, $isApprove, $notes),
+                'report'           => $this->decideReport($chairman, $itemId, $isApprove, $notes),
+                'student_discount' => $this->decideStudentDiscount($chairman, $itemId, $isApprove, $notes),
             };
         });
     }
@@ -273,6 +276,54 @@ class ChairmanApprovalService
             $item->submitter_id,
             $isApprove ? 'اعتماد التقرير المرفوع' : 'إعادة/رفض التقرير المرفوع',
             ($isApprove ? 'تم اعتماد التقرير المرفوع' : 'تم رفض التقرير المرفوع') . ' من رئيس مجلس الإدارة.' . ($notes ? " ملاحظة: {$notes}" : '')
+        );
+    }
+
+    private function decideStudentDiscount(User $chairman, int $itemId, bool $isApprove, ?string $notes): array
+    {
+        $item = StudentDiscount::withoutGlobalScope('branch_isolation')
+            ->with(['student.user', 'invoice' => fn ($q) => $q->withoutGlobalScope('branch_isolation')])
+            ->lockForUpdate()
+            ->findOrFail($itemId);
+
+        if ($item->status !== StudentDiscount::STATUS_PENDING) {
+            return $this->fail('تم البتّ في طلب الخصم هذا مسبقاً.');
+        }
+
+        $billingService = app(StudentBillingService::class);
+        $oldStatus = $item->status;
+        $newStatus = $isApprove ? StudentDiscount::STATUS_APPROVED : StudentDiscount::STATUS_REJECTED;
+
+        if ($isApprove) {
+            $billingService->approveDiscount($item, $chairman->id);
+        } else {
+            $billingService->rejectDiscount(
+                $item,
+                $chairman->id,
+                $notes ?: 'تم الرفض بقرار من رئيس مجلس الإدارة'
+            );
+        }
+
+        $this->logDecision(
+            $chairman,
+            $item->branch_id,
+            'student_discounts',
+            $item->title,
+            $item->id,
+            $isApprove,
+            $oldStatus,
+            $newStatus,
+            $notes
+        );
+
+        $studentName = $item->student?->user?->name ?? 'الطالب';
+        $invoiceNumber = $item->invoice?->invoice_number ?? '—';
+
+        return $this->ok(
+            $item->requested_by,
+            $isApprove ? 'اعتماد طلب خصم مالي' : 'رفض طلب خصم مالي',
+            ($isApprove ? 'تم اعتماد' : 'تم رفض') . " طلب الخصم ({$item->title}) للطالب {$studentName} (فاتورة {$invoiceNumber}) من قِبل رئيس مجلس الإدارة."
+                . ($notes ? " ملاحظة: {$notes}" : '')
         );
     }
 

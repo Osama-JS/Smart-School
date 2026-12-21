@@ -283,5 +283,11 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     // Leave Balances & Leave Consumption History
     Route::get('/leave-balances', [MobileFeaturesController::class, 'getMyLeaveBalances']);
     Route::get('/my-leave-balances', [MobileFeaturesController::class, 'getMyLeaveBalances']);
+
+    // Student & Parent Finance API
+    Route::get('/student/finance', [\App\Http\Controllers\Api\MobileFinanceController::class, 'studentFinance']);
+    Route::get('/parent/finance/summary', [\App\Http\Controllers\Api\MobileFinanceController::class, 'parentSummary']);
+    Route::get('/parent/children/{student_id}/finance', [\App\Http\Controllers\Api\MobileFinanceController::class, 'parentChildFinance']);
+    Route::post('/parent/children/{student_id}/finance/bank-transfer', [\App\Http\Controllers\Api\MobileFinanceController::class, 'parentSubmitBankTransfer']);
 });
 

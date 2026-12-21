@@ -14,6 +14,7 @@ use App\Models\Leave;
 use App\Models\Notification;
 use App\Models\Report;
 use App\Models\Role;
+use App\Models\StudentDiscount;
 use App\Models\StudyPlan;
 use App\Models\User;
 use App\Services\Executive\ChairmanApprovalService;
@@ -190,6 +191,47 @@ class ExecutivePagesController extends Controller
                 'view_url'    => route('reports.show', $rep->id),
             ]);
 
+        // 6) Student Discounts (Finance)
+        $discountsQuery = StudentDiscount::withoutGlobalScope('branch_isolation')
+            ->where('status', StudentDiscount::STATUS_PENDING)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($like, function ($q) use ($like) {
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('title', 'like', $like)
+                        ->orWhere('reason', 'like', $like)
+                        ->orWhereHas('student.user', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('invoice', fn ($iq) => $iq->withoutGlobalScope('branch_isolation')->where('invoice_number', 'like', $like))
+                        ->orWhereHas('branch', fn ($bq) => $bq->where('name', 'like', $like));
+                });
+            });
+        $discountsCount = (clone $discountsQuery)->count();
+        $discounts = (clone $discountsQuery)
+            ->with([
+                'student.user:id,name',
+                'invoice' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'invoice_number'),
+                'branch:id,name',
+                'requestedBy:id,name',
+            ])
+            ->latest()
+            ->take(100)
+            ->get()
+            ->map(fn ($d) => [
+                'id'          => $d->id,
+                'item_type'   => 'student_discount',
+                'title'       => $d->title . ' (' . $d->value . ($d->type === 'percentage' ? '%' : '') . ')',
+                'person_name' => $d->student?->user?->name ?? '—',
+                'branch_id'   => $d->branch_id,
+                'branch_name' => $d->branch?->name ?? 'غير محدد',
+                'summary'     => trim(
+                    'فاتورة: ' . ($d->invoice?->invoice_number ?? '—') .
+                    ' • المبلغ: ' . number_format((float) $d->calculated_amount, 2) .
+                    ($d->reason ? ' • ' . $d->reason : '')
+                ),
+                'created_at'  => $d->created_at?->format('Y-m-d H:i'),
+                'human_time'  => $d->created_at?->diffForHumans(),
+                'view_url'    => route('finance.students.show', $d->student_id),
+            ]);
+
         return Inertia::render('Executive/Approvals', [
             'branches'        => $branches,
             'selectedBranch'  => $branchId ? (string) $branchId : 'all',
@@ -200,6 +242,7 @@ class ExecutivePagesController extends Controller
                 'appraisals'  => $appraisals,
                 'study_plans' => $studyPlans,
                 'reports'     => $reports,
+                'discounts'   => $discounts,
             ],
             'counts' => [
                 'requests'    => $employeeRequestsCount,
@@ -207,7 +250,8 @@ class ExecutivePagesController extends Controller
                 'appraisals'  => $appraisalsCount,
                 'study_plans' => $studyPlansCount,
                 'reports'     => $reportsCount,
-                'total'       => $employeeRequestsCount + $leavesCount + $appraisalsCount + $studyPlansCount + $reportsCount,
+                'discounts'   => $discountsCount,
+                'total'       => $employeeRequestsCount + $leavesCount + $appraisalsCount + $studyPlansCount + $reportsCount + $discountsCount,
             ],
         ]);
     }
@@ -218,7 +262,7 @@ class ExecutivePagesController extends Controller
         ChairmanApprovalService $approvalService
     ) {
         $validated = $request->validate([
-            'item_type' => ['required', 'in:request,leave,appraisal,study_plan,report'],
+            'item_type' => ['required', 'in:request,leave,appraisal,study_plan,report,student_discount'],
             'item_id'   => ['required', 'integer'],
             'decision'  => ['required', 'in:approve,reject'],
             'notes'     => ['nullable', 'string', 'max:1000'],
@@ -268,7 +312,7 @@ class ExecutivePagesController extends Controller
     ) {
         $validated = $request->validate([
             'items'             => ['required', 'array', 'min:1', 'max:50'],
-            'items.*.item_type' => ['required', 'in:request,leave,appraisal,study_plan,report'],
+            'items.*.item_type' => ['required', 'in:request,leave,appraisal,study_plan,report,student_discount'],
             'items.*.item_id'   => ['required', 'integer'],
             'decision'          => ['required', 'in:approve,reject'],
             'notes'             => ['nullable', 'string', 'max:1000'],

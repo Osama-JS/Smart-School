@@ -4,7 +4,7 @@ import { Head, Link, router } from '@inertiajs/react';
 import {
     CheckCircle2, XCircle, ClipboardList, Calendar, Star, BookOpen,
     FileText, Building2, Filter, Loader2, X, ExternalLink, ShieldCheck,
-    Search, CheckSquare, Square, ChevronRight, ChevronLeft, Layers
+    Search, CheckSquare, Square, ChevronRight, ChevronLeft, Layers, Percent
 } from 'lucide-react';
 
 const PAGE_SIZE = 15;
@@ -34,6 +34,7 @@ export default function Approvals({
         { id: 'appraisals', label: 'التقييمات النهائية', count: counts.appraisals ?? 0, icon: Star },
         { id: 'study_plans', label: 'الخطط الدراسية', count: counts.study_plans ?? 0, icon: BookOpen },
         { id: 'reports', label: 'التقارير والمجالس', count: counts.reports ?? 0, icon: FileText },
+        { id: 'discounts', label: 'الخصومات والمنح المالية', count: counts.discounts ?? 0, icon: Percent },
     ];
 
     const currentList = items[activeTab] || [];

@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Support\FinancePermissions;
 use App\Support\NotificationPermissions;
 
 class MobileAppPermissionsSeeder extends Seeder
@@ -35,6 +36,9 @@ class MobileAppPermissionsSeeder extends Seeder
 
             // ── صلاحيات الإشعارات والاعتمادات في تطبيق الموبايل ──
             ...NotificationPermissions::mobileDefaults(),
+
+            // ── صلاحيات النظام المالي للطلاب في تطبيق الموبايل ──
+            ...FinancePermissions::mobileDefaults(),
         ];
 
         foreach ($permissions as $permData) {
