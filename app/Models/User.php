@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use App\Casts\SafeEncrypted;
 use App\Traits\BelongsToBranch;
 
 class User extends Authenticatable
@@ -21,7 +22,7 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-        'visible_password' => 'encrypted',
+        'visible_password' => SafeEncrypted::class,
         'must_change_password' => 'boolean',
         'is_active' => 'boolean',
     ];
