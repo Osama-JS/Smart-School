@@ -2,7 +2,9 @@
 
 namespace App\Services\Finance;
 
+use App\Models\Student;
 use App\Models\StudentLedgerEntry;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
 class StudentLedgerService
@@ -91,6 +93,147 @@ class StudentLedgerService
             'total_debit' => $totalDebit,
             'total_credit' => $totalCredit,
             'closing_balance' => $closingBalance,
+        ];
+    }
+
+    public function getParentUnifiedStatement(
+        int $parentUserId,
+        ?int $branchId = null,
+        ?int $academicYearId = null,
+        ?string $fromDate = null,
+        ?string $toDate = null
+    ): array {
+        $parent = User::withoutGlobalScope('branch_isolation')
+            ->select('id', 'name', 'username', 'phone', 'branch_id')
+            ->findOrFail($parentUserId);
+
+        $children = $parent->children()
+            ->with([
+                'user:id,name,username,branch_id',
+                'currentEnrollment.division.grade:id,name',
+            ])
+            ->when($branchId !== null, function ($q) use ($branchId) {
+                $q->whereHas('user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('branch_id', $branchId));
+            })
+            ->get();
+
+        $childrenIds = $children->pluck('id')->all();
+
+        $emptyResult = [
+            'parent' => [
+                'id' => $parent->id,
+                'name' => $parent->name,
+                'username' => $parent->username,
+                'phone' => $parent->phone ?? '',
+            ],
+            'children' => [],
+            'opening_balance' => 0.0,
+            'total_debit' => 0.0,
+            'total_credit' => 0.0,
+            'closing_balance' => 0.0,
+            'entries' => [],
+        ];
+
+        if (empty($childrenIds)) {
+            return $emptyResult;
+        }
+
+        $baseQuery = StudentLedgerEntry::withoutGlobalScope('branch_isolation')
+            ->whereIn('student_id', $childrenIds)
+            ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($academicYearId !== null, fn ($q) => $q->where('academic_year_id', $academicYearId));
+
+        $hasFrom = $fromDate !== null && $fromDate !== '';
+        $hasTo = $toDate !== null && $toDate !== '';
+
+        $allChildrenMap = [];
+        foreach ($children as $child) {
+            $enrollment = $child->currentEnrollment;
+            $allChildrenMap[$child->id] = [
+                'student_id' => $child->id,
+                'student_name' => $child->user?->name ?? ('طالب #' . $child->id),
+                'username' => $child->user?->username ?? '—',
+                'relationship_type' => $child->pivot?->relationship_type ?? '',
+                'grade_name' => $enrollment?->division?->grade?->name ?? '—',
+                'division_name' => $enrollment?->division?->name ?? '—',
+                'is_result_blocked' => (bool) ($enrollment?->is_result_blocked ?? false),
+                'opening_balance' => 0.0,
+                'total_debit' => 0.0,
+                'total_credit' => 0.0,
+                'closing_balance' => 0.0,
+                'entries_count' => 0,
+            ];
+        }
+
+        // Opening balances before $fromDate (grouped per child)
+        $openingBalance = 0.0;
+        if ($hasFrom) {
+            $openingRows = (clone $baseQuery)
+                ->whereDate('entry_date', '<', $fromDate)
+                ->selectRaw('student_id, COALESCE(SUM(debit), 0) as sum_debit, COALESCE(SUM(credit), 0) as sum_credit')
+                ->groupBy('student_id')
+                ->get();
+
+            foreach ($openingRows as $row) {
+                $childOpening = round((float) $row->sum_debit - (float) $row->sum_credit, 2);
+                if (isset($allChildrenMap[$row->student_id])) {
+                    $allChildrenMap[$row->student_id]['opening_balance'] = $childOpening;
+                    $allChildrenMap[$row->student_id]['closing_balance'] = $childOpening;
+                }
+                $openingBalance = round($openingBalance + $childOpening, 2);
+            }
+        }
+
+        // Period entries sorted chronologically
+        $entries = (clone $baseQuery)
+            ->when($hasFrom, fn ($q) => $q->whereDate('entry_date', '>=', $fromDate))
+            ->when($hasTo, fn ($q) => $q->whereDate('entry_date', '<=', $toDate))
+            ->orderBy('entry_date')
+            ->orderBy('id')
+            ->get();
+
+        $running = $openingBalance;
+        $totalDebit = 0.0;
+        $totalCredit = 0.0;
+        $mappedEntries = [];
+
+        foreach ($entries as $entry) {
+            $debit = round((float) $entry->debit, 2);
+            $credit = round((float) $entry->credit, 2);
+            $running = round($running + $debit - $credit, 2);
+            $totalDebit = round($totalDebit + $debit, 2);
+            $totalCredit = round($totalCredit + $credit, 2);
+
+            $childInfo = $allChildrenMap[$entry->student_id] ?? null;
+            if ($childInfo !== null) {
+                $allChildrenMap[$entry->student_id]['total_debit'] = round($allChildrenMap[$entry->student_id]['total_debit'] + $debit, 2);
+                $allChildrenMap[$entry->student_id]['total_credit'] = round($allChildrenMap[$entry->student_id]['total_credit'] + $credit, 2);
+                $allChildrenMap[$entry->student_id]['closing_balance'] = round($allChildrenMap[$entry->student_id]['closing_balance'] + $debit - $credit, 2);
+                $allChildrenMap[$entry->student_id]['entries_count']++;
+            }
+
+            $mappedEntries[] = [
+                'id' => $entry->id,
+                'student_id' => $entry->student_id,
+                'student_name' => $childInfo['student_name'] ?? '—',
+                'grade_name' => $childInfo['grade_name'] ?? '—',
+                'entry_date' => $entry->entry_date?->toDateString(),
+                'entry_type' => $entry->entry_type,
+                'description' => $entry->description,
+                'debit' => $debit,
+                'credit' => $credit,
+                'running_balance' => $running,
+            ];
+        }
+
+        return [
+            'parent' => $emptyResult['parent'],
+            'children' => array_values($allChildrenMap),
+            'opening_balance' => $openingBalance,
+            'total_debit' => $totalDebit,
+            'total_credit' => $totalCredit,
+            'closing_balance' => $running,
+            'entries' => $mappedEntries,
         ];
     }
 

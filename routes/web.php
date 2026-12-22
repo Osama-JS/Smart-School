@@ -1220,11 +1220,39 @@ Route::middleware('auth')->group(function () {
             ->middleware('permission:عرض التقارير المالية')
             ->name('reports.aging.remind');
 
+        Route::post('/reports/non-payers/remind', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remindNonPayers'])
+            ->middleware('permission:عرض التقارير المالية')
+            ->name('reports.non-payers.remind');
+
         Route::middleware('permission:تصدير التقارير المالية')->group(function () {
             Route::get('/reports/collection/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportCollectionCsv'])->name('reports.collection.csv');
             Route::get('/reports/aging/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportAgingCsv'])->name('reports.aging.csv');
+            Route::get('/reports/non-payers/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportNonPayersCsv'])->name('reports.non-payers.csv');
+            Route::get('/reports/movements/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportMovementsCsv'])->name('reports.movements.csv');
+            Route::get('/reports/cashbox/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportCashboxCsv'])->name('reports.cashbox.csv');
+            Route::get('/reports/by-paid/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportByPaidCsv'])->name('reports.by-paid.csv');
+            Route::get('/reports/by-item/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportByFeeItemCsv'])->name('reports.by-item.csv');
+            Route::get('/reports/tuition-details/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportDetailedTuitionCsv'])->name('reports.tuition-details.csv');
+            Route::get('/reports/remaining/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportRemainingFeesCsv'])->name('reports.remaining.csv');
+            Route::get('/reports/remaining-installments/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportRemainingInstallmentsCsv'])->name('reports.remaining-installments.csv');
+            Route::get('/reports/remaining-by-parent/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportRemainingByParentCsv'])->name('reports.remaining-by-parent.csv');
+            Route::get('/reports/remaining-parent-installments/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportRemainingParentInstallmentsCsv'])->name('reports.remaining-parent-installments.csv');
+            Route::get('/reports/missing-fees/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportMissingFeesCsv'])->name('reports.missing-fees.csv');
+            Route::get('/reports/parent-statement/{parent}/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportParentStatementCsv'])->name('reports.parent-statement.csv');
             Route::get('/reports/collection/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'collectionPdf'])->name('reports.collection.pdf');
             Route::get('/reports/aging/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'agingPdf'])->name('reports.aging.pdf');
+            Route::get('/reports/non-payers/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'nonPayersPdf'])->name('reports.non-payers.pdf');
+            Route::get('/reports/movements/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'movementsPdf'])->name('reports.movements.pdf');
+            Route::get('/reports/cashbox/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'cashboxPdf'])->name('reports.cashbox.pdf');
+            Route::get('/reports/by-paid/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'byPaidPdf'])->name('reports.by-paid.pdf');
+            Route::get('/reports/by-item/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'byFeeItemPdf'])->name('reports.by-item.pdf');
+            Route::get('/reports/tuition-details/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'detailedTuitionPdf'])->name('reports.tuition-details.pdf');
+            Route::get('/reports/remaining/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remainingFeesPdf'])->name('reports.remaining.pdf');
+            Route::get('/reports/remaining-installments/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remainingInstallmentsPdf'])->name('reports.remaining-installments.pdf');
+            Route::get('/reports/remaining-by-parent/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remainingByParentPdf'])->name('reports.remaining-by-parent.pdf');
+            Route::get('/reports/remaining-parent-installments/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remainingParentInstallmentsPdf'])->name('reports.remaining-parent-installments.pdf');
+            Route::get('/reports/missing-fees/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'missingFeesPdf'])->name('reports.missing-fees.pdf');
+            Route::get('/reports/parent-statement/{parent}/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'parentStatementPdf'])->name('reports.parent-statement.pdf');
         });
     });
 
