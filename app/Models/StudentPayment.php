@@ -27,6 +27,10 @@ class StudentPayment extends Model
     public const STATUS_POSTED = 'posted';
     public const STATUS_VOIDED = 'voided';
 
+    public const REVIEW_UNREVIEWED = 'unreviewed';
+    public const REVIEW_REVIEWED = 'reviewed';
+    public const REVIEW_FLAGGED = 'flagged';
+
     protected $fillable = [
         'branch_id',
         'student_id',
@@ -42,6 +46,10 @@ class StudentPayment extends Model
         'attachment_path',
         'notes',
         'status',
+        'review_status',
+        'reviewed_by',
+        'reviewed_at',
+        'review_notes',
         'void_reason',
         'received_by',
         'posted_by',
@@ -55,6 +63,7 @@ class StudentPayment extends Model
         'amount' => 'decimal:2',
         'payment_date' => 'date',
         'posted_at' => 'datetime',
+        'reviewed_at' => 'datetime',
         'voided_at' => 'datetime',
     ];
 
@@ -101,6 +110,11 @@ class StudentPayment extends Model
     public function voidedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'voided_by');
+    }
+
+    public function reviewedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     public function dateLogs(): HasMany

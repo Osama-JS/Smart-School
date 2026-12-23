@@ -9,6 +9,7 @@ use App\Models\FeePlan;
 use App\Models\FeeStructure;
 use App\Models\FeeType;
 use App\Models\FinanceBillingBatch;
+use App\Models\FinanceSponsorStudent;
 use App\Models\Grade;
 use App\Models\InstallmentPlan;
 use App\Models\Section;
@@ -576,6 +577,10 @@ class StudentBillingService
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            if ($lockedInvoice->status === StudentInvoice::STATUS_CANCELLED) {
+                throw new InvalidArgumentException('لا يمكن اعتماد خصم على فاتورة ملغاة.');
+            }
+
             $lockedDiscount->update([
                 'status' => StudentDiscount::STATUS_APPROVED,
                 'approved_by' => $approverId,
@@ -607,6 +612,78 @@ class StudentBillingService
                 'approved_at' => now(),
                 'rejection_reason' => $reason,
             ]);
+
+            return $lockedDiscount->fresh();
+        });
+    }
+
+    public function revokeApprovedDiscount(StudentDiscount $discount, int $actorId, string $reason): StudentDiscount
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new InvalidArgumentException('يجب إدخال سبب واضح لعكس أو إلغاء الخصم المعتمد.');
+        }
+
+        return DB::transaction(function () use ($discount, $actorId, $reason) {
+            $lockedDiscount = StudentDiscount::withoutGlobalScope('branch_isolation')
+                ->whereKey($discount->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedDiscount->status !== StudentDiscount::STATUS_APPROVED) {
+                throw new InvalidArgumentException('لا يمكن عكس إلا الخصومات المعتمدة حالياً.');
+            }
+
+            $lockedInvoice = StudentInvoice::withoutGlobalScope('branch_isolation')
+                ->whereKey($lockedDiscount->invoice_id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedInvoice->status === StudentInvoice::STATUS_CANCELLED) {
+                throw new InvalidArgumentException('لا يمكن عكس خصم على فاتورة ملغاة.');
+            }
+
+            $linkedToActiveSponsor = FinanceSponsorStudent::withoutGlobalScope('branch_isolation')
+                ->where('student_discount_id', $lockedDiscount->id)
+                ->where('status', '!=', FinanceSponsorStudent::STATUS_CANCELLED)
+                ->exists();
+
+            if ($linkedToActiveSponsor) {
+                throw new InvalidArgumentException('هذا الخصم مرتبط بكفالة جهة مانحة نشطة. يرجى إلغاء الكفالة من صفحة الجهات المانحة لضبط دفتر أستاذ الجهة المانحة.');
+            }
+
+            $this->settingsService->assertDateNotLocked((int) $lockedInvoice->branch_id, now()->toDateString(), false);
+
+            $amount = round((float) $lockedDiscount->calculated_amount, 2);
+
+            $lockedDiscount->update([
+                'status' => StudentDiscount::STATUS_REJECTED,
+                'rejection_reason' => "عكس خصم معتمد: {$reason}",
+            ]);
+
+            $lockedInvoice = $this->recalculateInvoiceTotals($lockedInvoice);
+            $this->rebalanceUnpaidInstallments($lockedInvoice);
+            $lockedInvoice = $this->recalculateInvoiceTotals($lockedInvoice);
+
+            if ($amount > 0) {
+                $this->ledgerService->recordEntry([
+                    'branch_id' => $lockedInvoice->branch_id,
+                    'student_id' => $lockedInvoice->student_id,
+                    'academic_year_id' => $lockedInvoice->academic_year_id,
+                    'entry_date' => now()->toDateString(),
+                    'entry_type' => StudentLedgerEntry::TYPE_VOID,
+                    'reference_type' => StudentDiscount::class,
+                    'reference_id' => $lockedDiscount->id,
+                    'debit' => $amount,
+                    'credit' => 0.00,
+                    'description' => "عكس خصم معتمد ({$lockedDiscount->title}) على فاتورة {$lockedInvoice->invoice_number}: {$reason}",
+                    'created_by' => $actorId,
+                ]);
+            }
+
+            if ($lockedInvoice->student) {
+                $this->holdService->evaluateStudentHold($lockedInvoice->student, $lockedInvoice->academic_year_id);
+            }
 
             return $lockedDiscount->fresh();
         });
@@ -672,6 +749,15 @@ class StudentBillingService
 
             if ((float) $lockedInvoice->paid_total > 0) {
                 throw new InvalidArgumentException('لا يمكن إلغاء فاتورة عليها مدفوعات مسجلة. يرجى إلغاء أو استرداد السندات أولاً.');
+            }
+
+            $hasActiveSponsorship = FinanceSponsorStudent::withoutGlobalScope('branch_isolation')
+                ->where('invoice_id', $lockedInvoice->id)
+                ->where('status', '!=', FinanceSponsorStudent::STATUS_CANCELLED)
+                ->exists();
+
+            if ($hasActiveSponsorship) {
+                throw new InvalidArgumentException('لا يمكن إلغاء فاتورة مرتبطة بكفالة جهة مانحة نشطة. يرجى إلغاء الكفالة أولاً من صفحة الجهات المانحة.');
             }
 
             $reversalAmount = round((float) $lockedInvoice->net_total, 2);
@@ -839,6 +925,22 @@ class StudentBillingService
         )->values();
 
         if ($openInstallments->isEmpty()) {
+            if ($targetRemaining > 0) {
+                $last = $installments->last(
+                    fn (StudentInstallment $inst) => $inst->status !== StudentInstallment::STATUS_WAIVED
+                ) ?? $installments->last();
+
+                $newRemaining = $targetRemaining;
+                $newAmount = round((float) $last->paid_amount + $newRemaining, 2);
+                $newStatus = $this->resolveInstallmentStatus($newRemaining, (float) $last->paid_amount, $last->due_date?->toDateString());
+
+                $last->update([
+                    'amount' => $newAmount,
+                    'remaining_amount' => $newRemaining,
+                    'status' => $newStatus,
+                ]);
+            }
+
             return;
         }
 
@@ -1605,13 +1707,22 @@ class StudentBillingService
 
     public function reverseBillingBatch(FinanceBillingBatch $batch, int $actorId, string $reason): array
     {
+        if ($batch->status === FinanceBillingBatch::STATUS_REVERSED) {
+            throw new InvalidArgumentException('تم التراجع عن هذه الدفعة بالكامل مسبقاً.');
+        }
+
         $invoices = StudentInvoice::withoutGlobalScope('branch_isolation')
             ->where('billing_batch_id', $batch->id)
             ->where('status', '!=', StudentInvoice::STATUS_CANCELLED)
             ->get();
 
+        if ($invoices->isEmpty()) {
+            throw new InvalidArgumentException('لا توجد فواتير نشطة قابلة للإلغاء ضمن هذه الدفعة.');
+        }
+
         $cancelledCount = 0;
         $skippedPaidCount = 0;
+        $skippedProtectedCount = 0;
 
         foreach ($invoices as $invoice) {
             if ((float) $invoice->paid_total > 0) {
@@ -1619,12 +1730,22 @@ class StudentBillingService
                 continue;
             }
 
-            $this->cancelInvoice($invoice, $actorId, $reason);
-            $cancelledCount++;
+            try {
+                $this->cancelInvoice($invoice, $actorId, $reason);
+                $cancelledCount++;
+            } catch (InvalidArgumentException $e) {
+                $skippedProtectedCount++;
+            }
+        }
+
+        $totalSkipped = $skippedPaidCount + $skippedProtectedCount;
+
+        if ($cancelledCount === 0 && $totalSkipped > 0) {
+            throw new InvalidArgumentException('تعذر إلغاء أي فاتورة في هذه الدفعة لوجود مدفوعات أو كفالات نشطة على جميع فواتيرها.');
         }
 
         $batch->update([
-            'status' => $skippedPaidCount === 0
+            'status' => $totalSkipped === 0
                 ? FinanceBillingBatch::STATUS_REVERSED
                 : FinanceBillingBatch::STATUS_PARTIALLY_REVERSED,
             'reversed_by' => $actorId,
@@ -1635,6 +1756,7 @@ class StudentBillingService
         return [
             'cancelled_count' => $cancelledCount,
             'skipped_paid_count' => $skippedPaidCount,
+            'skipped_protected_count' => $skippedProtectedCount,
             'status' => $batch->status,
         ];
     }

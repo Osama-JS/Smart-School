@@ -17,8 +17,10 @@ use App\Services\Finance\DiscountPolicyService;
 use App\Services\Finance\FinanceSettingsService;
 use App\Services\Finance\StudentBillingService;
 use App\Services\ReportDesignService;
+use App\Support\FinancePermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Spatie\LaravelPdf\Facades\Pdf;
 
@@ -101,6 +103,16 @@ class FinanceSettingsController extends Controller
             ->orderBy('name')
             ->get();
 
+        $user = auth()->user();
+        $canManageAll = (bool) ($user?->hasPermission(FinancePermissions::MANAGE_SETTINGS));
+        $can = [
+            'update_general' => $canManageAll || (bool) ($user?->hasPermission(FinancePermissions::UPDATE_GENERAL_SETTINGS)),
+            'manage_fee_types' => $canManageAll || (bool) ($user?->hasPermission(FinancePermissions::MANAGE_FEE_TYPES_AND_STRUCTURES)),
+            'manage_plans' => $canManageAll || (bool) ($user?->hasPermission(FinancePermissions::MANAGE_FEE_AND_INSTALLMENT_PLANS)),
+            'manage_discounts' => $canManageAll || (bool) ($user?->hasPermission(FinancePermissions::MANAGE_DISCOUNT_RULES_AND_PLANS)),
+            'clone_year' => $canManageAll || (bool) ($user?->hasPermission(FinancePermissions::CLONE_ACADEMIC_YEAR_SETTINGS)),
+        ];
+
         return Inertia::render('Finance/Settings/Index', [
             'setting' => $setting,
             'feeTypes' => $feeTypes,
@@ -114,8 +126,10 @@ class FinanceSettingsController extends Controller
             'grades' => $grades,
             'branches' => $this->getAvailableFinanceBranches(),
             'canSwitchBranches' => $this->canSwitchFinanceBranches(),
+            'can' => $can,
             'filters' => [
                 'branch_id' => $branchId,
+                'tab' => $request->input('tab', 'general'),
             ],
         ]);
     }
@@ -148,10 +162,29 @@ class FinanceSettingsController extends Controller
             'bank_accounts' => ['nullable', 'array'],
             'bank_accounts.*.bank_name' => ['required_with:bank_accounts', 'string', 'max:120'],
             'bank_accounts.*.account_name' => ['nullable', 'string', 'max:150'],
-            'bank_accounts.*.account_number' => ['required_with:bank_accounts', 'string', 'max:100'],
+            'bank_accounts.*.account_number' => ['nullable', 'string', 'max:100'],
             'bank_accounts.*.iban' => ['nullable', 'string', 'max:100'],
+            'bank_accounts.*.is_active' => ['nullable', 'boolean'],
             'invoice_footer_notes' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        if (isset($validated['bank_accounts']) && is_array($validated['bank_accounts'])) {
+            $cleanedBanks = [];
+            foreach ($validated['bank_accounts'] as $bank) {
+                $bankName = trim((string) ($bank['bank_name'] ?? ''));
+                if ($bankName === '') {
+                    continue;
+                }
+                $cleanedBanks[] = [
+                    'bank_name' => $bankName,
+                    'account_name' => trim((string) ($bank['account_name'] ?? '')),
+                    'account_number' => trim((string) ($bank['account_number'] ?? '')),
+                    'iban' => trim((string) ($bank['iban'] ?? '')),
+                    'is_active' => array_key_exists('is_active', $bank) ? (bool) $bank['is_active'] : true,
+                ];
+            }
+            $validated['bank_accounts'] = array_values($cleanedBanks);
+        }
 
         $this->settingsService->updateForBranch($branchId, $validated);
 
@@ -163,8 +196,8 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'source_year_id' => ['required', 'exists:academic_years,id'],
-            'target_year_id' => ['required', 'exists:academic_years,id', 'different:source_year_id'],
+            'source_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'target_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId), 'different:source_year_id'],
             'percent_adjustment' => ['nullable', 'numeric', 'min:-90', 'max:500'],
         ]);
 
@@ -190,10 +223,11 @@ class FinanceSettingsController extends Controller
     public function storeFeeType(Request $request)
     {
         $branchId = $this->resolveFinanceBranchId($request);
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'code' => ['required', 'string', 'max:50'],
+            'code' => ['required', 'string', 'max:50', Rule::unique('fee_types', 'code')->where('branch_id', $branchId)],
             'category' => ['required', 'string', 'in:tuition,registration,books,transport,uniform,activity,other'],
             'billing_frequency' => ['nullable', 'in:annual,semester,monthly,one_time'],
             'student_scope' => ['nullable', 'in:all,new_only,returning_only,transport_only'],
@@ -222,10 +256,18 @@ class FinanceSettingsController extends Controller
     public function updateFeeType(Request $request, FeeType $feeType)
     {
         $this->authorizeFinanceBranch((int) $feeType->branch_id);
+        $request->merge(['code' => strtoupper(trim((string) $request->input('code')))]);
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'code' => ['required', 'string', 'max:50'],
+            'code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('fee_types', 'code')
+                    ->where('branch_id', (int) $feeType->branch_id)
+                    ->ignore($feeType->id),
+            ],
             'category' => ['required', 'string', 'in:tuition,registration,books,transport,uniform,activity,other'],
             'billing_frequency' => ['nullable', 'in:annual,semester,monthly,one_time'],
             'student_scope' => ['nullable', 'in:all,new_only,returning_only,transport_only'],
@@ -254,8 +296,8 @@ class FinanceSettingsController extends Controller
     {
         $this->authorizeFinanceBranch((int) $feeType->branch_id);
 
-        if ($feeType->feeStructures()->exists() || $feeType->invoiceItems()->exists()) {
-            return redirect()->back()->with('error', 'لا يمكن حذف نوع رسم مرتبط بتسعيرة أو فواتير. يمكنك تعطيله بدلاً من الحذف.');
+        if ($feeType->feeStructures()->exists() || $feeType->invoiceItems()->exists() || $feeType->feePlanItems()->exists()) {
+            return redirect()->back()->with('error', 'لا يمكن حذف نوع رسم مرتبط بتسعيرة أو خطة رسوم أو فواتير. يمكنك تعطيله بدلاً من الحذف.');
         }
 
         $feeType->delete();
@@ -270,10 +312,10 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'fee_type_id' => ['required', 'exists:fee_types,id'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'fee_type_id' => ['required', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
             'amount' => ['required', 'numeric', 'min:0'],
             'tax_rate_override' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'applies_only_to_transport_subscribers' => ['boolean'],
@@ -291,12 +333,13 @@ class FinanceSettingsController extends Controller
     public function updateFeeStructure(Request $request, FeeStructure $feeStructure)
     {
         $this->authorizeFinanceBranch((int) $feeStructure->branch_id);
+        $branchId = (int) $feeStructure->branch_id;
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'fee_type_id' => ['required', 'exists:fee_types,id'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'fee_type_id' => ['required', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
             'amount' => ['required', 'numeric', 'min:0'],
             'tax_rate_override' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'applies_only_to_transport_subscribers' => ['boolean'],
@@ -329,7 +372,7 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
             'name' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_default' => ['boolean'],
@@ -380,9 +423,10 @@ class FinanceSettingsController extends Controller
     public function updateInstallmentPlan(Request $request, InstallmentPlan $installmentPlan)
     {
         $this->authorizeFinanceBranch((int) $installmentPlan->branch_id);
+        $branchId = (int) $installmentPlan->branch_id;
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
             'name' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_default' => ['boolean'],
@@ -462,7 +506,7 @@ class FinanceSettingsController extends Controller
             'sibling_tiers.*.value' => ['required_with:sibling_tiers', 'numeric', 'min:0'],
             'max_amount' => ['nullable', 'numeric', 'min:0'],
             'applicable_fee_type_ids' => ['nullable', 'array'],
-            'applicable_fee_type_ids.*' => ['integer', 'exists:fee_types,id'],
+            'applicable_fee_type_ids.*' => ['integer', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
             'valid_from' => ['nullable', 'date'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
             'requires_approval' => ['boolean'],
@@ -472,6 +516,10 @@ class FinanceSettingsController extends Controller
             'is_active' => ['boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        if ($validated['type'] === 'percentage' && (float) $validated['value'] > 100) {
+            return redirect()->back()->withErrors(['value' => 'لا يمكن أن تتجاوز نسبة الخصم 100%.']);
+        }
 
         DiscountRule::withoutGlobalScope('branch_isolation')->create(array_merge($validated, [
             'branch_id' => $branchId,
@@ -487,6 +535,7 @@ class FinanceSettingsController extends Controller
     public function updateDiscountRule(Request $request, DiscountRule $discountRule)
     {
         $this->authorizeFinanceBranch((int) $discountRule->branch_id);
+        $branchId = (int) $discountRule->branch_id;
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -500,7 +549,7 @@ class FinanceSettingsController extends Controller
             'sibling_tiers.*.value' => ['required_with:sibling_tiers', 'numeric', 'min:0'],
             'max_amount' => ['nullable', 'numeric', 'min:0'],
             'applicable_fee_type_ids' => ['nullable', 'array'],
-            'applicable_fee_type_ids.*' => ['integer', 'exists:fee_types,id'],
+            'applicable_fee_type_ids.*' => ['integer', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
             'valid_from' => ['nullable', 'date'],
             'valid_until' => ['nullable', 'date', 'after_or_equal:valid_from'],
             'requires_approval' => ['boolean'],
@@ -510,6 +559,10 @@ class FinanceSettingsController extends Controller
             'is_active' => ['boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        if ($validated['type'] === 'percentage' && (float) $validated['value'] > 100) {
+            return redirect()->back()->withErrors(['value' => 'لا يمكن أن تتجاوز نسبة الخصم 100%.']);
+        }
 
         $discountRule->update(array_merge($validated, [
             'code' => !empty($validated['code']) ? strtoupper(trim($validated['code'])) : null,
@@ -525,8 +578,8 @@ class FinanceSettingsController extends Controller
     {
         $this->authorizeFinanceBranch((int) $discountRule->branch_id);
 
-        if ($discountRule->studentDiscounts()->exists()) {
-            return redirect()->back()->with('error', 'لا يمكن حذف قاعدة خصم مستخدمة في فواتير. يمكنك تعطيلها بدلاً من ذلك.');
+        if ($discountRule->studentDiscounts()->exists() || $discountRule->discountPlanRules()->exists()) {
+            return redirect()->back()->with('error', 'لا يمكن حذف قاعدة خصم مستخدمة في فواتير أو مرتبطة بخطة تخفيضات. يمكنك تعطيلها بدلاً من ذلك.');
         }
 
         $discountRule->delete();
@@ -541,10 +594,10 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
             'cells' => ['required', 'array', 'min:1'],
-            'cells.*.grade_id' => ['required', 'exists:grades,id'],
-            'cells.*.fee_type_id' => ['required', 'exists:fee_types,id'],
+            'cells.*.grade_id' => ['required', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
+            'cells.*.fee_type_id' => ['required', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
             'cells.*.amount' => ['nullable', 'numeric', 'min:0'],
         ]);
 
@@ -565,17 +618,17 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
-            'default_installment_plan_id' => ['nullable', 'exists:installment_plans,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
+            'default_installment_plan_id' => ['nullable', Rule::exists('installment_plans', 'id')->where('branch_id', $branchId)],
             'name' => ['required', 'string', 'max:150'],
             'code' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_default' => ['boolean'],
             'is_active' => ['boolean'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.fee_type_id' => ['required', 'exists:fee_types,id'],
+            'items.*.fee_type_id' => ['required', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
             'items.*.amount' => ['required', 'numeric', 'gt:0'],
             'items.*.tax_rate_override' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.is_optional' => ['boolean'],
@@ -611,19 +664,20 @@ class FinanceSettingsController extends Controller
     public function updateFeePlan(Request $request, FeePlan $feePlan)
     {
         $this->authorizeFinanceBranch((int) $feePlan->branch_id);
+        $branchId = (int) $feePlan->branch_id;
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
-            'default_installment_plan_id' => ['nullable', 'exists:installment_plans,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
+            'default_installment_plan_id' => ['nullable', Rule::exists('installment_plans', 'id')->where('branch_id', $branchId)],
             'name' => ['required', 'string', 'max:150'],
             'code' => ['nullable', 'string', 'max:50'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_default' => ['boolean'],
             'is_active' => ['boolean'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.fee_type_id' => ['required', 'exists:fee_types,id'],
+            'items.*.fee_type_id' => ['required', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
             'items.*.amount' => ['required', 'numeric', 'gt:0'],
             'items.*.tax_rate_override' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'items.*.is_optional' => ['boolean'],
@@ -669,10 +723,10 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
-            'fee_plan_id' => ['nullable', 'exists:fee_plans,id'],
-            'installment_plan_id' => ['nullable', 'exists:installment_plans,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
+            'fee_plan_id' => ['nullable', Rule::exists('fee_plans', 'id')->where('branch_id', $branchId)],
+            'installment_plan_id' => ['nullable', Rule::exists('installment_plans', 'id')->where('branch_id', $branchId)],
             'is_new_student' => ['boolean'],
             'has_transport' => ['boolean'],
             'has_siblings' => ['boolean'],
@@ -762,9 +816,9 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
             'name' => ['required', 'string', 'max:150'],
             'code' => ['nullable', 'string', 'max:50'],
             'stacking_policy' => ['required', 'in:highest_only,additive,compounded'],
@@ -775,7 +829,7 @@ class FinanceSettingsController extends Controller
             'is_active' => ['boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
             'rules' => ['nullable', 'array'],
-            'rules.*.discount_rule_id' => ['required_with:rules', 'exists:discount_rules,id'],
+            'rules.*.discount_rule_id' => ['required_with:rules', Rule::exists('discount_rules', 'id')->where('branch_id', $branchId)],
             'rules.*.override_value' => ['nullable', 'numeric', 'min:0'],
             'rules.*.override_max_amount' => ['nullable', 'numeric', 'min:0'],
             'rules.*.sort_order' => ['nullable', 'integer', 'min:0'],
@@ -823,11 +877,12 @@ class FinanceSettingsController extends Controller
     public function updateDiscountPlan(Request $request, DiscountPlan $discountPlan)
     {
         $this->authorizeFinanceBranch((int) $discountPlan->branch_id);
+        $branchId = (int) $discountPlan->branch_id;
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
             'name' => ['required', 'string', 'max:150'],
             'code' => ['nullable', 'string', 'max:50'],
             'stacking_policy' => ['required', 'in:highest_only,additive,compounded'],
@@ -838,7 +893,7 @@ class FinanceSettingsController extends Controller
             'is_active' => ['boolean'],
             'description' => ['nullable', 'string', 'max:1000'],
             'rules' => ['nullable', 'array'],
-            'rules.*.discount_rule_id' => ['required_with:rules', 'exists:discount_rules,id'],
+            'rules.*.discount_rule_id' => ['required_with:rules', Rule::exists('discount_rules', 'id')->where('branch_id', $branchId)],
             'rules.*.override_value' => ['nullable', 'numeric', 'min:0'],
             'rules.*.override_max_amount' => ['nullable', 'numeric', 'min:0'],
             'rules.*.sort_order' => ['nullable', 'integer', 'min:0'],
@@ -897,12 +952,12 @@ class FinanceSettingsController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
-            'discount_plan_id' => ['nullable', 'exists:discount_plans,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
+            'discount_plan_id' => ['nullable', Rule::exists('discount_plans', 'id')->where('branch_id', $branchId)],
             'tuition_amount' => ['required', 'numeric', 'min:0'],
             'sibling_rank' => ['nullable', 'integer', 'min:1', 'max:10'],
             'selected_rule_ids' => ['nullable', 'array'],
-            'selected_rule_ids.*' => ['integer', 'exists:discount_rules,id'],
+            'selected_rule_ids.*' => ['integer', Rule::exists('discount_rules', 'id')->where('branch_id', $branchId)],
             'as_of_date' => ['nullable', 'date'],
         ]);
 

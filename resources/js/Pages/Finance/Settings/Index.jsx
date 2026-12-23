@@ -52,28 +52,28 @@ const STACK_LABELS = {
 };
 
 const inputCls =
-    'w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3.5 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all disabled:opacity-50';
-const labelCls = 'block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1';
+    'w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-colors disabled:opacity-50';
+const labelCls = 'block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1';
 const cardCls =
-    'bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm';
+    'bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800';
 const chipCheckCls =
-    'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/60 hover:border-emerald-300 dark:hover:border-emerald-700 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer transition-colors';
+    'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-emerald-300 dark:hover:border-emerald-700 text-xs font-medium text-slate-700 dark:text-slate-200 cursor-pointer transition-colors';
 
 function SectionHeader({ icon: Icon, tone = 'emerald', title, subtitle, action }) {
     const tones = {
-        emerald: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-900/25 dark:text-emerald-400',
-        sky: 'bg-sky-50 text-sky-600 dark:bg-sky-900/25 dark:text-sky-400',
-        indigo: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-900/25 dark:text-indigo-400',
-        amber: 'bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400',
+        emerald: 'bg-emerald-50 text-emerald-600 border border-emerald-200/70 dark:bg-emerald-900/25 dark:text-emerald-400 dark:border-emerald-800/50',
+        sky: 'bg-sky-50 text-sky-600 border border-sky-200/70 dark:bg-sky-900/25 dark:text-sky-400 dark:border-sky-800/50',
+        indigo: 'bg-indigo-50 text-indigo-600 border border-indigo-200/70 dark:bg-indigo-900/25 dark:text-indigo-400 dark:border-indigo-800/50',
+        amber: 'bg-amber-50 text-amber-600 border border-amber-200/70 dark:bg-amber-900/25 dark:text-amber-400 dark:border-amber-800/50',
     };
     return (
-        <div className="flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-slate-100 dark:border-slate-800">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center gap-2.5">
-                <div className={`p-2 rounded-xl ${tones[tone] || tones.emerald}`}>
-                    <Icon size={17} />
+                <div className={`p-2 rounded-md ${tones[tone] || tones.emerald}`}>
+                    <Icon size={16} />
                 </div>
                 <div>
-                    <h2 className="font-extrabold text-sm text-slate-900 dark:text-white">{title}</h2>
+                    <h2 className="font-bold text-sm text-slate-900 dark:text-white">{title}</h2>
                     {subtitle && <p className="text-[11px] text-slate-500 dark:text-slate-400">{subtitle}</p>}
                 </div>
             </div>
@@ -84,32 +84,33 @@ function SectionHeader({ icon: Icon, tone = 'emerald', title, subtitle, action }
 
 function ModalShell({ title, subtitle, tone = 'emerald', maxWidth = 'max-w-md', onClose, children }) {
     const headerTones = {
-        emerald: 'bg-emerald-50/60 dark:bg-emerald-950/25 border-emerald-200/60 dark:border-emerald-800/50',
-        indigo: 'bg-indigo-50/60 dark:bg-indigo-950/25 border-indigo-200/60 dark:border-indigo-800/50',
+        emerald: 'bg-slate-50 dark:bg-slate-800/70 border-slate-200 dark:border-slate-800',
+        indigo: 'bg-indigo-50/50 dark:bg-indigo-950/25 border-indigo-200 dark:border-indigo-800/50',
+        rose: 'bg-rose-50/60 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800/50',
     };
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50"
             onClick={onClose}
         >
             <div
                 onClick={(e) => e.stopPropagation()}
-                className={`bg-white dark:bg-slate-900 rounded-2xl w-full ${maxWidth} max-h-[90vh] flex flex-col shadow-2xl border border-slate-200/70 dark:border-slate-800 overflow-hidden`}
+                className={`bg-white dark:bg-slate-900 rounded-[10px] w-full ${maxWidth} max-h-[90vh] flex flex-col border border-slate-200 dark:border-slate-700 overflow-hidden`}
             >
-                <div className={`px-6 py-4 border-b flex items-center justify-between gap-3 ${headerTones[tone] || headerTones.emerald}`}>
+                <div className={`px-5 py-3.5 border-b flex items-center justify-between gap-3 ${headerTones[tone] || headerTones.emerald}`}>
                     <div>
-                        <h3 className="font-extrabold text-slate-900 dark:text-white text-sm">{title}</h3>
+                        <h3 className="font-bold text-slate-900 dark:text-white text-sm">{title}</h3>
                         {subtitle && <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-white/70 dark:hover:bg-slate-800 transition-colors"
+                        className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 dark:hover:bg-slate-700 transition-colors"
                     >
-                        <X size={17} />
+                        <X size={16} />
                     </button>
                 </div>
-                <div className="p-6 overflow-y-auto">{children}</div>
+                <div className="p-5 overflow-y-auto">{children}</div>
             </div>
         </div>
     );
@@ -133,7 +134,7 @@ export default function FinanceSettingsIndex({
     const { flash = {}, errors = {} } = usePage().props;
     const symbol = setting?.currency_symbol || 'ريال';
 
-    const [tab, setTab] = useState('general');
+    const [tab, setTab] = useState(filters?.tab || 'general');
     const [dismissedFlash, setDismissedFlash] = useState(false);
     const [newReminderDay, setNewReminderDay] = useState('');
     const [showCloneModal, setShowCloneModal] = useState(false);
@@ -142,6 +143,9 @@ export default function FinanceSettingsIndex({
     const [editingPlan, setEditingPlan] = useState(null);
     const [editingDiscount, setEditingDiscount] = useState(null);
     const [editingDiscountPlan, setEditingDiscountPlan] = useState(null);
+    const [editSubmitting, setEditSubmitting] = useState(false);
+    const [confirmDelete, setConfirmDelete] = useState(null);
+    const [deleting, setDeleting] = useState(false);
 
     const [discSimParams, setDiscSimParams] = useState({
         branch_id: filters.branch_id,
@@ -154,10 +158,17 @@ export default function FinanceSettingsIndex({
     });
     const [discSimResult, setDiscSimResult] = useState(null);
     const [discSimLoading, setDiscSimLoading] = useState(false);
+    const [discSimError, setDiscSimError] = useState('');
 
     useEffect(() => {
         setDismissedFlash(false);
     }, [flash?.success, flash?.error]);
+
+    useEffect(() => {
+        if (filters?.tab && filters.tab !== tab) {
+            setTab(filters.tab);
+        }
+    }, [filters?.tab]);
 
     useEffect(() => {
         const onKeyDown = (e) => {
@@ -168,14 +179,37 @@ export default function FinanceSettingsIndex({
                 setEditingPlan(null);
                 setEditingDiscount(null);
                 setEditingDiscountPlan(null);
+                setConfirmDelete(null);
             }
         };
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
     }, []);
 
+    const switchTab = (nextTab) => {
+        setTab(nextTab);
+        router.get(
+            route('finance.settings.index'),
+            { branch_id: filters.branch_id, tab: nextTab },
+            { preserveState: true, preserveScroll: true, replace: true }
+        );
+    };
+
+    const executeConfirmedDelete = () => {
+        if (!confirmDelete?.url) return;
+        setDeleting(true);
+        router.delete(confirmDelete.url, {
+            preserveScroll: true,
+            onFinish: () => {
+                setDeleting(false);
+                setConfirmDelete(null);
+            },
+        });
+    };
+
     const runDiscountSimulator = async () => {
         setDiscSimLoading(true);
+        setDiscSimError('');
         try {
             const res = await axios.post(route('finance.discount-plans.simulate'), {
                 ...discSimParams,
@@ -184,6 +218,11 @@ export default function FinanceSettingsIndex({
                 sibling_rank: Number(discSimParams.sibling_rank) || 1,
             });
             setDiscSimResult(res.data?.data || null);
+        } catch (err) {
+            const firstErr = err?.response?.data?.errors
+                ? Object.values(err.response.data.errors).flat()[0]
+                : null;
+            setDiscSimError(err?.response?.data?.message || firstErr || 'تعذر تشغيل محاكي التخفيضات.');
         } finally {
             setDiscSimLoading(false);
         }
@@ -273,12 +312,19 @@ export default function FinanceSettingsIndex({
     });
     const [simResult, setSimResult] = useState(null);
     const [simLoading, setSimLoading] = useState(false);
+    const [simError, setSimError] = useState('');
 
     const runSimulator = async () => {
         setSimLoading(true);
+        setSimError('');
         try {
             const res = await axios.post(route('finance.fee-plans.simulate'), simParams);
             setSimResult(res.data?.data || null);
+        } catch (err) {
+            const firstErr = err?.response?.data?.errors
+                ? Object.values(err.response.data.errors).flat()[0]
+                : null;
+            setSimError(err?.response?.data?.message || firstErr || 'تعذر تشغيل حاسبة خطة الرسوم.');
         } finally {
             setSimLoading(false);
         }
@@ -362,6 +408,99 @@ export default function FinanceSettingsIndex({
         rules: [],
     });
 
+    // Synchronize forms, matrix, and simulators whenever branch or server data changes
+    useEffect(() => {
+        const nextYearId = academicYears.find((y) => y.is_active)?.id || academicYears[0]?.id || '';
+        const effectiveYearId = academicYears.some((y) => String(y.id) === String(matrixYearId))
+            ? matrixYearId
+            : nextYearId;
+
+        setMatrixYearId(effectiveYearId);
+        const nextMatrix = {};
+        feeStructures.forEach((fs) => {
+            if (fs.grade_id && String(fs.academic_year_id) === String(effectiveYearId) && fs.is_active) {
+                nextMatrix[`${fs.grade_id}_${fs.fee_type_id}`] = String(fs.amount);
+            }
+        });
+        setMatrixValues(nextMatrix);
+    }, [feeStructures, filters.branch_id, academicYears]);
+
+    useEffect(() => {
+        settingsForm.setData({
+            branch_id: filters.branch_id,
+            currency_code: setting?.currency_code || 'YER',
+            currency_symbol: setting?.currency_symbol || 'ريال',
+            currency_subunit: setting?.currency_subunit || 'فلس',
+            vat_enabled: Boolean(setting?.vat_enabled),
+            vat_rate: setting?.vat_rate ?? 0,
+            tax_registration_number: setting?.tax_registration_number || '',
+            invoice_prefix: setting?.invoice_prefix || 'INV',
+            receipt_prefix: setting?.receipt_prefix || 'REC',
+            refund_prefix: setting?.refund_prefix || 'REF',
+            numbering_reset_yearly: setting?.numbering_reset_yearly !== false,
+            accounting_lock_date: setting?.accounting_lock_date ? String(setting.accounting_lock_date).slice(0, 10) : '',
+            allow_backdated_payments: setting?.allow_backdated_payments !== false,
+            voucher_posting_mode: setting?.voucher_posting_mode || 'auto_post',
+            posting_approval_threshold: setting?.posting_approval_threshold ?? 0,
+            require_daily_cashbox_closing: Boolean(setting?.require_daily_cashbox_closing),
+            auto_block_enabled: Boolean(setting?.auto_block_enabled),
+            auto_block_overdue_days: setting?.auto_block_overdue_days ?? 15,
+            auto_block_min_amount: setting?.auto_block_min_amount ?? 0,
+            reminder_days_before: Array.isArray(setting?.reminder_days_before) ? setting.reminder_days_before : [7, 3],
+            bank_accounts: setting?.bank_accounts || [],
+            invoice_footer_notes: setting?.invoice_footer_notes || '',
+        });
+
+        const nextYearId = academicYears.find((y) => y.is_active)?.id || academicYears[0]?.id || '';
+        const defaultInstId = installmentPlans.find((p) => p.is_default)?.id || '';
+        const defaultDiscPlanId = discountPlans.find((p) => p.is_default)?.id || '';
+
+        cloneForm.setData((prev) => ({
+            ...prev,
+            branch_id: filters.branch_id,
+            source_year_id: academicYears[1]?.id || academicYears[0]?.id || '',
+            target_year_id: nextYearId,
+        }));
+        feeTypeForm.setData('branch_id', filters.branch_id);
+        structureForm.setData((prev) => ({
+            ...prev,
+            branch_id: filters.branch_id,
+            academic_year_id: nextYearId,
+            fee_type_id: feeTypes[0]?.id || '',
+        }));
+        planForm.setData((prev) => ({
+            ...prev,
+            branch_id: filters.branch_id,
+            academic_year_id: nextYearId,
+        }));
+        discountForm.setData('branch_id', filters.branch_id);
+        discountPlanForm.setData((prev) => ({
+            ...prev,
+            branch_id: filters.branch_id,
+            academic_year_id: nextYearId,
+        }));
+        feePlanForm.setData((prev) => ({
+            ...prev,
+            branch_id: filters.branch_id,
+            academic_year_id: nextYearId,
+            default_installment_plan_id: defaultInstId,
+        }));
+        setSimParams((prev) => ({
+            ...prev,
+            branch_id: filters.branch_id,
+            academic_year_id: nextYearId,
+            grade_id: grades[0]?.id || '',
+            installment_plan_id: defaultInstId,
+        }));
+        setDiscSimParams((prev) => ({
+            ...prev,
+            branch_id: filters.branch_id,
+            academic_year_id: nextYearId,
+            discount_plan_id: defaultDiscPlanId,
+            selected_rule_ids: [],
+        }));
+    }, [filters.branch_id, setting?.updated_at]);
+
     const toggleRuleFeeType = (currentIds, ftId) => {
         const list = Array.isArray(currentIds) ? currentIds.map(Number) : [];
         return list.includes(Number(ftId)) ? list.filter((id) => id !== Number(ftId)) : [...list, Number(ftId)];
@@ -399,7 +538,7 @@ export default function FinanceSettingsIndex({
     const addBankAccount = () => {
         settingsForm.setData('bank_accounts', [
             ...(settingsForm.data.bank_accounts || []),
-            { bank_name: '', account_name: '', account_number: '', iban: '' },
+            { bank_name: '', account_name: '', account_number: '', iban: '', is_active: true },
         ]);
     };
 
@@ -451,7 +590,7 @@ export default function FinanceSettingsIndex({
             <div className="space-y-5 pb-6">
                 {/* Flash & Validation Banners */}
                 {!dismissedFlash && flash?.success && (
-                    <div className="flex items-start justify-between gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200 shadow-sm">
+                    <div className="flex items-start justify-between gap-3 p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200">
                         <div className="flex items-center gap-2.5 text-sm font-bold">
                             <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span>{flash.success}</span>
@@ -462,7 +601,7 @@ export default function FinanceSettingsIndex({
                     </div>
                 )}
                 {!dismissedFlash && flash?.error && (
-                    <div className="flex items-start justify-between gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200 shadow-sm">
+                    <div className="flex items-start justify-between gap-3 p-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200">
                         <div className="flex items-center gap-2.5 text-sm font-bold">
                             <AlertCircle size={18} className="text-rose-600 dark:text-rose-400 shrink-0" />
                             <span>{flash.error}</span>
@@ -473,14 +612,13 @@ export default function FinanceSettingsIndex({
                     </div>
                 )}
                 {Object.keys(errors || {}).length > 0 && (
-                    <div className="p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200 text-xs font-bold space-y-1">
+                    <div className="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200 text-xs font-bold space-y-1">
                         {Object.values(errors).map((err, i) => <p key={i}>• {err}</p>)}
                     </div>
                 )}
 
                 {/* Hero Header Card */}
-                <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
-                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-emerald-500 via-teal-500 to-indigo-600" />
+                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/70 dark:border-slate-800">
                     <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="space-y-2.5">
                             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -493,7 +631,7 @@ export default function FinanceSettingsIndex({
                             </div>
 
                             <div className="flex items-start sm:items-center gap-3.5">
-                                <div className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-100/70 dark:from-emerald-900/30 dark:to-teal-900/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/50 shadow-sm shrink-0">
+                                <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/25 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800/60 shrink-0">
                                     <Sliders size={24} />
                                 </div>
                                 <div>
@@ -511,7 +649,7 @@ export default function FinanceSettingsIndex({
                             <button
                                 type="button"
                                 onClick={() => setShowCloneModal(true)}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50 text-xs font-bold transition-colors"
+                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:hover:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200/60 dark:border-indigo-800/50 text-xs font-bold transition-colors"
                             >
                                 <Copy size={15} />
                                 نسخ من سنة سابقة
@@ -521,8 +659,8 @@ export default function FinanceSettingsIndex({
                                     <Building2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
                                     <select
                                         value={filters.branch_id || ''}
-                                        onChange={(e) => router.get(route('finance.settings.index'), { branch_id: e.target.value })}
-                                        className="pr-9 pl-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                                        onChange={(e) => router.get(route('finance.settings.index'), { branch_id: e.target.value, tab })}
+                                        className="pr-9 pl-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                                     >
                                         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
                                     </select>
@@ -542,8 +680,8 @@ export default function FinanceSettingsIndex({
                             <button
                                 key={s.key}
                                 type="button"
-                                onClick={() => setTab(s.key)}
-                                className="flex items-center justify-between px-3.5 py-2.5 rounded-xl border border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 transition-colors"
+                                onClick={() => switchTab(s.key)}
+                                className="flex items-center justify-between px-3.5 py-2.5 rounded-md border border-slate-100 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 transition-colors"
                             >
                                 <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300">{s.label}</span>
                                 <span className={`px-2 py-0.5 rounded-lg text-xs font-extrabold tabular-nums ${s.cls}`}>{s.count}</span>
@@ -554,7 +692,7 @@ export default function FinanceSettingsIndex({
 
                 {/* Segmented Tabs Bar */}
                 <div className="overflow-x-auto pb-1">
-                    <div className="inline-flex p-1.5 rounded-2xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60 gap-1 min-w-max">
+                    <div className="inline-flex p-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700/60 gap-1 min-w-max">
                         {TABS.map((t) => {
                             const active = tab === t.key;
                             const count = tabCount[t.key];
@@ -562,10 +700,10 @@ export default function FinanceSettingsIndex({
                                 <button
                                     key={t.key}
                                     type="button"
-                                    onClick={() => setTab(t.key)}
-                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
+                                    onClick={() => switchTab(t.key)}
+                                    className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-md text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
                                         active
-                                            ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm'
+                                            ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400'
                                             : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                                     }`}
                                 >
@@ -710,7 +848,7 @@ export default function FinanceSettingsIndex({
                                 <label className={labelCls}>أيام إرسال التذكير قبل تاريخ استحقاق القسط:</label>
                                 <div className="flex flex-wrap items-center gap-2">
                                     {(settingsForm.data.reminder_days_before || []).map((day) => (
-                                        <span key={day} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-bold tabular-nums">
+                                        <span key={day} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-amber-50 dark:bg-amber-900/25 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-300 text-xs font-bold tabular-nums">
                                             قبل {day} يوم
                                             <button type="button" onClick={() => removeReminderDay(day)} className="text-amber-600 hover:text-rose-600 transition-colors">
                                                 <X size={12} />
@@ -726,9 +864,9 @@ export default function FinanceSettingsIndex({
                                             value={newReminderDay}
                                             onChange={(e) => setNewReminderDay(e.target.value)}
                                             onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addReminderDay())}
-                                            className="w-24 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs"
+                                            className="w-24 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-xs"
                                         />
-                                        <button type="button" onClick={addReminderDay} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-700 dark:bg-slate-800 dark:text-slate-200 text-xs font-bold transition-colors">
+                                        <button type="button" onClick={addReminderDay} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-700 dark:bg-slate-800 dark:text-slate-200 text-xs font-bold transition-colors">
                                             <Plus size={13} /> إضافة
                                         </button>
                                     </div>
@@ -741,33 +879,45 @@ export default function FinanceSettingsIndex({
                             <SectionHeader
                                 icon={Landmark}
                                 tone="emerald"
-                                title="الحسابات البنكية وملاحظات الفاتورة"
-                                subtitle="تظهر في إيصالات التحويل وتذييل الفواتير المطبوعة"
+                                title="البنوك والحسابات البنكية المعتمدة"
+                                subtitle="تظهر أسماء البنوك المفعّلة تلقائياً كقائمة منسدلة عند اختيار «تحويل بنكي» أو «شيك» في التحصيل وبوابة ولي الأمر"
                                 action={
-                                    <button type="button" onClick={addBankAccount} className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition-colors">
-                                        <Plus size={14} /> إضافة حساب بنكي
+                                    <button type="button" onClick={addBankAccount} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold transition-colors">
+                                        <Plus size={14} /> إضافة بنك / حساب
                                     </button>
                                 }
                             />
                             {settingsForm.data.bank_accounts.length === 0 ? (
-                                <div className="text-center py-6 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">
-                                    لا توجد حسابات بنكية مضافة بعد — اضغط "إضافة حساب بنكي" للبدء.
+                                <div className="text-center py-6 rounded-lg border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-400">
+                                    لا توجد بنوك أو حسابات بنكية مضافة بعد — اضغط «إضافة بنك / حساب» للبدء.
                                 </div>
                             ) : (
                                 <div className="space-y-2.5">
-                                    {settingsForm.data.bank_accounts.map((acc, idx) => (
-                                        <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
-                                            <input placeholder="اسم البنك" value={acc.bank_name || ''} onChange={(e) => updateBankAccount(idx, 'bank_name', e.target.value)} className={`${inputCls} md:col-span-3`} />
-                                            <input placeholder="اسم صاحب الحساب" value={acc.account_name || ''} onChange={(e) => updateBankAccount(idx, 'account_name', e.target.value)} className={`${inputCls} md:col-span-3`} />
-                                            <input placeholder="رقم الحساب" value={acc.account_number || ''} onChange={(e) => updateBankAccount(idx, 'account_number', e.target.value)} className={`${inputCls} md:col-span-2 font-mono`} />
-                                            <input placeholder="IBAN (اختياري)" value={acc.iban || ''} onChange={(e) => updateBankAccount(idx, 'iban', e.target.value)} className={`${inputCls} md:col-span-3 font-mono`} />
-                                            <div className="md:col-span-1 flex justify-end">
-                                                <button type="button" onClick={() => removeBankAccount(idx)} className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-xl transition-colors" title="حذف الحساب">
-                                                    <Trash2 size={16} />
-                                                </button>
+                                    {settingsForm.data.bank_accounts.map((acc, idx) => {
+                                        const isActive = acc.is_active !== false;
+                                        return (
+                                            <div key={idx} className={`grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center p-3 rounded-lg border transition-colors ${isActive ? 'bg-slate-50/70 dark:bg-slate-800/40 border-slate-200 dark:border-slate-700/80' : 'bg-slate-100/70 dark:bg-slate-900 border-slate-200/60 dark:border-slate-800 opacity-70'}`}>
+                                                <input required placeholder="اسم البنك *" value={acc.bank_name || ''} onChange={(e) => updateBankAccount(idx, 'bank_name', e.target.value)} className={`${inputCls} md:col-span-3 !rounded-md`} />
+                                                <input placeholder="اسم صاحب الحساب (اختياري)" value={acc.account_name || ''} onChange={(e) => updateBankAccount(idx, 'account_name', e.target.value)} className={`${inputCls} md:col-span-3 !rounded-md`} />
+                                                <input placeholder="رقم الحساب (اختياري)" value={acc.account_number || ''} onChange={(e) => updateBankAccount(idx, 'account_number', e.target.value)} className={`${inputCls} md:col-span-2 font-mono !rounded-md`} />
+                                                <input placeholder="IBAN (اختياري)" value={acc.iban || ''} onChange={(e) => updateBankAccount(idx, 'iban', e.target.value)} className={`${inputCls} md:col-span-2 font-mono !rounded-md`} />
+                                                <div className="md:col-span-2 flex items-center justify-end gap-2">
+                                                    <label className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600 dark:text-slate-300 cursor-pointer whitespace-nowrap" title="إظهار البنك في القوائم المنسدلة">
+                                                        <input
+                                                            type="checkbox"
+                                                            className="rounded text-emerald-600"
+                                                            checked={isActive}
+                                                            onChange={(e) => updateBankAccount(idx, 'is_active', e.target.checked)}
+                                                        />
+                                                        مفعّل
+                                                    </label>
+                                                    <button type="button" onClick={() => removeBankAccount(idx)} className="p-1.5 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-md transition-colors" title="حذف البنك">
+                                                        <Trash2 size={15} />
+                                                    </button>
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             )}
                             <div>
@@ -777,14 +927,14 @@ export default function FinanceSettingsIndex({
                         </div>
 
                         {/* Sticky Save Bar */}
-                        <div className="sticky bottom-3 z-20 flex items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-slate-200/80 dark:border-slate-700/80 shadow-lg">
+                        <div className="sticky bottom-3 z-20 flex items-center justify-between gap-3 px-5 py-3.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                                 تأكد من حفظ التغييرات لتطبيقها على جميع العمليات المالية في هذا الفرع.
                             </span>
                             <button
                                 type="submit"
                                 disabled={settingsForm.processing}
-                                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm disabled:opacity-50 shrink-0 transition-colors"
+                                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm disabled:opacity-50 shrink-0 transition-colors"
                             >
                                 {settingsForm.processing ? <RefreshCw size={16} className="animate-spin" /> : <Save size={16} />}
                                 حفظ جميع الإعدادات
@@ -851,7 +1001,7 @@ export default function FinanceSettingsIndex({
                                     <label className={chipCheckCls}><input type="checkbox" className="rounded text-indigo-600" checked={feeTypeForm.data.is_refundable} onChange={(e) => feeTypeForm.setData('is_refundable', e.target.checked)} /> قابل للاسترداد</label>
                                     <label className={chipCheckCls}><input type="checkbox" className="rounded text-amber-600" checked={feeTypeForm.data.is_taxable} onChange={(e) => feeTypeForm.setData('is_taxable', e.target.checked)} /> خاضع للضريبة</label>
                                 </div>
-                                <button type="submit" disabled={feeTypeForm.processing} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">
+                                <button type="submit" disabled={feeTypeForm.processing} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">
                                     <Plus size={16} /> إضافة بند رسم
                                 </button>
                             </div>
@@ -880,14 +1030,14 @@ export default function FinanceSettingsIndex({
                                                 </td>
                                                 <td className="px-4 py-3.5 text-xs font-semibold text-slate-600 dark:text-slate-300">{FREQ_LABELS[ft.billing_frequency] || ft.billing_frequency}</td>
                                                 <td className="px-4 py-3.5 text-xs">
-                                                    <span className="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold">{SCOPE_LABELS[ft.student_scope] || ft.student_scope}</span>
+                                                    <span className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold">{SCOPE_LABELS[ft.student_scope] || ft.student_scope}</span>
                                                 </td>
                                                 <td className="px-4 py-3.5">
                                                     <div className="flex flex-wrap gap-1 text-[10px] font-bold">
-                                                        {ft.is_mandatory && <span className="px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">إلزامي</span>}
-                                                        {ft.is_discountable ? <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">قابل للخصم</span> : <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800">لا يُخصم</span>}
-                                                        {ft.is_refundable ? <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">مسترد</span> : <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">غير مسترد</span>}
-                                                        {ft.is_taxable && <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">ضريبي</span>}
+                                                        {ft.is_mandatory && <span className="px-2 py-0.5 rounded bg-sky-50 text-sky-700 dark:bg-sky-900/30 dark:text-sky-300">إلزامي</span>}
+                                                        {ft.is_discountable ? <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">قابل للخصم</span> : <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-500 dark:bg-slate-800">لا يُخصم</span>}
+                                                        {ft.is_refundable ? <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">مسترد</span> : <span className="px-2 py-0.5 rounded bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">غير مسترد</span>}
+                                                        {ft.is_taxable && <span className="px-2 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">ضريبي</span>}
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-3.5">
@@ -895,7 +1045,7 @@ export default function FinanceSettingsIndex({
                                                         <button type="button" onClick={() => setEditingFeeType({ ...ft })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-colors">
                                                             <Pencil size={12} /> تعديل
                                                         </button>
-                                                        <button type="button" onClick={() => router.delete(route('finance.fee-types.destroy', ft.id))} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 text-xs font-bold transition-colors">
+                                                        <button type="button" onClick={() => setConfirmDelete({ title: 'حذف بند الرسم', message: `هل أنت متأكد من حذف بند الرسم «${ft.name}»؟`, url: route('finance.fee-types.destroy', ft.id) })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-rose-50 hover:bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-300 text-xs font-semibold transition-colors">
                                                             <Trash2 size={12} /> حذف
                                                         </button>
                                                     </div>
@@ -914,20 +1064,20 @@ export default function FinanceSettingsIndex({
                     <div className="space-y-4">
                         <div className={`${cardCls} p-4 flex flex-wrap items-center justify-between gap-3`}>
                             <div className="flex flex-wrap items-center gap-2.5">
-                                <select value={matrixYearId} onChange={(e) => loadMatrixForYear(e.target.value)} className="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500/20">
+                                <select value={matrixYearId} onChange={(e) => loadMatrixForYear(e.target.value)} className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500/20">
                                     {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
                                 </select>
-                                <div className="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60">
-                                    <button type="button" onClick={() => setMatrixViewMode('matrix')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${matrixViewMode === 'matrix' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-500'}`}>عرض المصفوفة</button>
-                                    <button type="button" onClick={() => setMatrixViewMode('list')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${matrixViewMode === 'list' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400 shadow-sm' : 'text-slate-500'}`}>عرض القائمة</button>
+                                <div className="inline-flex p-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60">
+                                    <button type="button" onClick={() => setMatrixViewMode('matrix')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${matrixViewMode === 'matrix' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400' : 'text-slate-500'}`}>عرض المصفوفة</button>
+                                    <button type="button" onClick={() => setMatrixViewMode('list')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${matrixViewMode === 'list' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400' : 'text-slate-500'}`}>عرض القائمة</button>
                                 </div>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a href={`${route('finance.fee-plans.guide.pdf')}?branch_id=${filters.branch_id}&academic_year_id=${matrixYearId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 hover:opacity-90 text-white text-xs font-bold shadow-sm">
+                                <a href={`${route('finance.fee-plans.guide.pdf')}?branch_id=${filters.branch_id}&academic_year_id=${matrixYearId}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 dark:bg-slate-700 hover:opacity-90 text-white text-xs font-bold">
                                     <Printer size={14} /> طباعة دليل الرسوم PDF
                                 </a>
                                 {matrixViewMode === 'matrix' && (
-                                    <button type="button" onClick={handleSaveMatrix} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors">
+                                    <button type="button" onClick={handleSaveMatrix} className="inline-flex items-center gap-1.5 px-5 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors">
                                         <Save size={14} /> حفظ المصفوفة بالكامل
                                     </button>
                                 )}
@@ -993,7 +1143,7 @@ export default function FinanceSettingsIndex({
                                     <div><label className={labelCls}>الصف</label><select value={structureForm.data.grade_id} onChange={(e) => structureForm.setData('grade_id', e.target.value)} className={inputCls}><option value="">كل الصفوف</option>{grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
                                     <div><label className={labelCls}>المبلغ</label><input type="number" step="0.01" required placeholder="0.00" value={structureForm.data.amount} onChange={(e) => structureForm.setData('amount', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
                                     <label className={`${chipCheckCls} py-2.5 justify-center`}><input type="checkbox" className="rounded" checked={structureForm.data.applies_only_to_transport_subscribers} onChange={(e) => structureForm.setData('applies_only_to_transport_subscribers', e.target.checked)} /> للنقل فقط</label>
-                                    <button type="submit" className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">إضافة تسعيرة</button>
+                                    <button type="submit" className="px-4 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">إضافة تسعيرة</button>
                                 </form>
 
                                 <div className={`${cardCls} overflow-hidden`}>
@@ -1012,7 +1162,7 @@ export default function FinanceSettingsIndex({
                                                         <td className="px-4 py-3">
                                                             <div className="flex items-center justify-center gap-2">
                                                                 <button type="button" onClick={() => setEditingStructure({ ...fs })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 text-xs font-bold"><Pencil size={12} /> تعديل</button>
-                                                                <button type="button" onClick={() => router.delete(route('finance.fee-structures.destroy', fs.id))} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 text-xs font-bold"><Trash2 size={12} /> حذف</button>
+                                                                <button type="button" onClick={() => setConfirmDelete({ title: 'حذف تسعيرة الرسم', message: `هل أنت متأكد من حذف تسعيرة «${fs.fee_type?.name || ''}» للصف «${fs.grade?.name || fs.section?.name || 'جميع الصفوف'}»؟`, url: route('finance.fee-structures.destroy', fs.id) })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 text-xs font-semibold"><Trash2 size={12} /> حذف</button>
                                                             </div>
                                                         </td>
                                                     </tr>
@@ -1046,14 +1196,14 @@ export default function FinanceSettingsIndex({
                                                 {feeTypes.map((ft) => <option key={ft.id} value={ft.id}>{ft.name}</option>)}
                                             </select>
                                             <input required type="number" step="0.01" placeholder="المبلغ" value={item.amount} onChange={(e) => { const items = [...feePlanForm.data.items]; items[idx] = { ...items[idx], amount: e.target.value }; feePlanForm.setData('items', items); }} className={`${inputCls} col-span-4 text-xs tabular-nums`} />
-                                            <button type="button" onClick={() => feePlanForm.setData('items', feePlanForm.data.items.filter((_, i) => i !== idx))} className="col-span-2 flex justify-center p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-xl"><Trash2 size={15} /></button>
+                                            <button type="button" onClick={() => feePlanForm.setData('items', feePlanForm.data.items.filter((_, i) => i !== idx))} className="col-span-2 flex justify-center p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-md"><Trash2 size={15} /></button>
                                         </div>
                                     ))}
-                                    <button type="button" onClick={() => feePlanForm.setData('items', [...feePlanForm.data.items, { fee_type_id: feeTypes[0]?.id || '', amount: '', is_optional: false }])} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold transition-colors">
+                                    <button type="button" onClick={() => feePlanForm.setData('items', [...feePlanForm.data.items, { fee_type_id: feeTypes[0]?.id || '', amount: '', is_optional: false }])} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold transition-colors">
                                         <Plus size={13} /> إضافة بند
                                     </button>
                                 </div>
-                                <button type="submit" disabled={feePlanForm.processing} className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">
+                                <button type="submit" disabled={feePlanForm.processing} className="w-full py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">
                                     حفظ خطة الرسوم
                                 </button>
                             </form>
@@ -1066,7 +1216,7 @@ export default function FinanceSettingsIndex({
                                                 <p className="font-extrabold text-sm text-slate-900 dark:text-white">{fp.name}</p>
                                                 <p className="text-[11px] text-slate-500 mt-0.5">{fp.academic_year?.name} • {fp.grade?.name || 'كل الصفوف'} • {fp.default_installment_plan?.name || 'دفعة واحدة'}</p>
                                             </div>
-                                            <button type="button" onClick={() => router.delete(route('finance.fee-plans.destroy', fp.id))} className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30"><Trash2 size={14} /></button>
+                                            <button type="button" onClick={() => setConfirmDelete({ title: 'حذف خطة الرسوم', message: `هل أنت متأكد من حذف خطة الرسوم «${fp.name}»؟`, url: route('finance.fee-plans.destroy', fp.id) })} className="p-1.5 rounded-md text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30"><Trash2 size={14} /></button>
                                         </div>
                                         <div className="flex flex-wrap gap-1.5 text-[11px]">
                                             {(fp.items || []).map((it) => (
@@ -1095,22 +1245,29 @@ export default function FinanceSettingsIndex({
                                 <label className={chipCheckCls}><input type="checkbox" className="rounded text-indigo-600" checked={simParams.has_siblings} onChange={(e) => setSimParams({ ...simParams, has_siblings: e.target.checked })} /> لديه إخوة</label>
                                 <label className={chipCheckCls}><input type="checkbox" className="rounded text-indigo-600" checked={simParams.is_tax_exempt} onChange={(e) => setSimParams({ ...simParams, is_tax_exempt: e.target.checked })} /> معفى من الضريبة</label>
                             </div>
-                            <button type="button" onClick={runSimulator} disabled={simLoading} className="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm disabled:opacity-60 transition-colors">
+                            <button type="button" onClick={runSimulator} disabled={simLoading} className="w-full inline-flex items-center justify-center gap-2 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm disabled:opacity-60 transition-colors">
                                 {simLoading ? <RefreshCw size={15} className="animate-spin" /> : <Calculator size={15} />}
                                 {simLoading ? 'جارٍ الحساب...' : 'معاينة الفاتورة والأقساط'}
                             </button>
+
+                            {simError && (
+                                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
+                                    <AlertCircle size={14} className="shrink-0" />
+                                    <span>{simError}</span>
+                                </div>
+                            )}
 
                             {simResult && (
                                 <div className="border-t border-slate-100 dark:border-slate-800 pt-4 space-y-3 text-xs">
                                     <div className="space-y-1.5">
                                         {simResult.items.map((it, idx) => (
-                                            <div key={idx} className="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/70">
+                                            <div key={idx} className="flex justify-between items-center p-2.5 rounded-md bg-slate-50 dark:bg-slate-800/70">
                                                 <span className="font-semibold text-slate-700 dark:text-slate-200">{it.name} {!it.is_discountable && <em className="text-[10px] text-slate-400 not-italic">(لا يُخصم)</em>}</span>
                                                 <span className="font-extrabold tabular-nums">{Number(it.line_total).toLocaleString('en-US')} {simResult.currency_symbol}</span>
                                             </div>
                                         ))}
                                     </div>
-                                    <div className="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 space-y-1.5">
+                                    <div className="p-4 rounded-md bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60 space-y-1.5">
                                         <div className="flex justify-between text-slate-600 dark:text-slate-300"><span>المجموع الفرعي:</span><span className="tabular-nums font-bold">{Number(simResult.subtotal).toLocaleString('en-US')}</span></div>
                                         <div className="flex justify-between text-slate-600 dark:text-slate-300"><span>الجزء القابل للخصم:</span><span className="tabular-nums font-bold">{Number(simResult.discountable_subtotal).toLocaleString('en-US')}</span></div>
                                         <div className="flex justify-between text-rose-600 dark:text-rose-400"><span>خصم الإخوة:</span><span className="tabular-nums font-bold">-{Number(simResult.sibling_discount).toLocaleString('en-US')}</span></div>
@@ -1156,22 +1313,22 @@ export default function FinanceSettingsIndex({
                             </div>
                             <div className="space-y-2">
                                 {planForm.data.items.map((item, idx) => (
-                                    <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
-                                        <span className="hidden md:flex col-span-1 justify-center items-center w-6 h-6 rounded-full bg-white dark:bg-slate-800 text-[11px] font-extrabold text-slate-500 border border-slate-200 dark:border-slate-700">{idx + 1}</span>
+                                    <div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center p-2.5 rounded-md bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200/60 dark:border-slate-700/60">
+                                        <span className="hidden md:flex col-span-1 justify-center items-center w-6 h-6 rounded bg-white dark:bg-slate-800 text-[11px] font-extrabold text-slate-500 border border-slate-200 dark:border-slate-700">{idx + 1}</span>
                                         <input required placeholder="اسم القسط" value={item.title} onChange={(e) => updatePlanItem(idx, 'title', e.target.value)} className={`${inputCls} md:col-span-5`} />
                                         <input required type="number" step="0.01" placeholder="النسبة %" value={item.percentage} onChange={(e) => updatePlanItem(idx, 'percentage', e.target.value)} className={`${inputCls} md:col-span-2 tabular-nums`} />
                                         <input type="date" value={item.due_date || ''} onChange={(e) => updatePlanItem(idx, 'due_date', e.target.value)} className={`${inputCls} md:col-span-3`} />
                                         <div className="md:col-span-1 flex justify-end">
-                                            <button type="button" onClick={() => planForm.setData('items', planForm.data.items.filter((_, i) => i !== idx))} className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-xl"><Trash2 size={15} /></button>
+                                            <button type="button" onClick={() => planForm.setData('items', planForm.data.items.filter((_, i) => i !== idx))} className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-md"><Trash2 size={15} /></button>
                                         </div>
                                     </div>
                                 ))}
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <button type="button" onClick={addPlanItem} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold transition-colors"><Plus size={13} /> إضافة قسط</button>
+                                    <button type="button" onClick={addPlanItem} className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-xs font-bold transition-colors"><Plus size={13} /> إضافة قسط</button>
                                     <div className="flex items-center gap-2">
-                                        <div className="w-28 h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                        <div className="w-28 h-2 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                             <div className={`h-full transition-all ${planPctValid ? 'bg-emerald-500' : 'bg-rose-500'}`} style={{ width: `${Math.min(100, Math.max(0, planPctTotal))}%` }} />
                                         </div>
                                         <span className={`text-xs font-extrabold tabular-nums ${planPctValid ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
@@ -1179,7 +1336,7 @@ export default function FinanceSettingsIndex({
                                         </span>
                                     </div>
                                 </div>
-                                <button type="submit" disabled={planForm.processing} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">
+                                <button type="submit" disabled={planForm.processing} className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">
                                     <Save size={15} /> حفظ خطة التقسيط
                                 </button>
                             </div>
@@ -1192,18 +1349,18 @@ export default function FinanceSettingsIndex({
                                         <div>
                                             <div className="flex items-center gap-2">
                                                 <p className="font-extrabold text-slate-900 dark:text-white">{plan.name}</p>
-                                                {plan.is_default && <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">افتراضية</span>}
+                                                {plan.is_default && <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded font-bold">افتراضية</span>}
                                             </div>
                                             <p className="text-xs text-slate-500 mt-0.5">{plan.academic_year?.name}</p>
                                         </div>
                                         <div className="flex items-center gap-1.5">
                                             <button type="button" onClick={() => setEditingPlan({ ...plan, items: (plan.items || []).map((i) => ({ title: i.title, percentage: i.percentage, due_date: i.due_date ? String(i.due_date).slice(0, 10) : '' })) })} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 text-xs font-bold">تعديل</button>
-                                            <button type="button" onClick={() => router.delete(route('finance.installment-plans.destroy', plan.id))} className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 text-xs font-bold">حذف</button>
+                                            <button type="button" onClick={() => setConfirmDelete({ title: 'حذف خطة التقسيط', message: `هل أنت متأكد من حذف خطة التقسيط «${plan.name}»؟`, url: route('finance.installment-plans.destroy', plan.id) })} className="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 text-xs font-semibold">حذف</button>
                                         </div>
                                     </div>
                                     <div className="space-y-1.5 text-xs">
                                         {(plan.items || []).map((i) => (
-                                            <div key={i.id} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                                            <div key={i.id} className="flex items-center justify-between p-2.5 rounded-md bg-slate-50 dark:bg-slate-800/60">
                                                 <span className="font-bold text-slate-700 dark:text-slate-200">{i.installment_number}. {i.title}</span>
                                                 <div className="flex items-center gap-2">
                                                     <span className="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-extrabold tabular-nums">{i.percentage}%</span>
@@ -1232,7 +1389,7 @@ export default function FinanceSettingsIndex({
                                     href={route('finance.discount-plans.policy.pdf', { branch_id: filters.branch_id, academic_year_id: activeYearId })}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold hover:opacity-90 shadow-sm"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 dark:bg-slate-700 text-white text-xs font-bold hover:opacity-90"
                                 >
                                     <Printer size={14} /> طباعة لائحة التخفيضات PDF
                                 </a>
@@ -1298,14 +1455,14 @@ export default function FinanceSettingsIndex({
                                 </div>
 
                                 {discountForm.data.rule_kind === 'sibling' && (
-                                    <div className="p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-900/20 border border-indigo-200/70 dark:border-indigo-800/60 space-y-2.5">
+                                    <div className="p-4 rounded-md bg-indigo-50/70 dark:bg-indigo-900/20 border border-indigo-200/70 dark:border-indigo-800/60 space-y-2.5">
                                         <div className="flex items-center justify-between">
                                             <span className="text-xs font-extrabold text-indigo-700 dark:text-indigo-300">شرائح خصم الإخوة التصاعدية</span>
                                             <button type="button" onClick={() => discountForm.setData('sibling_tiers', [...discountForm.data.sibling_tiers, { rank: (discountForm.data.sibling_tiers.length + 2), value: 10 }])} className="text-xs font-bold text-indigo-600 hover:underline">+ إضافة شريحة</button>
                                         </div>
                                         <div className="flex flex-wrap gap-2">
                                             {discountForm.data.sibling_tiers.map((tier, idx) => (
-                                                <div key={idx} className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-indigo-200/60 dark:border-slate-700 text-xs">
+                                                <div key={idx} className="inline-flex items-center gap-1.5 bg-white dark:bg-slate-800 px-3 py-1.5 rounded-md border border-indigo-200/60 dark:border-slate-700 text-xs">
                                                     <span className="font-semibold">الأخ رقم</span>
                                                     <input type="number" min={2} max={10} value={tier.rank} onChange={(e) => { const next = [...discountForm.data.sibling_tiers]; next[idx] = { ...next[idx], rank: Number(e.target.value) }; discountForm.setData('sibling_tiers', next); }} className="w-12 rounded-lg border border-slate-200 dark:border-slate-600 px-1 py-0.5 text-center tabular-nums" />
                                                     <span className="font-semibold">القيمة:</span>
@@ -1318,7 +1475,7 @@ export default function FinanceSettingsIndex({
                                 )}
 
                                 <div className="flex justify-end">
-                                    <button type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition-colors">
+                                    <button type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">
                                         <Plus size={15} /> إضافة بند التخفيض
                                     </button>
                                 </div>
@@ -1352,15 +1509,15 @@ export default function FinanceSettingsIndex({
                                                     </td>
                                                     <td className="px-4 py-3.5 text-[10px]">
                                                         <div className="flex flex-wrap gap-1 font-bold">
-                                                            <span className={`px-2 py-0.5 rounded-full ${dr.auto_apply ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/35 dark:text-sky-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{dr.auto_apply ? 'تلقائي' : 'يدوي'}</span>
-                                                            <span className={`px-2 py-0.5 rounded-full ${dr.is_stackable ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/35 dark:text-indigo-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{dr.is_stackable ? 'تراكمي' : 'منفرد'}</span>
-                                                            <span className={`px-2 py-0.5 rounded-full ${dr.requires_approval ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/35 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/35 dark:text-emerald-300'}`}>{dr.requires_approval ? 'باعتماد' : 'مباشر'}</span>
+                                                            <span className={`px-2 py-0.5 rounded ${dr.auto_apply ? 'bg-sky-100 text-sky-700 dark:bg-sky-900/35 dark:text-sky-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{dr.auto_apply ? 'تلقائي' : 'يدوي'}</span>
+                                                            <span className={`px-2 py-0.5 rounded ${dr.is_stackable ? 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/35 dark:text-indigo-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}`}>{dr.is_stackable ? 'تراكمي' : 'منفرد'}</span>
+                                                            <span className={`px-2 py-0.5 rounded ${dr.requires_approval ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/35 dark:text-amber-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/35 dark:text-emerald-300'}`}>{dr.requires_approval ? 'باعتماد' : 'مباشر'}</span>
                                                         </div>
                                                     </td>
                                                     <td className="px-4 py-3.5">
                                                         <div className="flex items-center justify-center gap-2">
                                                             <button type="button" onClick={() => setEditingDiscount({ ...dr, valid_from: dr.valid_from ? String(dr.valid_from).slice(0, 10) : '', valid_until: dr.valid_until ? String(dr.valid_until).slice(0, 10) : '', applicable_fee_type_ids: dr.applicable_fee_type_ids || [], sibling_tiers: dr.sibling_tiers || [] })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300 text-xs font-bold"><Pencil size={12} /> تعديل</button>
-                                                            <button type="button" onClick={() => router.delete(route('finance.discount-rules.destroy', dr.id))} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 text-xs font-bold"><Trash2 size={12} /> حذف</button>
+                                                            <button type="button" onClick={() => setConfirmDelete({ title: 'حذف بند التخفيض', message: `هل أنت متأكد من حذف بند التخفيض «${dr.name}»؟`, url: route('finance.discount-rules.destroy', dr.id) })} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300 text-xs font-semibold"><Trash2 size={12} /> حذف</button>
                                                         </div>
                                                     </td>
                                                 </tr>
@@ -1401,7 +1558,7 @@ export default function FinanceSettingsIndex({
                                         {discountRules.filter((dr) => dr.is_active).map((dr) => {
                                             const attached = (discountPlanForm.data.rules || []).find((r) => Number(r.discount_rule_id) === Number(dr.id));
                                             return (
-                                                <div key={dr.id} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-xs">
+                                                <div key={dr.id} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-xs">
                                                     <input type="checkbox" className="rounded text-indigo-600" checked={Boolean(attached)} onChange={() => togglePlanRule(discountPlanForm.data, (next) => discountPlanForm.setData(next), dr.id)} />
                                                     <span className="font-semibold">{dr.name}</span>
                                                     {attached && (
@@ -1415,7 +1572,7 @@ export default function FinanceSettingsIndex({
 
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <label className={chipCheckCls}><input type="checkbox" className="rounded text-indigo-600" checked={discountPlanForm.data.is_default} onChange={(e) => discountPlanForm.setData('is_default', e.target.checked)} /> جعلها الخطة الافتراضية للسنة</label>
-                                    <button type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition-colors">
+                                    <button type="submit" className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors">
                                         <Plus size={15} /> إنشاء خطة التخفيضات
                                     </button>
                                 </div>
@@ -1431,13 +1588,13 @@ export default function FinanceSettingsIndex({
                                                 <div>
                                                     <div className="flex items-center gap-2">
                                                         <p className="font-extrabold text-slate-900 dark:text-white">{dp.name}</p>
-                                                        {dp.is_default && <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded-full font-bold">افتراضية</span>}
+                                                        {dp.is_default && <span className="text-[10px] bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 rounded font-bold">افتراضية</span>}
                                                     </div>
                                                     <p className="text-xs text-slate-500 mt-0.5">{dp.academic_year?.name} • {stackLabel}</p>
                                                 </div>
                                                 <div className="flex gap-1.5 text-xs font-bold">
                                                     <button type="button" onClick={() => setEditingDiscountPlan({ ...dp, rules: (dp.plan_rules || []).map((pr) => ({ discount_rule_id: pr.discount_rule_id, override_value: pr.override_value ?? '', sort_order: pr.sort_order ?? 0 })) })} className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-900/30 dark:text-indigo-300">تعديل</button>
-                                                    <button type="button" onClick={() => router.delete(route('finance.discount-plans.destroy', dp.id))} className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">حذف</button>
+                                                    <button type="button" onClick={() => setConfirmDelete({ title: 'حذف خطة التخفيضات', message: `هل أنت متأكد من حذف خطة التخفيضات «${dp.name}»؟`, url: route('finance.discount-plans.destroy', dp.id) })} className="px-2.5 py-1 rounded-md bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">حذف</button>
                                                 </div>
                                             </div>
                                             <div className="flex flex-wrap gap-1.5 text-[11px]">
@@ -1453,8 +1610,8 @@ export default function FinanceSettingsIndex({
                                                         <span className="tabular-nums">استهلاك الميزانية: {Number(usage.approved_used || 0).toLocaleString()} / {Number(usage.budget_cap).toLocaleString()} {symbol}</span>
                                                         <span className={usage.is_exceeded ? 'text-rose-600' : 'text-emerald-600'}>{usage.usage_percent}%</span>
                                                     </div>
-                                                    <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                                                        <div className={`h-full rounded-full ${usage.is_exceeded ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, usage.usage_percent || 0)}%` }} />
+                                                    <div className="h-2 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                                        <div className={`h-full rounded ${usage.is_exceeded ? 'bg-rose-500' : 'bg-emerald-500'}`} style={{ width: `${Math.min(100, usage.usage_percent || 0)}%` }} />
                                                     </div>
                                                 </div>
                                             )}
@@ -1472,11 +1629,17 @@ export default function FinanceSettingsIndex({
                                 <div><label className={labelCls}>مبلغ الرسوم</label><input type="number" min={0} value={discSimParams.tuition_amount} onChange={(e) => setDiscSimParams({ ...discSimParams, tuition_amount: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
                                 <div><label className={labelCls}>ترتيب الأخ</label><select value={discSimParams.sibling_rank} onChange={(e) => setDiscSimParams({ ...discSimParams, sibling_rank: e.target.value })} className={inputCls}>{[1, 2, 3, 4, 5].map((r) => <option key={r} value={r}>ترتيب الأخ: {r}</option>)}</select></div>
                                 <div><label className={labelCls}>تاريخ الحساب</label><input type="date" value={discSimParams.as_of_date} onChange={(e) => setDiscSimParams({ ...discSimParams, as_of_date: e.target.value })} className={inputCls} /></div>
-                                <button type="button" onClick={runDiscountSimulator} disabled={discSimLoading} className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-slate-700 hover:opacity-90 text-white font-bold text-sm disabled:opacity-60">
+                                <button type="button" onClick={runDiscountSimulator} disabled={discSimLoading} className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-semibold text-sm disabled:opacity-60">
                                     {discSimLoading ? <RefreshCw size={15} className="animate-spin" /> : <Calculator size={15} />}
                                     احسب التخفيض
                                 </button>
                             </div>
+                            {discSimError && (
+                                <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium flex items-center gap-2">
+                                    <AlertCircle size={14} className="shrink-0" />
+                                    <span>{discSimError}</span>
+                                </div>
+                            )}
                             <div className="flex flex-wrap gap-2 items-center">
                                 <span className="text-[11px] font-bold text-slate-500">إضافة بنود أخرى للاختبار:</span>
                                 {discountRules.filter((dr) => dr.is_active).map((dr) => (
@@ -1497,7 +1660,7 @@ export default function FinanceSettingsIndex({
                                 ))}
                             </div>
                             {discSimResult && (
-                                <div className="p-4 rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+                                <div className="p-4 rounded-lg bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/80 dark:border-emerald-800/60 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
                                     <div><div className="text-[11px] font-bold text-slate-500">الإجمالي قبل الخصم</div><div className="font-extrabold text-slate-900 dark:text-white mt-0.5 tabular-nums">{Number(discSimResult.gross_total).toLocaleString()} {symbol}</div></div>
                                     <div><div className="text-[11px] font-bold text-slate-500">إجمالي الخصم ({STACK_LABELS[discSimResult.stacking_policy] || discSimResult.stacking_policy})</div><div className="font-extrabold text-sky-700 dark:text-sky-400 mt-0.5 tabular-nums">{Number(discSimResult.total_discount).toLocaleString()} {symbol} {discSimResult.cap_applied && <span className="text-[10px] text-amber-600">(مقصوص عند السقف)</span>}</div></div>
                                     <div><div className="text-[11px] font-bold text-slate-500">الصافي بعد الخصم</div><div className="font-extrabold text-emerald-700 dark:text-emerald-400 text-base mt-0.5 tabular-nums">{Number(discSimResult.net_total).toLocaleString()} {symbol}</div></div>
@@ -1528,14 +1691,19 @@ export default function FinanceSettingsIndex({
                             <label className={labelCls}>نسبة تعديل الأسعار % (0 للنسخ المطابق، أو 10 لزيادة 10%)</label>
                             <input type="number" step="0.01" value={cloneForm.data.percent_adjustment} onChange={(e) => cloneForm.setData('percent_adjustment', e.target.value)} className={`${inputCls} tabular-nums`} />
                         </div>
-                        <button type="submit" disabled={cloneForm.processing} className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors">تنفيذ النسخ الآن</button>
+                        <button type="submit" disabled={cloneForm.processing} className="w-full py-2.5 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors">تنفيذ النسخ الآن</button>
                     </form>
                 </ModalShell>
             )}
 
             {editingFeeType && (
-                <ModalShell title="تعديل بند الرسم" subtitle={editingFeeType.code} onClose={() => setEditingFeeType(null)}>
-                    <form onSubmit={(e) => { e.preventDefault(); router.put(route('finance.fee-types.update', editingFeeType.id), editingFeeType, { onSuccess: () => setEditingFeeType(null) }); }} className="space-y-3.5">
+                <ModalShell title="تعديل بند الرسم" subtitle={editingFeeType.code} onClose={() => !editSubmitting && setEditingFeeType(null)}>
+                    <form onSubmit={(e) => { e.preventDefault(); setEditSubmitting(true); router.put(route('finance.fee-types.update', editingFeeType.id), editingFeeType, { preserveScroll: true, onFinish: () => setEditSubmitting(false), onSuccess: () => setEditingFeeType(null) }); }} className="space-y-3.5">
+                        {Object.keys(errors || {}).length > 0 && (
+                            <div className="p-2.5 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium space-y-0.5">
+                                {Object.values(errors).map((err, i) => <p key={i}>• {err}</p>)}
+                            </div>
+                        )}
                         <div><label className={labelCls}>اسم البند</label><input required value={editingFeeType.name} onChange={(e) => setEditingFeeType({ ...editingFeeType, name: e.target.value })} className={inputCls} /></div>
                         <div><label className={labelCls}>الكود</label><input required value={editingFeeType.code} onChange={(e) => setEditingFeeType({ ...editingFeeType, code: e.target.value })} className={`${inputCls} font-mono`} /></div>
                         <div className="grid grid-cols-2 gap-3">
@@ -1549,28 +1717,38 @@ export default function FinanceSettingsIndex({
                             <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={Boolean(editingFeeType.is_taxable)} onChange={(e) => setEditingFeeType({ ...editingFeeType, is_taxable: e.target.checked })} /> ضريبي</label>
                             <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={Boolean(editingFeeType.is_active)} onChange={(e) => setEditingFeeType({ ...editingFeeType, is_active: e.target.checked })} /> نشط</label>
                         </div>
-                        <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">حفظ التعديلات</button>
+                        <button type="submit" disabled={editSubmitting} className="w-full py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm disabled:opacity-50 transition-colors">{editSubmitting ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</button>
                     </form>
                 </ModalShell>
             )}
 
             {editingStructure && (
-                <ModalShell title="تعديل تسعيرة الرسم" onClose={() => setEditingStructure(null)}>
-                    <form onSubmit={(e) => { e.preventDefault(); router.put(route('finance.fee-structures.update', editingStructure.id), editingStructure, { onSuccess: () => setEditingStructure(null) }); }} className="space-y-3.5">
+                <ModalShell title="تعديل تسعيرة الرسم" onClose={() => !editSubmitting && setEditingStructure(null)}>
+                    <form onSubmit={(e) => { e.preventDefault(); setEditSubmitting(true); router.put(route('finance.fee-structures.update', editingStructure.id), editingStructure, { preserveScroll: true, onFinish: () => setEditSubmitting(false), onSuccess: () => setEditingStructure(null) }); }} className="space-y-3.5">
+                        {Object.keys(errors || {}).length > 0 && (
+                            <div className="p-2.5 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium space-y-0.5">
+                                {Object.values(errors).map((err, i) => <p key={i}>• {err}</p>)}
+                            </div>
+                        )}
                         <div><label className={labelCls}>المبلغ</label><input required type="number" step="0.01" value={editingStructure.amount} onChange={(e) => setEditingStructure({ ...editingStructure, amount: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
                         <div><label className={labelCls}>نسبة ضريبة خاصة (اختياري)</label><input type="number" step="0.01" placeholder="%" value={editingStructure.tax_rate_override ?? ''} onChange={(e) => setEditingStructure({ ...editingStructure, tax_rate_override: e.target.value || null })} className={`${inputCls} tabular-nums`} /></div>
                         <div className="flex flex-wrap gap-2">
                             <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={Boolean(editingStructure.applies_only_to_transport_subscribers)} onChange={(e) => setEditingStructure({ ...editingStructure, applies_only_to_transport_subscribers: e.target.checked })} /> لمشتركي النقل فقط</label>
                             <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={Boolean(editingStructure.is_active)} onChange={(e) => setEditingStructure({ ...editingStructure, is_active: e.target.checked })} /> نشطة</label>
                         </div>
-                        <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">حفظ التعديلات</button>
+                        <button type="submit" disabled={editSubmitting} className="w-full py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm disabled:opacity-50 transition-colors">{editSubmitting ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</button>
                     </form>
                 </ModalShell>
             )}
 
             {editingPlan && (
-                <ModalShell title="تعديل خطة التقسيط" maxWidth="max-w-lg" onClose={() => setEditingPlan(null)}>
-                    <form onSubmit={(e) => { e.preventDefault(); router.put(route('finance.installment-plans.update', editingPlan.id), editingPlan, { onSuccess: () => setEditingPlan(null) }); }} className="space-y-3.5">
+                <ModalShell title="تعديل خطة التقسيط" maxWidth="max-w-lg" onClose={() => !editSubmitting && setEditingPlan(null)}>
+                    <form onSubmit={(e) => { e.preventDefault(); setEditSubmitting(true); router.put(route('finance.installment-plans.update', editingPlan.id), editingPlan, { preserveScroll: true, onFinish: () => setEditSubmitting(false), onSuccess: () => setEditingPlan(null) }); }} className="space-y-3.5">
+                        {Object.keys(errors || {}).length > 0 && (
+                            <div className="p-2.5 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium space-y-0.5">
+                                {Object.values(errors).map((err, i) => <p key={i}>• {err}</p>)}
+                            </div>
+                        )}
                         <div><label className={labelCls}>اسم الخطة</label><input required value={editingPlan.name} onChange={(e) => setEditingPlan({ ...editingPlan, name: e.target.value })} className={inputCls} /></div>
                         <label className={chipCheckCls}><input type="checkbox" className="rounded text-emerald-600" checked={Boolean(editingPlan.is_default)} onChange={(e) => setEditingPlan({ ...editingPlan, is_default: e.target.checked })} /> خطة افتراضية</label>
                         <div className="space-y-2">
@@ -1582,18 +1760,23 @@ export default function FinanceSettingsIndex({
                                 </div>
                             ))}
                         </div>
-                        <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">حفظ تعديلات الخطة</button>
+                        <button type="submit" disabled={editSubmitting} className="w-full py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm disabled:opacity-50 transition-colors">{editSubmitting ? 'جارٍ الحفظ...' : 'حفظ تعديلات الخطة'}</button>
                     </form>
                 </ModalShell>
             )}
 
             {editingDiscount && (
-                <ModalShell title="تعديل بند التخفيض" maxWidth="max-w-lg" onClose={() => setEditingDiscount(null)}>
-                    <form onSubmit={(e) => { e.preventDefault(); router.put(route('finance.discount-rules.update', editingDiscount.id), editingDiscount, { onSuccess: () => setEditingDiscount(null) }); }} className="space-y-3.5">
+                <ModalShell title="تعديل بند التخفيض" maxWidth="max-w-lg" onClose={() => !editSubmitting && setEditingDiscount(null)}>
+                    <form onSubmit={(e) => { e.preventDefault(); setEditSubmitting(true); router.put(route('finance.discount-rules.update', editingDiscount.id), editingDiscount, { preserveScroll: true, onFinish: () => setEditSubmitting(false), onSuccess: () => setEditingDiscount(null) }); }} className="space-y-3.5">
+                        {Object.keys(errors || {}).length > 0 && (
+                            <div className="p-2.5 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium space-y-0.5">
+                                {Object.values(errors).map((err, i) => <p key={i}>• {err}</p>)}
+                            </div>
+                        )}
                         <div><label className={labelCls}>اسم البند</label><input required value={editingDiscount.name} onChange={(e) => setEditingDiscount({ ...editingDiscount, name: e.target.value })} className={inputCls} /></div>
                         <div className="grid grid-cols-3 gap-2.5">
                             <div><label className={labelCls}>النوع</label><select value={editingDiscount.type} onChange={(e) => setEditingDiscount({ ...editingDiscount, type: e.target.value })} className={inputCls}><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت</option></select></div>
-                            <div><label className={labelCls}>القيمة</label><input required type="number" step="0.01" value={editingDiscount.value} onChange={(e) => setEditingDiscount({ ...editingDiscount, value: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
+                            <div><label className={labelCls}>القيمة</label><input required type="number" step="0.01" max={editingDiscount.type === 'percentage' ? 100 : undefined} value={editingDiscount.value} onChange={(e) => setEditingDiscount({ ...editingDiscount, value: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
                             <div><label className={labelCls}>الأولوية</label><input type="number" min={1} max={999} value={editingDiscount.priority ?? 10} onChange={(e) => setEditingDiscount({ ...editingDiscount, priority: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">
@@ -1614,14 +1797,19 @@ export default function FinanceSettingsIndex({
                                 </label>
                             ))}
                         </div>
-                        <button type="submit" className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">حفظ التعديلات</button>
+                        <button type="submit" disabled={editSubmitting} className="w-full py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm disabled:opacity-50 transition-colors">{editSubmitting ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</button>
                     </form>
                 </ModalShell>
             )}
 
             {editingDiscountPlan && (
-                <ModalShell title="تعديل خطة التخفيضات" tone="indigo" maxWidth="max-w-lg" onClose={() => setEditingDiscountPlan(null)}>
-                    <form onSubmit={(e) => { e.preventDefault(); router.put(route('finance.discount-plans.update', editingDiscountPlan.id), editingDiscountPlan, { onSuccess: () => setEditingDiscountPlan(null) }); }} className="space-y-3.5">
+                <ModalShell title="تعديل خطة التخفيضات" tone="indigo" maxWidth="max-w-lg" onClose={() => !editSubmitting && setEditingDiscountPlan(null)}>
+                    <form onSubmit={(e) => { e.preventDefault(); setEditSubmitting(true); router.put(route('finance.discount-plans.update', editingDiscountPlan.id), editingDiscountPlan, { preserveScroll: true, onFinish: () => setEditSubmitting(false), onSuccess: () => setEditingDiscountPlan(null) }); }} className="space-y-3.5">
+                        {Object.keys(errors || {}).length > 0 && (
+                            <div className="p-2.5 rounded-md bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 text-rose-700 dark:text-rose-300 text-xs font-medium space-y-0.5">
+                                {Object.values(errors).map((err, i) => <p key={i}>• {err}</p>)}
+                            </div>
+                        )}
                         <div><label className={labelCls}>اسم الخطة</label><input required value={editingDiscountPlan.name} onChange={(e) => setEditingDiscountPlan({ ...editingDiscountPlan, name: e.target.value })} className={inputCls} /></div>
                         <div className="grid grid-cols-2 gap-2.5">
                             <div><label className={labelCls}>سياسة التراكم</label><select value={editingDiscountPlan.stacking_policy} onChange={(e) => setEditingDiscountPlan({ ...editingDiscountPlan, stacking_policy: e.target.value })} className={inputCls}><option value="highest_only">الأعلى فقط</option><option value="additive">تراكمي جمعي</option><option value="compounded">تراكمي متتابع</option></select></div>
@@ -1643,8 +1831,40 @@ export default function FinanceSettingsIndex({
                             })}
                         </div>
                         <label className={chipCheckCls}><input type="checkbox" className="rounded text-indigo-600" checked={Boolean(editingDiscountPlan.is_default)} onChange={(e) => setEditingDiscountPlan({ ...editingDiscountPlan, is_default: e.target.checked })} /> خطة افتراضية</label>
-                        <button type="submit" className="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm transition-colors">حفظ التعديلات</button>
+                        <button type="submit" disabled={editSubmitting} className="w-full py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm disabled:opacity-50 transition-colors">{editSubmitting ? 'جارٍ الحفظ...' : 'حفظ التعديلات'}</button>
                     </form>
+                </ModalShell>
+            )}
+
+            {confirmDelete && (
+                <ModalShell
+                    title={confirmDelete.title || 'تأكيد الحذف'}
+                    tone="rose"
+                    maxWidth="max-w-md"
+                    onClose={() => !deleting && setConfirmDelete(null)}
+                >
+                    <div className="space-y-4">
+                        <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">{confirmDelete.message}</p>
+                        <div className="flex justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                            <button
+                                type="button"
+                                disabled={deleting}
+                                onClick={() => setConfirmDelete(null)}
+                                className="px-3.5 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300"
+                            >
+                                إلغاء
+                            </button>
+                            <button
+                                type="button"
+                                disabled={deleting}
+                                onClick={executeConfirmedDelete}
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold disabled:opacity-50"
+                            >
+                                {deleting && <RefreshCw size={13} className="animate-spin" />}
+                                {deleting ? 'جارٍ الحذف...' : 'تأكيد الحذف'}
+                            </button>
+                        </div>
+                    </div>
                 </ModalShell>
             )}
         </AdminLayout>

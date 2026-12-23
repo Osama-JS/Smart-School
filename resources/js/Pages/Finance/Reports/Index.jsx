@@ -1,12 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import GeneralBudgetReportsSection from './components/GeneralBudgetReportsSection';
+import AccountStatementsExtraSection from './components/AccountStatementsExtraSection';
+import DiscountsReportSection from './components/DiscountsReportSection';
+import AuditExecutiveReportsSection from './components/AuditExecutiveReportsSection';
 import {
     AlertCircle,
     AlertTriangle,
     ArrowDownLeft,
+    ArrowLeftRight,
     ArrowRight,
     ArrowUpRight,
+    Ban,
     BarChart3,
     Bell,
     Building2,
@@ -21,12 +27,15 @@ import {
     Landmark,
     Layers,
     ListOrdered,
+    Percent,
     PieChart,
     Printer,
     Receipt,
     RefreshCw,
     RotateCcw,
     Search,
+    ShieldAlert,
+    ShieldCheck,
     TrendingDown,
     TrendingUp,
     User,
@@ -64,7 +73,7 @@ const getMethodMeta = (m) =>
 const DirectionBadge = ({ direction }) => {
     if (direction === 'refund') {
         return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70 dark:bg-rose-900/25 dark:text-rose-300 dark:border-rose-800/60">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70 dark:bg-rose-900/25 dark:text-rose-300 dark:border-rose-800/60">
                 <ArrowUpRight size={11} />
                 استرداد
             </span>
@@ -72,14 +81,14 @@ const DirectionBadge = ({ direction }) => {
     }
     if (direction === 'credit_note') {
         return (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 dark:bg-indigo-900/25 dark:text-indigo-300 dark:border-indigo-800/60">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200/70 dark:bg-indigo-900/25 dark:text-indigo-300 dark:border-indigo-800/60">
                 <FileText size={11} />
                 إشعار دائن
             </span>
         );
     }
     return (
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-900/25 dark:text-emerald-300 dark:border-emerald-800/60">
+        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70 dark:bg-emerald-900/25 dark:text-emerald-300 dark:border-emerald-800/60">
             <ArrowDownLeft size={11} />
             قبض
         </span>
@@ -90,7 +99,7 @@ const SeverityBadge = ({ days }) => {
     const d = Number(days || 0);
     if (d > 90) {
         return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/60 tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/80 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800/60 tabular-nums whitespace-nowrap">
                 <AlertTriangle size={11} />
                 {d} يوم
             </span>
@@ -98,7 +107,7 @@ const SeverityBadge = ({ days }) => {
     }
     if (d > 60) {
         return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800/60 tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-orange-50 text-orange-700 border border-orange-200/80 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800/60 tabular-nums whitespace-nowrap">
                 <Clock size={11} />
                 {d} يوم
             </span>
@@ -106,20 +115,42 @@ const SeverityBadge = ({ days }) => {
     }
     if (d > 30) {
         return (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60 tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800/60 tabular-nums whitespace-nowrap">
                 <Clock size={11} />
                 {d} يوم
             </span>
         );
     }
     return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 tabular-nums whitespace-nowrap">
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200/80 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 tabular-nums whitespace-nowrap">
             {d} يوم
         </span>
     );
 };
 
 export default function FinanceReportsIndex({
+    generalReport = null,
+    revenueBudgetReport = null,
+    cashFlowBudgetReport = null,
+    discountsBudgetReport = null,
+    batchStatementsReport = null,
+    creditBalancesReport = null,
+    collectorStatementReport = null,
+    bankStatementReport = null,
+    discountsReport = null,
+    discountsSummaryReport = null,
+    fixedDiscountsReport = null,
+    percentageDiscountsReport = null,
+    percentageVariancesReport = null,
+    discountsDigestSummaryReport = null,
+    discountsDigestDetailedReport = null,
+    studentsWithoutDiscountsReport = null,
+    branchesComparisonReport = null,
+    voidedRefundsReport = null,
+    transfersReport = null,
+    financialHoldsReport = null,
+    discountRules = [],
+    canManageBudgets = false,
     collectionReport,
     agingReport,
     nonPayersReport,
@@ -136,6 +167,7 @@ export default function FinanceReportsIndex({
     statementStudents = [],
     selectedStatementStudent = null,
     accountStatement = null,
+    studentFeeItemStatement = null,
     statementParents = [],
     parentAccountStatement = null,
     setting,
@@ -146,6 +178,7 @@ export default function FinanceReportsIndex({
     collectors = [],
     branches = [],
     canSwitchBranches = false,
+    can = {},
     filters = {},
 }) {
     const { flash = {} } = usePage().props;
@@ -165,12 +198,36 @@ export default function FinanceReportsIndex({
         'missing_fees',
     ];
 
-    const ACCOUNT_STATEMENT_TABS = ['account_statements', 'parent_statement'];
+    const GENERAL_TABS = [
+        'general',
+        'general_revenue_budget',
+        'general_cashflow_budget',
+        'general_discounts_budget',
+    ];
+
+    const ACCOUNT_STATEMENT_TABS = ['account_statements', 'parent_statement', 'batch_statements', 'credit_balances', 'collector_statement', 'bank_statement'];
+    const DISCOUNT_TABS = [
+        'discounts',
+        'discounts_summary',
+        'discounts_fixed',
+        'discounts_percentage',
+        'discounts_variances',
+        'discounts_digest_summary',
+        'discounts_digest_detailed',
+        'students_without_discounts',
+    ];
+    const canViewBranchesComparison = Boolean(can.branches_comparison ?? canSwitchBranches);
+    const AUDIT_TABS = canViewBranchesComparison
+        ? ['branches_comparison', 'voided_refunds', 'transfers_report', 'financial_holds']
+        : ['voided_refunds', 'transfers_report', 'financial_holds'];
 
     const [tab, setTab] = useState(
-        ['collection', 'aging', ...ACCOUNT_STATEMENT_TABS, ...STATEMENT_TABS].includes(filters?.tab)
+        [...GENERAL_TABS, 'collection', 'aging', ...DISCOUNT_TABS, ...ACCOUNT_STATEMENT_TABS, ...STATEMENT_TABS, ...AUDIT_TABS].includes(filters?.tab)
             ? filters.tab
             : 'collection'
+    );
+    const [lastGeneralTab, setLastGeneralTab] = useState(
+        GENERAL_TABS.includes(filters?.tab) ? filters.tab : 'general'
     );
     const [lastStatementTab, setLastStatementTab] = useState(
         STATEMENT_TABS.includes(filters?.tab) ? filters.tab : 'non_payers'
@@ -178,17 +235,58 @@ export default function FinanceReportsIndex({
     const [lastAccountStatementTab, setLastAccountStatementTab] = useState(
         ACCOUNT_STATEMENT_TABS.includes(filters?.tab) ? filters.tab : 'account_statements'
     );
+    const [lastDiscountTab, setLastDiscountTab] = useState(
+        DISCOUNT_TABS.includes(filters?.tab) ? filters.tab : 'discounts'
+    );
+    const [lastAuditTab, setLastAuditTab] = useState(
+        AUDIT_TABS.includes(filters?.tab)
+            ? filters.tab
+            : (canViewBranchesComparison ? 'branches_comparison' : 'voided_refunds')
+    );
+    const isGeneralTab = GENERAL_TABS.includes(tab);
     const isStatementTab = STATEMENT_TABS.includes(tab);
     const isAccountStatementTab = ACCOUNT_STATEMENT_TABS.includes(tab);
+    const isDiscountTab = DISCOUNT_TABS.includes(tab);
+    const isAuditTab = AUDIT_TABS.includes(tab);
 
-    const selectStatementTab = (key) => {
-        setLastStatementTab(key);
-        setTab(key);
+    const [tabLoading, setTabLoading] = useState(false);
+
+    useEffect(() => {
+        if (!filters?.tab) return;
+        const incoming = filters.tab;
+        if (GENERAL_TABS.includes(incoming)) setLastGeneralTab(incoming);
+        else if (STATEMENT_TABS.includes(incoming)) setLastStatementTab(incoming);
+        else if (ACCOUNT_STATEMENT_TABS.includes(incoming)) setLastAccountStatementTab(incoming);
+        else if (DISCOUNT_TABS.includes(incoming)) setLastDiscountTab(incoming);
+        else if (AUDIT_TABS.includes(incoming)) setLastAuditTab(incoming);
+        setTab(incoming);
+    }, [filters?.tab]);
+
+    const navigateTab = (nextTab) => {
+        if (GENERAL_TABS.includes(nextTab)) setLastGeneralTab(nextTab);
+        else if (STATEMENT_TABS.includes(nextTab)) setLastStatementTab(nextTab);
+        else if (ACCOUNT_STATEMENT_TABS.includes(nextTab)) setLastAccountStatementTab(nextTab);
+        else if (DISCOUNT_TABS.includes(nextTab)) setLastDiscountTab(nextTab);
+        else if (AUDIT_TABS.includes(nextTab)) setLastAuditTab(nextTab);
+        setTab(nextTab);
+
+        router.get(
+            route('finance.reports.index'),
+            { ...filters, tab: nextTab },
+            {
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+                onStart: () => setTabLoading(true),
+                onFinish: () => setTabLoading(false),
+            }
+        );
     };
-    const selectAccountStatementTab = (key) => {
-        setLastAccountStatementTab(key);
-        setTab(key);
-    };
+
+    const selectGeneralTab = (key) => navigateTab(key);
+    const selectStatementTab = (key) => navigateTab(key);
+    const selectAccountStatementTab = (key) => navigateTab(key);
+    const selectDiscountTab = (key) => navigateTab(key);
     const [dismissedFlash, setDismissedFlash] = useState(false);
 
     // Client-side search & bucket filter
@@ -232,14 +330,42 @@ export default function FinanceReportsIndex({
     }, []);
 
     const applyFilter = (key, val) => {
-        const nextFilters = { ...filters, [key]: val, tab };
-        if (key === 'grade_id') {
+        let nextFilters = { ...filters, [key]: val, tab };
+        if (key === 'branch_id') {
+            nextFilters = {
+                ...nextFilters,
+                academic_year_id: '',
+                grade_id: '',
+                division_id: '',
+                fee_type_id: '',
+                received_by: '',
+                missing_fee_type_id: '',
+                statement_student_id: '',
+                statement_parent_id: '',
+                bank_name: '',
+                discount_rule_id: '',
+                discount_status: '',
+                discount_percent: '',
+                only_variances: '1',
+                exclude_pending: '',
+                audit_record_type: 'all',
+                transfer_type: 'all',
+                transfer_status: 'all',
+                transfer_review_status: 'all',
+                hold_status: 'all',
+            };
+        } else if (key === 'academic_year_id' || key === 'grade_id') {
             nextFilters.division_id = '';
         }
         router.get(
             route('finance.reports.index'),
             nextFilters,
-            { preserveState: true, preserveScroll: true }
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onStart: () => setTabLoading(true),
+                onFinish: () => setTabLoading(false),
+            }
         );
     };
 
@@ -606,7 +732,7 @@ export default function FinanceReportsIndex({
             <div className="space-y-5">
                 {/* Flash Banners */}
                 {!dismissedFlash && flash?.success && (
-                    <div className="flex items-start justify-between gap-3 p-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200 shadow-sm">
+                    <div className="flex items-start justify-between gap-3 p-4 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/70 text-emerald-800 dark:text-emerald-200">
                         <div className="flex items-center gap-2.5 text-sm font-bold">
                             <CheckCircle2 size={18} className="text-emerald-600 dark:text-emerald-400 shrink-0" />
                             <span>{flash.success}</span>
@@ -622,7 +748,7 @@ export default function FinanceReportsIndex({
                 )}
 
                 {!dismissedFlash && flash?.error && (
-                    <div className="flex items-start justify-between gap-3 p-4 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200 shadow-sm">
+                    <div className="flex items-start justify-between gap-3 p-4 rounded-lg bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/70 text-rose-800 dark:text-rose-200">
                         <div className="flex items-center gap-2.5 text-sm font-bold">
                             <AlertCircle size={18} className="text-rose-600 dark:text-rose-400 shrink-0" />
                             <span>{flash.error}</span>
@@ -637,12 +763,11 @@ export default function FinanceReportsIndex({
                     </div>
                 )}
 
-                {/* Hero Header Card */}
-                <div className="relative overflow-hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
-                    <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-l from-indigo-600 via-emerald-500 to-teal-500" />
-                    <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                        <div className="space-y-2.5">
-                            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
+                {/* Header Card */}
+                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                    <div className="p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div className="space-y-2">
+                            <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                                 <Link
                                     href={route('finance.payments.index')}
                                     className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
@@ -651,12 +776,12 @@ export default function FinanceReportsIndex({
                                     المالية وسندات القبض
                                 </Link>
                                 <span className="text-slate-300 dark:text-slate-700">/</span>
-                                <span className="text-indigo-600 dark:text-indigo-400">التقارير والتحليلات المالية</span>
+                                <span className="text-slate-800 dark:text-slate-200 font-semibold">التقارير والتحليلات المالية</span>
                             </div>
 
-                            <div className="flex items-start sm:items-center gap-3.5">
-                                <div className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50 to-emerald-50 dark:from-indigo-900/30 dark:to-emerald-900/20 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/50 shadow-sm shrink-0">
-                                    <BarChart3 size={24} />
+                            <div className="flex items-start sm:items-center gap-3">
+                                <div className="p-2.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 shrink-0">
+                                    <BarChart3 size={22} />
                                 </div>
                                 <div>
                                     <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
@@ -692,9 +817,30 @@ export default function FinanceReportsIndex({
                 <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden">
                     {/* Primary Tabs Row */}
                     <div className="flex flex-wrap items-center gap-1.5 p-2 bg-slate-50/70 dark:bg-slate-800/40">
+                        {(can.general ?? true) && (
                         <button
                             type="button"
-                            onClick={() => setTab('collection')}
+                            onClick={() => navigateTab(lastGeneralTab)}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold transition-colors ${
+                                isGeneralTab
+                                    ? 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70'
+                                    : 'text-slate-600 dark:text-slate-400 border border-transparent hover:bg-white dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <PieChart size={15} />
+                            <span>التقارير العامة</span>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                isGeneralTab
+                                    ? 'bg-teal-200/70 dark:bg-teal-900/70 text-teal-800 dark:text-teal-200'
+                                    : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                            }`}>
+                                {GENERAL_TABS.length}
+                            </span>
+                        </button>
+                        )}
+                        <button
+                            type="button"
+                            onClick={() => navigateTab('collection')}
                             className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold transition-colors ${
                                 tab === 'collection'
                                     ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70'
@@ -706,7 +852,7 @@ export default function FinanceReportsIndex({
                         </button>
                         <button
                             type="button"
-                            onClick={() => setTab('aging')}
+                            onClick={() => navigateTab('aging')}
                             className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold transition-colors ${
                                 tab === 'aging'
                                     ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70'
@@ -716,9 +862,31 @@ export default function FinanceReportsIndex({
                             <AlertTriangle size={15} />
                             <span>أعمار الديون</span>
                         </button>
+                        {(can.discounts ?? true) && (
                         <button
                             type="button"
-                            onClick={() => setTab(lastStatementTab)}
+                            onClick={() => navigateTab(lastDiscountTab)}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold transition-colors ${
+                                isDiscountTab
+                                    ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800/70'
+                                    : 'text-slate-600 dark:text-slate-400 border border-transparent hover:bg-white dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <Percent size={15} />
+                            <span>التخفيضات</span>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                isDiscountTab
+                                    ? 'bg-sky-200/70 dark:bg-sky-900/70 text-sky-800 dark:text-sky-200'
+                                    : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                            }`}>
+                                {DISCOUNT_TABS.length}
+                            </span>
+                        </button>
+                        )}
+                        {(can.statements ?? true) && (
+                        <button
+                            type="button"
+                            onClick={() => navigateTab(lastStatementTab)}
                             className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold transition-colors ${
                                 isStatementTab
                                     ? 'bg-slate-900 dark:bg-slate-700 text-white border border-slate-900 dark:border-slate-600'
@@ -735,9 +903,11 @@ export default function FinanceReportsIndex({
                                 {STATEMENT_TABS.length}
                             </span>
                         </button>
+                        )}
+                        {(can.account_statements ?? true) && (
                         <button
                             type="button"
-                            onClick={() => setTab(lastAccountStatementTab)}
+                            onClick={() => navigateTab(lastAccountStatementTab)}
                             className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold transition-colors ${
                                 isAccountStatementTab
                                     ? 'bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/70'
@@ -754,7 +924,119 @@ export default function FinanceReportsIndex({
                                 {ACCOUNT_STATEMENT_TABS.length}
                             </span>
                         </button>
+                        )}
+                        {(can.audit ?? true) && (
+                        <button
+                            type="button"
+                            onClick={() => navigateTab(lastAuditTab)}
+                            className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs sm:text-sm font-bold transition-colors ${
+                                isAuditTab
+                                    ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/70'
+                                    : 'text-slate-600 dark:text-slate-400 border border-transparent hover:bg-white dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                            }`}
+                        >
+                            <ShieldCheck size={15} />
+                            <span>الرقابة والإشراف</span>
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                isAuditTab
+                                    ? 'bg-rose-200/70 dark:bg-rose-900/70 text-rose-800 dark:text-rose-200'
+                                    : 'bg-slate-200/80 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
+                            }`}>
+                                {AUDIT_TABS.length}
+                            </span>
+                        </button>
+                        )}
                     </div>
+
+                    {/* Sub-tabs for Audit & Executive Reports */}
+                    {isAuditTab && (
+                        <div className="p-2.5 border-t border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900">
+                            <div className="flex flex-wrap gap-1.5">
+                                {[
+                                    ...(canViewBranchesComparison ? [['branches_comparison', 'مقارنة الفروع التنفيذي', Building2]] : []),
+                                    ['voided_refunds', 'السندات الملغاة والمستردات', Ban],
+                                    ['transfers_report', 'سندات التحويل', ArrowLeftRight],
+                                    ['financial_holds', 'الحجب المالي والاستثناءات', ShieldAlert],
+                                ].map(([key, label, Icon]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => navigateTab(key)}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors border ${
+                                            tab === key
+                                                ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/70'
+                                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
+                                        }`}
+                                    >
+                                        <Icon size={13} />
+                                        <span>{label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Sub-tabs for Discounts Reports */}
+                    {isDiscountTab && (
+                        <div className="p-2.5 border-t border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900">
+                            <div className="flex flex-wrap gap-1.5">
+                                {[
+                                    ['discounts', 'الكشف الشامل للتخفيضات', Percent],
+                                    ['discounts_summary', 'كشف التخفيضات مختصر', FileSpreadsheet],
+                                    ['discounts_fixed', 'تفصيلي المبالغ المقطوعة', Wallet],
+                                    ['discounts_percentage', 'تفصيلي حسب النسب', BarChart3],
+                                    ['discounts_variances', 'فوارق تخفيضات النسب', AlertTriangle],
+                                    ['discounts_digest_summary', 'خلاصة التخفيضات مختصر', PieChart],
+                                    ['discounts_digest_detailed', 'خلاصة التخفيضات تفصيلي', Layers],
+                                    ['students_without_discounts', 'الطلاب بدون تخفيضات', UserX],
+                                ].map(([key, label, Icon]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => selectDiscountTab(key)}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                                            tab === key
+                                                ? key === 'discounts_variances'
+                                                    ? 'bg-amber-600 text-white border border-amber-600'
+                                                    : 'bg-sky-600 text-white border border-sky-600'
+                                                : 'text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        <Icon size={14} />
+                                        <span>{label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Sub-tabs for General & Budget Reports */}
+                    {isGeneralTab && (
+                        <div className="p-2.5 border-t border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900">
+                            <div className="flex flex-wrap gap-1.5">
+                                {[
+                                    ['general', 'الملخص المالي العام', PieChart],
+                                    ['general_revenue_budget', 'موازنة الإيرادات (المخطط مقابل الفعلي)', BarChart3],
+                                    ['general_cashflow_budget', 'موازنة التدفقات النقدية الشهرية', Calendar],
+                                    ['general_discounts_budget', 'موازنة الخصومات والمنح والكفالات', Layers],
+                                ].map(([key, label, Icon]) => (
+                                    <button
+                                        key={key}
+                                        type="button"
+                                        onClick={() => selectGeneralTab(key)}
+                                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                                            tab === key
+                                                ? 'bg-teal-600 text-white border border-teal-600'
+                                                : 'text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                        }`}
+                                    >
+                                        <Icon size={14} />
+                                        <span>{label}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     {/* Sub-tabs for Financial Statements */}
                     {isStatementTab && (
@@ -771,13 +1053,15 @@ export default function FinanceReportsIndex({
                                 >
                                     <UserX size={14} />
                                     <span>لم يدفعوا نهائياً</span>
-                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
-                                        tab === 'non_payers'
-                                            ? 'bg-white/15 text-white'
-                                            : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
-                                    }`}>
-                                        {nonPayersStudents.length}
-                                    </span>
+                                    {nonPayersReport !== null && nonPayersReport !== undefined && (
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                            tab === 'non_payers'
+                                                ? 'bg-white/15 text-white'
+                                                : 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300'
+                                        }`}>
+                                            {nonPayersStudents.length}
+                                        </span>
+                                    )}
                                 </button>
                                 <button
                                     type="button"
@@ -850,13 +1134,15 @@ export default function FinanceReportsIndex({
                                 >
                                     <Clock size={14} />
                                     <span>المتبقي من الرسوم</span>
-                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
-                                        tab === 'remaining'
-                                            ? 'bg-white/15 text-white'
-                                            : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
-                                    }`}>
-                                        {remainingStudents.length}
-                                    </span>
+                                    {remainingFeesReport !== null && remainingFeesReport !== undefined && (
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                            tab === 'remaining'
+                                                ? 'bg-white/15 text-white'
+                                                : 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300'
+                                        }`}>
+                                            {remainingStudents.length}
+                                        </span>
+                                    )}
                                 </button>
                                 <button
                                     type="button"
@@ -869,13 +1155,15 @@ export default function FinanceReportsIndex({
                                 >
                                     <Calendar size={14} />
                                     <span>المتبقي أقساط</span>
-                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
-                                        tab === 'remaining_installments'
-                                            ? 'bg-white/15 text-white'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                    }`}>
-                                        {remInstRows.length}
-                                    </span>
+                                    {remainingInstallmentsReport !== null && remainingInstallmentsReport !== undefined && (
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                            tab === 'remaining_installments'
+                                                ? 'bg-white/15 text-white'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                        }`}>
+                                            {remInstRows.length}
+                                        </span>
+                                    )}
                                 </button>
                                 <button
                                     type="button"
@@ -888,13 +1176,15 @@ export default function FinanceReportsIndex({
                                 >
                                     <Users size={14} />
                                     <span>المتبقي ولي أمر</span>
-                                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
-                                        tab === 'remaining_parent'
-                                            ? 'bg-white/15 text-white'
-                                            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
-                                    }`}>
-                                        {remParents.length}
-                                    </span>
+                                    {remainingByParentReport !== null && remainingByParentReport !== undefined && (
+                                        <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold tabular-nums ${
+                                            tab === 'remaining_parent'
+                                                ? 'bg-white/15 text-white'
+                                                : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                                        }`}>
+                                            {remParents.length}
+                                        </span>
+                                    )}
                                 </button>
                                 <button
                                     type="button"
@@ -959,19 +1249,102 @@ export default function FinanceReportsIndex({
                                     <Users size={14} />
                                     <span>كشف حساب ولي أمر موحد</span>
                                 </button>
+                                <button
+                                    type="button"
+                                    onClick={() => selectAccountStatementTab('batch_statements')}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                                        tab === 'batch_statements'
+                                            ? 'bg-indigo-600 text-white border border-indigo-600'
+                                            : 'text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    <Printer size={14} />
+                                    <span>كشوفات جماعية لصف/شعبة</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => selectAccountStatementTab('credit_balances')}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                                        tab === 'credit_balances'
+                                            ? 'bg-indigo-600 text-white border border-indigo-600'
+                                            : 'text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    <Wallet size={14} />
+                                    <span>الأرصدة الدائنة والفوائض</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => selectAccountStatementTab('collector_statement')}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                                        tab === 'collector_statement'
+                                            ? 'bg-indigo-600 text-white border border-indigo-600'
+                                            : 'text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    <Receipt size={14} />
+                                    <span>عهدة المحصّل / الصندوق</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => selectAccountStatementTab('bank_statement')}
+                                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold transition-colors ${
+                                        tab === 'bank_statement'
+                                            ? 'bg-indigo-600 text-white border border-indigo-600'
+                                            : 'text-slate-600 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700/70 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                                    }`}
+                                >
+                                    <Landmark size={14} />
+                                    <span>كشف حساب البنوك</span>
+                                </button>
+                                <Link
+                                    href={route('finance.sponsors.index', {
+                                        tab: 'summary',
+                                        branch_id: filters.branch_id,
+                                        academic_year_id: filters.academic_year_id,
+                                    })}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800/70 bg-teal-50/70 dark:bg-teal-950/30 hover:bg-teal-100 transition-colors"
+                                >
+                                    <Building2 size={14} />
+                                    <span>كشف حساب الجهات المانحة</span>
+                                </Link>
                             </div>
                         </div>
                     )}
                 </div>
 
+                {tabLoading && (
+                    <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                        <RefreshCw size={14} className="animate-spin text-indigo-600 dark:text-indigo-400" />
+                        <span>جارٍ تحميل بيانات التقرير...</span>
+                    </div>
+                )}
+
                 {/* Contextual Filters Card */}
-                <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-3">
+                {!isDiscountTab && (
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-lg border border-slate-200/70 dark:border-slate-800 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 text-xs font-extrabold text-slate-600 dark:text-slate-300">
                             <Filter size={14} className="text-indigo-500" />
                             <span>
-                                {tab === 'collection'
-                                    ? 'معايير تقرير التحصيل'
+                                {tab === 'general'
+                                    ? 'معايير الملخص المالي العام'
+                                    : tab === 'general_revenue_budget'
+                                        ? 'معايير موازنة الإيرادات'
+                                        : tab === 'general_cashflow_budget'
+                                            ? 'معايير موازنة التدفقات النقدية الشهرية'
+                                            : tab === 'general_discounts_budget'
+                                                ? 'معايير موازنة الخصومات والمنح والكفالات'
+                                                : tab === 'batch_statements'
+                                                    ? 'معايير الكشوفات الجماعية لصف / شعبة'
+                                                    : tab === 'credit_balances'
+                                                        ? 'معايير كشف الأرصدة الدائنة والفوائض'
+                                                        : tab === 'collector_statement'
+                                                            ? 'معايير كشف حساب المحصّل وعهدة الصندوق'
+                                                            : tab === 'bank_statement'
+                                                                ? 'معايير كشف حساب البنوك والمطابقة البنكية'
+                                                                : tab === 'collection'
+                                                                    ? 'معايير تقرير التحصيل'
                                     : tab === 'aging'
                                         ? 'معايير تقرير أعمار الديون'
                                         : tab === 'non_payers'
@@ -1001,7 +1374,7 @@ export default function FinanceReportsIndex({
                                                                                         : 'معايير كشف حساب الطالب'}
                             </span>
                         </div>
-                        {(tab === 'collection' || tab === 'movements' || tab === 'cashbox') && (filters.from_date || filters.to_date) && (
+                        {(tab === 'general' || tab === 'collection' || tab === 'movements' || tab === 'cashbox') && (filters.from_date || filters.to_date) && (
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 font-mono">
                                 <Calendar size={12} className="text-slate-400" />
                                 {filters.from_date || '...'} ← {filters.to_date || '...'}
@@ -1009,15 +1382,77 @@ export default function FinanceReportsIndex({
                         )}
                     </div>
 
-                    {tab === 'collection' ? (
+                    {tab === 'general' ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
+                                <select
+                                    value={filters.academic_year_id || ''}
+                                    onChange={(e) => applyFilter('academic_year_id', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    {academicYears.map((y) => (
+                                        <option key={y.id} value={y.id}>{y.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ (للتحصيل والاستردادات)</label>
+                                <input
+                                    type="date"
+                                    value={filters.from_date || ''}
+                                    onChange={(e) => applyFilter('from_date', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ (للتحصيل والاستردادات)</label>
+                                <input
+                                    type="date"
+                                    value={filters.to_date || ''}
+                                    onChange={(e) => applyFilter('to_date', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                />
+                            </div>
+                        </div>
+                    ) : tab === 'bank_statement' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">اسم البنك</label>
+                                <select
+                                    value={filters.bank_name || ''}
+                                    onChange={(e) => applyFilter('bank_name', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    <option value="">جميع البنوك</option>
+                                    {(setting?.bank_accounts || [])
+                                        .filter((a) => a && String(a.bank_name || '').trim() !== '')
+                                        .map((a, i) => (
+                                            <option key={i} value={a.bank_name}>{a.bank_name}</option>
+                                        ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">طريقة الدفع</label>
+                                <select
+                                    value={filters.payment_method || ''}
+                                    onChange={(e) => applyFilter('payment_method', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    <option value="">كل الطرق البنكية</option>
+                                    <option value="bank_transfer">تحويل بنكي</option>
+                                    <option value="cheque">شيك</option>
+                                    <option value="pos_card">بطاقة / POS</option>
+                                    <option value="online">إلكتروني</option>
+                                </select>
+                            </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
                                 <input
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
                                 />
                             </div>
                             <div>
@@ -1026,7 +1461,129 @@ export default function FinanceReportsIndex({
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                />
+                            </div>
+                        </div>
+                    ) : tab === 'collector_statement' ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">المحصّل / أمين الصندوق</label>
+                                <select
+                                    value={filters.received_by || ''}
+                                    onChange={(e) => applyFilter('received_by', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    <option value="">جميع المحصلين</option>
+                                    {collectors.map((c) => (
+                                        <option key={c.id} value={c.id}>{c.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
+                                <input
+                                    type="date"
+                                    value={filters.from_date || ''}
+                                    onChange={(e) => applyFilter('from_date', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
+                                <input
+                                    type="date"
+                                    value={filters.to_date || ''}
+                                    onChange={(e) => applyFilter('to_date', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                />
+                            </div>
+                        </div>
+                    ) : (tab === 'batch_statements' || tab === 'credit_balances') ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
+                                <select
+                                    value={filters.academic_year_id || ''}
+                                    onChange={(e) => applyFilter('academic_year_id', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    {academicYears.map((y) => (
+                                        <option key={y.id} value={y.id}>{y.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
+                                <select
+                                    value={filters.grade_id || ''}
+                                    onChange={(e) => applyFilter('grade_id', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    <option value="">كل الصفوف</option>
+                                    {grades.map((g) => (
+                                        <option key={g.id} value={g.id}>{g.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
+                                <select
+                                    value={filters.division_id || ''}
+                                    onChange={(e) => applyFilter('division_id', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    <option value="">كل الشعب</option>
+                                    {divisions.map((d) => (
+                                        <option key={d.id} value={d.id}>{d.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                            {tab === 'batch_statements' && (
+                                <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 pb-2 cursor-pointer">
+                                    <input
+                                        type="checkbox"
+                                        checked={filters.batch_with_balance_only === '1'}
+                                        onChange={(e) => applyFilter('batch_with_balance_only', e.target.checked ? '1' : '')}
+                                        className="rounded border-slate-300"
+                                    />
+                                    <span>ذوو الرصيد المتبقي فقط</span>
+                                </label>
+                            )}
+                        </div>
+                    ) : (tab === 'general_revenue_budget' || tab === 'general_cashflow_budget' || tab === 'general_discounts_budget') ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
+                                <select
+                                    value={filters.academic_year_id || ''}
+                                    onChange={(e) => applyFilter('academic_year_id', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
+                                >
+                                    {academicYears.map((y) => (
+                                        <option key={y.id} value={y.id}>{y.name}</option>
+                                    ))}
+                                </select>
+                            </div>
+                        </div>
+                    ) : tab === 'collection' ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
+                                <input
+                                    type="date"
+                                    value={filters.from_date || ''}
+                                    onChange={(e) => applyFilter('from_date', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
+                                <input
+                                    type="date"
+                                    value={filters.to_date || ''}
+                                    onChange={(e) => applyFilter('to_date', e.target.value)}
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                                 />
                             </div>
                             <div>
@@ -1034,7 +1591,7 @@ export default function FinanceReportsIndex({
                                 <select
                                     value={filters.payment_method || ''}
                                     onChange={(e) => applyFilter('payment_method', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                                 >
                                     <option value="">كل الطرق</option>
                                     <option value="cash">نقدي</option>
@@ -1049,7 +1606,7 @@ export default function FinanceReportsIndex({
                                 <select
                                     value={filters.received_by || ''}
                                     onChange={(e) => applyFilter('received_by', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                                 >
                                     <option value="">كل المحصلين</option>
                                     {collectors.map((c) => (
@@ -1065,7 +1622,7 @@ export default function FinanceReportsIndex({
                                 <select
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
                                 >
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
@@ -1077,7 +1634,7 @@ export default function FinanceReportsIndex({
                                 <select
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
-                                    className="w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
+                                    className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
                                 >
                                     <option value="">كل الصفوف</option>
                                     {grades.map((g) => (
@@ -1086,7 +1643,7 @@ export default function FinanceReportsIndex({
                                 </select>
                             </div>
                             <div className="flex items-end">
-                                <div className="w-full px-3.5 py-2 rounded-xl bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center justify-between">
+                                <div className="w-full px-3.5 py-2 rounded-md bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center justify-between">
                                     <span>عدد الطلاب المتأخرين</span>
                                     <span className="text-sm font-extrabold tabular-nums">{agingStudents.length} طالب</span>
                                 </div>
@@ -1950,6 +2507,7 @@ export default function FinanceReportsIndex({
                         </div>
                     )}
                 </div>
+                )}
 
                 {/* ==================== TAB 1: COLLECTION REPORT ==================== */}
                 {tab === 'collection' && (
@@ -1962,7 +2520,7 @@ export default function FinanceReportsIndex({
                             <div className="flex flex-wrap gap-2">
                                 <a
                                     href={`${route('finance.reports.collection.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold shadow-sm transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
                                 >
                                     <Download size={14} />
                                     تصدير CSV
@@ -1971,7 +2529,7 @@ export default function FinanceReportsIndex({
                                     href={`${route('finance.reports.collection.pdf')}?${queryStr}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
                                 >
                                     <Printer size={14} />
                                     طباعة PDF
@@ -1981,7 +2539,7 @@ export default function FinanceReportsIndex({
 
                         {/* KPI Cards */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-                            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                            <div className="bg-white dark:bg-slate-900 p-5 rounded-lg border border-slate-200/70 dark:border-slate-800">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <p className="text-xs font-bold text-slate-500 dark:text-slate-400">إجمالي المقبوضات</p>
@@ -1989,13 +2547,13 @@ export default function FinanceReportsIndex({
                                             {fmt(collectionReport?.total_receipts, symbol)}
                                         </p>
                                     </div>
-                                    <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-900/25 text-emerald-600 dark:text-emerald-400">
+                                    <div className="p-2.5 rounded-md bg-emerald-50 dark:bg-emerald-900/25 text-emerald-600 dark:text-emerald-400">
                                         <TrendingUp size={20} />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                            <div className="bg-white dark:bg-slate-900 p-5 rounded-lg border border-slate-200/70 dark:border-slate-800">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <p className="text-xs font-bold text-slate-500 dark:text-slate-400">الاستردادات</p>
@@ -2003,13 +2561,13 @@ export default function FinanceReportsIndex({
                                             {fmt(collectionReport?.total_refunds, symbol)}
                                         </p>
                                     </div>
-                                    <div className="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-900/25 text-rose-600 dark:text-rose-400">
+                                    <div className="p-2.5 rounded-md bg-rose-50 dark:bg-rose-900/25 text-rose-600 dark:text-rose-400">
                                         <TrendingDown size={20} />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm">
+                            <div className="bg-white dark:bg-slate-900 p-5 rounded-lg border border-slate-200/70 dark:border-slate-800">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <p className="text-xs font-bold text-slate-500 dark:text-slate-400">إشعارات الدائن</p>
@@ -2017,13 +2575,13 @@ export default function FinanceReportsIndex({
                                             {fmt(collectionReport?.total_credit_notes, symbol)}
                                         </p>
                                     </div>
-                                    <div className="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-900/25 text-indigo-600 dark:text-indigo-400">
+                                    <div className="p-2.5 rounded-md bg-indigo-50 dark:bg-indigo-900/25 text-indigo-600 dark:text-indigo-400">
                                         <FileText size={20} />
                                     </div>
                                 </div>
                             </div>
 
-                            <div className="relative overflow-hidden bg-gradient-to-br from-slate-900 to-indigo-950 dark:from-slate-800 dark:to-indigo-950 p-5 rounded-2xl shadow-sm text-white">
+                            <div className="bg-slate-900 dark:bg-slate-800 border border-slate-800 dark:border-slate-700 p-5 rounded-lg text-white">
                                 <div className="flex items-start justify-between gap-3">
                                     <div>
                                         <p className="text-xs font-bold text-slate-300">صافي التحصيل الفعلي</p>
@@ -2034,7 +2592,7 @@ export default function FinanceReportsIndex({
                                             بعد خصم الاستردادات
                                         </p>
                                     </div>
-                                    <div className="p-2.5 rounded-xl bg-white/10 text-emerald-300">
+                                    <div className="p-2.5 rounded-md bg-white/10 text-emerald-300">
                                         <Wallet size={20} />
                                     </div>
                                 </div>
@@ -2045,7 +2603,7 @@ export default function FinanceReportsIndex({
                         {(byMethod.length > 0 || byCollector.length > 0) && (
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                                 {/* Payment Methods Breakdown */}
-                                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-4">
+                                <div className="bg-white dark:bg-slate-900 p-5 rounded-lg border border-slate-200/70 dark:border-slate-800 space-y-4">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2">
                                             <PieChart size={16} className="text-emerald-600 dark:text-emerald-400" />
@@ -2077,9 +2635,9 @@ export default function FinanceReportsIndex({
                                                                 <span className="text-[11px] font-bold text-slate-400 w-11 text-left tabular-nums">{share}%</span>
                                                             </div>
                                                         </div>
-                                                        <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                                        <div className="h-2 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                                             <div
-                                                                className={`h-full rounded-full ${meta.color} transition-all duration-500`}
+                                                                className={`h-full rounded ${meta.color} transition-all duration-500`}
                                                                 style={{ width: `${share}%` }}
                                                             />
                                                         </div>
@@ -2091,7 +2649,7 @@ export default function FinanceReportsIndex({
                                 </div>
 
                                 {/* Collectors Breakdown */}
-                                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-4">
+                                <div className="bg-white dark:bg-slate-900 p-5 rounded-lg border border-slate-200/70 dark:border-slate-800 space-y-4">
                                     <div className="flex items-center justify-between">
                                         <div className="flex items-center gap-2">
                                             <Users size={16} className="text-indigo-600 dark:text-indigo-400" />
@@ -2110,7 +2668,7 @@ export default function FinanceReportsIndex({
                                                     <div key={c.collector_id ?? idx} className="space-y-1.5">
                                                         <div className="flex items-center justify-between gap-2 text-xs">
                                                             <div className="flex items-center gap-2 min-w-0">
-                                                                <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-indigo-50 dark:bg-indigo-900/35 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold shrink-0">
+                                                                <span className="inline-flex items-center justify-center w-6 h-6 rounded bg-indigo-50 dark:bg-indigo-900/35 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold shrink-0">
                                                                     {idx + 1}
                                                                 </span>
                                                                 <span className="font-bold text-slate-800 dark:text-slate-100 truncate">{c.collector_name}</span>
@@ -2121,9 +2679,9 @@ export default function FinanceReportsIndex({
                                                                 <span className="text-[11px] font-bold text-slate-400 w-11 text-left tabular-nums">{share}%</span>
                                                             </div>
                                                         </div>
-                                                        <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                                        <div className="h-2 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden">
                                                             <div
-                                                                className="h-full rounded-full bg-indigo-500 transition-all duration-500"
+                                                                className="h-full rounded bg-indigo-500 transition-all duration-500"
                                                                 style={{ width: `${share}%` }}
                                                             />
                                                         </div>
@@ -2137,14 +2695,14 @@ export default function FinanceReportsIndex({
                         )}
 
                         {/* Collection Table */}
-                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">
                             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
                                     <Receipt size={16} className="text-emerald-600 dark:text-emerald-400" />
                                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                                         تفاصيل السندات والحركات
                                     </h3>
-                                    <span className="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+                                    <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
                                         {filteredPayments.length}
                                     </span>
                                 </div>
@@ -2154,7 +2712,7 @@ export default function FinanceReportsIndex({
                                         value={collectionSearch}
                                         onChange={(e) => setCollectionSearch(e.target.value)}
                                         placeholder="بحث برقم السند أو الطالب..."
-                                        className="w-full pr-8 pl-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
+                                        className="w-full pr-8 pl-7 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
                                     />
                                     {collectionSearch && (
                                         <button
@@ -2186,7 +2744,7 @@ export default function FinanceReportsIndex({
                                             <tr>
                                                 <td colSpan={7} className="text-center py-14 px-4">
                                                     <div className="flex flex-col items-center gap-2.5">
-                                                        <div className="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400">
+                                                        <div className="p-3.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400">
                                                             <FileSpreadsheet size={28} />
                                                         </div>
                                                         <p className="text-sm font-bold text-slate-600 dark:text-slate-300">
@@ -2254,27 +2812,29 @@ export default function FinanceReportsIndex({
                                 <select
                                     value={remindMinDays}
                                     onChange={(e) => setRemindMinDays(Number(e.target.value))}
-                                    className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                                    className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
                                 >
                                     <option value={1}>كل المتأخرين (+1 يوم)</option>
                                     <option value={30}>المتأخرين +30 يوم</option>
                                     <option value={60}>المتأخرين +60 يوم</option>
                                     <option value={90}>المتأخرين +90 يوم</option>
                                 </select>
+                                {(can.send_reminders ?? false) && (
                                 <button
                                     type="button"
                                     onClick={() => setShowRemindModal(true)}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors"
                                 >
                                     <Bell size={14} />
                                     تذكير جماعي ({remindCandidateCount})
                                 </button>
+                                )}
                             </div>
 
                             <div className="flex flex-wrap gap-2">
                                 <a
                                     href={`${route('finance.reports.aging.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold shadow-sm transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
                                 >
                                     <Download size={14} />
                                     تصدير CSV
@@ -2283,7 +2843,7 @@ export default function FinanceReportsIndex({
                                     href={`${route('finance.reports.aging.pdf')}?${queryStr}`}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition-colors"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors"
                                 >
                                     <Printer size={14} />
                                     طباعة PDF
@@ -2306,7 +2866,7 @@ export default function FinanceReportsIndex({
                                         key={b.key}
                                         type="button"
                                         onClick={() => setActiveBucket(isActive ? 'all' : b.key)}
-                                        className={`text-right bg-white dark:bg-slate-900 p-4 rounded-2xl border transition-all hover:shadow-md ${
+                                        className={`text-right bg-white dark:bg-slate-900 p-4 rounded-lg border transition-all ${
                                             isActive ? b.ring : 'border-slate-200/70 dark:border-slate-800'
                                         }`}
                                     >
@@ -2317,8 +2877,8 @@ export default function FinanceReportsIndex({
                                         <p className={`text-lg font-extrabold mt-1.5 tabular-nums ${b.text}`}>
                                             {fmt(b.val, symbol)}
                                         </p>
-                                        <div className="h-1.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden mt-2.5">
-                                            <div className={`h-full rounded-full ${b.bar}`} style={{ width: `${share}%` }} />
+                                        <div className="h-1.5 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden mt-2.5">
+                                            <div className={`h-full rounded ${b.bar}`} style={{ width: `${share}%` }} />
                                         </div>
                                     </button>
                                 );
@@ -2327,7 +2887,7 @@ export default function FinanceReportsIndex({
                             <button
                                 type="button"
                                 onClick={() => setActiveBucket('all')}
-                                className={`col-span-2 lg:col-span-1 text-right bg-gradient-to-br from-rose-600 to-rose-700 p-4 rounded-2xl shadow-sm text-white hover:opacity-95 transition-opacity ${
+                                className={`col-span-2 lg:col-span-1 text-right bg-rose-600 dark:bg-rose-700 border border-rose-700 dark:border-rose-600 p-4 rounded-lg text-white hover:bg-rose-700 dark:hover:bg-rose-600 transition-colors ${
                                     activeBucket === 'all' ? 'ring-2 ring-rose-400/40' : ''
                                 }`}
                             >
@@ -2341,7 +2901,7 @@ export default function FinanceReportsIndex({
 
                         {/* Stacked Visual Distribution Bar */}
                         {totalOverdue > 0 && (
-                            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm space-y-2.5">
+                            <div className="bg-white dark:bg-slate-900 p-4 rounded-lg border border-slate-200/70 dark:border-slate-800 space-y-2.5">
                                 <div className="flex items-center justify-between text-xs font-extrabold text-slate-700 dark:text-slate-200">
                                     <span>توزيع أعمار الديون</span>
                                     {activeBucket !== 'all' && (
@@ -2355,30 +2915,30 @@ export default function FinanceReportsIndex({
                                         </button>
                                     )}
                                 </div>
-                                <div className="h-3.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
+                                <div className="h-3.5 rounded bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
                                     <div className="bg-sky-500 h-full transition-all duration-500" style={{ width: `${pct(agingTotals.bucket_0_30, totalOverdue)}%` }} title={`0-30 يوم: ${pct(agingTotals.bucket_0_30, totalOverdue)}%`} />
                                     <div className="bg-amber-500 h-full transition-all duration-500" style={{ width: `${pct(agingTotals.bucket_31_60, totalOverdue)}%` }} title={`31-60 يوم: ${pct(agingTotals.bucket_31_60, totalOverdue)}%`} />
                                     <div className="bg-orange-500 h-full transition-all duration-500" style={{ width: `${pct(agingTotals.bucket_61_90, totalOverdue)}%` }} title={`61-90 يوم: ${pct(agingTotals.bucket_61_90, totalOverdue)}%`} />
                                     <div className="bg-rose-600 h-full transition-all duration-500" style={{ width: `${pct(agingTotals.bucket_over_90, totalOverdue)}%` }} title={`+90 يوم: ${pct(agingTotals.bucket_over_90, totalOverdue)}%`} />
                                 </div>
                                 <div className="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-sky-500" /> 0-30 يوم</span>
-                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-amber-500" /> 31-60 يوم</span>
-                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-orange-500" /> 61-90 يوم</span>
-                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-rose-600" /> +90 يوم</span>
+                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded bg-sky-500" /> 0-30 يوم</span>
+                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded bg-amber-500" /> 31-60 يوم</span>
+                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded bg-orange-500" /> 61-90 يوم</span>
+                                    <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded bg-rose-600" /> +90 يوم</span>
                                 </div>
                             </div>
                         )}
 
                         {/* Aging Students Table */}
-                        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/70 dark:border-slate-800 shadow-sm overflow-hidden">
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/70 dark:border-slate-800 overflow-hidden">
                             <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
                                     <AlertTriangle size={16} className="text-rose-600 dark:text-rose-400" />
                                     <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
                                         تفاصيل متأخرات الطلاب
                                     </h3>
-                                    <span className="px-2 py-0.5 rounded-full bg-rose-50 dark:bg-rose-900/30 text-[11px] font-bold text-rose-700 dark:text-rose-300 tabular-nums">
+                                    <span className="px-2 py-0.5 rounded bg-rose-50 dark:bg-rose-900/30 text-[11px] font-bold text-rose-700 dark:text-rose-300 tabular-nums">
                                         {filteredAgingStudents.length}
                                     </span>
                                 </div>
@@ -2388,7 +2948,7 @@ export default function FinanceReportsIndex({
                                         value={agingSearch}
                                         onChange={(e) => setAgingSearch(e.target.value)}
                                         placeholder="بحث باسم الطالب أو الصف..."
-                                        className="w-full pr-8 pl-7 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
+                                        className="w-full pr-8 pl-7 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
                                     />
                                     {agingSearch && (
                                         <button
@@ -2421,7 +2981,7 @@ export default function FinanceReportsIndex({
                                             <tr>
                                                 <td colSpan={8} className="text-center py-14 px-4">
                                                     <div className="flex flex-col items-center gap-2.5">
-                                                        <div className="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-900/25 text-emerald-500">
+                                                        <div className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/25 text-emerald-500">
                                                             <CheckCircle2 size={28} />
                                                         </div>
                                                         <p className="text-sm font-bold text-slate-700 dark:text-slate-200">
@@ -2475,6 +3035,7 @@ export default function FinanceReportsIndex({
                         {/* Action Bar */}
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex flex-wrap items-center gap-2.5">
+                                {(can.send_reminders ?? false) && (
                                 <button
                                     type="button"
                                     onClick={() => setShowNonPayersRemindModal(true)}
@@ -2484,6 +3045,7 @@ export default function FinanceReportsIndex({
                                     <Bell size={14} />
                                     تذكير جماعي بالسداد ({nonPayersStudents.length})
                                 </button>
+                                )}
                                 <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                                     الطلاب ذوو الفواتير النشطة بدون أي مبلغ مسدّد
                                 </span>
@@ -4914,6 +5476,54 @@ export default function FinanceReportsIndex({
                                         </table>
                                     </div>
                                 </div>
+
+                                {studentFeeItemStatement?.items?.length > 0 && (
+                                    <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden">
+                                        <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700/80 font-bold text-xs text-slate-800 dark:text-slate-100">
+                                            ملخص حساب الطالب حسب بنود الرسوم
+                                        </div>
+                                        <div className="overflow-x-auto">
+                                            <table className="w-full text-xs text-right">
+                                                <thead className="bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-700/80 font-bold text-slate-600 dark:text-slate-300">
+                                                    <tr>
+                                                        <th className="px-4 py-2.5">بند الرسوم</th>
+                                                        <th className="px-4 py-2.5">المفوتر</th>
+                                                        <th className="px-4 py-2.5">المسدّد (نسبي)</th>
+                                                        <th className="px-4 py-2.5">المتبقي</th>
+                                                        <th className="px-4 py-2.5 w-44">نسبة السداد</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                    {studentFeeItemStatement.items.map((item) => (
+                                                        <tr key={item.fee_type_name} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                                            <td className="px-4 py-2.5 font-bold text-slate-900 dark:text-white">{item.fee_type_name}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums font-semibold">{fmt(item.billed_amount, symbol)}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums font-bold text-emerald-700">{fmt(item.paid_amount, symbol)}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums font-bold text-rose-600">{fmt(item.remaining_amount, symbol)}</td>
+                                                            <td className="px-4 py-2.5">
+                                                                <div className="flex items-center gap-2">
+                                                                    <div className="flex-1 h-1.5 bg-slate-200 dark:bg-slate-700 rounded overflow-hidden">
+                                                                        <div className="h-full bg-emerald-600" style={{ width: `${Math.min(100, item.collection_rate || 0)}%` }} />
+                                                                    </div>
+                                                                    <span className="tabular-nums font-bold text-[11px]">{item.collection_rate}%</span>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                                <tfoot className="bg-slate-50 dark:bg-slate-800/80 border-t border-slate-200 dark:border-slate-700 font-bold">
+                                                    <tr>
+                                                        <td className="px-4 py-2.5">الإجمالي</td>
+                                                        <td className="px-4 py-2.5 tabular-nums">{fmt(studentFeeItemStatement.totals?.billed_total, symbol)}</td>
+                                                        <td className="px-4 py-2.5 tabular-nums text-emerald-700">{fmt(studentFeeItemStatement.totals?.paid_total, symbol)}</td>
+                                                        <td className="px-4 py-2.5 tabular-nums text-rose-600">{fmt(studentFeeItemStatement.totals?.remaining_total, symbol)}</td>
+                                                        <td>—</td>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                )}
                             </>
                         )}
                     </div>
@@ -5144,22 +5754,297 @@ export default function FinanceReportsIndex({
                         )}
                     </div>
                 )}
+
+                {/* TAB: GENERAL REPORTS */}
+                {tab === 'general' && (() => {
+                    const gs = generalReport?.summary || {};
+                    const byGrade = generalReport?.by_grade || [];
+                    const gByMethod = generalReport?.by_method || [];
+                    const gByFeeItem = generalReport?.by_fee_item || [];
+                    const gQuery = new URLSearchParams(
+                        Object.entries({
+                            branch_id: filters.branch_id,
+                            academic_year_id: filters.academic_year_id,
+                            from_date: filters.from_date,
+                            to_date: filters.to_date,
+                        }).filter(([, v]) => v !== '' && v !== null && v !== undefined)
+                    ).toString();
+
+                    return (
+                        <div className="space-y-4">
+                            {/* Toolbar & Quick Navigation */}
+                            <div className="bg-white dark:bg-slate-900 p-4 rounded-lg border border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-3">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                                        الملخص المالي التنفيذي العام
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded border border-teal-200 bg-teal-50 text-teal-700 text-[11px] font-bold tabular-nums">
+                                        {gs.students_count || 0} طالب مفوتر
+                                    </span>
+                                    <span className="px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-slate-600 text-[11px] font-bold tabular-nums">
+                                        {gs.invoices_count || 0} فاتورة نشطة
+                                    </span>
+                                </div>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <a
+                                        href={`${route('finance.reports.general.csv')}${gQuery ? `?${gQuery}` : ''}`}
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors"
+                                    >
+                                        <Download size={13} /> تصدير CSV
+                                    </a>
+                                    <a
+                                        href={`${route('finance.reports.general.pdf')}${gQuery ? `?${gQuery}` : ''}`}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold transition-colors"
+                                    >
+                                        <Printer size={13} /> طباعة PDF
+                                    </a>
+                                </div>
+                            </div>
+
+                            {/* KPI Grid */}
+                            <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+                                <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700/80 border-t-2 border-t-slate-500">
+                                    <p className="text-[11px] font-bold text-slate-500">إجمالي الصافي المفوتر</p>
+                                    <p className="text-sm font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{fmt(gs.total_net, symbol)}</p>
+                                    <p className="text-[10px] text-slate-400 mt-0.5 tabular-nums">{gs.invoices_count || 0} فاتورة</p>
+                                </div>
+                                <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700/80 border-t-2 border-t-indigo-500">
+                                    <p className="text-[11px] font-bold text-slate-500">الخصومات المعتمدة</p>
+                                    <p className="text-sm font-bold text-indigo-700 dark:text-indigo-400 mt-1 tabular-nums">{fmt(gs.approved_discounts_total, symbol)}</p>
+                                    <p className="text-[10px] text-slate-400 mt-0.5 tabular-nums">{gs.approved_discounts_count || 0} خصم / منحة</p>
+                                </div>
+                                <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700/80 border-t-2 border-t-emerald-500">
+                                    <p className="text-[11px] font-bold text-slate-500">إجمالي المحصّل</p>
+                                    <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400 mt-1 tabular-nums">{fmt(gs.total_paid, symbol)}</p>
+                                    <p className="text-[10px] text-emerald-700 font-bold mt-0.5 tabular-nums">نسبة التحصيل: {gs.collection_rate || 0}%</p>
+                                </div>
+                                <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700/80 border-t-2 border-t-amber-500">
+                                    <p className="text-[11px] font-bold text-slate-500">المتبقي للتحصيل</p>
+                                    <p className="text-sm font-bold text-amber-700 dark:text-amber-400 mt-1 tabular-nums">{fmt(gs.total_remaining, symbol)}</p>
+                                    <p className="text-[10px] text-rose-600 font-semibold mt-0.5 tabular-nums">متأخر: {fmt(gs.overdue_amount, symbol)}</p>
+                                </div>
+                                <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700/80 border-t-2 border-t-rose-500">
+                                    <p className="text-[11px] font-bold text-slate-500">تحصيل الفترة (صافي)</p>
+                                    <p className="text-sm font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{fmt(gs.period_net_collected, symbol)}</p>
+                                    <p className="text-[10px] text-slate-400 mt-0.5 tabular-nums">استردادات: {fmt(gs.period_refunds_total, symbol)}</p>
+                                </div>
+                                <div className="bg-white dark:bg-slate-900 p-3.5 rounded-lg border border-slate-200 dark:border-slate-700/80 border-t-2 border-t-teal-500">
+                                    <p className="text-[11px] font-bold text-slate-500">كفالات الجهات المانحة</p>
+                                    <p className="text-sm font-bold text-teal-700 dark:text-teal-400 mt-1 tabular-nums">{fmt(gs.sponsored_total, symbol)}</p>
+                                    <p className="text-[10px] text-slate-400 mt-0.5 tabular-nums">متبقي: {fmt(gs.sponsors_remaining, symbol)}</p>
+                                </div>
+                            </div>
+
+                            {/* Quick Links */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                {[
+                                    { label: 'فواتير وحسابات الطلاب', href: route('finance.invoices.index', { branch_id: filters.branch_id, academic_year_id: filters.academic_year_id }), Icon: FileText },
+                                    { label: 'التحصيل وسندات القبض', href: route('finance.payments.index', { branch_id: filters.branch_id }), Icon: Receipt },
+                                    { label: 'إنزال الرسوم والدفعات', href: route('finance.billing.index', { branch_id: filters.branch_id, academic_year_id: filters.academic_year_id }), Icon: Layers },
+                                    { label: 'الجهات المانحة والمنح', href: route('finance.sponsors.index', { branch_id: filters.branch_id, academic_year_id: filters.academic_year_id }), Icon: Landmark },
+                                ].map(({ label, href, Icon }) => (
+                                    <Link
+                                        key={label}
+                                        href={href}
+                                        className="flex items-center justify-between gap-2 px-4 py-3 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 hover:border-teal-400 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors"
+                                    >
+                                        <span className="flex items-center gap-2"><Icon size={15} className="text-teal-600" /> {label}</span>
+                                        <ArrowRight size={13} className="rotate-180 text-slate-400" />
+                                    </Link>
+                                ))}
+                            </div>
+
+                            {/* Summary by Grade */}
+                            <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden">
+                                <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700/80 font-bold text-xs text-slate-800 dark:text-slate-100">
+                                    ملخص الرسوم والتحصيل حسب الصفوف الدراسية
+                                </div>
+                                <div className="overflow-x-auto">
+                                    <table className="w-full text-xs text-right">
+                                        <thead className="bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-700/80 font-bold text-slate-600 dark:text-slate-300">
+                                            <tr>
+                                                <th className="px-4 py-2.5">الصف الدراسي</th>
+                                                <th className="px-4 py-2.5">عدد الفواتير</th>
+                                                <th className="px-4 py-2.5">إجمالي الصافي</th>
+                                                <th className="px-4 py-2.5">الخصومات</th>
+                                                <th className="px-4 py-2.5">المحصّل</th>
+                                                <th className="px-4 py-2.5">المتبقي</th>
+                                                <th className="px-4 py-2.5 w-44">نسبة التحصيل</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                            {byGrade.length === 0 ? (
+                                                <tr><td colSpan={7} className="text-center py-8 text-slate-400">لا توجد بيانات فواتير للعام المحدد</td></tr>
+                                            ) : (
+                                                byGrade.map((row) => (
+                                                    <tr key={row.grade_name} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                                                        <td className="px-4 py-2.5 font-bold text-slate-900 dark:text-white">{row.grade_name}</td>
+                                                        <td className="px-4 py-2.5 tabular-nums font-semibold">{row.invoices_count}</td>
+                                                        <td className="px-4 py-2.5 tabular-nums font-bold">{fmt(row.total_net, symbol)}</td>
+                                                        <td className="px-4 py-2.5 tabular-nums text-indigo-700">{fmt(row.total_discount, symbol)}</td>
+                                                        <td className="px-4 py-2.5 tabular-nums font-bold text-emerald-700">{fmt(row.total_paid, symbol)}</td>
+                                                        <td className="px-4 py-2.5 tabular-nums font-bold text-rose-600">{fmt(row.total_remaining, symbol)}</td>
+                                                        <td className="px-4 py-2.5">
+                                                            <div className="flex items-center gap-2">
+                                                                <div className="flex-1 h-1.5 bg-slate-200 dark:bg-slate-700 rounded overflow-hidden">
+                                                                    <div className="h-full bg-emerald-600" style={{ width: `${Math.min(100, row.collection_rate || 0)}%` }} />
+                                                                </div>
+                                                                <span className="tabular-nums font-bold text-[11px]">{row.collection_rate}%</span>
+                                                            </div>
+                                                        </td>
+                                                    </tr>
+                                                ))
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            {/* Payment Methods & Fee Items */}
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700/80 font-bold text-xs text-slate-800 dark:text-slate-100">
+                                        التحصيل حسب طريقة الدفع (خلال الفترة)
+                                    </div>
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-xs text-right">
+                                            <thead className="bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-700/80 font-bold text-slate-600 dark:text-slate-300">
+                                                <tr>
+                                                    <th className="px-4 py-2.5">طريقة الدفع</th>
+                                                    <th className="px-4 py-2.5">السندات</th>
+                                                    <th className="px-4 py-2.5">الإجمالي</th>
+                                                    <th className="px-4 py-2.5">النسبة</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                {gByMethod.length === 0 ? (
+                                                    <tr><td colSpan={4} className="text-center py-8 text-slate-400">لا توجد سندات قبض خلال الفترة</td></tr>
+                                                ) : (
+                                                    gByMethod.map((row) => (
+                                                        <tr key={row.payment_method}>
+                                                            <td className="px-4 py-2.5 font-semibold">{getMethodMeta(row.payment_method).label}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums">{row.count}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums font-bold text-emerald-700">{fmt(row.total, symbol)}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums font-bold">{row.share_percent}%</td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden">
+                                    <div className="px-4 py-3 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700/80 font-bold text-xs text-slate-800 dark:text-slate-100">
+                                        ملخص بنود الرسوم المفوترة
+                                    </div>
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-xs text-right">
+                                            <thead className="bg-slate-50/70 dark:bg-slate-800/40 border-b border-slate-200 dark:border-slate-700/80 font-bold text-slate-600 dark:text-slate-300">
+                                                <tr>
+                                                    <th className="px-4 py-2.5">بند الرسوم</th>
+                                                    <th className="px-4 py-2.5">العدد</th>
+                                                    <th className="px-4 py-2.5">الإجمالي</th>
+                                                    <th className="px-4 py-2.5">النسبة</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                                {gByFeeItem.length === 0 ? (
+                                                    <tr><td colSpan={4} className="text-center py-8 text-slate-400">لا توجد بنود رسوم مسجلة</td></tr>
+                                                ) : (
+                                                    gByFeeItem.map((row) => (
+                                                        <tr key={row.fee_type_name}>
+                                                            <td className="px-4 py-2.5 font-semibold">{row.fee_type_name}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums">{row.items_count}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums font-bold">{fmt(row.total_amount, symbol)}</td>
+                                                            <td className="px-4 py-2.5 tabular-nums font-bold">{row.share_percent}%</td>
+                                                        </tr>
+                                                    ))
+                                                )}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    );
+                })()}
+                <GeneralBudgetReportsSection
+                    tab={tab}
+                    revenueBudgetReport={revenueBudgetReport}
+                    cashFlowBudgetReport={cashFlowBudgetReport}
+                    discountsBudgetReport={discountsBudgetReport}
+                    canManageBudgets={canManageBudgets}
+                    filters={filters}
+                    symbol={symbol}
+                />
+
+                <AccountStatementsExtraSection
+                    tab={tab}
+                    batchStatementsReport={batchStatementsReport}
+                    creditBalancesReport={creditBalancesReport}
+                    collectorStatementReport={collectorStatementReport}
+                    bankStatementReport={bankStatementReport}
+                    filters={filters}
+                    symbol={symbol}
+                />
+
+                {isDiscountTab && (
+                    <DiscountsReportSection
+                        tab={tab}
+                        report={discountsReport}
+                        summaryReport={discountsSummaryReport}
+                        fixedReport={fixedDiscountsReport}
+                        percentageReport={percentageDiscountsReport}
+                        variancesReport={percentageVariancesReport}
+                        digestSummaryReport={discountsDigestSummaryReport}
+                        digestDetailedReport={discountsDigestDetailedReport}
+                        withoutDiscountsReport={studentsWithoutDiscountsReport}
+                        discountRules={discountRules}
+                        academicYears={academicYears}
+                        grades={grades}
+                        divisions={divisions}
+                        filters={filters}
+                        symbol={symbol}
+                        onApplyFilter={applyFilter}
+                    />
+                )}
+
+                {isAuditTab && (
+                    <AuditExecutiveReportsSection
+                        tab={tab}
+                        canSwitchBranches={canViewBranchesComparison}
+                        branchesComparisonReport={branchesComparisonReport}
+                        voidedRefundsReport={voidedRefundsReport}
+                        transfersReport={transfersReport}
+                        financialHoldsReport={financialHoldsReport}
+                        academicYears={academicYears}
+                        grades={grades}
+                        divisions={divisions}
+                        collectors={collectors}
+                        filters={filters}
+                        symbol={symbol}
+                        onApplyFilter={applyFilter}
+                    />
+                )}
             </div>
 
             {/* Bulk Remind Confirmation Modal (replaces window.confirm) */}
             {showRemindModal && (
                 <div
-                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60"
                     onClick={() => setShowRemindModal(false)}
                 >
                     <form
                         onSubmit={submitBulkRemind}
                         onClick={(e) => e.stopPropagation()}
-                        className="bg-white dark:bg-slate-900 rounded-2xl w-full max-w-md shadow-2xl border border-slate-200/70 dark:border-slate-800 overflow-hidden"
+                        className="bg-white dark:bg-slate-900 rounded-[10px] w-full max-w-md border border-slate-200 dark:border-slate-700 overflow-hidden"
                     >
                         <div className="px-6 py-4 bg-amber-50/70 dark:bg-amber-950/30 border-b border-amber-200/70 dark:border-amber-800/50 flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
-                                <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
+                                <div className="p-2 rounded-md bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
                                     <Bell size={18} />
                                 </div>
                                 <div>
@@ -5174,7 +6059,7 @@ export default function FinanceReportsIndex({
                             <button
                                 type="button"
                                 onClick={() => setShowRemindModal(false)}
-                                className="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-amber-100/70 dark:hover:bg-slate-800 transition-colors"
+                                className="p-1.5 rounded-md text-slate-400 hover:text-slate-600 hover:bg-amber-100/70 dark:hover:bg-slate-800 transition-colors"
                             >
                                 <X size={17} />
                             </button>
@@ -5185,7 +6070,7 @@ export default function FinanceReportsIndex({
                                 سيتم إرسال إشعار تذكير بالمتأخرات إلى أولياء أمور الطلاب الذين تجاوزت مدة تأخر أقساطهم{' '}
                                 <strong className="text-amber-700 dark:text-amber-300 tabular-nums">{remindMinDays} يوم</strong>.
                             </p>
-                            <div className="grid grid-cols-2 gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 text-xs">
+                            <div className="grid grid-cols-2 gap-3 p-3.5 rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700 text-xs">
                                 <div>
                                     <span className="text-slate-400 block">عدد الطلاب المستهدفين</span>
                                     <span className="font-extrabold text-slate-900 dark:text-white text-base tabular-nums mt-0.5 block">
@@ -5205,14 +6090,14 @@ export default function FinanceReportsIndex({
                             <button
                                 type="button"
                                 onClick={() => setShowRemindModal(false)}
-                                className="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                className="px-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                             >
                                 إلغاء
                             </button>
                             <button
                                 type="submit"
                                 disabled={sendingRemind || remindCandidateCount === 0}
-                                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                className="inline-flex items-center gap-1.5 px-5 py-2 rounded-md bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                             >
                                 {sendingRemind && <RefreshCw size={14} className="animate-spin" />}
                                 {sendingRemind ? 'جارٍ الإرسال...' : 'تأكيد الإرسال'}

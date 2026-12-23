@@ -20,7 +20,9 @@ export default function StudentFinancePortalIndex({
     setting = null,
 }) {
     const [tab, setTab] = useState('invoices');
+    const [manualBank, setManualBank] = useState(false);
     const symbol = setting?.currency_symbol || 'ريال';
+    const activeBanks = (setting?.bank_accounts || []).filter((acc) => acc && String(acc.bank_name || '').trim() !== '' && acc.is_active !== false);
 
     const activeInvoices = invoices.filter((i) => i.status !== 'cancelled');
     const totalNet = activeInvoices.reduce((s, i) => s + Number(i.net_total || 0), 0);
@@ -249,7 +251,38 @@ export default function StudentFinancePortalIndex({
                                 </select>
                                 <input required type="number" step="0.01" placeholder="المبلغ المحوّل" value={transferForm.data.amount} onChange={(e) => transferForm.setData('amount', e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm" />
                                 <input required type="date" value={transferForm.data.transfer_date} onChange={(e) => transferForm.setData('transfer_date', e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm" />
-                                <input required placeholder="اسم البنك" value={transferForm.data.bank_name} onChange={(e) => transferForm.setData('bank_name', e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm" />
+                                {activeBanks.length > 0 ? (
+                                    <div className="space-y-2">
+                                        <select
+                                            required={!manualBank}
+                                            value={manualBank ? '__custom__' : transferForm.data.bank_name}
+                                            onChange={(e) => {
+                                                const v = e.target.value;
+                                                if (v === '__custom__') {
+                                                    setManualBank(true);
+                                                    transferForm.setData('bank_name', '');
+                                                } else {
+                                                    setManualBank(false);
+                                                    transferForm.setData('bank_name', v);
+                                                }
+                                            }}
+                                            className="w-full rounded-md border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm"
+                                        >
+                                            <option value="">اختر البنك المحوَّل إليه...</option>
+                                            {activeBanks.map((acc, idx) => (
+                                                <option key={`${acc.bank_name}-${idx}`} value={acc.bank_name}>
+                                                    {acc.bank_name}{acc.account_number ? ` — ${acc.account_number}` : ''}
+                                                </option>
+                                            ))}
+                                            <option value="__custom__">بنك آخر (إدخال يدوي)</option>
+                                        </select>
+                                        {manualBank && (
+                                            <input required placeholder="اكتب اسم البنك يدوياً" value={transferForm.data.bank_name} onChange={(e) => transferForm.setData('bank_name', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm" />
+                                        )}
+                                    </div>
+                                ) : (
+                                    <input required placeholder="اسم البنك" value={transferForm.data.bank_name} onChange={(e) => transferForm.setData('bank_name', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm" />
+                                )}
                                 <input placeholder="رقم الحوالة / المرجع" value={transferForm.data.reference_no} onChange={(e) => transferForm.setData('reference_no', e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm" />
                                 <input required type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" onChange={(e) => transferForm.setData('receipt_image', e.target.files[0])} className="w-full text-xs" />
                                 <textarea placeholder="ملاحظات (اختياري)" value={transferForm.data.notes} onChange={(e) => transferForm.setData('notes', e.target.value)} className="w-full rounded-xl border border-slate-200 dark:border-slate-700 dark:bg-slate-800 px-3 py-2 text-sm" />

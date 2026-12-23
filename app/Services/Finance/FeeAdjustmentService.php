@@ -49,22 +49,50 @@ class FeeAdjustmentService
         return max(0.0, round($raw, 2));
     }
 
+    private function assertValidAdjustmentParams(string $direction, string $type, float $value): void
+    {
+        if ($value <= 0) {
+            throw new InvalidArgumentException('يجب أن تكون قيمة التعديل أكبر من صفر.');
+        }
+
+        if (
+            $direction === FinanceFeeAdjustmentBatch::DIR_DECREASE
+            && $type === FinanceFeeAdjustmentBatch::TYPE_PERCENTAGE
+            && $value > 100
+        ) {
+            throw new InvalidArgumentException('لا يمكن أن تتجاوز نسبة خفض الرسوم 100%.');
+        }
+    }
+
     public function previewAdjustment(int $branchId, int $academicYearId, array $params): array
     {
         $direction = $params['direction'] ?? FinanceFeeAdjustmentBatch::DIR_INCREASE;
         $type = $params['adjustment_type'] ?? FinanceFeeAdjustmentBatch::TYPE_PERCENTAGE;
         $value = (float) ($params['value'] ?? 0);
+        $this->assertValidAdjustmentParams($direction, $type, $value);
+
         $rounding = (int) ($params['rounding_step'] ?? 0);
         $targetScope = $params['target_scope'] ?? FinanceFeeAdjustmentBatch::SCOPE_STRUCTURES;
         $sectionId = !empty($params['section_id']) ? (int) $params['section_id'] : null;
         $gradeId = !empty($params['grade_id']) ? (int) $params['grade_id'] : null;
         $feeTypeId = !empty($params['fee_type_id']) ? (int) $params['fee_type_id'] : null;
+        $effectiveDate = !empty($params['effective_date']) ? (string) $params['effective_date'] : now()->toDateString();
 
         $setting = $this->settingsService->getForBranch($branchId);
+        $lockDate = $setting->accounting_lock_date?->toDateString();
+        $isDateLocked = in_array($targetScope, [FinanceFeeAdjustmentBatch::SCOPE_INVOICES, FinanceFeeAdjustmentBatch::SCOPE_BOTH], true)
+            && $lockDate !== null
+            && $effectiveDate <= $lockDate;
+        $lockWarning = $isDateLocked
+            ? "تاريخ السريان ({$effectiveDate}) يقع ضمن الفترة المحاسبية المقفلة حتى {$lockDate}."
+            : null;
+
         $structureRows = [];
         $invoiceRows = [];
         $totalBefore = 0.0;
         $totalAfter = 0.0;
+        $structuresDelta = 0.0;
+        $invoicesDelta = 0.0;
 
         if (in_array($targetScope, [FinanceFeeAdjustmentBatch::SCOPE_STRUCTURES, FinanceFeeAdjustmentBatch::SCOPE_BOTH], true)) {
             foreach ($this->queryTargetStructures($branchId, $academicYearId, $sectionId, $gradeId, $feeTypeId) as $fs) {
@@ -82,6 +110,7 @@ class FeeAdjustmentService
                 ];
                 $totalBefore = round($totalBefore + $old, 2);
                 $totalAfter = round($totalAfter + $new, 2);
+                $structuresDelta = round($structuresDelta + $delta, 2);
             }
 
             foreach ($this->queryTargetPlanItems($branchId, $academicYearId, $sectionId, $gradeId, $feeTypeId) as $pi) {
@@ -99,6 +128,7 @@ class FeeAdjustmentService
                 ];
                 $totalBefore = round($totalBefore + $old, 2);
                 $totalAfter = round($totalAfter + $new, 2);
+                $structuresDelta = round($structuresDelta + $delta, 2);
             }
         }
 
@@ -116,6 +146,7 @@ class FeeAdjustmentService
                     $delta = -$oldNet;
                 }
                 $newNet = max(0.0, round($oldNet + $delta, 2));
+                $actualDelta = round($newNet - $oldNet, 2);
 
                 $invoiceRows[] = [
                     'item_type' => FinanceFeeAdjustmentItem::TYPE_INVOICE,
@@ -125,10 +156,11 @@ class FeeAdjustmentService
                     'grade_name' => $inv->enrollment?->division?->grade?->name ?? '—',
                     'old_amount' => $oldNet,
                     'new_amount' => $newNet,
-                    'delta_amount' => round($newNet - $oldNet, 2),
+                    'delta_amount' => $actualDelta,
                 ];
                 $totalBefore = round($totalBefore + $oldNet, 2);
                 $totalAfter = round($totalAfter + $newNet, 2);
+                $invoicesDelta = round($invoicesDelta + $actualDelta, 2);
             }
         }
 
@@ -140,6 +172,10 @@ class FeeAdjustmentService
                 'total_before' => $totalBefore,
                 'total_after' => $totalAfter,
                 'total_delta' => round($totalAfter - $totalBefore, 2),
+                'structures_delta' => $structuresDelta,
+                'invoices_delta' => $invoicesDelta,
+                'is_date_locked' => $isDateLocked,
+                'lock_warning' => $lockWarning,
             ],
             'structure_rows' => $structureRows,
             'invoice_rows' => $invoiceRows,
@@ -158,12 +194,9 @@ class FeeAdjustmentService
         }
 
         $value = (float) ($params['value'] ?? 0);
-        if ($value <= 0) {
-            throw new InvalidArgumentException('يجب أن تكون قيمة التعديل أكبر من صفر.');
-        }
-
         $direction = $params['direction'] ?? FinanceFeeAdjustmentBatch::DIR_INCREASE;
         $type = $params['adjustment_type'] ?? FinanceFeeAdjustmentBatch::TYPE_PERCENTAGE;
+        $this->assertValidAdjustmentParams($direction, $type, $value);
         $rounding = (int) ($params['rounding_step'] ?? 0);
         $targetScope = $params['target_scope'] ?? FinanceFeeAdjustmentBatch::SCOPE_STRUCTURES;
         $sectionId = !empty($params['section_id']) ? (int) $params['section_id'] : null;
@@ -348,6 +381,10 @@ class FeeAdjustmentService
                 }
             }
 
+            if (($structuresCount + $invoicesCount) === 0) {
+                throw new InvalidArgumentException('لا توجد تسعيرات أو فواتير تتأثر بهذا التعديل وفق المعايير المختارة.');
+            }
+
             $batch->update([
                 'affected_structures_count' => $structuresCount,
                 'affected_invoices_count' => $invoicesCount,
@@ -379,6 +416,10 @@ class FeeAdjustmentService
 
             if ($lockedBatch->status === FinanceFeeAdjustmentBatch::STATUS_REVERSED) {
                 throw new InvalidArgumentException('تم التراجع عن هذه الدفعة مسبقاً.');
+            }
+
+            if ($lockedBatch->items->contains('item_type', FinanceFeeAdjustmentItem::TYPE_INVOICE)) {
+                $this->settingsService->assertDateNotLocked((int) $lockedBatch->branch_id, now()->toDateString(), false);
             }
 
             foreach ($lockedBatch->items as $item) {

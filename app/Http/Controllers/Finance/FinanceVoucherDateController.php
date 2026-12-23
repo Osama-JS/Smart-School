@@ -4,12 +4,12 @@ namespace App\Http\Controllers\Finance;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Finance\Concerns\ResolvesFinanceBranch;
-use App\Models\FinanceVoucherDateLog;
 use App\Models\StudentPayment;
 use App\Models\User;
 use App\Services\Finance\FinanceSettingsService;
 use App\Services\Finance\VoucherDateMonitorService;
 use App\Services\ReportDesignService;
+use App\Support\FinancePermissions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use InvalidArgumentException;
@@ -41,14 +41,7 @@ class FinanceVoucherDateController extends Controller
 
         $report = $this->monitorService->getMonitorReport($branchId, $filters);
 
-        $auditLogs = FinanceVoucherDateLog::withoutGlobalScope('branch_isolation')
-            ->with([
-                'payment:id,receipt_number,student_id,amount,payment_method,status',
-                'payment.student.user:id,name',
-                'changedBy:id,name',
-            ])
-            ->where('branch_id', $branchId)
-            ->orderByDesc('id')
+        $auditLogs = $this->monitorService->buildAuditLogsQuery($branchId, $filters)
             ->paginate(25, ['*'], 'logs_page')
             ->withQueryString();
 
@@ -66,6 +59,11 @@ class FinanceVoucherDateController extends Controller
 
         $setting = $this->settingsService->getForBranch($branchId);
 
+        $user = auth()->user();
+        $can = [
+            'edit_dates' => (bool) ($user?->hasPermission(FinancePermissions::EDIT_VOUCHER_DATES)),
+        ];
+
         return Inertia::render('Finance/Payments/DateMonitor', [
             'report' => $report,
             'auditLogs' => $auditLogs,
@@ -73,6 +71,7 @@ class FinanceVoucherDateController extends Controller
             'setting' => $setting,
             'branches' => $this->getAvailableFinanceBranches(),
             'canSwitchBranches' => $this->canSwitchFinanceBranches(),
+            'can' => $can,
             'filters' => $filters,
         ]);
     }
@@ -125,8 +124,20 @@ class FinanceVoucherDateController extends Controller
         );
 
         $msg = "تم تعديل تاريخ {$res['updated_count']} سند وتخطي {$res['skipped_count']} سند.";
-        if ($res['updated_count'] === 0 && !empty($res['errors'])) {
-            return redirect()->back()->with('error', $msg . ' (' . $res['errors'][0] . ')');
+        $sample = '';
+        if (!empty($res['errors'])) {
+            $sample = implode(' | ', array_slice($res['errors'], 0, 3));
+            if (count($res['errors']) > 3) {
+                $sample .= ' ...';
+            }
+        }
+
+        if ($res['updated_count'] === 0 && $sample !== '') {
+            return redirect()->back()->with('error', "{$msg} ({$sample})");
+        }
+
+        if ($res['skipped_count'] > 0 && $sample !== '') {
+            return redirect()->back()->with('success', "{$msg} — أسباب التخطي: {$sample}");
         }
 
         return redirect()->back()->with('success', $msg);
@@ -135,23 +146,17 @@ class FinanceVoucherDateController extends Controller
     public function auditPdf(Request $request)
     {
         $branchId = $this->resolveFinanceBranchId($request);
-
-        $report = $this->monitorService->getMonitorReport($branchId, [
+        $filters = [
             'from_date' => $request->input('from_date', ''),
             'to_date' => $request->input('to_date', ''),
             'anomaly' => $request->input('anomaly', ''),
-        ]);
+            'received_by' => $request->input('received_by', ''),
+            'search' => $request->input('search', ''),
+        ];
 
-        $auditLogs = FinanceVoucherDateLog::withoutGlobalScope('branch_isolation')
-            ->with([
-                'payment:id,receipt_number,student_id,amount',
-                'payment.student.user:id,name',
-                'changedBy:id,name',
-            ])
-            ->where('branch_id', $branchId)
-            ->when($request->filled('from_date'), fn ($q) => $q->whereDate('created_at', '>=', $request->from_date))
-            ->when($request->filled('to_date'), fn ($q) => $q->whereDate('created_at', '<=', $request->to_date))
-            ->orderByDesc('id')
+        $report = $this->monitorService->getMonitorReport($branchId, $filters);
+
+        $auditLogs = $this->monitorService->buildAuditLogsQuery($branchId, $filters)
             ->take(200)
             ->get();
 
@@ -168,5 +173,108 @@ class FinanceVoucherDateController extends Controller
             ->landscape()
             ->margins(10, 10, 12, 10)
             ->download('voucher_date_audit_' . now()->format('Y-m-d') . '.pdf');
+    }
+
+    public function exportCsv(Request $request)
+    {
+        $branchId = $this->resolveFinanceBranchId($request);
+        $tab = $request->input('tab') === 'audit' ? 'audit' : 'monitor';
+
+        $filters = [
+            'branch_id' => $branchId,
+            'anomaly' => $request->input('anomaly', ''),
+            'from_date' => $request->input('from_date', ''),
+            'to_date' => $request->input('to_date', ''),
+            'received_by' => $request->input('received_by', ''),
+            'search' => $request->input('search', ''),
+        ];
+
+        $methodLabels = [
+            'cash' => 'نقدي',
+            'bank_transfer' => 'تحويل بنكي',
+            'pos_card' => 'بطاقة / POS',
+            'cheque' => 'شيك',
+            'online' => 'إلكتروني',
+        ];
+        $reviewLabels = [
+            StudentPayment::REVIEW_REVIEWED => 'تمت المراجعة',
+            StudentPayment::REVIEW_UNREVIEWED => 'غير مراجع',
+            StudentPayment::REVIEW_FLAGGED => 'ملاحظة مراجعة',
+        ];
+
+        $filename = "voucher_date_monitor_{$tab}_" . now()->format('Y-m-d') . '.csv';
+
+        return response()->streamDownload(function () use ($tab, $branchId, $filters, $methodLabels, $reviewLabels) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+
+            if ($tab === 'audit') {
+                fputcsv($out, [
+                    'رقم السند',
+                    'الطالب',
+                    'التاريخ القديم',
+                    'التاريخ الجديد',
+                    'السبب',
+                    'المنفذ',
+                    'وقت التعديل',
+                    'عنوان IP',
+                ]);
+
+                $logs = $this->monitorService->buildAuditLogsQuery($branchId, $filters)
+                    ->limit(1000)
+                    ->get();
+
+                foreach ($logs as $log) {
+                    fputcsv($out, [
+                        $log->payment?->receipt_number ?? '',
+                        $log->payment?->student?->user?->name ?? '',
+                        $log->old_date?->format('Y-m-d') ?? '',
+                        $log->new_date?->format('Y-m-d') ?? '',
+                        $log->reason ?? '',
+                        $log->changedBy?->name ?? '',
+                        $log->created_at?->format('Y-m-d H:i') ?? '',
+                        $log->ip_address ?? '',
+                    ]);
+                }
+            } else {
+                fputcsv($out, [
+                    'رقم السند',
+                    'الطالب',
+                    'المبلغ',
+                    'طريقة الدفع',
+                    'تاريخ السند',
+                    'تاريخ الإدخال',
+                    'الفارق (أيام)',
+                    'المحصّل',
+                    'حالة المراجعة',
+                    'حالة القفل',
+                ]);
+
+                $rows = $this->monitorService->getMonitorRowsForExport($branchId, $filters, 1000);
+
+                foreach ($rows as $row) {
+                    $method = $methodLabels[$row['payment_method'] ?? ''] ?? ($row['payment_method'] ?? '');
+                    $review = $reviewLabels[$row['review_status'] ?? ''] ?? ($row['review_status'] ?? 'غير مراجع');
+                    $lock = !empty($row['can_edit_date']) ? 'قابل للتعديل' : ($row['lock_reason'] ?? 'مقفل');
+
+                    fputcsv($out, [
+                        $row['receipt_number'] ?? '',
+                        $row['student']['user']['name'] ?? '',
+                        number_format((float) ($row['amount'] ?? 0), 2, '.', ''),
+                        $method,
+                        substr((string) ($row['payment_date'] ?? ''), 0, 10),
+                        $row['entry_date'] ?? '',
+                        $row['entry_date_diff_days'] ?? 0,
+                        $row['received_by']['name'] ?? '',
+                        $review,
+                        $lock,
+                    ]);
+                }
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 }

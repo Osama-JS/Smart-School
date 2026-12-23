@@ -7,12 +7,15 @@ use App\Http\Controllers\Finance\Concerns\ResolvesFinanceBranch;
 use App\Models\AcademicYear;
 use App\Models\FeeType;
 use App\Models\FinanceFeeAdjustmentBatch;
+use App\Models\FinanceFeeAdjustmentItem;
 use App\Models\Grade;
 use App\Models\Section;
 use App\Services\Finance\FeeAdjustmentService;
 use App\Services\Finance\FinanceSettingsService;
 use App\Services\ReportDesignService;
+use App\Support\FinancePermissions;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use InvalidArgumentException;
 use Spatie\LaravelPdf\Facades\Pdf;
@@ -87,6 +90,14 @@ class FinanceFeeAdjustmentController extends Controller
             ])
             ->when($request->filled('direction'), fn ($q) => $q->where('direction', $request->direction))
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('search'), function ($q) use ($request) {
+                $term = '%' . trim((string) $request->search) . '%';
+                $q->where(function ($sub) use ($term) {
+                    $sub->where('batch_number', 'like', $term)
+                        ->orWhere('decision_ref', 'like', $term)
+                        ->orWhere('reason', 'like', $term);
+                });
+            })
             ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
@@ -112,6 +123,12 @@ class FinanceFeeAdjustmentController extends Controller
 
         $setting = $this->settingsService->getForBranch($branchId);
 
+        $user = auth()->user();
+        $can = [
+            'execute' => (bool) ($user?->hasPermission(FinancePermissions::ADJUST_FEES)),
+            'reverse' => (bool) ($user?->hasPermission(FinancePermissions::REVERSE_FEE_ADJUSTMENTS)),
+        ];
+
         return Inertia::render('Finance/FeeAdjustments/Index', [
             'batches' => $batches,
             'summary' => $summary,
@@ -122,11 +139,13 @@ class FinanceFeeAdjustmentController extends Controller
             'setting' => $setting,
             'branches' => $this->getAvailableFinanceBranches(),
             'canSwitchBranches' => $this->canSwitchFinanceBranches(),
+            'can' => $can,
             'filters' => [
                 'branch_id' => $branchId,
                 'academic_year_id' => $selectedYearId,
                 'direction' => $request->input('direction', ''),
                 'status' => $request->input('status', ''),
+                'search' => $request->input('search', ''),
                 'tab' => $request->input('tab', 'wizard'),
             ],
         ]);
@@ -137,24 +156,34 @@ class FinanceFeeAdjustmentController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
             'direction' => ['required', 'in:increase,decrease'],
             'adjustment_type' => ['required', 'in:percentage,fixed'],
             'value' => ['required', 'numeric', 'gt:0'],
             'rounding_step' => ['nullable', 'integer', 'in:0,100,500,1000'],
             'target_scope' => ['required', 'in:structures,invoices,both'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
-            'fee_type_id' => ['nullable', 'exists:fee_types,id'],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
+            'fee_type_id' => ['nullable', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
+            'effective_date' => ['nullable', 'date'],
         ]);
 
-        return response()->json([
-            'status' => 'success',
-            'data' => $this->adjustmentService->previewAdjustment(
+        try {
+            $data = $this->adjustmentService->previewAdjustment(
                 $branchId,
                 (int) $validated['academic_year_id'],
                 $validated
-            ),
+            );
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $data,
         ]);
     }
 
@@ -163,15 +192,15 @@ class FinanceFeeAdjustmentController extends Controller
         $branchId = $this->resolveFinanceBranchId($request);
 
         $validated = $request->validate([
-            'academic_year_id' => ['required', 'exists:academic_years,id'],
+            'academic_year_id' => ['required', Rule::exists('academic_years', 'id')->where('branch_id', $branchId)],
             'direction' => ['required', 'in:increase,decrease'],
             'adjustment_type' => ['required', 'in:percentage,fixed'],
             'value' => ['required', 'numeric', 'gt:0'],
             'rounding_step' => ['nullable', 'integer', 'in:0,100,500,1000'],
             'target_scope' => ['required', 'in:structures,invoices,both'],
-            'section_id' => ['nullable', 'exists:sections,id'],
-            'grade_id' => ['nullable', 'exists:grades,id'],
-            'fee_type_id' => ['nullable', 'exists:fee_types,id'],
+            'section_id' => ['nullable', Rule::exists('sections', 'id')->where('branch_id', $branchId)],
+            'grade_id' => ['nullable', Rule::exists('grades', 'id')->where('branch_id', $branchId)],
+            'fee_type_id' => ['nullable', Rule::exists('fee_types', 'id')->where('branch_id', $branchId)],
             'effective_date' => ['nullable', 'date'],
             'decision_ref' => ['nullable', 'string', 'max:100'],
             'reason' => ['required', 'string', 'max:500'],
@@ -218,6 +247,62 @@ class FinanceFeeAdjustmentController extends Controller
             'success',
             "تم التراجع الآمن عن قرار التعديل ({$batch->batch_number}) واستعادة الأسعار وعكس قيود الفواتير."
         );
+    }
+
+    public function items(Request $request, FinanceFeeAdjustmentBatch $batch)
+    {
+        $this->authorizeFinanceBranch((int) $batch->branch_id);
+
+        $batch->load([
+            'academicYear:id,name',
+            'section:id,name',
+            'grade:id,name',
+            'feeType:id,name',
+            'creator:id,name',
+            'reversedBy:id,name',
+            'items',
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'batch' => $batch,
+        ]);
+    }
+
+    public function exportCsv(Request $request, FinanceFeeAdjustmentBatch $batch)
+    {
+        $this->authorizeFinanceBranch((int) $batch->branch_id);
+
+        $batch->load('items');
+
+        $typeLabels = [
+            FinanceFeeAdjustmentItem::TYPE_STRUCTURE => 'تسعيرة صف',
+            FinanceFeeAdjustmentItem::TYPE_PLAN_ITEM => 'بند خطة رسوم',
+            FinanceFeeAdjustmentItem::TYPE_INVOICE => 'فاتورة طالب',
+        ];
+
+        $filename = 'fee_adjustment_' . $batch->batch_number . '.csv';
+
+        return response()->streamDownload(function () use ($batch, $typeLabels) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+
+            fputcsv($out, ['النوع', 'الوصف', 'المبلغ قبل', 'المبلغ بعد', 'الفرق']);
+
+            foreach ($batch->items as $item) {
+                fputcsv($out, [
+                    $typeLabels[$item->item_type] ?? $item->item_type,
+                    $item->label ?? '',
+                    number_format((float) $item->old_amount, 2, '.', ''),
+                    number_format((float) $item->new_amount, 2, '.', ''),
+                    number_format((float) $item->delta_amount, 2, '.', ''),
+                ]);
+            }
+
+            fclose($out);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
     }
 
     public function batchPdf(Request $request, FinanceFeeAdjustmentBatch $batch)

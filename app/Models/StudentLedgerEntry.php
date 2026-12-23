@@ -18,6 +18,8 @@ class StudentLedgerEntry extends Model
     public const TYPE_VOID = 'void';
     public const TYPE_CARRY_FORWARD = 'carry_forward';
     public const TYPE_ADJUSTMENT = 'adjustment';
+    public const TYPE_FEE_TRANSFER = 'fee_transfer';
+    public const TYPE_PAYMENT_TRANSFER = 'payment_transfer';
 
     protected $fillable = [
         'branch_id',

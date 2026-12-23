@@ -5,15 +5,23 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Finance\Concerns\ResolvesFinanceBranch;
 use App\Models\AcademicYear;
+use App\Models\FeeType;
 use App\Models\FinancePostingBatch;
+use App\Models\FinanceTransferVoucher;
+use App\Models\FinanceVoucherReviewLog;
 use App\Models\Student;
+use App\Models\StudentInvoice;
 use App\Models\StudentPayment;
 use App\Models\User;
 use App\Services\Finance\FinanceSettingsService;
 use App\Services\Finance\StudentPaymentService;
+use App\Services\Finance\VoucherAuditDiagnosticsService;
 use App\Services\Finance\VoucherPostingService;
+use App\Services\Finance\VoucherReviewService;
 use App\Services\ReportDesignService;
+use App\Support\FinancePermissions;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use InvalidArgumentException;
 use Spatie\LaravelPdf\Facades\Pdf;
@@ -25,7 +33,9 @@ class StudentPaymentController extends Controller
     public function __construct(
         private readonly StudentPaymentService $paymentService,
         private readonly VoucherPostingService $postingService,
-        private readonly FinanceSettingsService $settingsService
+        private readonly FinanceSettingsService $settingsService,
+        private readonly VoucherReviewService $reviewService,
+        private readonly VoucherAuditDiagnosticsService $diagnosticsService
     ) {
     }
 
@@ -40,7 +50,10 @@ class StudentPaymentController extends Controller
                 'receivedBy:id,name',
                 'postedBy:id,name',
                 'postingBatch:id,batch_number',
+                'reviewedBy:id,name',
                 'voidedBy:id,name',
+                'allocations.invoice:id,invoice_number',
+                'allocations.installment:id,title,installment_number',
             ])
             ->where('branch_id', $branchId)
             ->when($request->filled('from_date'), fn ($q) => $q->whereDate('payment_date', '>=', $request->from_date))
@@ -67,7 +80,18 @@ class StudentPaymentController extends Controller
             ->where('status', StudentPayment::STATUS_DRAFT)
             ->count();
 
-        $openCashbox = $this->postingService->getOpenCashboxSummary($branchId);
+        $cashboxDate = $request->input('cashbox_date', now()->toDateString());
+        $allowedTabs = ['vouchers', 'cashbox', 'transfers', 'review_inspect', 'review_release', 'diagnostics'];
+        $activeTab = in_array($request->input('tab'), $allowedTabs, true)
+            ? $request->input('tab')
+            : 'vouchers';
+
+        $openCashbox = $this->postingService->getOpenCashboxSummary(
+            $branchId,
+            $cashboxDate ?: null,
+            null,
+            true
+        );
 
         $postingBatches = FinancePostingBatch::withoutGlobalScope('branch_isolation')
             ->with(['cashier:id,name', 'postedBy:id,name'])
@@ -77,6 +101,13 @@ class StudentPaymentController extends Controller
             ->take(30)
             ->get();
 
+        $studentBalances = StudentInvoice::withoutGlobalScope('branch_isolation')
+            ->where('branch_id', $branchId)
+            ->where('status', '!=', StudentInvoice::STATUS_CANCELLED)
+            ->groupBy('student_id')
+            ->selectRaw('student_id, SUM(remaining_balance) as remaining_balance')
+            ->pluck('remaining_balance', 'student_id');
+
         $students = Student::with('user:id,name,username,branch_id')
             ->whereHas('user', fn ($q) => $q->withoutGlobalScope('branch_isolation')->where('branch_id', $branchId))
             ->get()
@@ -84,16 +115,36 @@ class StudentPaymentController extends Controller
                 'id' => $s->id,
                 'name' => $s->user?->name ?? ('طالب #' . $s->id),
                 'username' => $s->user?->username,
+                'remaining_balance' => round((float) ($studentBalances[$s->id] ?? 0), 2),
             ])
             ->sortBy('name')
             ->values();
+
+        $parentStats = DB::table('parent_student')
+            ->leftJoin('student_invoices', function ($join) use ($branchId) {
+                $join->on('student_invoices.student_id', '=', 'parent_student.student_id')
+                    ->where('student_invoices.branch_id', '=', $branchId)
+                    ->where('student_invoices.status', '!=', StudentInvoice::STATUS_CANCELLED);
+            })
+            ->groupBy('parent_student.parent_id')
+            ->selectRaw('parent_student.parent_id, COUNT(DISTINCT parent_student.student_id) as children_count, COALESCE(SUM(student_invoices.remaining_balance), 0) as remaining_balance')
+            ->get()
+            ->keyBy('parent_id');
 
         $parents = User::withoutGlobalScope('branch_isolation')
             ->where('branch_id', $branchId)
             ->whereHas('role', fn ($q) => $q->where('name', 'ولي أمر'))
             ->select('id', 'name', 'phone')
             ->orderBy('name')
-            ->get();
+            ->get()
+            ->map(fn (User $p) => [
+                'id' => $p->id,
+                'name' => $p->name,
+                'phone' => $p->phone,
+                'children_count' => (int) ($parentStats[$p->id]->children_count ?? 0),
+                'remaining_balance' => round((float) ($parentStats[$p->id]->remaining_balance ?? 0), 2),
+            ])
+            ->values();
 
         $academicYears = AcademicYear::withoutGlobalScope('branch_isolation')
             ->where('branch_id', $branchId)
@@ -102,18 +153,168 @@ class StudentPaymentController extends Controller
             ->get();
 
         $setting = $this->settingsService->getForBranch($branchId);
+        $user = auth()->user();
+
+        $can = [
+            'collect' => (bool) ($user && $user->hasPermission(FinancePermissions::COLLECT_PAYMENTS)),
+            'manage_drafts' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::MANAGE_DRAFT_VOUCHERS)
+                || $user->hasPermission(FinancePermissions::COLLECT_PAYMENTS)
+            )),
+            'parent_bulk' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::COLLECT_PARENT_BULK)
+                || $user->hasPermission(FinancePermissions::COLLECT_PAYMENTS)
+            )),
+            'post' => (bool) ($user && $user->hasPermission(FinancePermissions::POST_VOUCHERS)),
+            'close_cashbox' => (bool) ($user && $user->hasPermission(FinancePermissions::CLOSE_CASHBOX)),
+            'void' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::VOID_PAYMENTS)
+                || $user->hasPermission(FinancePermissions::VOID_AND_REFUND)
+            )),
+            'refund' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::ISSUE_REFUNDS)
+                || $user->hasPermission(FinancePermissions::VOID_AND_REFUND)
+            )),
+            'void_refund' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::VOID_AND_REFUND)
+                || $user->hasPermission(FinancePermissions::VOID_PAYMENTS)
+                || $user->hasPermission(FinancePermissions::ISSUE_REFUNDS)
+            )),
+            'monitor_dates' => (bool) ($user && $user->hasPermission(FinancePermissions::MONITOR_VOUCHER_DATES)),
+            'view_student' => (bool) ($user && $user->hasPermission(FinancePermissions::VIEW_INVOICES)),
+            'transfer_fees' => (bool) ($user && $user->hasPermission(FinancePermissions::TRANSFER_REMAINING_FEES)),
+            'transfer_paid' => (bool) ($user && $user->hasPermission(FinancePermissions::TRANSFER_PAID_AMOUNTS)),
+            'reverse_transfer' => (bool) ($user && $user->hasPermission(FinancePermissions::REVERSE_TRANSFER_VOUCHERS)),
+            'review_vouchers' => (bool) ($user && $user->hasPermission(FinancePermissions::REVIEW_VOUCHERS)),
+            'release_reviews' => (bool) ($user && $user->hasPermission(FinancePermissions::RELEASE_VOUCHER_REVIEWS)),
+            'view_diagnostics' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::VIEW_VOUCHER_DIAGNOSTICS)
+                || $user->hasPermission(FinancePermissions::REVIEW_VOUCHERS)
+                || $user->hasPermission(FinancePermissions::VIEW_REPORTS)
+            )),
+        ];
+
+        $transfers = ($can['transfer_fees'] || $can['transfer_paid'])
+            ? FinanceTransferVoucher::withoutGlobalScope('branch_isolation')
+                ->with([
+                    'sourceStudent.user:id,name',
+                    'targetStudent.user:id,name',
+                    'sourceInvoice:id,invoice_number',
+                    'targetInvoice:id,invoice_number',
+                    'creator:id,name',
+                    'reviewedBy:id,name',
+                    'reversedBy:id,name',
+                ])
+                ->where('branch_id', $branchId)
+                ->when($request->filled('transfer_type'), fn ($q) => $q->where('transfer_type', $request->transfer_type))
+                ->orderByDesc('transfer_date')
+                ->orderByDesc('id')
+                ->take(50)
+                ->get()
+            : [];
+
+        $studentInvoices = ($can['transfer_fees'] || $can['transfer_paid'])
+            ? StudentInvoice::withoutGlobalScope('branch_isolation')
+                ->where('branch_id', $branchId)
+                ->where('status', '!=', StudentInvoice::STATUS_CANCELLED)
+                ->select('id', 'student_id', 'invoice_number', 'academic_year_id', 'net_total', 'paid_total', 'remaining_balance', 'status')
+                ->orderByDesc('id')
+                ->get()
+                ->groupBy('student_id')
+                ->map(fn ($list) => $list->values())
+                ->all()
+            : [];
+
+        $reviewFilters = [
+            'review_voucher_type' => $request->input('review_voucher_type', ''),
+            'review_status' => $request->input('review_status', ''),
+            'anomaly_only' => $request->boolean('anomaly_only'),
+            'review_search' => $request->input('review_search', ''),
+            'review_from_date' => $request->input('review_from_date', ''),
+            'review_to_date' => $request->input('review_to_date', ''),
+        ];
+
+        $reviewInspect = ($can['review_vouchers'] || $can['release_reviews'])
+            ? $this->reviewService->getInspectData($branchId, $reviewFilters)
+            : ['summary' => ['total_count' => 0, 'unreviewed_count' => 0, 'flagged_count' => 0, 'reviewed_count' => 0, 'anomalies_count' => 0], 'items' => []];
+
+        $reviewLocked = $can['release_reviews']
+            ? $this->reviewService->getReviewedLockedItems($branchId, [
+                'review_voucher_type' => $request->input('release_voucher_type', ''),
+                'review_search' => $request->input('release_search', ''),
+            ])
+            : [];
+
+        $reviewLogs = ($can['review_vouchers'] || $can['release_reviews'])
+            ? FinanceVoucherReviewLog::withoutGlobalScope('branch_isolation')
+                ->with('performedBy:id,name')
+                ->where('branch_id', $branchId)
+                ->orderByDesc('id')
+                ->take(40)
+                ->get()
+            : [];
+
+        $diagSection = in_array($request->input('diag_section'), ['errors', 'duplicates', 'different_items'], true)
+            ? $request->input('diag_section')
+            : 'errors';
+
+        $diagFilters = [
+            'diag_from_date' => $request->input('diag_from_date', ''),
+            'diag_to_date' => $request->input('diag_to_date', ''),
+            'diag_search' => $request->input('diag_search', ''),
+            'severity' => $request->input('severity', ''),
+            'error_code' => $request->input('error_code', ''),
+            'dup_mode' => $request->input('dup_mode', 'all'),
+            'window_days' => (int) $request->input('window_days', 3),
+            'include_voided' => $request->boolean('include_voided'),
+            'diff_type' => $request->input('diff_type', 'all'),
+            'fee_type_id' => $request->input('fee_type_id', ''),
+            'diag_payment_method' => $request->input('diag_payment_method', ''),
+        ];
+
+        $diagnostics = [
+            'section' => $diagSection,
+            'errors' => null,
+            'duplicates' => null,
+            'different_items' => null,
+            'feeTypes' => [],
+        ];
+
+        if ($can['view_diagnostics'] && $activeTab === 'diagnostics') {
+            $diagnostics['feeTypes'] = FeeType::withoutGlobalScope('branch_isolation')
+                ->where('branch_id', $branchId)
+                ->select('id', 'name', 'code')
+                ->orderBy('sort_order')
+                ->orderBy('name')
+                ->get();
+
+            if ($diagSection === 'errors') {
+                $diagnostics['errors'] = $this->diagnosticsService->getVoucherErrorsReport($branchId, $diagFilters);
+            } elseif ($diagSection === 'duplicates') {
+                $diagnostics['duplicates'] = $this->diagnosticsService->getDuplicateVouchersReport($branchId, $diagFilters);
+            } else {
+                $diagnostics['different_items'] = $this->diagnosticsService->getDifferentPaymentItemsReport($branchId, $diagFilters);
+            }
+        }
 
         return Inertia::render('Finance/Payments/Index', [
             'payments' => $payments,
             'draftCount' => $draftCount,
             'openCashbox' => $openCashbox,
             'postingBatches' => $postingBatches,
+            'transfers' => $transfers,
+            'studentInvoices' => $studentInvoices,
+            'reviewInspect' => $reviewInspect,
+            'reviewLocked' => $reviewLocked,
+            'reviewLogs' => $reviewLogs,
+            'diagnostics' => $diagnostics,
             'setting' => $setting,
             'students' => $students,
             'parents' => $parents,
             'academicYears' => $academicYears,
             'branches' => $this->getAvailableFinanceBranches(),
             'canSwitchBranches' => $this->canSwitchFinanceBranches(),
+            'can' => $can,
             'filters' => [
                 'branch_id' => $branchId,
                 'from_date' => $request->input('from_date', ''),
@@ -122,6 +323,19 @@ class StudentPaymentController extends Controller
                 'direction' => $request->input('direction', ''),
                 'status' => $request->input('status', ''),
                 'search' => $request->input('search', ''),
+                'tab' => $activeTab,
+                'cashbox_date' => $cashboxDate,
+                'transfer_type' => $request->input('transfer_type', ''),
+                'review_voucher_type' => $reviewFilters['review_voucher_type'],
+                'review_status' => $reviewFilters['review_status'],
+                'anomaly_only' => $reviewFilters['anomaly_only'],
+                'review_search' => $reviewFilters['review_search'],
+                'review_from_date' => $reviewFilters['review_from_date'],
+                'review_to_date' => $reviewFilters['review_to_date'],
+                'release_voucher_type' => $request->input('release_voucher_type', ''),
+                'release_search' => $request->input('release_search', ''),
+                'diag_section' => $diagSection,
+                ...$diagFilters,
             ],
         ]);
     }
@@ -312,7 +526,12 @@ class StudentPaymentController extends Controller
         }
 
         $count = count($result['payments']);
-        return redirect()->back()->with('success', "تم توزيع الدفعة المجمّعة بنجاح على {$count} طالب (إجمالي موزّع: {$result['allocated_total']}).");
+        $remainder = round((float) ($result['unallocated_remainder'] ?? 0), 2);
+        $message = "تم توزيع الدفعة المجمّعة بنجاح على {$count} طالب (إجمالي موزّع: {$result['allocated_total']}).";
+        if ($remainder > 0) {
+            $message .= " (تنبيه: تبقّى مبلغ {$remainder} غير موزّع لعدم وجود أقساط مستحقة إضافية.)";
+        }
+        return redirect()->back()->with('success', $message);
     }
 
     public function storeRefund(Request $request)

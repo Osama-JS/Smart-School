@@ -1085,11 +1085,23 @@ Route::middleware('auth')->group(function () {
             ->name('dashboard');
 
         // Settings, Fee Types, Fee Structures, Installment Plans & Discount Rules
-        Route::middleware('permission:إدارة إعدادات الرسوم والخطط')->group(function () {
+        Route::middleware('permission:عرض إعدادات النظام المالي|إدارة إعدادات الرسوم والخطط')->group(function () {
             Route::get('/settings', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'index'])->name('settings.index');
-            Route::put('/settings', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateSettings'])->name('settings.update');
-            Route::post('/settings/clone-year', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'cloneYear'])->name('settings.clone-year');
+            Route::post('/fee-plans/simulate', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'simulatePlan'])->name('fee-plans.simulate');
+            Route::get('/fee-plans/guide/pdf', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'feePlanGuidePdf'])->name('fee-plans.guide.pdf');
+            Route::post('/discount-plans/simulate', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'simulateDiscountPlan'])->name('discount-plans.simulate');
+            Route::get('/discount-plans/policy/pdf', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'discountPolicyPdf'])->name('discount-plans.policy.pdf');
+        });
 
+        Route::put('/settings', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateSettings'])
+            ->middleware('permission:تعديل الإعدادات العامة والبنوك|إدارة إعدادات الرسوم والخطط')
+            ->name('settings.update');
+
+        Route::post('/settings/clone-year', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'cloneYear'])
+            ->middleware('permission:نسخ إعدادات وخطط السنة الدراسية|إدارة إعدادات الرسوم والخطط')
+            ->name('settings.clone-year');
+
+        Route::middleware('permission:إدارة بنود الرسوم ومصفوفة التسعير|إدارة إعدادات الرسوم والخطط')->group(function () {
             Route::post('/fee-types', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeFeeType'])->name('fee-types.store');
             Route::put('/fee-types/{feeType}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateFeeType'])->name('fee-types.update');
             Route::delete('/fee-types/{feeType}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyFeeType'])->name('fee-types.destroy');
@@ -1098,17 +1110,19 @@ Route::middleware('auth')->group(function () {
             Route::post('/fee-structures/matrix', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'saveMatrix'])->name('fee-structures.matrix');
             Route::put('/fee-structures/{feeStructure}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateFeeStructure'])->name('fee-structures.update');
             Route::delete('/fee-structures/{feeStructure}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyFeeStructure'])->name('fee-structures.destroy');
+        });
 
+        Route::middleware('permission:إدارة خطط الرسوم والأقساط|إدارة إعدادات الرسوم والخطط')->group(function () {
             Route::post('/fee-plans', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeFeePlan'])->name('fee-plans.store');
             Route::put('/fee-plans/{feePlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateFeePlan'])->name('fee-plans.update');
             Route::delete('/fee-plans/{feePlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyFeePlan'])->name('fee-plans.destroy');
-            Route::post('/fee-plans/simulate', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'simulatePlan'])->name('fee-plans.simulate');
-            Route::get('/fee-plans/guide/pdf', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'feePlanGuidePdf'])->name('fee-plans.guide.pdf');
 
             Route::post('/installment-plans', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeInstallmentPlan'])->name('installment-plans.store');
             Route::put('/installment-plans/{installmentPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateInstallmentPlan'])->name('installment-plans.update');
             Route::delete('/installment-plans/{installmentPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyInstallmentPlan'])->name('installment-plans.destroy');
+        });
 
+        Route::middleware('permission:إدارة قواعد وخطط الخصومات|إدارة إعدادات الرسوم والخطط')->group(function () {
             Route::post('/discount-rules', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeDiscountRule'])->name('discount-rules.store');
             Route::put('/discount-rules/{discountRule}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateDiscountRule'])->name('discount-rules.update');
             Route::delete('/discount-rules/{discountRule}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyDiscountRule'])->name('discount-rules.destroy');
@@ -1116,14 +1130,16 @@ Route::middleware('auth')->group(function () {
             Route::post('/discount-plans', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'storeDiscountPlan'])->name('discount-plans.store');
             Route::put('/discount-plans/{discountPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'updateDiscountPlan'])->name('discount-plans.update');
             Route::delete('/discount-plans/{discountPlan}', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'destroyDiscountPlan'])->name('discount-plans.destroy');
-            Route::post('/discount-plans/simulate', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'simulateDiscountPlan'])->name('discount-plans.simulate');
-            Route::get('/discount-plans/policy/pdf', [\App\Http\Controllers\Finance\FinanceSettingsController::class, 'discountPolicyPdf'])->name('discount-plans.policy.pdf');
         });
 
         // Student Invoices & Financial Profile
         Route::middleware('permission:عرض فواتير الطلاب')->group(function () {
             Route::get('/invoices', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'index'])->name('invoices.index');
             Route::get('/students/{student}', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'showStudent'])->name('students.show');
+        });
+
+        Route::middleware('permission:طباعة وتصدير الفواتير وكشف حساب الطالب|عرض فواتير الطلاب')->group(function () {
+            Route::get('/invoices/export-csv', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'exportCsv'])->name('invoices.export-csv');
             Route::get('/invoices/{invoice}/pdf', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'pdf'])->name('invoices.pdf');
             Route::get('/students/{student}/statement/pdf', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'statementPdf'])->name('students.statement.pdf');
         });
@@ -1131,20 +1147,36 @@ Route::middleware('auth')->group(function () {
         Route::middleware('permission:إصدار وتعديل الفواتير')->group(function () {
             Route::post('/invoices', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'store'])->name('invoices.store');
             Route::post('/invoices/bulk', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'bulkGenerate'])->name('invoices.bulk');
-            Route::post('/invoices/{invoice}/cancel', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'cancel'])->name('invoices.cancel');
+        });
 
-            // Tuition Assessment & Billing Batches
+        Route::post('/invoices/{invoice}/cancel', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'cancel'])
+            ->middleware('permission:إلغاء فواتير الطلاب')
+            ->name('invoices.cancel');
+
+        // Tuition Assessment & Billing Batches
+        Route::middleware('permission:إنزال الرسوم الدراسية الجماعي|إصدار وتعديل الفواتير')->group(function () {
             Route::get('/billing', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'index'])->name('billing.index');
+            Route::get('/billing/unbilled/csv', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'unbilledCsv'])->name('billing.unbilled.csv');
             Route::post('/billing/preview', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'preview'])->name('billing.preview');
             Route::post('/billing/execute', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'execute'])->name('billing.execute');
-            Route::post('/billing/batches/{batch}/reverse', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'reverse'])->name('billing.batches.reverse');
-            Route::post('/billing/batches/{batch}/notify', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'notify'])->name('billing.batches.notify');
             Route::get('/billing/batches/{batch}/pdf', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'batchPdf'])->name('billing.batches.pdf');
         });
 
+        Route::post('/billing/batches/{batch}/reverse', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'reverse'])
+            ->middleware('permission:عكس دفعات إنزال الرسوم')
+            ->name('billing.batches.reverse');
+
+        Route::post('/billing/batches/{batch}/notify', [\App\Http\Controllers\Finance\FinanceBillingController::class, 'notify'])
+            ->middleware('permission:إرسال إشعارات دفعات الفوترة')
+            ->name('billing.batches.notify');
+
         Route::post('/invoices/{invoice}/discounts', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'addDiscount'])
-            ->middleware('permission:إدارة واعتماد الخصومات والمنح|إصدار وتعديل الفواتير')
+            ->middleware('permission:طلب خصم لطالب|إدارة واعتماد الخصومات والمنح|إصدار وتعديل الفواتير')
             ->name('invoices.discounts.store');
+
+        Route::post('/discounts/{discount}/revoke', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'revokeDiscount'])
+            ->middleware('permission:عكس خصم معتمد')
+            ->name('discounts.revoke');
 
         Route::middleware('permission:إدارة الحجب المالي للنتائج')->group(function () {
             Route::post('/enrollments/{enrollment}/override', [\App\Http\Controllers\Finance\StudentInvoiceController::class, 'grantHoldOverride'])->name('enrollments.override.grant');
@@ -1156,9 +1188,14 @@ Route::middleware('auth')->group(function () {
             Route::get('/fee-adjustments', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'index'])->name('fee-adjustments.index');
             Route::post('/fee-adjustments/preview', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'preview'])->name('fee-adjustments.preview');
             Route::post('/fee-adjustments/execute', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'execute'])->name('fee-adjustments.execute');
-            Route::post('/fee-adjustments/{batch}/reverse', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'reverse'])->name('fee-adjustments.reverse');
+            Route::get('/fee-adjustments/{batch}/items', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'items'])->name('fee-adjustments.items');
+            Route::get('/fee-adjustments/{batch}/csv', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'exportCsv'])->name('fee-adjustments.csv');
             Route::get('/fee-adjustments/{batch}/pdf', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'batchPdf'])->name('fee-adjustments.pdf');
         });
+
+        Route::post('/fee-adjustments/{batch}/reverse', [\App\Http\Controllers\Finance\FinanceFeeAdjustmentController::class, 'reverse'])
+            ->middleware('permission:عكس دفعات رفع وخفض الرسوم')
+            ->name('fee-adjustments.reverse');
 
         // Payments & Receipts
         Route::middleware('permission:تحصيل وتسجيل سندات القبض|عرض فواتير الطلاب')->group(function () {
@@ -1167,48 +1204,140 @@ Route::middleware('auth')->group(function () {
             Route::get('/payments/{payment}/thermal', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'thermalReceiptPdf'])->name('payments.thermal');
         });
 
-        Route::middleware('permission:تحصيل وتسجيل سندات القبض')->group(function () {
-            Route::post('/payments', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'store'])->name('payments.store');
+        Route::post('/payments', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'store'])
+            ->middleware('permission:تحصيل وتسجيل سندات القبض')
+            ->name('payments.store');
+
+        Route::middleware('permission:تعديل وحذف مسودات السندات|تحصيل وتسجيل سندات القبض')->group(function () {
             Route::put('/payments/{payment}/draft', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'updateDraft'])->name('payments.draft.update');
             Route::delete('/payments/{payment}/draft', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'destroyDraft'])->name('payments.draft.destroy');
-            Route::post('/payments/parent-bulk', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'storeParentBulk'])->name('payments.parent-bulk');
         });
+
+        Route::post('/payments/parent-bulk', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'storeParentBulk'])
+            ->middleware('permission:التحصيل الجماعي لولي الأمر|تحصيل وتسجيل سندات القبض')
+            ->name('payments.parent-bulk');
 
         Route::middleware('permission:ترحيل السندات وإقفال الصندوق')->group(function () {
             Route::post('/payments/{payment}/post', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'postSingle'])->name('payments.post');
             Route::post('/payments/post-batch', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'postBatch'])->name('payments.post-batch');
-            Route::post('/payments/close-cashbox', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'closeCashbox'])->name('payments.close-cashbox');
         });
+
+        Route::post('/payments/close-cashbox', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'closeCashbox'])
+            ->middleware('permission:إقفال الصندوق اليومي')
+            ->name('payments.close-cashbox');
 
         Route::middleware('permission:مراقبة وتعديل تواريخ السندات')->group(function () {
             Route::get('/payments/date-monitor', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'index'])->name('payments.date-monitor.index');
+            Route::get('/payments/date-monitor/pdf', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'auditPdf'])->name('payments.date-monitor.pdf');
+            Route::get('/payments/date-monitor/csv', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'exportCsv'])->name('payments.date-monitor.csv');
+        });
+
+        Route::middleware('permission:تعديل تواريخ السندات')->group(function () {
             Route::post('/payments/{payment}/change-date', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'changeDate'])->name('payments.change-date');
             Route::post('/payments/bulk-change-date', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'bulkChangeDate'])->name('payments.bulk-change-date');
-            Route::get('/payments/date-monitor/pdf', [\App\Http\Controllers\Finance\FinanceVoucherDateController::class, 'auditPdf'])->name('payments.date-monitor.pdf');
         });
 
         Route::get('/payments/batches/{batch}/pdf', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'batchPdf'])
-            ->middleware('permission:ترحيل السندات وإقفال الصندوق|عرض التقارير المالية')
+            ->middleware('permission:ترحيل السندات وإقفال الصندوق|إقفال الصندوق اليومي|عرض التقارير المالية')
             ->name('payments.batches.pdf');
 
-        Route::middleware('permission:إلغاء واسترداد السندات')->group(function () {
-            Route::post('/payments/refund', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'storeRefund'])->name('payments.refund');
-            Route::post('/payments/{payment}/void', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'void'])->name('payments.void');
+        Route::post('/payments/refund', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'storeRefund'])
+            ->middleware('permission:إصدار سندات الاسترداد|إلغاء واسترداد السندات')
+            ->name('payments.refund');
+
+        Route::post('/payments/{payment}/void', [\App\Http\Controllers\Finance\StudentPaymentController::class, 'void'])
+            ->middleware('permission:إلغاء سندات القبض|إلغاء واسترداد السندات')
+            ->name('payments.void');
+
+        // Transfer Vouchers (Remaining Fees & Paid Amounts)
+        Route::post('/transfers/preview', [\App\Http\Controllers\Finance\FinanceTransferVoucherController::class, 'preview'])
+            ->middleware('permission:إصدار سندات تحويل الرسوم المتبقية|إصدار سندات تحويل المبالغ المدفوعة')
+            ->name('transfers.preview');
+        Route::post('/transfers/remaining-fees', [\App\Http\Controllers\Finance\FinanceTransferVoucherController::class, 'storeRemainingFees'])
+            ->middleware('permission:إصدار سندات تحويل الرسوم المتبقية')
+            ->name('transfers.remaining-fees.store');
+        Route::post('/transfers/paid-amount', [\App\Http\Controllers\Finance\FinanceTransferVoucherController::class, 'storePaidAmount'])
+            ->middleware('permission:إصدار سندات تحويل المبالغ المدفوعة')
+            ->name('transfers.paid-amount.store');
+        Route::post('/transfers/{transfer}/reverse', [\App\Http\Controllers\Finance\FinanceTransferVoucherController::class, 'reverse'])
+            ->middleware('permission:عكس سندات التحويل')
+            ->name('transfers.reverse');
+        Route::get('/transfers/{transfer}/pdf', [\App\Http\Controllers\Finance\FinanceTransferVoucherController::class, 'pdf'])
+            ->middleware('permission:عرض فواتير الطلاب|إصدار سندات تحويل الرسوم المتبقية|إصدار سندات تحويل المبالغ المدفوعة')
+            ->name('transfers.pdf');
+
+        // Voucher Review Inspection & Release
+        Route::middleware('permission:فحص ومراجعة السندات')->prefix('voucher-review')->name('voucher-review.')->group(function () {
+            Route::post('/mark-reviewed', [\App\Http\Controllers\Finance\FinanceVoucherReviewController::class, 'markReviewed'])->name('mark-reviewed');
+            Route::post('/flag', [\App\Http\Controllers\Finance\FinanceVoucherReviewController::class, 'flag'])->name('flag');
+            Route::post('/bulk-review', [\App\Http\Controllers\Finance\FinanceVoucherReviewController::class, 'bulkReview'])->name('bulk-review');
         });
+        Route::middleware('permission:تحرير مراجعة السندات')->prefix('voucher-review')->name('voucher-review.')->group(function () {
+            Route::post('/release', [\App\Http\Controllers\Finance\FinanceVoucherReviewController::class, 'release'])->name('release');
+            Route::post('/bulk-release', [\App\Http\Controllers\Finance\FinanceVoucherReviewController::class, 'bulkRelease'])->name('bulk-release');
+        });
+        Route::get('/voucher-review/audit/pdf', [\App\Http\Controllers\Finance\FinanceVoucherReviewController::class, 'auditPdf'])
+            ->middleware('permission:فحص ومراجعة السندات|تحرير مراجعة السندات')
+            ->name('voucher-review.audit.pdf');
+
+        // Voucher Diagnostics: Errors, Duplicates & Different Payment Items
+        Route::middleware('permission:فحص أخطاء وتشخيص السندات|فحص ومراجعة السندات|عرض التقارير المالية')
+            ->prefix('voucher-diagnostics')
+            ->name('voucher-diagnostics.')
+            ->group(function () {
+                Route::get('/errors/pdf', [\App\Http\Controllers\Finance\FinanceVoucherDiagnosticsController::class, 'errorsPdf'])->name('errors.pdf');
+                Route::get('/errors/csv', [\App\Http\Controllers\Finance\FinanceVoucherDiagnosticsController::class, 'errorsCsv'])->name('errors.csv');
+                Route::get('/duplicates/pdf', [\App\Http\Controllers\Finance\FinanceVoucherDiagnosticsController::class, 'duplicatesPdf'])->name('duplicates.pdf');
+                Route::get('/duplicates/csv', [\App\Http\Controllers\Finance\FinanceVoucherDiagnosticsController::class, 'duplicatesCsv'])->name('duplicates.csv');
+                Route::get('/different-items/pdf', [\App\Http\Controllers\Finance\FinanceVoucherDiagnosticsController::class, 'differentItemsPdf'])->name('different-items.pdf');
+                Route::get('/different-items/csv', [\App\Http\Controllers\Finance\FinanceVoucherDiagnosticsController::class, 'differentItemsCsv'])->name('different-items.csv');
+            });
 
         // Approvals (Bank Transfers & Discounts)
         Route::middleware('permission:مراجعة واعتماد التحويلات البنكية|إدارة واعتماد الخصومات والمنح')->group(function () {
             Route::get('/approvals', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'index'])->name('approvals.index');
+            Route::get('/approvals/export/csv', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'exportCsv'])->name('approvals.export.csv');
         });
 
         Route::middleware('permission:مراجعة واعتماد التحويلات البنكية')->group(function () {
+            Route::post('/approvals/transfers/bulk-approve', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'bulkApproveTransfers'])->name('approvals.transfers.bulk-approve');
             Route::post('/approvals/transfers/{submission}/approve', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'approveTransfer'])->name('approvals.transfers.approve');
             Route::post('/approvals/transfers/{submission}/reject', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'rejectTransfer'])->name('approvals.transfers.reject');
         });
 
         Route::middleware('permission:إدارة واعتماد الخصومات والمنح')->group(function () {
+            Route::post('/approvals/discounts/bulk-approve', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'bulkApproveDiscounts'])->name('approvals.discounts.bulk-approve');
             Route::post('/approvals/discounts/{discount}/approve', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'approveDiscount'])->name('approvals.discounts.approve');
             Route::post('/approvals/discounts/{discount}/reject', [\App\Http\Controllers\Finance\FinanceApprovalController::class, 'rejectDiscount'])->name('approvals.discounts.reject');
+        });
+
+        // Sponsors & Scholarships
+        Route::middleware('permission:عرض الجهات المانحة وكشوفاتها|إدارة الجهات المانحة والمنح الدراسية|عرض التقارير المالية')->prefix('sponsors')->name('sponsors.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'index'])->name('index');
+            Route::get('/summary/pdf', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'summaryPdf'])->name('summary.pdf');
+            Route::get('/summary/csv', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'summaryCsv'])->name('summary.csv');
+            Route::get('/{sponsor}/detailed/pdf', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'detailedPdf'])->name('detailed.pdf');
+            Route::get('/{sponsor}/detailed/csv', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'detailedCsv'])->name('detailed.csv');
+            Route::get('/{sponsor}/students-list/pdf', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'studentsListPdf'])->name('students-list.pdf');
+            Route::get('/payments/{payment}/pdf', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'receiptPdf'])->name('payments.pdf');
+        });
+
+        Route::middleware('permission:إدارة الجهات المانحة والمنح الدراسية')->prefix('sponsors')->name('sponsors.')->group(function () {
+            Route::post('/', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'storeSponsor'])->name('store');
+            Route::put('/{sponsor}', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'updateSponsor'])->name('update');
+            Route::post('/{sponsor}/toggle', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'toggleSponsor'])->name('toggle');
+        });
+
+        Route::middleware('permission:ربط الطلاب بالمنح وتعليقها وإلغاؤها|إدارة الجهات المانحة والمنح الدراسية')->prefix('sponsors')->name('sponsors.')->group(function () {
+            Route::post('/assign-student', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'assignStudent'])->name('assign-student');
+            Route::post('/bulk-assign', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'bulkAssignStudents'])->name('bulk-assign');
+            Route::post('/sponsorships/{sponsorship}/toggle-suspend', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'toggleSuspend'])->name('sponsorships.toggle-suspend');
+            Route::post('/sponsorships/{sponsorship}/cancel', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'cancelSponsorship'])->name('sponsorships.cancel');
+        });
+
+        Route::middleware('permission:تحصيل وإلغاء دفعات الجهات المانحة|إدارة الجهات المانحة والمنح الدراسية')->prefix('sponsors')->name('sponsors.')->group(function () {
+            Route::post('/{sponsor}/payments', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'storePayment'])->name('payments.store');
+            Route::post('/payments/{payment}/void', [\App\Http\Controllers\Finance\FinanceSponsorController::class, 'voidPayment'])->name('payments.void');
         });
 
         // Reports & Exports
@@ -1217,14 +1346,58 @@ Route::middleware('auth')->group(function () {
             ->name('reports.index');
 
         Route::post('/reports/aging/remind', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remindOverdue'])
-            ->middleware('permission:عرض التقارير المالية')
+            ->middleware('permission:إرسال تذكيرات السداد للمتأخرين وغير المسددين')
             ->name('reports.aging.remind');
 
         Route::post('/reports/non-payers/remind', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remindNonPayers'])
-            ->middleware('permission:عرض التقارير المالية')
+            ->middleware('permission:إرسال تذكيرات السداد للمتأخرين وغير المسددين')
             ->name('reports.non-payers.remind');
 
+        Route::post('/reports/revenue-budgets', [\App\Http\Controllers\Finance\FinanceReportController::class, 'saveRevenueBudgets'])
+            ->middleware('permission:إدارة الموازنات التقديرية للإيرادات')
+            ->name('reports.revenue-budgets.save');
+
         Route::middleware('permission:تصدير التقارير المالية')->group(function () {
+            Route::get('/reports/general/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportGeneralCsv'])->name('reports.general.csv');
+            Route::get('/reports/general/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'generalPdf'])->name('reports.general.pdf');
+            Route::get('/reports/revenue-budget/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportRevenueBudgetCsv'])->name('reports.revenue-budget.csv');
+            Route::get('/reports/revenue-budget/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'revenueBudgetPdf'])->name('reports.revenue-budget.pdf');
+            Route::get('/reports/cashflow-budget/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportCashFlowBudgetCsv'])->name('reports.cashflow-budget.csv');
+            Route::get('/reports/cashflow-budget/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'cashFlowBudgetPdf'])->name('reports.cashflow-budget.pdf');
+            Route::get('/reports/discounts-budget/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportDiscountsBudgetCsv'])->name('reports.discounts-budget.csv');
+            Route::get('/reports/discounts-budget/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'discountsBudgetPdf'])->name('reports.discounts-budget.pdf');
+            Route::get('/reports/discounts/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportDiscountsCsv'])->name('reports.discounts.csv');
+            Route::get('/reports/discounts/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'discountsPdf'])->name('reports.discounts.pdf');
+            Route::get('/reports/discounts-summary/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportDiscountsSummaryCsv'])->name('reports.discounts-summary.csv');
+            Route::get('/reports/discounts-summary/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'discountsSummaryPdf'])->name('reports.discounts-summary.pdf');
+            Route::get('/reports/discounts-fixed/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportFixedDiscountsCsv'])->name('reports.discounts-fixed.csv');
+            Route::get('/reports/discounts-fixed/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'fixedDiscountsPdf'])->name('reports.discounts-fixed.pdf');
+            Route::get('/reports/discounts-percentage/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportPercentageDiscountsCsv'])->name('reports.discounts-percentage.csv');
+            Route::get('/reports/discounts-percentage/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'percentageDiscountsPdf'])->name('reports.discounts-percentage.pdf');
+            Route::get('/reports/discounts-variances/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportPercentageVariancesCsv'])->name('reports.discounts-variances.csv');
+            Route::get('/reports/discounts-variances/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'percentageVariancesPdf'])->name('reports.discounts-variances.pdf');
+            Route::get('/reports/discounts-digest-summary/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportDiscountsDigestSummaryCsv'])->name('reports.discounts-digest-summary.csv');
+            Route::get('/reports/discounts-digest-summary/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'discountsDigestSummaryPdf'])->name('reports.discounts-digest-summary.pdf');
+            Route::get('/reports/discounts-digest-detailed/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportDiscountsDigestDetailedCsv'])->name('reports.discounts-digest-detailed.csv');
+            Route::get('/reports/discounts-digest-detailed/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'discountsDigestDetailedPdf'])->name('reports.discounts-digest-detailed.pdf');
+            Route::get('/reports/students-without-discounts/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportStudentsWithoutDiscountsCsv'])->name('reports.students-without-discounts.csv');
+            Route::get('/reports/students-without-discounts/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'studentsWithoutDiscountsPdf'])->name('reports.students-without-discounts.pdf');
+            Route::get('/reports/branches-comparison/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportBranchesComparisonCsv'])->name('reports.branches-comparison.csv');
+            Route::get('/reports/branches-comparison/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'branchesComparisonPdf'])->name('reports.branches-comparison.pdf');
+            Route::get('/reports/voided-refunds/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportVoidedRefundsCsv'])->name('reports.voided-refunds.csv');
+            Route::get('/reports/voided-refunds/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'voidedRefundsPdf'])->name('reports.voided-refunds.pdf');
+            Route::get('/reports/transfers/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportTransfersCsv'])->name('reports.transfers.csv');
+            Route::get('/reports/transfers/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'transfersPdf'])->name('reports.transfers.pdf');
+            Route::get('/reports/financial-holds/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportFinancialHoldsCsv'])->name('reports.financial-holds.csv');
+            Route::get('/reports/financial-holds/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'financialHoldsPdf'])->name('reports.financial-holds.pdf');
+            Route::get('/reports/batch-statements/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportBatchStatementsCsv'])->name('reports.batch-statements.csv');
+            Route::get('/reports/batch-statements/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'batchStatementsPdf'])->name('reports.batch-statements.pdf');
+            Route::get('/reports/credit-balances/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportCreditBalancesCsv'])->name('reports.credit-balances.csv');
+            Route::get('/reports/credit-balances/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'creditBalancesPdf'])->name('reports.credit-balances.pdf');
+            Route::get('/reports/collector-statement/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportCollectorStatementCsv'])->name('reports.collector-statement.csv');
+            Route::get('/reports/collector-statement/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'collectorStatementPdf'])->name('reports.collector-statement.pdf');
+            Route::get('/reports/bank-statement/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportBankStatementCsv'])->name('reports.bank-statement.csv');
+            Route::get('/reports/bank-statement/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'bankStatementPdf'])->name('reports.bank-statement.pdf');
             Route::get('/reports/collection/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportCollectionCsv'])->name('reports.collection.csv');
             Route::get('/reports/aging/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportAgingCsv'])->name('reports.aging.csv');
             Route::get('/reports/non-payers/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportNonPayersCsv'])->name('reports.non-payers.csv');

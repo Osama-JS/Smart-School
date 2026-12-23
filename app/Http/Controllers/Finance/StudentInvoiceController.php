@@ -10,20 +10,24 @@ use App\Models\Division;
 use App\Models\Enrollment;
 use App\Models\FeePlan;
 use App\Models\FeeType;
+use App\Models\FinanceSponsorStudent;
 use App\Models\Grade;
 use App\Models\InstallmentPlan;
 use App\Models\Section;
 use App\Models\Student;
+use App\Models\StudentDiscount;
 use App\Models\StudentInvoice;
 use App\Services\Finance\FinanceSettingsService;
 use App\Services\Finance\FinancialHoldService;
 use App\Services\Finance\StudentBillingService;
 use App\Services\Finance\StudentLedgerService;
 use App\Services\ReportDesignService;
+use App\Support\FinancePermissions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use InvalidArgumentException;
 use Spatie\LaravelPdf\Facades\Pdf;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentInvoiceController extends Controller
 {
@@ -37,22 +41,32 @@ class StudentInvoiceController extends Controller
     ) {
     }
 
-    public function index(Request $request)
+    private function resolveInvoicePermissions(): array
     {
-        $branchId = $this->resolveFinanceBranchId($request);
+        $user = auth()->user();
 
-        $academicYears = AcademicYear::withoutGlobalScope('branch_isolation')
-            ->where('branch_id', $branchId)
-            ->select('id', 'name', 'is_active')
-            ->orderByDesc('start_date')
-            ->get();
+        return [
+            'create_invoice' => (bool) ($user?->hasPermission(FinancePermissions::MANAGE_INVOICES)),
+            'cancel_invoice' => (bool) ($user?->hasPermission(FinancePermissions::CANCEL_INVOICES)),
+            'export_pdf_csv' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::EXPORT_INVOICES_AND_STATEMENTS)
+                || $user->hasPermission(FinancePermissions::VIEW_INVOICES)
+            )),
+            'collect_payment' => (bool) ($user?->hasPermission(FinancePermissions::COLLECT_PAYMENTS)),
+            'add_discount' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::REQUEST_DISCOUNTS)
+                || $user->hasPermission(FinancePermissions::MANAGE_DISCOUNTS)
+                || $user->hasPermission(FinancePermissions::MANAGE_INVOICES)
+            )),
+            'approve_discount' => (bool) ($user?->hasPermission(FinancePermissions::MANAGE_DISCOUNTS)),
+            'revoke_discount' => (bool) ($user?->hasPermission(FinancePermissions::REVOKE_APPROVED_DISCOUNTS)),
+            'manage_hold' => (bool) ($user?->hasPermission(FinancePermissions::MANAGE_HOLDS)),
+        ];
+    }
 
-        $activeYear = $academicYears->firstWhere('is_active', true) ?? $academicYears->first();
-        $selectedYearId = $request->filled('academic_year_id')
-            ? (int) $request->academic_year_id
-            : $activeYear?->id;
-
-        $baseQuery = StudentInvoice::withoutGlobalScope('branch_isolation')
+    private function buildInvoicesBaseQuery(Request $request, int $branchId, ?int $selectedYearId)
+    {
+        return StudentInvoice::withoutGlobalScope('branch_isolation')
             ->where('branch_id', $branchId)
             ->when($selectedYearId, fn ($q) => $q->where('academic_year_id', $selectedYearId))
             ->when($request->filled('grade_id'), fn ($q) => $q->whereHas(
@@ -74,6 +88,39 @@ class StudentInvoiceController extends Controller
                         ->orWhereHas('student.user', fn ($uq) => $uq->where('name', 'like', $term)->orWhere('username', 'like', $term));
                 });
             });
+    }
+
+    private function applyInvoiceSort($query, string $sort)
+    {
+        return match ($sort) {
+            'oldest' => $query->orderBy('id'),
+            'highest_remaining' => $query->orderByDesc('remaining_balance')->orderByDesc('id'),
+            'highest_net' => $query->orderByDesc('net_total')->orderByDesc('id'),
+            default => $query->orderByDesc('id'),
+        };
+    }
+
+    public function index(Request $request)
+    {
+        $branchId = $this->resolveFinanceBranchId($request);
+
+        $academicYears = AcademicYear::withoutGlobalScope('branch_isolation')
+            ->where('branch_id', $branchId)
+            ->select('id', 'name', 'is_active')
+            ->orderByDesc('start_date')
+            ->get();
+
+        $activeYear = $academicYears->firstWhere('is_active', true) ?? $academicYears->first();
+        $selectedYearId = $request->filled('academic_year_id')
+            ? (int) $request->academic_year_id
+            : $activeYear?->id;
+
+        $allowedSorts = ['newest', 'oldest', 'highest_remaining', 'highest_net'];
+        $sort = in_array($request->input('sort'), $allowedSorts, true)
+            ? $request->input('sort')
+            : 'newest';
+
+        $baseQuery = $this->buildInvoicesBaseQuery($request, $branchId, $selectedYearId);
 
         $filteredQuery = (clone $baseQuery)
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status));
@@ -122,7 +169,7 @@ class StudentInvoiceController extends Controller
             ? $this->billingService->getUnbilledEnrollments($branchId, $selectedYearId)->count()
             : 0;
 
-        $invoices = (clone $filteredQuery)
+        $invoices = $this->applyInvoiceSort((clone $filteredQuery), $sort)
             ->with([
                 'student.user:id,name,username',
                 'enrollment:id,student_id,division_id,is_result_blocked,financial_block_override',
@@ -130,7 +177,6 @@ class StudentInvoiceController extends Controller
                 'enrollment.division.grade:id,name',
                 'academicYear:id,name',
             ])
-            ->orderByDesc('id')
             ->paginate(20)
             ->withQueryString();
 
@@ -204,6 +250,7 @@ class StudentInvoiceController extends Controller
             'students' => $students,
             'branches' => $this->getAvailableFinanceBranches(),
             'canSwitchBranches' => $this->canSwitchFinanceBranches(),
+            'can' => $this->resolveInvoicePermissions(),
             'filters' => [
                 'branch_id' => $branchId,
                 'academic_year_id' => $selectedYearId,
@@ -212,8 +259,76 @@ class StudentInvoiceController extends Controller
                 'status' => $request->input('status', ''),
                 'blocked_only' => $request->boolean('blocked_only'),
                 'search' => $request->input('search', ''),
+                'sort' => $sort,
             ],
         ]);
+    }
+
+    public function exportCsv(Request $request): StreamedResponse
+    {
+        $branchId = $this->resolveFinanceBranchId($request);
+        $selectedYearId = $request->filled('academic_year_id')
+            ? (int) $request->academic_year_id
+            : null;
+        $allowedSorts = ['newest', 'oldest', 'highest_remaining', 'highest_net'];
+        $sort = in_array($request->input('sort'), $allowedSorts, true)
+            ? $request->input('sort')
+            : 'newest';
+
+        $query = $this->buildInvoicesBaseQuery($request, $branchId, $selectedYearId)
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status));
+
+        $rows = $this->applyInvoiceSort($query, $sort)
+            ->with([
+                'student.user:id,name,username',
+                'enrollment:id,student_id,division_id,is_result_blocked',
+                'enrollment.division:id,name,grade_id',
+                'enrollment.division.grade:id,name',
+            ])
+            ->get();
+
+        $statusLabels = [
+            'paid' => 'مدفوعة',
+            'partial' => 'جزئية',
+            'overdue' => 'متأخرة',
+            'issued' => 'صادرة',
+            'cancelled' => 'ملغاة',
+            'draft' => 'مسودة',
+        ];
+
+        return response()->streamDownload(function () use ($rows, $statusLabels) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, [
+                'رقم الفاتورة',
+                'التاريخ',
+                'الطالب',
+                'اسم المستخدم',
+                'الصف',
+                'الشعبة',
+                'الصافي',
+                'المدفوع',
+                'المتبقي',
+                'الحالة',
+                'حجب النتائج',
+            ]);
+            foreach ($rows as $inv) {
+                fputcsv($out, [
+                    $inv->invoice_number,
+                    $inv->issue_date?->format('Y-m-d') ?? '',
+                    $inv->student?->user?->name ?? '—',
+                    $inv->student?->user?->username ?? '',
+                    $inv->enrollment?->division?->grade?->name ?? '—',
+                    $inv->enrollment?->division?->name ?? '—',
+                    $inv->net_total,
+                    $inv->paid_total,
+                    $inv->remaining_balance,
+                    $statusLabels[$inv->status] ?? $inv->status,
+                    $inv->enrollment?->is_result_blocked ? 'محجوب' : 'غير محجوب',
+                ]);
+            }
+            fclose($out);
+        }, 'student_invoices_' . now()->format('Ymd_His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function store(Request $request)
@@ -242,7 +357,12 @@ class StudentInvoiceController extends Controller
         $this->authorizeFinanceBranch((int) ($student->user?->branch_id ?? $branchId));
 
         $options = array_merge($validated, ['branch_id' => $branchId]);
-        $invoice = $this->billingService->createInvoiceForStudent($student, $options, auth()->id());
+
+        try {
+            $invoice = $this->billingService->createInvoiceForStudent($student, $options, auth()->id());
+        } catch (InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('finance.students.show', $student->id)
             ->with('success', "تم إصدار الفاتورة رقم {$invoice->invoice_number} بنجاح.");
@@ -264,23 +384,27 @@ class StudentInvoiceController extends Controller
             'apply_sibling_discount' => ['boolean'],
         ]);
 
-        $result = $this->billingService->bulkGenerateInvoices(
-            $branchId,
-            (int) $validated['academic_year_id'],
-            [
-                'section_id' => $validated['section_id'] ?? null,
-                'grade_id' => $validated['grade_id'] ?? null,
-                'division_id' => $validated['division_id'] ?? null,
-            ],
-            [
-                'fee_plan_id' => $validated['fee_plan_id'] ?? null,
-                'installment_plan_id' => $validated['installment_plan_id'] ?? null,
-                'issue_date' => $validated['issue_date'] ?? now()->toDateString(),
-                'include_carry_forward' => (bool) ($validated['include_carry_forward'] ?? false),
-                'apply_sibling_discount' => (bool) ($validated['apply_sibling_discount'] ?? true),
-            ],
-            auth()->id()
-        );
+        try {
+            $result = $this->billingService->bulkGenerateInvoices(
+                $branchId,
+                (int) $validated['academic_year_id'],
+                [
+                    'section_id' => $validated['section_id'] ?? null,
+                    'grade_id' => $validated['grade_id'] ?? null,
+                    'division_id' => $validated['division_id'] ?? null,
+                ],
+                [
+                    'fee_plan_id' => $validated['fee_plan_id'] ?? null,
+                    'installment_plan_id' => $validated['installment_plan_id'] ?? null,
+                    'issue_date' => $validated['issue_date'] ?? now()->toDateString(),
+                    'include_carry_forward' => (bool) ($validated['include_carry_forward'] ?? false),
+                    'apply_sibling_discount' => (bool) ($validated['apply_sibling_discount'] ?? true),
+                ],
+                auth()->id()
+            );
+        } catch (InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
 
         return redirect()->back()->with(
             'success',
@@ -353,17 +477,26 @@ class StudentInvoiceController extends Controller
             ->orderByDesc('start_date')
             ->get();
 
+        $sponsorships = FinanceSponsorStudent::withoutGlobalScope('branch_isolation')
+            ->with(['sponsor:id,name,code', 'invoice:id,invoice_number', 'academicYear:id,name'])
+            ->where('branch_id', $branchId)
+            ->where('student_id', $student->id)
+            ->orderByDesc('id')
+            ->get();
+
         return Inertia::render('Finance/Students/Show', [
             'student' => $student,
             'invoices' => $invoices,
             'payments' => $payments,
             'bankTransfers' => $bankTransfers,
+            'sponsorships' => $sponsorships,
             'statement' => $statement,
             'setting' => $setting,
             'discountRules' => $discountRules,
             'feeTypes' => $feeTypes,
             'installmentPlans' => $installmentPlans,
             'academicYears' => $academicYears,
+            'can' => $this->resolveInvoicePermissions(),
         ]);
     }
 
@@ -380,6 +513,9 @@ class StudentInvoiceController extends Controller
             'auto_approve' => ['boolean'],
         ]);
 
+        $canApproveDiscount = (bool) (auth()->user()?->hasPermission(FinancePermissions::MANAGE_DISCOUNTS));
+        $validated['auto_approve'] = $canApproveDiscount && (bool) ($validated['auto_approve'] ?? false);
+
         try {
             $discount = $this->billingService->addDiscount($invoice, $validated, auth()->id());
         } catch (InvalidArgumentException $e) {
@@ -391,6 +527,23 @@ class StudentInvoiceController extends Controller
             : 'تم تسجيل طلب الخصم وإرساله للاعتماد.';
 
         return redirect()->back()->with('success', $msg);
+    }
+
+    public function revokeDiscount(Request $request, StudentDiscount $discount)
+    {
+        $this->authorizeFinanceBranch((int) $discount->branch_id);
+
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:500'],
+        ]);
+
+        try {
+            $this->billingService->revokeApprovedDiscount($discount, auth()->id(), $validated['reason']);
+        } catch (InvalidArgumentException $e) {
+            return redirect()->back()->with('error', $e->getMessage());
+        }
+
+        return redirect()->back()->with('success', 'تم عكس الخصم المعتمد وإعادة احتساب صافي الفاتورة والأقساط ودفتر الأستاذ بنجاح.');
     }
 
     public function cancel(Request $request, StudentInvoice $invoice)

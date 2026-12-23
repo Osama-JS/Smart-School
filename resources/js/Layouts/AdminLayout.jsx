@@ -349,13 +349,14 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                             items: [
                                 { name: 'لوحة المالية', icon: Wallet, url: safeRoute('finance.dashboard', '/finance/dashboard'), permission: 'عرض لوحة المالية' },
                                 { name: 'فواتير وحسابات الطلاب', icon: FileText, url: safeRoute('finance.invoices.index', '/finance/invoices'), permission: 'عرض فواتير الطلاب' },
-                                { name: 'إنزال الرسوم الدراسية', icon: Layers, url: safeRoute('finance.billing.index', '/finance/billing'), permission: 'إصدار وتعديل الفواتير' },
+                                { name: 'إنزال الرسوم الدراسية', icon: Layers, url: safeRoute('finance.billing.index', '/finance/billing'), permission: 'إنزال الرسوم الدراسية الجماعي|إصدار وتعديل الفواتير' },
                                 { name: 'رفع وخفض الرسوم', icon: ArrowUp, url: safeRoute('finance.fee-adjustments.index', '/finance/fee-adjustments'), permission: 'رفع وخفض الرسوم الدراسية' },
-                                { name: 'التحصيل وسندات القبض', icon: Receipt, url: safeRoute('finance.payments.index', '/finance/payments'), permission: 'تحصيل وتسجيل سندات القبض' },
+                                { name: 'التحصيل وسندات القبض', icon: Receipt, url: safeRoute('finance.payments.index', '/finance/payments'), permission: 'تحصيل وتسجيل سندات القبض|عرض فواتير الطلاب' },
                                 { name: 'مراقب تواريخ السندات', icon: Clock, url: safeRoute('finance.payments.date-monitor.index', '/finance/payments/date-monitor'), permission: 'مراقبة وتعديل تواريخ السندات' },
                                 { name: 'مراجعة التحويلات والخصومات', icon: CheckCircle, url: safeRoute('finance.approvals.index', '/finance/approvals'), permission: 'مراجعة واعتماد التحويلات البنكية|إدارة واعتماد الخصومات والمنح' },
+                                { name: 'الجهات المانحة والمنح', icon: Award, url: safeRoute('finance.sponsors.index', '/finance/sponsors'), permission: 'عرض الجهات المانحة وكشوفاتها|إدارة الجهات المانحة والمنح الدراسية|عرض التقارير المالية' },
                                 { name: 'التقارير المالية', icon: BarChart, url: safeRoute('finance.reports.index', '/finance/reports'), permission: 'عرض التقارير المالية' },
-                                { name: 'إعدادات الرسوم والخطط', icon: Sliders, url: safeRoute('finance.settings.index', '/finance/settings'), permission: 'إدارة إعدادات الرسوم والخطط' },
+                                { name: 'إعدادات الرسوم والخطط', icon: Sliders, url: safeRoute('finance.settings.index', '/finance/settings'), permission: 'عرض إعدادات النظام المالي|إدارة إعدادات الرسوم والخطط' },
                             ]
                         }
                     ]

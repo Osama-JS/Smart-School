@@ -132,14 +132,14 @@ class VoucherPostingService
         });
     }
 
-    public function getOpenCashboxSummary(int $branchId, ?string $date = null, ?int $cashierId = null): array
+    public function getOpenCashboxSummary(int $branchId, ?string $date = null, ?int $cashierId = null, bool $upToDate = false): array
     {
         $payments = StudentPayment::withoutGlobalScope('branch_isolation')
             ->with(['student.user:id,name', 'receivedBy:id,name'])
             ->where('branch_id', $branchId)
             ->where('status', StudentPayment::STATUS_POSTED)
             ->whereNull('posting_batch_id')
-            ->when($date !== null && $date !== '', fn ($q) => $q->whereDate('payment_date', $date))
+            ->when($date !== null && $date !== '', fn ($q) => $q->whereDate('payment_date', $upToDate ? '<=' : '=', $date))
             ->when($cashierId !== null, fn ($q) => $q->where('received_by', $cashierId))
             ->orderByDesc('payment_date')
             ->orderByDesc('id')

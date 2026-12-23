@@ -168,6 +168,126 @@ const MOBILE_PERMISSION_GROUPS = [
     },
 ];
 
+// ── Finance Permission Sub-Groups (53 granular permissions across 9 groups) ──
+const FINANCE_PERMISSION_GROUPS = [
+    {
+        key: 'overview',
+        title: 'لوحة القيادة والإشراف العام',
+        dotClass: 'bg-slate-600',
+        permissions: [
+            'عرض لوحة المالية',
+            'الإشراف المالي لجميع الفروع',
+            'عرض مقارنة الفروع التنفيذية',
+        ],
+    },
+    {
+        key: 'settings',
+        title: 'الإعدادات والرسوم والخطط والموازنات',
+        dotClass: 'bg-teal-600',
+        permissions: [
+            'عرض إعدادات النظام المالي',
+            'إدارة إعدادات الرسوم والخطط',
+            'تعديل الإعدادات العامة والبنوك',
+            'إدارة بنود الرسوم ومصفوفة التسعير',
+            'إدارة خطط الرسوم والأقساط',
+            'إدارة قواعد وخطط الخصومات',
+            'نسخ إعدادات وخطط السنة الدراسية',
+            'إدارة الموازنات التقديرية للإيرادات',
+        ],
+    },
+    {
+        key: 'invoices',
+        title: 'الفواتير وإنزال الرسوم والزيادة والخفض',
+        dotClass: 'bg-indigo-600',
+        permissions: [
+            'عرض فواتير الطلاب',
+            'إصدار وتعديل الفواتير',
+            'إلغاء فواتير الطلاب',
+            'طباعة وتصدير الفواتير وكشف حساب الطالب',
+            'إنزال الرسوم الدراسية الجماعي',
+            'عكس دفعات إنزال الرسوم',
+            'إرسال إشعارات دفعات الفوترة',
+            'رفع وخفض الرسوم الدراسية',
+            'عكس دفعات رفع وخفض الرسوم',
+        ],
+    },
+    {
+        key: 'payments',
+        title: 'التحصيل وسندات القبض وإقفال الصندوق',
+        dotClass: 'bg-emerald-600',
+        permissions: [
+            'تحصيل وتسجيل سندات القبض',
+            'تعديل وحذف مسودات السندات',
+            'التحصيل الجماعي لولي الأمر',
+            'ترحيل السندات وإقفال الصندوق',
+            'إقفال الصندوق اليومي',
+            'إلغاء واسترداد السندات',
+            'إلغاء سندات القبض',
+            'إصدار سندات الاسترداد',
+        ],
+    },
+    {
+        key: 'transfers_audit',
+        title: 'سندات التحويل ومراقبة التواريخ والمراجعة والتشخيص',
+        dotClass: 'bg-sky-600',
+        permissions: [
+            'إصدار سندات تحويل الرسوم المتبقية',
+            'إصدار سندات تحويل المبالغ المدفوعة',
+            'عكس سندات التحويل',
+            'مراقبة وتعديل تواريخ السندات',
+            'تعديل تواريخ السندات',
+            'فحص ومراجعة السندات',
+            'تحرير مراجعة السندات',
+            'فحص أخطاء وتشخيص السندات',
+        ],
+    },
+    {
+        key: 'approvals_discounts',
+        title: 'الاعتمادات والخصومات',
+        dotClass: 'bg-violet-600',
+        permissions: [
+            'مراجعة واعتماد التحويلات البنكية',
+            'طلب خصم لطالب',
+            'إدارة واعتماد الخصومات والمنح',
+            'عكس خصم معتمد',
+        ],
+    },
+    {
+        key: 'sponsors',
+        title: 'الجهات المانحة والمنح الدراسية',
+        dotClass: 'bg-amber-600',
+        permissions: [
+            'عرض الجهات المانحة وكشوفاتها',
+            'إدارة الجهات المانحة والمنح الدراسية',
+            'ربط الطلاب بالمنح وتعليقها وإلغاؤها',
+            'تحصيل وإلغاء دفعات الجهات المانحة',
+        ],
+    },
+    {
+        key: 'holds_reminders',
+        title: 'الحجب المالي والتذكيرات',
+        dotClass: 'bg-rose-600',
+        permissions: [
+            'إدارة الحجب المالي للنتائج',
+            'إرسال تذكيرات السداد للمتأخرين وغير المسددين',
+        ],
+    },
+    {
+        key: 'reports',
+        title: 'التقارير المالية حسب الفئة',
+        dotClass: 'bg-emerald-700',
+        permissions: [
+            'عرض التقارير المالية',
+            'عرض التقارير العامة والموازنات',
+            'عرض تقارير التخفيضات',
+            'عرض الكشوفات المالية التفصيلية',
+            'عرض كشوفات الحساب',
+            'عرض تقارير الرقابة والإشراف',
+            'تصدير التقارير المالية',
+        ],
+    },
+];
+
 const FALLBACK_MODULE_LABELS = {
     mobile_app: 'صلاحيات تطبيق الجوال',
     admin: 'الإدارة العامة',
@@ -581,6 +701,7 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                     const allSelected = items.length > 0 && allModuleSelected(module);
                                     const enabledInModule = items.filter(i => rolePerms.has(i.name)).length;
                                     const isMobileModule = module === 'mobile_app';
+                                    const isFinanceModule = module === 'finance';
 
                                     const renderPermissionRow = (perm) => (
                                         <div key={perm.name}
@@ -625,6 +746,31 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                                 sections.push({
                                                     key: 'other',
                                                     title: 'صلاحيات تطبيق أخرى',
+                                                    dotClass: 'bg-slate-400',
+                                                    items: uncategorized,
+                                                });
+                                            }
+                                            return sections;
+                                        })()
+                                        : [];
+
+                                    const financeSubSections = isFinanceModule
+                                        ? (() => {
+                                            const itemByName = new Map(items.map(i => [i.name, i]));
+                                            const assigned = new Set();
+                                            const sections = FINANCE_PERMISSION_GROUPS.map(sg => {
+                                                const sgItems = sg.permissions
+                                                    .map(name => itemByName.get(name))
+                                                    .filter(Boolean);
+                                                sgItems.forEach(i => assigned.add(i.name));
+                                                return { ...sg, items: sgItems };
+                                            }).filter(sg => sg.items.length > 0);
+
+                                            const uncategorized = items.filter(i => !assigned.has(i.name));
+                                            if (uncategorized.length > 0) {
+                                                sections.push({
+                                                    key: 'other_finance',
+                                                    title: 'صلاحيات مالية أخرى',
                                                     dotClass: 'bg-slate-400',
                                                     items: uncategorized,
                                                 });
@@ -728,6 +874,52 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                                                             </button>
                                                                         </div>
                                                                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 divide-slate-100/60 dark:divide-slate-800/60">
+                                                                            {sg.items.map(renderPermissionRow)}
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })
+                                                        )}
+                                                    </div>
+                                                ) : isFinanceModule ? (
+                                                    <div className="p-3.5 space-y-3 bg-slate-50/50 dark:bg-slate-900/40">
+                                                        {financeSubSections.length === 0 ? (
+                                                            <div className="py-6 text-center text-sm text-slate-400 dark:text-slate-500">
+                                                                لا توجد صلاحيات مالية مطابقة للبحث
+                                                            </div>
+                                                        ) : (
+                                                            financeSubSections.map(sg => {
+                                                                const sgNames = sg.items.map(i => i.name);
+                                                                const sgEnabled = sgNames.filter(n => rolePerms.has(n)).length;
+                                                                const sgAllSelected = sgNames.length > 0 && sgEnabled === sgNames.length;
+                                                                return (
+                                                                    <div
+                                                                        key={sg.key}
+                                                                        className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden"
+                                                                    >
+                                                                        <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span className={`w-2 h-2 rounded-full shrink-0 ${sg.dotClass}`} />
+                                                                                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                                                                    {sg.title}
+                                                                                </span>
+                                                                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                                                                                    ({sgEnabled}/{sg.items.length})
+                                                                                </span>
+                                                                            </div>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => toggleSubGroupPerms(sgNames)}
+                                                                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded transition-colors border ${
+                                                                                    sgAllSelected
+                                                                                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                                                                                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                                                                                }`}
+                                                                            >
+                                                                                {sgAllSelected ? 'إلغاء المجموعة' : 'تحديد المجموعة'}
+                                                                            </button>
+                                                                        </div>
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 divide-slate-100 dark:divide-slate-800/60">
                                                                             {sg.items.map(renderPermissionRow)}
                                                                         </div>
                                                                     </div>

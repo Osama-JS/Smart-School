@@ -16,10 +16,12 @@ use App\Models\Section;
 use App\Services\Finance\FinanceSettingsService;
 use App\Services\Finance\StudentBillingService;
 use App\Services\ReportDesignService;
+use App\Support\FinancePermissions;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use InvalidArgumentException;
 use Spatie\LaravelPdf\Facades\Pdf;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class FinanceBillingController extends Controller
 {
@@ -157,6 +159,16 @@ class FinanceBillingController extends Controller
 
         $setting = $this->settingsService->getForBranch($branchId);
 
+        $user = auth()->user();
+        $can = [
+            'execute' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::MANAGE_BILLING_BATCHES)
+                || $user->hasPermission(FinancePermissions::MANAGE_INVOICES)
+            )),
+            'reverse' => (bool) ($user?->hasPermission(FinancePermissions::REVERSE_BILLING_BATCHES)),
+            'notify' => (bool) ($user?->hasPermission(FinancePermissions::NOTIFY_BILLING_BATCHES)),
+        ];
+
         return Inertia::render('Finance/Billing/Index', [
             'batches' => $batches,
             'batchSummary' => $batchSummary,
@@ -172,6 +184,7 @@ class FinanceBillingController extends Controller
             'setting' => $setting,
             'branches' => $this->getAvailableFinanceBranches(),
             'canSwitchBranches' => $this->canSwitchFinanceBranches(),
+            'can' => $can,
             'filters' => [
                 'branch_id' => $branchId,
                 'academic_year_id' => $selectedYearId,
@@ -198,7 +211,7 @@ class FinanceBillingController extends Controller
             'fee_plan_id' => ['nullable', 'exists:fee_plans,id'],
             'discount_plan_id' => ['nullable', 'exists:discount_plans,id'],
             'installment_plan_id' => ['nullable', 'exists:installment_plans,id'],
-            'fee_type_id' => ['nullable', 'exists:fee_types,id'],
+            'fee_type_id' => ['nullable', 'required_if:mode,supplementary', 'exists:fee_types,id'],
             'amount' => ['nullable', 'numeric', 'min:0'],
             'proration_percent' => ['nullable', 'numeric', 'min:1', 'max:100'],
             'apply_sibling_discount' => ['boolean'],
@@ -207,11 +220,18 @@ class FinanceBillingController extends Controller
             'student_ids.*' => ['integer', 'exists:students,id'],
         ]);
 
-        $data = $this->billingService->previewBulkAssessment(
-            $branchId,
-            (int) $validated['academic_year_id'],
-            $validated
-        );
+        try {
+            $data = $this->billingService->previewBulkAssessment(
+                $branchId,
+                (int) $validated['academic_year_id'],
+                $validated
+            );
+        } catch (InvalidArgumentException $e) {
+            return response()->json([
+                'status' => 'error',
+                'message' => $e->getMessage(),
+            ], 422);
+        }
 
         return response()->json([
             'status' => 'success',
@@ -285,15 +305,25 @@ class FinanceBillingController extends Controller
             return redirect()->back()->with('error', $e->getMessage());
         }
 
-        return redirect()->back()->with(
-            'success',
-            "اكتمل التراجع الآمن للدفعة ({$batch->batch_number}): أُلغيت {$res['cancelled_count']} فاتورة، وتُخطّيت {$res['skipped_paid_count']} فاتورة مسددة."
-        );
+        $message = "اكتمل التراجع الآمن للدفعة ({$batch->batch_number}): أُلغيت {$res['cancelled_count']} فاتورة، وتُخطّيت {$res['skipped_paid_count']} فاتورة مسددة.";
+        if (($res['skipped_protected_count'] ?? 0) > 0) {
+            $message .= " كما تُخطّيت {$res['skipped_protected_count']} فاتورة مرتبطة بكفالات أو قيود محمية.";
+        }
+
+        return redirect()->back()->with('success', $message);
     }
 
     public function notify(Request $request, FinanceBillingBatch $batch)
     {
         $this->authorizeFinanceBranch((int) $batch->branch_id);
+
+        if ($batch->status === FinanceBillingBatch::STATUS_REVERSED) {
+            return redirect()->back()->with('error', 'لا يمكن إرسال إشعارات لدفعة تم التراجع عنها.');
+        }
+
+        if ((int) $batch->created_count <= 0) {
+            return redirect()->back()->with('error', 'لا توجد فواتير منشأة في هذه الدفعة لإرسال إشعارات لها.');
+        }
 
         $sent = $this->billingService->notifyBillingBatch($batch);
 
@@ -301,6 +331,46 @@ class FinanceBillingController extends Controller
             'success',
             "تم إرسال إشعارات الدفعة ({$batch->batch_number}) لعدد {$sent} فاتورة."
         );
+    }
+
+    public function unbilledCsv(Request $request): StreamedResponse
+    {
+        $branchId = $this->resolveFinanceBranchId($request);
+
+        $activeYear = AcademicYear::withoutGlobalScope('branch_isolation')
+            ->where('branch_id', $branchId)
+            ->orderByDesc('is_active')
+            ->orderByDesc('start_date')
+            ->first();
+
+        $selectedYearId = $request->filled('academic_year_id')
+            ? (int) $request->academic_year_id
+            : $activeYear?->id;
+
+        $students = $selectedYearId
+            ? $this->billingService->getUnbilledEnrollments($branchId, $selectedYearId, [
+                'section_id' => $request->input('unbilled_section_id'),
+                'grade_id' => $request->input('unbilled_grade_id'),
+                'division_id' => $request->input('unbilled_division_id'),
+            ])
+            : collect();
+
+        return response()->streamDownload(function () use ($students) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF");
+            fputcsv($out, ['اسم الطالب', 'اسم المستخدم', 'المرحلة', 'الصف', 'الشعبة', 'اشتراك المواصلات']);
+            foreach ($students as $en) {
+                fputcsv($out, [
+                    $en->student?->user?->name ?? ('طالب #' . $en->student_id),
+                    $en->student?->user?->username ?? '',
+                    $en->division?->grade?->section?->name ?? '—',
+                    $en->division?->grade?->name ?? '—',
+                    $en->division?->name ?? '—',
+                    ($en->student?->transport_subscription ?? false) ? 'مشترك' : 'غير مشترك',
+                ]);
+            }
+            fclose($out);
+        }, 'unbilled_students_' . now()->format('Ymd_His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
     public function batchPdf(Request $request, FinanceBillingBatch $batch)

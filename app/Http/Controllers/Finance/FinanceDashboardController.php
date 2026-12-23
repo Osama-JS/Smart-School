@@ -13,6 +13,7 @@ use App\Services\Finance\FinanceReportService;
 use App\Services\Finance\FinanceSettingsService;
 use App\Services\Finance\StudentBillingService;
 use App\Services\Finance\VoucherPostingService;
+use App\Support\FinancePermissions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -40,19 +41,24 @@ class FinanceDashboardController extends Controller
             ->get();
 
         $activeYear = $academicYears->firstWhere('is_active', true) ?? $academicYears->first();
-        $selectedYearId = $request->filled('academic_year_id')
+        $requestedYearId = $request->filled('academic_year_id')
             ? (int) $request->academic_year_id
+            : null;
+        $selectedYearId = ($requestedYearId !== null && $academicYears->contains('id', $requestedYearId))
+            ? $requestedYearId
             : $activeYear?->id;
 
         $stats = $this->reportService->getBranchDashboardStats($branchId, $selectedYearId);
         $setting = $this->settingsService->getForBranch($branchId);
 
-        $todayCollected = round((float) StudentPayment::withoutGlobalScope('branch_isolation')
+        $todayQuery = StudentPayment::withoutGlobalScope('branch_isolation')
             ->where('branch_id', $branchId)
             ->where('status', StudentPayment::STATUS_POSTED)
             ->where('direction', StudentPayment::DIRECTION_PAYMENT)
-            ->whereDate('payment_date', now()->toDateString())
-            ->sum('amount'), 2);
+            ->whereDate('payment_date', now()->toDateString());
+
+        $todayCollected = round((float) (clone $todayQuery)->sum('amount'), 2);
+        $todayVouchersCount = (clone $todayQuery)->count();
 
         $draftVouchersCount = StudentPayment::withoutGlobalScope('branch_isolation')
             ->where('branch_id', $branchId)
@@ -67,17 +73,62 @@ class FinanceDashboardController extends Controller
 
         $backdatedVouchersCount = StudentPayment::withoutGlobalScope('branch_isolation')
             ->where('branch_id', $branchId)
+            ->where('status', '!=', StudentPayment::STATUS_VOIDED)
             ->whereRaw('DATE(payment_date) < DATE(created_at)')
+            ->count();
+
+        $unreviewedVouchersCount = StudentPayment::withoutGlobalScope('branch_isolation')
+            ->where('branch_id', $branchId)
+            ->where('status', StudentPayment::STATUS_POSTED)
+            ->where(function ($q) {
+                $q->whereNull('review_status')
+                    ->orWhere('review_status', '!=', StudentPayment::REVIEW_REVIEWED);
+            })
             ->count();
 
         $operational = [
             'today_collected' => $todayCollected,
+            'today_vouchers_count' => $todayVouchersCount,
             'draft_vouchers_count' => $draftVouchersCount,
             'open_cashbox_count' => (int) ($openCashbox['payments_count'] ?? 0),
             'open_cashbox_net' => round((float) ($openCashbox['net_total'] ?? 0), 2),
             'unbilled_students_count' => $unbilledStudentsCount,
             'backdated_vouchers_count' => $backdatedVouchersCount,
+            'unreviewed_vouchers_count' => $unreviewedVouchersCount,
             'accounting_lock_date' => $setting->accounting_lock_date?->toDateString(),
+        ];
+
+        $user = auth()->user();
+        $can = [
+            'manage_settings' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::VIEW_SETTINGS)
+                || $user->hasPermission(FinancePermissions::MANAGE_SETTINGS)
+            )),
+            'manage_billing' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::MANAGE_BILLING_BATCHES)
+                || $user->hasPermission(FinancePermissions::MANAGE_INVOICES)
+            )),
+            'manage_payments' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::COLLECT_PAYMENTS)
+                || $user->hasPermission(FinancePermissions::POST_VOUCHERS)
+                || $user->hasPermission(FinancePermissions::CLOSE_CASHBOX)
+            )),
+            'view_invoices' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::VIEW_INVOICES)
+                || $user->hasPermission(FinancePermissions::MANAGE_INVOICES)
+            )),
+            'manage_approvals' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::REVIEW_BANK_TRANSFERS)
+                || $user->hasPermission(FinancePermissions::MANAGE_DISCOUNTS)
+            )),
+            'manage_adjustments' => (bool) ($user?->hasPermission(FinancePermissions::ADJUST_FEES)),
+            'manage_voucher_dates' => (bool) ($user?->hasPermission(FinancePermissions::MONITOR_VOUCHER_DATES)),
+            'view_reports' => (bool) ($user?->hasPermission(FinancePermissions::VIEW_REPORTS)),
+            'manage_sponsors' => (bool) ($user && (
+                $user->hasPermission(FinancePermissions::VIEW_SPONSORS)
+                || $user->hasPermission(FinancePermissions::MANAGE_SPONSORS)
+                || $user->hasPermission(FinancePermissions::VIEW_REPORTS)
+            )),
         ];
 
         $gradeBreakdown = $selectedYearId
@@ -144,6 +195,7 @@ class FinanceDashboardController extends Controller
             'academicYears' => $academicYears,
             'branches' => $this->getAvailableFinanceBranches(),
             'canSwitchBranches' => $this->canSwitchFinanceBranches(),
+            'can' => $can,
             'filters' => [
                 'branch_id' => $branchId,
                 'academic_year_id' => $selectedYearId,

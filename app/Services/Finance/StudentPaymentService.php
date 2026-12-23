@@ -340,9 +340,10 @@ class StudentPaymentService
     public function approveBankTransfer(
         BankTransferSubmission $submission,
         int $reviewerId,
-        ?string $reviewNotes = null
+        ?string $reviewNotes = null,
+        ?string $postingDate = null
     ): StudentPayment {
-        return DB::transaction(function () use ($submission, $reviewerId, $reviewNotes) {
+        return DB::transaction(function () use ($submission, $reviewerId, $reviewNotes, $postingDate) {
             $locked = BankTransferSubmission::withoutGlobalScope('branch_isolation')
                 ->whereKey($submission->id)
                 ->lockForUpdate()
@@ -353,6 +354,16 @@ class StudentPaymentService
             }
 
             $student = Student::findOrFail($locked->student_id);
+            $originalDate = $locked->transfer_date->toDateString();
+            $effectiveDate = ($postingDate !== null && trim($postingDate) !== '')
+                ? date('Y-m-d', strtotime($postingDate))
+                : $originalDate;
+
+            $notes = trim((string) ($reviewNotes ?: $locked->notes));
+            if ($effectiveDate !== $originalDate) {
+                $dateNote = "تاريخ التحويل الأصلي: {$originalDate}";
+                $notes = $notes !== '' ? "{$notes} ({$dateNote})" : $dateNote;
+            }
 
             $payment = $this->recordPayment($student, [
                 'branch_id' => $locked->branch_id,
@@ -360,11 +371,11 @@ class StudentPaymentService
                 'invoice_id' => $locked->invoice_id,
                 'amount' => (float) $locked->amount,
                 'payment_method' => StudentPayment::METHOD_BANK_TRANSFER,
-                'payment_date' => $locked->transfer_date->toDateString(),
+                'payment_date' => $effectiveDate,
                 'reference_no' => $locked->reference_no,
                 'bank_name' => $locked->bank_name,
                 'attachment_path' => $locked->receipt_image_path,
-                'notes' => $reviewNotes ?: $locked->notes,
+                'notes' => $notes !== '' ? $notes : null,
                 'force_auto_post' => true,
             ], $reviewerId);
 
@@ -438,6 +449,7 @@ class StudentPaymentService
 
             $branchId = (int) ($data['branch_id'] ?? $student->user?->branch_id);
             $paymentDate = $data['payment_date'] ?? now()->toDateString();
+            $this->settingsService->assertDateNotLocked($branchId, $paymentDate, true);
             $year = (int) date('Y', strtotime($paymentDate));
             $receiptNumber = $this->settingsService->generateReceiptNumber($branchId, $direction, $year);
 
@@ -456,6 +468,8 @@ class StudentPaymentService
                 'notes' => $data['notes'] ?? null,
                 'status' => StudentPayment::STATUS_POSTED,
                 'received_by' => $actorId,
+                'posted_by' => $actorId,
+                'posted_at' => now(),
             ]);
 
             // Refund increases student debit (money given back); credit_note reduces student debt (credit)
@@ -515,6 +529,10 @@ class StudentPaymentService
 
             if ($locked->posting_batch_id !== null) {
                 throw new InvalidArgumentException('لا يمكن إلغاء سند ضمن دفعة صندوق مقفلة. يرجى إصدار سند استرداد/تسوية.');
+            }
+
+            if ($locked->review_status === StudentPayment::REVIEW_REVIEWED) {
+                throw new InvalidArgumentException('لا يمكن إلغاء سند تمت مراجعته واعتماده تدقيقياً. يرجى تحرير المراجعة أولاً.');
             }
 
             $this->settingsService->assertDateNotLocked(

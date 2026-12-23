@@ -8,6 +8,8 @@ use App\Models\FinanceBillingBatch;
 use App\Models\FinanceFeeAdjustmentBatch;
 use App\Models\FinancePostingBatch;
 use App\Models\FinanceSetting;
+use App\Models\FinanceSponsorPayment;
+use App\Models\FinanceTransferVoucher;
 use App\Models\InstallmentPlan;
 use App\Models\StudentInvoice;
 use App\Models\StudentPayment;
@@ -199,6 +201,49 @@ class FinanceSettingsService
                 ->orderByDesc('id')
                 ->lockForUpdate()
                 ->value('batch_number');
+
+            $nextSeq = $this->extractNextSequence($latest, $prefix);
+
+            return $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+        });
+    }
+
+    public function generateTransferVoucherNumber(int $branchId, string $transferType, ?int $year = null): string
+    {
+        $year = $year ?? (int) now()->format('Y');
+
+        return DB::transaction(function () use ($branchId, $transferType, $year) {
+            $setting = $this->getForBranch($branchId);
+            $base = $transferType === FinanceTransferVoucher::TYPE_PAID_AMOUNT ? 'TRF-PAY' : 'TRF-FEE';
+            $prefix = $setting->numbering_reset_yearly ? "{$base}-{$year}-" : "{$base}-";
+
+            $latest = FinanceTransferVoucher::withoutGlobalScope('branch_isolation')
+                ->where('branch_id', $branchId)
+                ->where('voucher_number', 'like', $prefix . '%')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->value('voucher_number');
+
+            $nextSeq = $this->extractNextSequence($latest, $prefix);
+
+            return $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+        });
+    }
+
+    public function generateSponsorReceiptNumber(int $branchId, ?int $year = null): string
+    {
+        $year = $year ?? (int) now()->format('Y');
+
+        return DB::transaction(function () use ($branchId, $year) {
+            $setting = $this->getForBranch($branchId);
+            $prefix = $setting->numbering_reset_yearly ? "SPN-REC-{$year}-" : 'SPN-REC-';
+
+            $latest = FinanceSponsorPayment::withoutGlobalScope('branch_isolation')
+                ->where('branch_id', $branchId)
+                ->where('receipt_number', 'like', $prefix . '%')
+                ->orderByDesc('id')
+                ->lockForUpdate()
+                ->value('receipt_number');
 
             $nextSeq = $this->extractNextSequence($latest, $prefix);
 
