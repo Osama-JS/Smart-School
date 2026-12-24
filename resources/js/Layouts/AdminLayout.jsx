@@ -8,7 +8,7 @@ import {
     UserPlus, FileSignature, ShieldAlert, ListTodo, AlertTriangle, Eye, Shield,
     HeartPulse, GraduationCap, ArrowUp, ClipboardList, Book, Library, Briefcase,
     Star, AlertCircle, Megaphone, Trophy, Medal, Database, Award, Building2,
-    Palette, Globe, MoreHorizontal, Wallet, Receipt
+    Palette, Globe, MoreHorizontal, Wallet, Receipt, Bus
 } from 'lucide-react';
 import NotificationDropdown from '@/Components/NotificationDropdown';
 import ToastNotification from '@/Components/ToastNotification';
@@ -163,6 +163,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'درجاتي ونتائجي', icon: Award, url: route('parent.grades'), role: 'ولي أمر' },
                                 { name: 'سجل الإنجازات', icon: Trophy, url: route('parent.achievements'), role: 'ولي أمر' },
                                 { name: 'المالية والأقساط', icon: Wallet, url: route('parent.finance'), role: 'ولي أمر' },
+                                { name: 'النقل والمواصلات', icon: Bus, url: safeRoute('parent.transport', '/parent/transport'), role: 'ولي أمر' },
                                 { name: 'المكتبة الرقمية', icon: Library, url: route('parent.library'), role: 'ولي أمر' },
                                 { name: 'إشعاراتي', icon: Bell, url: route('notifications.my-notifications'), role: 'ولي أمر' },
                             ]
@@ -186,6 +187,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'درجاتي ونتائجي', icon: Award, url: route('student.grades'), role: 'طالب' },
                                 { name: 'سجل الإنجازات', icon: Trophy, url: route('student.achievements'), role: 'طالب' },
                                 { name: 'المالية والأقساط', icon: Wallet, url: route('student.finance'), role: 'طالب' },
+                                { name: 'النقل والمواصلات', icon: Bus, url: safeRoute('student.transport', '/student/my-transport'), role: 'طالب' },
                                 { name: 'المكتبة الرقمية', icon: Library, url: route('student.library'), role: 'طالب' },
                                 { name: 'الأخبار والإعلانات', icon: Megaphone, url: route('news.index'), allowStudent: true },
                                 { name: 'إشعاراتي', icon: Bell, url: route('notifications.my-notifications'), role: 'طالب' },
@@ -357,6 +359,27 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'الجهات المانحة والمنح', icon: Award, url: safeRoute('finance.sponsors.index', '/finance/sponsors'), permission: 'عرض الجهات المانحة وكشوفاتها|إدارة الجهات المانحة والمنح الدراسية|عرض التقارير المالية' },
                                 { name: 'التقارير المالية', icon: BarChart, url: safeRoute('finance.reports.index', '/finance/reports'), permission: 'عرض التقارير المالية' },
                                 { name: 'إعدادات الرسوم والخطط', icon: Sliders, url: safeRoute('finance.settings.index', '/finance/settings'), permission: 'عرض إعدادات النظام المالي|إدارة إعدادات الرسوم والخطط' },
+                            ]
+                        }
+                    ]
+                },
+                {
+                    id: 'transport',
+                    name: 'النقل والمواصلات',
+                    icon: Bus,
+                    groups: [
+                        {
+                            title: 'إدارة النقل والمواصلات',
+                            items: [
+                                { name: 'لوحة النقل', icon: LayoutDashboard, url: safeRoute('transport.dashboard', '/transport'), permission: 'عرض لوحة النقل' },
+                                { name: 'متابعة وحالات الحافلات', icon: Activity, url: safeRoute('transport.monitoring.index', '/transport/monitoring'), permission: 'عرض لوحة النقل' },
+                                { name: 'مناطق النقل', icon: Map, url: safeRoute('transport.zones.index', '/transport/zones'), permission: 'إدارة مناطق النقل' },
+                                { name: 'الحافلات', icon: Bus, url: safeRoute('transport.vehicles.index', '/transport/vehicles'), permission: 'إدارة الحافلات' },
+                                { name: 'مشرفو الحافلات', icon: Users, url: safeRoute('transport.staff.index', '/transport/staff'), permission: 'إدارة السائقين والمشرفين' },
+                                { name: 'المسارات والمحطات', icon: Layers, url: safeRoute('transport.routes.index', '/transport/routes'), permission: 'إدارة المسارات والمحطات' },
+                                { name: 'اشتراكات الطلاب', icon: UserPlus, url: safeRoute('transport.subscriptions.index', '/transport/subscriptions'), permission: 'إدارة اشتراكات النقل' },
+                                { name: 'الرحلات والتحضير', icon: ClipboardList, url: safeRoute('transport.trips.index', '/transport/trips'), permission: 'إدارة الرحلات والتحضير' },
+                                { name: 'تقارير النقل', icon: BarChart, url: safeRoute('transport.reports.index', '/transport/reports'), permission: 'عرض تقارير النقل' },
                             ]
                         }
                     ]

@@ -461,6 +461,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/finance/bank-transfer', [\App\Http\Controllers\Student\MyFinanceController::class, 'submitBankTransfer'])->name('finance.bank-transfer');
         Route::get('/finance/receipts/{payment}/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'receiptPdf'])->name('finance.receipt.pdf');
         Route::get('/finance/statement/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'statementPdf'])->name('finance.statement.pdf');
+        Route::get('/transport', [\App\Http\Controllers\Student\MyTransportController::class, 'index'])->name('transport');
     });
 
     // ── Student Portal ──
@@ -508,6 +509,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/my-finance', [\App\Http\Controllers\Student\MyFinanceController::class, 'index'])->name('finance');
         Route::get('/my-finance/receipts/{payment}/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'receiptPdf'])->name('finance.receipt.pdf');
         Route::get('/my-finance/statement/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'statementPdf'])->name('finance.statement.pdf');
+
+        // Transport
+        Route::get('/my-transport', [\App\Http\Controllers\Student\MyTransportController::class, 'index'])->name('transport');
     });
     // Teacher's Class Attendances (Web)
     Route::get('/teacher/class-attendances', [\App\Http\Controllers\Teacher\ClassAttendanceController::class, 'index'])->name('teacher.class-attendances.index');
@@ -1426,6 +1430,100 @@ Route::middleware('auth')->group(function () {
             Route::get('/reports/remaining-parent-installments/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'remainingParentInstallmentsPdf'])->name('reports.remaining-parent-installments.pdf');
             Route::get('/reports/missing-fees/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'missingFeesPdf'])->name('reports.missing-fees.pdf');
             Route::get('/reports/parent-statement/{parent}/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'parentStatementPdf'])->name('reports.parent-statement.pdf');
+        });
+    });
+
+    // ── Student Transportation Module ──
+    Route::prefix('transport')->name('transport.')->group(function () {
+        Route::middleware('permission:عرض لوحة النقل')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/monitoring', [\App\Http\Controllers\Transport\TransportMonitoringController::class, 'index'])->name('monitoring.index');
+        });
+
+        Route::middleware('permission:إدارة مناطق النقل')->prefix('zones')->name('zones.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportZoneController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Transport\TransportZoneController::class, 'store'])->name('store');
+            Route::put('/{zone}', [\App\Http\Controllers\Transport\TransportZoneController::class, 'update'])->name('update');
+            Route::delete('/{zone}', [\App\Http\Controllers\Transport\TransportZoneController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::middleware('permission:إدارة الحافلات')->prefix('vehicles')->name('vehicles.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportVehicleController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Transport\TransportVehicleController::class, 'store'])->name('store');
+            Route::put('/{vehicle}', [\App\Http\Controllers\Transport\TransportVehicleController::class, 'update'])->name('update');
+            Route::delete('/{vehicle}', [\App\Http\Controllers\Transport\TransportVehicleController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::middleware('permission:إدارة السائقين والمشرفين')->prefix('staff')->name('staff.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportStaffController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Transport\TransportStaffController::class, 'store'])->name('store');
+            Route::put('/{staff}', [\App\Http\Controllers\Transport\TransportStaffController::class, 'update'])->name('update');
+            Route::delete('/{staff}', [\App\Http\Controllers\Transport\TransportStaffController::class, 'destroy'])->name('destroy');
+        });
+
+        Route::middleware('permission:إدارة المسارات والمحطات')->prefix('routes')->name('routes.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportRouteController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Transport\TransportRouteController::class, 'store'])->name('store');
+            Route::get('/{route}', [\App\Http\Controllers\Transport\TransportRouteController::class, 'show'])->name('show');
+            Route::put('/{route}', [\App\Http\Controllers\Transport\TransportRouteController::class, 'update'])->name('update');
+            Route::delete('/{route}', [\App\Http\Controllers\Transport\TransportRouteController::class, 'destroy'])->name('destroy');
+            Route::post('/{route}/stops', [\App\Http\Controllers\Transport\TransportRouteController::class, 'storeStop'])->name('stops.store');
+            Route::put('/{route}/stops/{stop}', [\App\Http\Controllers\Transport\TransportRouteController::class, 'updateStop'])->name('stops.update');
+            Route::post('/{route}/stops/{stop}/move', [\App\Http\Controllers\Transport\TransportRouteController::class, 'moveStop'])->name('stops.move');
+            Route::delete('/{route}/stops/{stop}', [\App\Http\Controllers\Transport\TransportRouteController::class, 'destroyStop'])->name('stops.destroy');
+        });
+
+        Route::middleware('permission:إدارة اشتراكات النقل')->prefix('subscriptions')->name('subscriptions.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'store'])->name('store');
+            Route::post('/bulk', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'bulkStore'])->name('bulk');
+            Route::put('/{subscription}', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'update'])->name('update');
+            Route::post('/{subscription}/transfer', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'transfer'])->name('transfer');
+            Route::post('/{subscription}/suspend', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'suspend'])->name('suspend');
+            Route::post('/{subscription}/reactivate', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'reactivate'])->name('reactivate');
+            Route::post('/{subscription}/cancel', [\App\Http\Controllers\Transport\TransportSubscriptionController::class, 'cancel'])->name('cancel');
+        });
+
+        Route::middleware('permission:إدارة الرحلات والتحضير')->prefix('trips')->name('trips.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportTripController::class, 'index'])->name('index');
+            Route::post('/generate', [\App\Http\Controllers\Transport\TransportTripController::class, 'generate'])->name('generate');
+            Route::get('/{trip}', [\App\Http\Controllers\Transport\TransportTripController::class, 'show'])->name('show');
+            Route::post('/{trip}/start', [\App\Http\Controllers\Transport\TransportTripController::class, 'start'])->name('start');
+            Route::post('/{trip}/attendance', [\App\Http\Controllers\Transport\TransportTripController::class, 'recordAttendance'])->name('attendance');
+            Route::post('/{trip}/scan-qr', [\App\Http\Controllers\Transport\TransportTripController::class, 'scanQr'])->name('scan-qr');
+            Route::post('/{trip}/drop-all-boarded', [\App\Http\Controllers\Transport\TransportTripController::class, 'dropAllBoarded'])->name('drop-all-boarded');
+            Route::put('/{trip}/reassign', [\App\Http\Controllers\Transport\TransportTripController::class, 'reassign'])->name('reassign');
+            Route::post('/{trip}/complete', [\App\Http\Controllers\Transport\TransportTripController::class, 'complete'])->name('complete');
+            Route::post('/{trip}/cancel', [\App\Http\Controllers\Transport\TransportTripController::class, 'cancel'])->name('cancel');
+        });
+
+        Route::middleware('permission:عرض تقارير النقل')->prefix('reports')->name('reports.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Transport\TransportReportController::class, 'index'])->name('index');
+        });
+
+        Route::middleware('permission:تصدير تقارير النقل')->prefix('reports')->name('reports.')->group(function () {
+            Route::get('/roster/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportRosterCsv'])->name('roster.csv');
+            Route::get('/occupancy/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportOccupancyCsv'])->name('occupancy.csv');
+            Route::get('/trip-attendance/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportTripAttendanceCsv'])->name('trip-attendance.csv');
+            Route::get('/trip-attendance/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'tripAttendanceRangePdf'])->name('trip-attendance.pdf');
+            Route::get('/unassigned-fees/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportUnassignedFeesCsv'])->name('unassigned-fees.csv');
+            Route::get('/unassigned-fees/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'unassignedFeesPdf'])->name('unassigned-fees.pdf');
+            Route::get('/roster/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'rosterPdf'])->name('roster.pdf');
+            Route::get('/occupancy/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'occupancyPdf'])->name('occupancy.pdf');
+            Route::get('/documents/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportDocumentsCsv'])->name('documents.csv');
+            Route::get('/documents/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'documentsPdf'])->name('documents.pdf');
+            Route::get('/vehicles/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportVehiclesCsv'])->name('vehicles.csv');
+            Route::get('/vehicles/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'vehiclesPdf'])->name('vehicles.pdf');
+            Route::get('/subscribers-fees/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportSubscribersFeesCsv'])->name('subscribers-fees.csv');
+            Route::get('/subscribers-fees/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'subscribersFeesPdf'])->name('subscribers-fees.pdf');
+            Route::get('/subscribers-by-grade/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportSubscribersByGradeCsv'])->name('subscribers-by-grade.csv');
+            Route::get('/subscribers-by-grade/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'subscribersByGradePdf'])->name('subscribers-by-grade.pdf');
+            Route::get('/subscribers-detailed/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportSubscribersDetailedCsv'])->name('subscribers-detailed.csv');
+            Route::get('/subscribers-detailed/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'subscribersDetailedPdf'])->name('subscribers-detailed.pdf');
+            Route::get('/trips/{trip}/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'tripAttendancePdf'])->name('trip.pdf');
+            Route::get('/boarding-cards/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'boardingCardsPdf'])->name('boarding-cards.pdf');
+            Route::get('/bus-placards/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'busPlacardsPdf'])->name('bus-placards.pdf');
+            Route::get('/non-subscribers-cards/pdf', [\App\Http\Controllers\Transport\TransportReportController::class, 'nonSubscribersCardsPdf'])->name('non-subscribers-cards.pdf');
         });
     });
 

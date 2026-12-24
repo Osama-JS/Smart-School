@@ -123,4 +123,17 @@ class Student extends Model
     public function ledgerEntries(): HasMany {
         return $this->hasMany(StudentLedgerEntry::class)->orderBy('entry_date')->orderBy('id');
     }
+
+    // اشتراكات النقل والمواصلات للطالب
+    public function transportSubscriptions(): HasMany {
+        return $this->hasMany(StudentTransportSubscription::class);
+    }
+
+    // الاشتراك النشط الحالي في النقل والمواصلات
+    public function activeTransportSubscription(): HasOne {
+        return $this->hasOne(StudentTransportSubscription::class)
+            ->ofMany(['id' => 'max'], function ($query) {
+                $query->where('status', StudentTransportSubscription::STATUS_ACTIVE);
+            });
+    }
 }

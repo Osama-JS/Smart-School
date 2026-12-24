@@ -289,5 +289,18 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     Route::get('/parent/finance/summary', [\App\Http\Controllers\Api\MobileFinanceController::class, 'parentSummary']);
     Route::get('/parent/children/{student_id}/finance', [\App\Http\Controllers\Api\MobileFinanceController::class, 'parentChildFinance']);
     Route::post('/parent/children/{student_id}/finance/bank-transfer', [\App\Http\Controllers\Api\MobileFinanceController::class, 'parentSubmitBankTransfer']);
+
+    // Student Transportation API (access enforced inside controller for permission holders OR active transport_staff)
+    Route::prefix('transport')
+        ->group(function () {
+            Route::get('/trips', [\App\Http\Controllers\Api\MobileTransportController::class, 'myTrips']);
+            Route::get('/trips/{trip}', [\App\Http\Controllers\Api\MobileTransportController::class, 'showTrip']);
+            Route::post('/trips/{trip}/start', [\App\Http\Controllers\Api\MobileTransportController::class, 'startTrip']);
+            Route::post('/trips/{trip}/attendance', [\App\Http\Controllers\Api\MobileTransportController::class, 'recordAttendance']);
+            Route::post('/trips/{trip}/scan-qr', [\App\Http\Controllers\Api\MobileTransportController::class, 'scanQr']);
+            Route::post('/trips/{trip}/complete', [\App\Http\Controllers\Api\MobileTransportController::class, 'completeTrip']);
+        });
+    Route::get('/student/transport', [\App\Http\Controllers\Api\MobileTransportController::class, 'studentTransport']);
+    Route::get('/parent/children/{student_id}/transport', [\App\Http\Controllers\Api\MobileTransportController::class, 'parentChildTransport']);
 });
 

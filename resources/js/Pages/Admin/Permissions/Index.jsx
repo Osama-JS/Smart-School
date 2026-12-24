@@ -150,6 +150,15 @@ const MOBILE_PERMISSION_GROUPS = [
         ],
     },
     {
+        key: 'transport',
+        title: 'النقل والمواصلات',
+        dotClass: 'bg-sky-600',
+        permissions: [
+            'إدارة الرحلات والتحضير',
+            'عرض بيانات النقل',
+        ],
+    },
+    {
         key: 'hr_self_reports',
         title: 'الطلبات والإجازات والسجل الذاتي والتقارير',
         dotClass: 'bg-amber-500',
@@ -288,6 +297,48 @@ const FINANCE_PERMISSION_GROUPS = [
     },
 ];
 
+// ── Transport Permission Sub-Groups (10 permissions across 4 groups) ──
+const TRANSPORT_PERMISSION_GROUPS = [
+    {
+        key: 'overview_setup',
+        title: 'لوحة القيادة والإعدادات الأساسية',
+        dotClass: 'bg-sky-600',
+        permissions: [
+            'عرض لوحة النقل',
+            'إدارة مناطق النقل',
+            'إدارة الحافلات',
+            'إدارة السائقين والمشرفين',
+        ],
+    },
+    {
+        key: 'routes_subscriptions',
+        title: 'المسارات والاشتراكات',
+        dotClass: 'bg-indigo-600',
+        permissions: [
+            'إدارة المسارات والمحطات',
+            'إدارة اشتراكات النقل',
+        ],
+    },
+    {
+        key: 'trips_attendance',
+        title: 'الرحلات والتحضير',
+        dotClass: 'bg-amber-600',
+        permissions: [
+            'إدارة الرحلات والتحضير',
+        ],
+    },
+    {
+        key: 'reports_portal',
+        title: 'التقارير وبوابة المستفيد',
+        dotClass: 'bg-emerald-600',
+        permissions: [
+            'عرض تقارير النقل',
+            'تصدير تقارير النقل',
+            'عرض بيانات النقل',
+        ],
+    },
+];
+
 const FALLBACK_MODULE_LABELS = {
     mobile_app: 'صلاحيات تطبيق الجوال',
     admin: 'الإدارة العامة',
@@ -299,6 +350,7 @@ const FALLBACK_MODULE_LABELS = {
     communications: 'الأخبار والتواصل',
     notifications: 'الإشعارات والاعتمادات',
     finance: 'النظام المالي للطلاب',
+    transport: 'النقل والمواصلات',
     clinic: 'العيادة المدرسية',
     student_portal: 'بوابة الطالب',
     parent_portal: 'بوابة ولي الأمر',
@@ -702,6 +754,7 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                     const enabledInModule = items.filter(i => rolePerms.has(i.name)).length;
                                     const isMobileModule = module === 'mobile_app';
                                     const isFinanceModule = module === 'finance';
+                                    const isTransportModule = module === 'transport';
 
                                     const renderPermissionRow = (perm) => (
                                         <div key={perm.name}
@@ -771,6 +824,31 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                                 sections.push({
                                                     key: 'other_finance',
                                                     title: 'صلاحيات مالية أخرى',
+                                                    dotClass: 'bg-slate-400',
+                                                    items: uncategorized,
+                                                });
+                                            }
+                                            return sections;
+                                        })()
+                                        : [];
+
+                                    const transportSubSections = isTransportModule
+                                        ? (() => {
+                                            const itemByName = new Map(items.map(i => [i.name, i]));
+                                            const assigned = new Set();
+                                            const sections = TRANSPORT_PERMISSION_GROUPS.map(sg => {
+                                                const sgItems = sg.permissions
+                                                    .map(name => itemByName.get(name))
+                                                    .filter(Boolean);
+                                                sgItems.forEach(i => assigned.add(i.name));
+                                                return { ...sg, items: sgItems };
+                                            }).filter(sg => sg.items.length > 0);
+
+                                            const uncategorized = items.filter(i => !assigned.has(i.name));
+                                            if (uncategorized.length > 0) {
+                                                sections.push({
+                                                    key: 'other_transport',
+                                                    title: 'صلاحيات نقل أخرى',
                                                     dotClass: 'bg-slate-400',
                                                     items: uncategorized,
                                                 });
@@ -889,6 +967,52 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                                             </div>
                                                         ) : (
                                                             financeSubSections.map(sg => {
+                                                                const sgNames = sg.items.map(i => i.name);
+                                                                const sgEnabled = sgNames.filter(n => rolePerms.has(n)).length;
+                                                                const sgAllSelected = sgNames.length > 0 && sgEnabled === sgNames.length;
+                                                                return (
+                                                                    <div
+                                                                        key={sg.key}
+                                                                        className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden"
+                                                                    >
+                                                                        <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span className={`w-2 h-2 rounded-full shrink-0 ${sg.dotClass}`} />
+                                                                                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                                                                    {sg.title}
+                                                                                </span>
+                                                                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                                                                                    ({sgEnabled}/{sg.items.length})
+                                                                                </span>
+                                                                            </div>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => toggleSubGroupPerms(sgNames)}
+                                                                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded transition-colors border ${
+                                                                                    sgAllSelected
+                                                                                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                                                                                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                                                                                }`}
+                                                                            >
+                                                                                {sgAllSelected ? 'إلغاء المجموعة' : 'تحديد المجموعة'}
+                                                                            </button>
+                                                                        </div>
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 divide-slate-100 dark:divide-slate-800/60">
+                                                                            {sg.items.map(renderPermissionRow)}
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })
+                                                        )}
+                                                    </div>
+                                                ) : isTransportModule ? (
+                                                    <div className="p-3.5 space-y-3 bg-slate-50/50 dark:bg-slate-900/40">
+                                                        {transportSubSections.length === 0 ? (
+                                                            <div className="py-6 text-center text-sm text-slate-400 dark:text-slate-500">
+                                                                لا توجد صلاحيات نقل ومواصلات مطابقة للبحث
+                                                            </div>
+                                                        ) : (
+                                                            transportSubSections.map(sg => {
                                                                 const sgNames = sg.items.map(i => i.name);
                                                                 const sgEnabled = sgNames.filter(n => rolePerms.has(n)).length;
                                                                 const sgAllSelected = sgNames.length > 0 && sgEnabled === sgNames.length;

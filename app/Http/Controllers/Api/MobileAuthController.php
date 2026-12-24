@@ -7,6 +7,8 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\AcademicYear;
 use App\Models\Enrollment;
+use App\Models\TransportStaff;
+use App\Support\TransportPermissions;
 use Illuminate\Support\Facades\Hash;
 
 class MobileAuthController extends Controller
@@ -195,6 +197,18 @@ class MobileAuthController extends Controller
         $permissions = $user->role ? $user->role->permissions()->pluck('name')->toArray() : [];
         $roleName = $user->role->name ?? '';
 
+        $isTransportStaff = false;
+        if ($user->is_active && $user->employee) {
+            $isTransportStaff = TransportStaff::withoutGlobalScope('branch_isolation')
+                ->where('employee_id', $user->employee->id)
+                ->where('is_active', true)
+                ->exists();
+
+            if ($isTransportStaff && !in_array(TransportPermissions::MANAGE_TRIPS, $permissions, true)) {
+                $permissions[] = TransportPermissions::MANAGE_TRIPS;
+            }
+        }
+
         $userData = [
             'id' => $user->id,
             'name' => $user->name,
@@ -210,6 +224,7 @@ class MobileAuthController extends Controller
             'academic_year_name' => $user->branch_id ? optional(AcademicYear::currentForBranch($user->branch_id))->name : null,
             'avatar' => $user->avatar ? asset('storage/' . $user->avatar) : null,
             'permissions' => $permissions,
+            'is_transport_staff' => $isTransportStaff,
         ];
 
         // Specific to Teacher / Employee

@@ -7,6 +7,7 @@ use App\Models\Permission;
 use App\Models\Role;
 use App\Support\FinancePermissions;
 use App\Support\NotificationPermissions;
+use App\Support\TransportPermissions;
 
 class MobileAppPermissionsSeeder extends Seeder
 {
@@ -39,6 +40,9 @@ class MobileAppPermissionsSeeder extends Seeder
 
             // ── صلاحيات النظام المالي للطلاب في تطبيق الموبايل ──
             ...FinancePermissions::mobileDefaults(),
+
+            // ── صلاحيات النقل والمواصلات في تطبيق الموبايل ──
+            ...TransportPermissions::mobileDefaults(),
         ];
 
         foreach ($permissions as $permData) {
