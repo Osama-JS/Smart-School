@@ -1,117 +1,145 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>سند مالي - {{ $payment->receipt_number }}</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 12px; margin: 0; padding: 18px; }
-        .card { border: 2px solid {{ $design['default_brand_color'] ?? '#059669' }}; border-radius: 10px; padding: 18px; }
-        .header { display: flex; justify-content: space-between; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-bottom: 14px; }
-        .badge { background: {{ $payment->direction === 'refund' ? '#dc2626' : ($design['default_brand_color'] ?? '#059669') }}; color: #fff; padding: 6px 14px; border-radius: 6px; font-weight: bold; font-size: 14px; }
-        .amount-box { background: #f8fafc; border: 1px dashed #64748b; padding: 12px; text-align: center; font-size: 20px; font-weight: bold; color: #0f172a; margin: 14px 0; border-radius: 8px; }
-        table.meta { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        table.meta td { border: 1px solid #e2e8f0; padding: 8px 10px; font-size: 11px; }
-        table.meta .lbl { background: #f8fafc; font-weight: bold; width: 22%; color: #475569; }
-        table.alloc { width: 100%; border-collapse: collapse; margin-top: 10px; }
-        table.alloc th, table.alloc td { border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 11px; text-align: right; }
-        table.alloc th { background: #f1f5f9; }
-        .sigs { display: flex; justify-content: space-between; margin-top: 32px; font-size: 11px; text-align: center; }
-        .sigs div { width: 30%; border-top: 1px solid #94a3b8; padding-top: 6px; }
-        .footer { margin-top: 20px; text-align: center; font-size: 10px; color: #64748b; }
-        .void-stamp { color: #dc2626; font-weight: bold; border: 2px solid #dc2626; display: inline-block; padding: 4px 10px; border-radius: 4px; margin-bottom: 8px; }
-    </style>
-</head>
-<body>
-    <div class="card">
-        <div class="header">
-            <div>
-                <strong style="font-size:14px;">{{ $design['school_name'] ?? 'مدارس القيم الأهلية' }}</strong><br>
-                <span style="font-size:11px;color:#475569;">{{ $design['branch_name'] ?? '' }}</span>
-            </div>
-            <div>
-                <span class="badge">
-                    @if($payment->direction === 'refund') سند استرداد
-                    @elseif($payment->direction === 'credit_note') إشعار دائن
-                    @else سند قبض
-                    @endif
-                </span>
-            </div>
-            <div style="text-align:left;font-size:11px;">
-                رقم السند: <strong>{{ $payment->receipt_number }}</strong><br>
-                التاريخ: {{ $payment->payment_date?->format('Y-m-d') }}
-            </div>
-        </div>
+@extends('pdf.finance.layouts.report')
 
-        @if($payment->status === 'voided')
-            <div style="text-align:center;"><span class="void-stamp">سند ملغى — {{ $payment->void_reason }}</span></div>
+@section('title', \App\Support\FinancePdfPresenter::paymentDirectionLabel($payment->direction) . ' - ' . $payment->receipt_number)
+
+@section('content')
+    @php
+        $sym = $setting->currency_symbol ?? 'ريال';
+        $subunit = $setting->currency_subunit ?? 'فلس';
+        $isRefund = strtolower((string) $payment->direction) === 'refund';
+        $isVoided = strtolower((string) $payment->status) === 'voided' || strtolower((string) $payment->status) === 'cancelled';
+        $directionLabel = \App\Support\FinancePdfPresenter::paymentDirectionLabel($payment->direction);
+        $receiptWords = \App\Support\ArabicMoneyWords::toWords((float) $payment->amount, $sym, $subunit);
+        $receiptVerifyUrl = $payment->id ? \App\Http\Controllers\Finance\FinanceVerificationController::receiptUrl($payment) : null;
+    @endphp
+
+    @if($isVoided)
+        <div class="fin-watermark-void">سند ملغى</div>
+    @endif
+
+    <div class="fin-voucher-frame">
+        @include('pdf.finance.partials.header', [
+            'design' => $design,
+            'title' => $directionLabel,
+            'subtitle' => 'مستند مالي رسمي صادر من قسم الحسابات والتحصيل',
+            'docNumber' => $payment->receipt_number,
+            'statusLabel' => \App\Support\FinancePdfPresenter::paymentStatusLabel($payment->status),
+            'statusBadge' => \App\Support\FinancePdfPresenter::paymentStatusBadge($payment->status),
+            'compact' => true,
+        ])
+
+        @if($isVoided)
+            <div class="fin-callout-danger">
+                <strong>سند ملغى:</strong> {{ $payment->void_reason ?: 'تم إلغاء هذا السند ولا يُعتد به مالياً.' }}
+            </div>
         @endif
 
-        @php
-            $receiptWords = \App\Support\ArabicMoneyWords::toWords((float) $payment->amount, $setting->currency_symbol ?? 'ريال', $setting->currency_subunit ?? 'فلس');
-            $receiptVerifyUrl = $payment->id ? \App\Http\Controllers\Finance\FinanceVerificationController::receiptUrl($payment) : null;
-        @endphp
-
-        <div class="amount-box">
-            {{ number_format((float)$payment->amount, 2) }} {{ $setting->currency_symbol }}
-            <div style="font-size:11px;font-weight:normal;color:#475569;margin-top:4px;">{{ $receiptWords }}</div>
-        </div>
-
-        <table class="meta">
+        <table class="fin-amount-box {{ $isRefund ? 'is-refund' : '' }}">
             <tr>
-                <td class="lbl">استلمنا من / الطالب</td>
-                <td>{{ $payment->student?->user?->name ?? '—' }}</td>
-                <td class="lbl">الصف</td>
-                <td>{{ $payment->student?->currentEnrollment?->division?->grade?->name ?? '—' }}</td>
+                <td style="vertical-align: middle;">
+                    <div class="fin-amount-words-lbl">المبلغ وقدره كتابةً:</div>
+                    <div class="fin-amount-words">{{ $receiptWords }}</div>
+                </td>
+                <td class="text-left" style="width: 200px; vertical-align: middle;">
+                    <div class="fin-amount-words-lbl" style="text-align: left;">المبلغ بالأرقام</div>
+                    <div class="fin-amount-value num">{{ \App\Support\FinancePdfPresenter::money($payment->amount, $sym) }}</div>
+                </td>
+            </tr>
+        </table>
+
+        <table class="fin-meta-table">
+            <tr>
+                <td class="fin-meta-lbl">{{ $isRefund ? 'صُرف إلى / الطالب' : 'استلمنا من / الطالب' }}</td>
+                <td class="fin-meta-val bold">{{ $payment->student?->user?->name ?? '—' }}</td>
+                <td class="fin-meta-lbl">تاريخ السند</td>
+                <td class="fin-meta-val num text-right">{{ $payment->payment_date?->format('Y-m-d') ?? '—' }}</td>
             </tr>
             <tr>
-                <td class="lbl">طريقة الدفع</td>
-                <td>{{ $payment->payment_method }}</td>
-                <td class="lbl">المرجع / البنك</td>
-                <td>{{ $payment->reference_no ?? '—' }} {{ $payment->bank_name ? '/ ' . $payment->bank_name : '' }}</td>
+                <td class="fin-meta-lbl">الصف / الشعبة</td>
+                <td class="fin-meta-val">
+                    {{ $payment->student?->currentEnrollment?->division?->grade?->name ?? '—' }}
+                    @if($payment->student?->currentEnrollment?->division?->name)
+                        / {{ $payment->student->currentEnrollment->division->name }}
+                    @endif
+                </td>
+                <td class="fin-meta-lbl">طريقة الدفع</td>
+                <td class="fin-meta-val bold">{{ \App\Support\FinancePdfPresenter::paymentMethodLabel($payment->payment_method) }}</td>
             </tr>
             <tr>
-                <td class="lbl">المحصّل</td>
-                <td>{{ $payment->receivedBy?->name ?? '—' }}</td>
-                <td class="lbl">ملاحظات</td>
-                <td>{{ $payment->notes ?? '—' }}</td>
+                <td class="fin-meta-lbl">رقم المرجع / البنك</td>
+                <td class="fin-meta-val">
+                    <span class="num">{{ $payment->reference_no ?? '—' }}</span>
+                    @if(!empty($payment->bank_name))
+                        &nbsp;/&nbsp; {{ $payment->bank_name }}
+                    @endif
+                </td>
+                <td class="fin-meta-lbl">المحصّل / أمين الصندوق</td>
+                <td class="fin-meta-val">{{ $payment->receivedBy?->name ?? '—' }}</td>
+            </tr>
+            <tr>
+                <td class="fin-meta-lbl">البيان / الملاحظات</td>
+                <td class="fin-meta-val" colspan="3">{{ $payment->notes ?: ($isRefund ? 'استرداد مبلغ مالي للطالب' : 'سداد رسوم دراسية') }}</td>
             </tr>
         </table>
 
         @if($payment->allocations->isNotEmpty())
-            <strong style="font-size:11px;">تفاصيل توزيع المبلغ على الفواتير والأقساط:</strong>
-            <table class="alloc">
+            <div class="fin-section-title">تفاصيل توزيع المبلغ على الفواتير والأقساط</div>
+            <table class="fin-table">
                 <thead>
                     <tr>
-                        <th>رقم الفاتورة</th>
-                        <th>القسط</th>
-                        <th>المبلغ الموزّع</th>
+                        <th class="text-center" style="width: 32px;">#</th>
+                        <th style="width: 150px;">رقم الفاتورة</th>
+                        <th>القسط / البيان</th>
+                        <th class="text-left" style="width: 120px;">المبلغ الموزّع ({{ $sym }})</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach($payment->allocations as $alloc)
+                    @foreach($payment->allocations as $idx => $alloc)
                         <tr>
-                            <td>{{ $alloc->invoice?->invoice_number ?? '—' }}</td>
+                            <td class="text-center num">{{ $idx + 1 }}</td>
+                            <td class="num text-right bold">{{ $alloc->invoice?->invoice_number ?? '—' }}</td>
                             <td>{{ $alloc->installment?->title ?? 'دفعة على الفاتورة' }}</td>
-                            <td>{{ number_format((float)$alloc->allocated_amount, 2) }} {{ $setting->currency_symbol }}</td>
+                            <td class="num text-left bold">{{ number_format((float) $alloc->allocated_amount, 2) }}</td>
                         </tr>
                     @endforeach
                 </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="3">إجمالي المبلغ الموزّع</td>
+                        <td class="num text-left">{{ \App\Support\FinancePdfPresenter::money($payment->allocations->sum('allocated_amount'), $sym) }}</td>
+                    </tr>
+                </tfoot>
             </table>
         @endif
 
-        <div class="sigs">
-            <div>توقيع المستلم / المحصّل</div>
-            <div>الختم المالي</div>
-            <div>توقيع ولي الأمر / المودع</div>
-        </div>
-
         @if($receiptVerifyUrl)
-            <div style="text-align:center;margin-top:16px;">
-                <img src="https://api.qrserver.com/v1/create-qr-code/?size=75x75&data={{ urlencode($receiptVerifyUrl) }}" alt="QR" style="width:70px;height:70px;">
-                <div style="font-size:9px;color:#64748b;margin-top:2px;">امسح رمز QR للتحقق الرسمي من صحة السند</div>
+            <div class="fin-callout avoid-break" style="margin-top: 10px;">
+                <table style="width: 100%; border-collapse: collapse;">
+                    <tr>
+                        <td style="vertical-align: middle;">
+                            <div class="bold" style="color: #0f172a;">التحقق الإلكتروني الرسمي من صحة السند</div>
+                            <div style="font-size: 8.5px; color: #64748b; margin-top: 2px;">
+                                يمكن لولي الأمر أو المراجع مسح رمز QR للتحقق الفوري من مطابقة بيانات السند في النظام المالي.
+                            </div>
+                        </td>
+                        <td style="width: 82px; text-align: left; vertical-align: middle;">
+                            <div class="fin-qr-box">
+                                <img src="https://api.qrserver.com/v1/create-qr-code/?size=75x75&data={{ urlencode($receiptVerifyUrl) }}" alt="QR">
+                                <div class="fin-qr-caption">امسح للتحقق</div>
+                            </div>
+                        </td>
+                    </tr>
+                </table>
             </div>
         @endif
+
+        @include('pdf.finance.partials.footer', [
+            'design' => $design,
+            'signatures' => [
+                ['title' => 'توقيع المستلم / المحصّل', 'name' => $payment->receivedBy?->name ?? ''],
+                ['title' => 'توقيع ولي الأمر / المودع', 'name' => ''],
+                ['title' => 'الختم المالي / الاعتماد', 'name' => '', 'is_stamp_box' => true],
+            ],
+        ])
     </div>
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+@endsection

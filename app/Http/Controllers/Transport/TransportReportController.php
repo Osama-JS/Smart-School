@@ -17,7 +17,10 @@ use App\Models\TransportRoute;
 use App\Models\TransportTrip;
 use App\Models\TransportTripAttendance;
 use App\Models\TransportVehicle;
+use App\Services\ReportDesignService;
+use App\Support\TransportPdfPresenter;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
@@ -141,6 +144,893 @@ class TransportReportController extends Controller
         ]);
     }
 
+    public function excelData(Request $request, string $report): JsonResponse
+    {
+        $branchId = $this->resolveTransportBranchId($request);
+        $academicYearId = $this->resolveActiveAcademicYearId($branchId, $request);
+        $design = ReportDesignService::getDesignConfig($branchId);
+        $currency = $this->resolveCurrencySymbol($branchId);
+
+        $meta = [
+            'school_name' => $design['school_name'] ?? 'مدارس القيم الأهلية',
+            'branch_name' => $design['branch_name'] ?? '',
+            'department' => 'إدارة النقل والمواصلات',
+            'logo_url' => '/images/logo.png',
+            'currency' => $currency,
+            'exported_at' => now()->format('Y-m-d H:i'),
+            'filters' => [],
+        ];
+
+        $signatures = ['مسؤول النقل والمواصلات', 'مشرف الحركة / المراجعة', $design['sig3_title'] ?? 'اعتماد / مدير الفرع'];
+
+        $dateTone = static function ($date): ?string {
+            if (empty($date)) {
+                return null;
+            }
+            $c = $date instanceof Carbon ? $date->copy() : Carbon::parse($date);
+            $today = Carbon::today();
+            if ($c->lt($today)) {
+                return 'danger';
+            }
+            if ($c->lte($today->copy()->addDays(30))) {
+                return 'warning';
+            }
+            return null;
+        };
+
+        $docTone = static fn (?string $s): string => match ($s) {
+            'valid' => 'success',
+            'expiring_soon' => 'warning',
+            'expired' => 'danger',
+            default => 'neutral',
+        };
+
+        $attTone = static fn (?string $s): string => match ($s) {
+            'dropped_off' => 'success',
+            'boarded' => 'info',
+            'absent' => 'danger',
+            default => 'neutral',
+        };
+
+        $subTone = static fn (?string $s): string => match ($s) {
+            'active' => 'success',
+            'suspended' => 'warning',
+            'cancelled' => 'danger',
+            default => 'neutral',
+        };
+
+        $dirTone = static fn (?string $d): string => match ($d) {
+            'round_trip' => 'info',
+            'pickup_only' => 'success',
+            'dropoff_only' => 'warning',
+            default => 'neutral',
+        };
+
+        $vehTone = static fn (?string $s): string => match ($s) {
+            'active' => 'success',
+            'maintenance' => 'warning',
+            default => 'neutral',
+        };
+
+        $todayStr = date('Y-m-d');
+
+        switch ($report) {
+            case 'roster':
+                $routeId = $request->integer('route_id');
+                $rows = StudentTransportSubscription::withoutGlobalScope('branch_isolation')
+                    ->with([
+                        'student.user:id,name,phone',
+                        'route.vehicle:id,bus_number,plate_number',
+                        'pickupStop:id,name,sort_order,morning_time',
+                        'dropoffStop:id,name,sort_order,evening_time',
+                    ])
+                    ->where('branch_id', $branchId)
+                    ->when($academicYearId, fn ($q) => $q->where('academic_year_id', $academicYearId))
+                    ->where('status', StudentTransportSubscription::STATUS_ACTIVE)
+                    ->when($routeId > 0, fn ($q) => $q->where('route_id', $routeId))
+                    ->get()
+                    ->sortBy(fn ($sub) => [
+                        $sub->route_id,
+                        $sub->pickupStop?->sort_order ?? PHP_INT_MAX,
+                        $sub->seat_number ?? 'zzz',
+                        $sub->id,
+                    ])
+                    ->values();
+
+                $routeCount = $rows->pluck('route_id')->unique()->count();
+                $totalFee = (float) $rows->sum(fn ($s) => (float) ($s->agreed_fee ?? 0));
+                if ($routeId > 0 && $rows->first()?->route?->name) {
+                    $meta['filters'][] = 'المسار: ' . $rows->first()->route->name;
+                } else {
+                    $meta['filters'][] = 'جميع المسارات';
+                }
+
+                $sheets = [[
+                    'name' => 'كشف الركاب',
+                    'columns' => [
+                        ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                        ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                        ['key' => 'bus', 'header' => 'الحافلة', 'type' => 'text', 'width' => 11, 'align' => 'center'],
+                        ['key' => 'student', 'header' => 'الطالب', 'type' => 'text', 'width' => 26, 'align' => 'right'],
+                        ['key' => 'phone', 'header' => 'الهاتف', 'type' => 'phone', 'width' => 14, 'align' => 'center'],
+                        ['key' => 'direction', 'header' => 'الاتجاه', 'type' => 'badge', 'width' => 14, 'align' => 'center'],
+                        ['key' => 'pickup', 'header' => 'محطة الصعود', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                        ['key' => 'dropoff', 'header' => 'محطة النزول', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                        ['key' => 'seat', 'header' => 'المقعد', 'type' => 'text', 'width' => 9, 'align' => 'center'],
+                        ['key' => 'agreed_fee', 'header' => "الرسوم ({$currency})", 'type' => 'currency', 'width' => 15, 'align' => 'left', 'sum' => true],
+                    ],
+                    'rows' => $rows->values()->map(fn ($sub, $i) => [
+                        'idx' => $i + 1,
+                        'route' => $sub->route?->name ?? '—',
+                        'bus' => $sub->route?->vehicle?->bus_number ?? '—',
+                        'student' => $sub->student?->user?->name ?? ('#' . $sub->student_id),
+                        'phone' => (string) ($sub->student?->user?->phone ?? ''),
+                        'direction' => self::DIRECTION_LABELS[$sub->direction] ?? $sub->direction,
+                        'pickup' => $sub->pickupStop?->name ?? '—',
+                        'dropoff' => $sub->dropoffStop?->name ?? '—',
+                        'seat' => (string) ($sub->seat_number ?? '—'),
+                        'agreed_fee' => (float) ($sub->agreed_fee ?? 0),
+                        '_cellTones' => ['direction' => $dirTone($sub->direction)],
+                    ])->all(),
+                    'totals' => ['labelCol' => 0, 'label' => 'الإجمالي العام', 'formulas' => ['agreed_fee' => 'sum']],
+                ]];
+
+                if ($routeCount > 1) {
+                    $sheets[] = [
+                        'name' => 'ملخص المسارات',
+                        'columns' => [
+                            ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                            ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 26, 'align' => 'right'],
+                            ['key' => 'bus', 'header' => 'الحافلة', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'count', 'header' => 'عدد الركاب', 'type' => 'number', 'width' => 13, 'align' => 'center', 'sum' => true],
+                            ['key' => 'fees', 'header' => "إجمالي الرسوم ({$currency})", 'type' => 'currency', 'width' => 18, 'align' => 'left', 'sum' => true],
+                        ],
+                        'rows' => $rows->groupBy('route_id')->values()->map(fn ($g, $i) => [
+                            'idx' => $i + 1,
+                            'route' => $g->first()->route?->name ?? '—',
+                            'bus' => $g->first()->route?->vehicle?->bus_number ?? '—',
+                            'count' => $g->count(),
+                            'fees' => (float) $g->sum(fn ($s) => (float) ($s->agreed_fee ?? 0)),
+                        ])->all(),
+                        'totals' => ['labelCol' => 0, 'label' => 'الإجمالي', 'formulas' => ['count' => 'sum', 'fees' => 'sum']],
+                    ];
+                }
+
+                return response()->json([
+                    'report' => 'roster',
+                    'filename' => "transport_roster_{$todayStr}",
+                    'title' => 'كشف ركاب المسارات',
+                    'subtitle' => 'قائمة الطلبة المشتركين النشطين مرتبة حسب المحطات وأرقام المقاعد',
+                    'orientation' => 'landscape',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'عدد المسارات', 'value' => $routeCount, 'tone' => 'slate'],
+                        ['label' => 'إجمالي الركاب', 'value' => $rows->count(), 'tone' => 'brand'],
+                        ['label' => 'إجمالي الرسوم', 'value' => number_format($totalFee, 2) . ' ' . $currency, 'tone' => 'emerald'],
+                    ],
+                    'sheets' => $sheets,
+                    'signatures' => $signatures,
+                ]);
+
+            case 'occupancy':
+                $routes = TransportRoute::withoutGlobalScope('branch_isolation')
+                    ->with(['vehicle:id,bus_number,plate_number,capacity', 'zone:id,name', 'driver.employee.user:id,name'])
+                    ->withCount('activeSubscriptions')
+                    ->where('branch_id', $branchId)
+                    ->when($academicYearId, fn ($q) => $q->where('academic_year_id', $academicYearId))
+                    ->orderBy('name')
+                    ->get();
+
+                $totalCap = (int) $routes->sum(fn ($r) => (int) ($r->vehicle?->capacity ?? 0));
+                $totalSub = (int) $routes->sum(fn ($r) => (int) $r->active_subscriptions_count);
+                $totalRem = max(0, $totalCap - $totalSub);
+                $overallPct = $totalCap > 0 ? round(($totalSub / $totalCap) * 100, 1) : 0;
+
+                return response()->json([
+                    'report' => 'occupancy',
+                    'filename' => "transport_occupancy_{$todayStr}",
+                    'title' => 'تقرير إشغال الحافلات والمسارات',
+                    'subtitle' => 'تحليل الطاقة الاستيعابية والمقاعد المشغولة والشاغرة لكل مسار وحافلة',
+                    'orientation' => 'portrait',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'إجمالي السعة', 'value' => $totalCap, 'tone' => 'slate'],
+                        ['label' => 'إجمالي المشتركين', 'value' => $totalSub, 'tone' => 'brand'],
+                        ['label' => 'المقاعد المتبقية', 'value' => $totalRem, 'tone' => 'emerald'],
+                        ['label' => 'نسبة الإشغال العامة', 'value' => $overallPct . '%', 'tone' => $overallPct >= 95 ? 'rose' : ($overallPct >= 85 ? 'amber' : 'emerald')],
+                    ],
+                    'sheets' => [[
+                        'name' => 'إشغال الحافلات',
+                        'columns' => [
+                            ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                            ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 24, 'align' => 'right'],
+                            ['key' => 'zone', 'header' => 'المنطقة', 'type' => 'text', 'width' => 16, 'align' => 'right'],
+                            ['key' => 'bus', 'header' => 'الحافلة', 'type' => 'text', 'width' => 11, 'align' => 'center'],
+                            ['key' => 'driver', 'header' => 'السائق', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                            ['key' => 'capacity', 'header' => 'السعة', 'type' => 'number', 'width' => 10, 'align' => 'center', 'sum' => true],
+                            ['key' => 'subscribers', 'header' => 'المشتركون', 'type' => 'number', 'width' => 11, 'align' => 'center', 'sum' => true],
+                            ['key' => 'remaining', 'header' => 'المتبقي', 'type' => 'number', 'width' => 10, 'align' => 'center', 'sum' => true],
+                            ['key' => 'pct', 'header' => 'نسبة الإشغال', 'type' => 'percent', 'width' => 13, 'align' => 'center'],
+                        ],
+                        'rows' => $routes->values()->map(function ($route, $i) {
+                            $cap = (int) ($route->vehicle?->capacity ?? 0);
+                            $cnt = (int) $route->active_subscriptions_count;
+                            $rem = $cap > 0 ? max(0, $cap - $cnt) : 0;
+                            $ratio = $cap > 0 ? round($cnt / $cap, 4) : 0;
+                            $rowTone = $ratio >= 1 ? 'danger' : ($ratio >= 0.9 ? 'warning' : null);
+                            return [
+                                'idx' => $i + 1,
+                                'route' => $route->name,
+                                'zone' => $route->zone?->name ?? '—',
+                                'bus' => $route->vehicle?->bus_number ?? '—',
+                                'driver' => $route->driver?->employee?->user?->name ?? '—',
+                                'capacity' => $cap,
+                                'subscribers' => $cnt,
+                                'remaining' => $rem,
+                                'pct' => $ratio,
+                                '_rowTone' => $rowTone,
+                                '_cellTones' => ['pct' => $ratio >= 1 ? 'danger' : ($ratio >= 0.9 ? 'warning' : 'success')],
+                            ];
+                        })->all(),
+                        'totals' => [
+                            'labelCol' => 0,
+                            'label' => 'الإجمالي العام',
+                            'formulas' => [
+                                'capacity' => 'sum',
+                                'subscribers' => 'sum',
+                                'remaining' => 'sum',
+                                'pct' => ['type' => 'ratio', 'numKey' => 'subscribers', 'denKey' => 'capacity'],
+                            ],
+                        ],
+                    ]],
+                    'signatures' => $signatures,
+                ]);
+
+            case 'trip-attendance':
+                $data = $this->getTripAttendanceRange($request, $branchId);
+                $summary = $data['summary'];
+                $meta['filters'][] = 'من: ' . $data['dateFrom'] . ' إلى: ' . $data['dateTo'];
+                $total = max((int) ($summary['total'] ?? 0), 1);
+
+                return response()->json([
+                    'report' => 'trip-attendance',
+                    'filename' => "transport_trip_attendance_{$todayStr}",
+                    'title' => 'كشف الحضور والانصراف للمشتركين في الباصات',
+                    'subtitle' => 'سجل تفصيلي لعمليات الصعود والنزول خلال الفترة المحددة',
+                    'orientation' => 'landscape',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'إجمالي السجلات', 'value' => $summary['total'], 'tone' => 'brand'],
+                        ['label' => 'نزل بأمان', 'value' => $summary['dropped_off'], 'tone' => 'emerald'],
+                        ['label' => 'صعد الحافلة', 'value' => $summary['boarded'], 'tone' => 'slate'],
+                        ['label' => 'غائب', 'value' => $summary['absent'], 'tone' => $summary['absent'] > 0 ? 'rose' : 'slate'],
+                        ['label' => 'نسبة الحضور', 'value' => $summary['attendance_pct'] . '%', 'tone' => $summary['attendance_pct'] >= 90 ? 'emerald' : 'amber'],
+                    ],
+                    'sheets' => [
+                        [
+                            'name' => 'كشف الحضور والانصراف',
+                            'columns' => [
+                                ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                                ['key' => 'date', 'header' => 'التاريخ', 'type' => 'date', 'width' => 12, 'align' => 'center'],
+                                ['key' => 'period', 'header' => 'الفترة', 'type' => 'text', 'width' => 10, 'align' => 'center'],
+                                ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                                ['key' => 'bus', 'header' => 'الحافلة', 'type' => 'text', 'width' => 10, 'align' => 'center'],
+                                ['key' => 'student', 'header' => 'الطالب', 'type' => 'text', 'width' => 24, 'align' => 'right'],
+                                ['key' => 'stop', 'header' => 'المحطة', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                                ['key' => 'status', 'header' => 'الحالة', 'type' => 'badge', 'width' => 13, 'align' => 'center'],
+                                ['key' => 'boarded_at', 'header' => 'وقت الصعود', 'type' => 'text', 'width' => 16, 'align' => 'center'],
+                                ['key' => 'dropped_at', 'header' => 'وقت النزول', 'type' => 'text', 'width' => 16, 'align' => 'center'],
+                                ['key' => 'notes', 'header' => 'ملاحظات', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                            ],
+                            'rows' => $data['rows']->values()->map(fn ($row, $i) => [
+                                'idx' => $i + 1,
+                                'date' => optional($row->trip?->trip_date)->format('Y-m-d') ?? '—',
+                                'period' => TransportPdfPresenter::periodLabel($row->trip?->period),
+                                'route' => $row->trip?->route?->name ?? '—',
+                                'bus' => $row->trip?->vehicle?->bus_number ?? '—',
+                                'student' => $row->student?->user?->name ?? ('#' . $row->student_id),
+                                'stop' => $row->stop?->name ?? '—',
+                                'status' => self::ATTENDANCE_STATUS_LABELS[$row->status] ?? $row->status,
+                                'boarded_at' => optional($row->boarded_at)->format('Y-m-d H:i') ?? '—',
+                                'dropped_at' => optional($row->dropped_at)->format('Y-m-d H:i') ?? '—',
+                                'notes' => $row->notes ?? '',
+                                '_cellTones' => ['status' => $attTone($row->status)],
+                            ])->all(),
+                        ],
+                        [
+                            'name' => 'ملخص الحالات',
+                            'columns' => [
+                                ['key' => 'label', 'header' => 'الحالة', 'type' => 'badge', 'width' => 20, 'align' => 'center'],
+                                ['key' => 'count', 'header' => 'العدد', 'type' => 'number', 'width' => 14, 'align' => 'center', 'sum' => true],
+                                ['key' => 'pct', 'header' => 'النسبة', 'type' => 'percent', 'width' => 14, 'align' => 'center'],
+                            ],
+                            'rows' => [
+                                ['label' => 'نزل بأمان', 'count' => (int) $summary['dropped_off'], 'pct' => round($summary['dropped_off'] / $total, 4), '_cellTones' => ['label' => 'success']],
+                                ['label' => 'صعد الحافلة', 'count' => (int) $summary['boarded'], 'pct' => round($summary['boarded'] / $total, 4), '_cellTones' => ['label' => 'info']],
+                                ['label' => 'غائب', 'count' => (int) $summary['absent'], 'pct' => round($summary['absent'] / $total, 4), '_cellTones' => ['label' => 'danger']],
+                                ['label' => 'انتظار', 'count' => (int) $summary['pending'], 'pct' => round($summary['pending'] / $total, 4), '_cellTones' => ['label' => 'neutral']],
+                            ],
+                            'totals' => ['labelCol' => 0, 'label' => 'الإجمالي', 'formulas' => ['count' => 'sum']],
+                        ],
+                    ],
+                    'signatures' => $signatures,
+                ]);
+
+            case 'trip-single':
+                $tripId = $request->integer('trip_id');
+                $trip = TransportTrip::withoutGlobalScope('branch_isolation')
+                    ->with([
+                        'route:id,name,code',
+                        'vehicle:id,bus_number,plate_number',
+                        'driver.employee.user:id,name',
+                        'attendant.employee.user:id,name',
+                        'attendances.student.user:id,name',
+                        'attendances.stop:id,name,sort_order',
+                    ])
+                    ->findOrFail($tripId);
+
+                $this->authorizeTransportBranch($trip->branch_id);
+
+                $attendances = $trip->attendances
+                    ->sortBy(fn ($att) => [$att->stop?->sort_order ?? PHP_INT_MAX, $att->id])
+                    ->values();
+
+                $periodLabel = TransportPdfPresenter::periodLabel($trip->period);
+                $meta['filters'] = [
+                    'التاريخ: ' . (optional($trip->trip_date)->format('Y-m-d') ?? '—'),
+                    'الفترة: ' . $periodLabel,
+                    'الحافلة: ' . ($trip->vehicle?->bus_number ?? '—'),
+                    'السائق: ' . ($trip->driver?->employee?->user?->name ?? '—'),
+                    'المشرف: ' . ($trip->attendant?->employee?->user?->name ?? '—'),
+                ];
+
+                return response()->json([
+                    'report' => 'trip-single',
+                    'filename' => "transport_trip_{$trip->id}_{$todayStr}",
+                    'title' => 'تقرير حضور الرحلة — ' . ($trip->route?->name ?? '—') . " ({$periodLabel})",
+                    'subtitle' => 'سجل الصعود والنزول وتأكيد خلو الحافلة من الطلاب',
+                    'orientation' => 'portrait',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'إجمالي الركاب', 'value' => $attendances->count(), 'tone' => 'brand'],
+                        ['label' => 'نزل بأمان', 'value' => $attendances->where('status', 'dropped_off')->count(), 'tone' => 'emerald'],
+                        ['label' => 'صعد الحافلة', 'value' => $attendances->where('status', 'boarded')->count(), 'tone' => 'slate'],
+                        ['label' => 'غائب', 'value' => $attendances->where('status', 'absent')->count(), 'tone' => $attendances->where('status', 'absent')->count() > 0 ? 'rose' : 'slate'],
+                        ['label' => 'خلو الحافلة', 'value' => $trip->all_students_cleared ? 'تم التأكيد' : 'لم يُؤكَّد', 'tone' => $trip->all_students_cleared ? 'emerald' : 'amber'],
+                    ],
+                    'sheets' => [[
+                        'name' => 'حضور الرحلة',
+                        'columns' => [
+                            ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                            ['key' => 'student', 'header' => 'الطالب', 'type' => 'text', 'width' => 26, 'align' => 'right'],
+                            ['key' => 'stop', 'header' => 'المحطة', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                            ['key' => 'status', 'header' => 'الحالة', 'type' => 'badge', 'width' => 14, 'align' => 'center'],
+                            ['key' => 'boarded_at', 'header' => 'وقت الصعود', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'dropped_at', 'header' => 'وقت النزول', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'notes', 'header' => 'ملاحظات', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                        ],
+                        'rows' => $attendances->map(fn ($att, $i) => [
+                            'idx' => $i + 1,
+                            'student' => $att->student?->user?->name ?? ('#' . $att->student_id),
+                            'stop' => $att->stop?->name ?? '—',
+                            'status' => self::ATTENDANCE_STATUS_LABELS[$att->status] ?? $att->status,
+                            'boarded_at' => optional($att->boarded_at)->format('H:i') ?? '—',
+                            'dropped_at' => optional($att->dropped_at)->format('H:i') ?? '—',
+                            'notes' => $att->notes ?? '',
+                            '_cellTones' => ['status' => $attTone($att->status)],
+                        ])->all(),
+                    ]],
+                    'signatures' => ['سائق الحافلة', 'مشرف الحافلة (تأكيد الخلو)', 'مسؤول النقل والمواصلات'],
+                ]);
+
+            case 'documents':
+                $alertFilter = $request->input('status');
+                $vehicles = $this->getDocumentsVehicles($branchId, $alertFilter);
+                $validCount = $vehicles->where('documents_alert_status', 'valid')->count();
+                $expiringCount = $vehicles->where('documents_alert_status', 'expiring_soon')->count();
+                $expiredCount = $vehicles->where('documents_alert_status', 'expired')->count();
+                $isAlert = $expiredCount > 0 || in_array($alertFilter, ['expired', 'issues'], true);
+                if ($alertFilter) {
+                    $meta['filters'][] = 'التصفية: ' . match ($alertFilter) {
+                        'issues' => 'المنتهية والقريبة من الانتهاء',
+                        'expired' => 'المنتهية فقط',
+                        'expiring_soon' => 'قريبة الانتهاء فقط',
+                        default => $alertFilter,
+                    };
+                }
+
+                return response()->json([
+                    'report' => 'documents',
+                    'filename' => "transport_documents_{$todayStr}",
+                    'title' => 'تقرير صلاحية وثائق الحافلات والسائقين',
+                    'subtitle' => 'متابعة انتهاء بطاقات التشغيل والتراخيص والتأمين ورخص قيادة السائقين',
+                    'orientation' => 'landscape',
+                    'accent' => $isAlert ? 'danger' : 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'إجمالي الحافلات', 'value' => $vehicles->count(), 'tone' => 'slate'],
+                        ['label' => 'سارية الصلاحية', 'value' => $validCount, 'tone' => 'emerald'],
+                        ['label' => 'قريبة الانتهاء', 'value' => $expiringCount, 'tone' => $expiringCount > 0 ? 'amber' : 'slate'],
+                        ['label' => 'منتهية الصلاحية', 'value' => $expiredCount, 'tone' => $expiredCount > 0 ? 'rose' : 'slate'],
+                    ],
+                    'sheets' => [[
+                        'name' => 'صلاحية الوثائق',
+                        'columns' => [
+                            ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                            ['key' => 'bus', 'header' => 'رقم الحافلة', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'school_bus', 'header' => 'الرقم المدرسي', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'plate', 'header' => 'رقم اللوحة', 'type' => 'text', 'width' => 13, 'align' => 'center'],
+                            ['key' => 'card_no', 'header' => 'رقم البطاقة', 'type' => 'text', 'width' => 13, 'align' => 'center'],
+                            ['key' => 'card_exp', 'header' => 'انتهاء البطاقة', 'type' => 'date', 'width' => 14, 'align' => 'center'],
+                            ['key' => 'card_status', 'header' => 'حالة البطاقة', 'type' => 'badge', 'width' => 13, 'align' => 'center'],
+                            ['key' => 'lic_exp', 'header' => 'انتهاء الرخصة', 'type' => 'date', 'width' => 14, 'align' => 'center'],
+                            ['key' => 'ins_exp', 'header' => 'انتهاء التأمين', 'type' => 'date', 'width' => 14, 'align' => 'center'],
+                            ['key' => 'driver', 'header' => 'السائق', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                            ['key' => 'drv_lic_exp', 'header' => 'انتهاء رخصة السائق', 'type' => 'date', 'width' => 15, 'align' => 'center'],
+                            ['key' => 'overall', 'header' => 'الحالة العامة', 'type' => 'badge', 'width' => 14, 'align' => 'center'],
+                        ],
+                        'rows' => $vehicles->values()->map(function ($v, $i) use ($dateTone, $docTone) {
+                            $st = $v->documents_alert_status ?? 'missing';
+                            return [
+                                'idx' => $i + 1,
+                                'bus' => $v->bus_number ?? '—',
+                                'school_bus' => $v->school_bus_number ?? '—',
+                                'plate' => $v->plate_number ?? '—',
+                                'card_no' => $v->card_number ?? '—',
+                                'card_exp' => optional($v->card_expiry_date)->format('Y-m-d') ?? '—',
+                                'card_status' => self::DOC_STATUS_LABELS[$v->card_status] ?? $v->card_status,
+                                'lic_exp' => optional($v->license_expiry_date)->format('Y-m-d') ?? '—',
+                                'ins_exp' => optional($v->insurance_expiry_date)->format('Y-m-d') ?? '—',
+                                'driver' => $v->driver?->employee?->user?->name ?? '—',
+                                'drv_lic_exp' => optional($v->driver?->license_expiry_date)->format('Y-m-d') ?? '—',
+                                'overall' => self::DOC_STATUS_LABELS[$st] ?? $st,
+                                '_rowTone' => $st === 'expired' ? 'danger' : ($st === 'expiring_soon' ? 'warning' : null),
+                                '_cellTones' => array_filter([
+                                    'card_exp' => $dateTone($v->card_expiry_date),
+                                    'lic_exp' => $dateTone($v->license_expiry_date),
+                                    'ins_exp' => $dateTone($v->insurance_expiry_date),
+                                    'drv_lic_exp' => $dateTone($v->driver?->license_expiry_date),
+                                    'card_status' => $docTone($v->card_status),
+                                    'overall' => $docTone($st),
+                                ]),
+                            ];
+                        })->all(),
+                    ]],
+                    'signatures' => $signatures,
+                ]);
+
+            case 'vehicles':
+                $vehicles = $this->getVehiclesDirectory($branchId, $request->input('status'));
+                $activeCount = $vehicles->where('status', 'active')->count();
+                $inactiveCount = $vehicles->count() - $activeCount;
+                $totalCap = (int) $vehicles->sum('capacity');
+
+                return response()->json([
+                    'report' => 'vehicles',
+                    'filename' => "transport_vehicles_{$todayStr}",
+                    'title' => 'كشف بيانات الباصات والسائقين',
+                    'subtitle' => 'دليل الأسطول المدرسي الشامل مع بيانات الكروت والتراخيص والتأمين والمسارات',
+                    'orientation' => 'landscape',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'إجمالي الحافلات', 'value' => $vehicles->count(), 'tone' => 'brand'],
+                        ['label' => 'نشطة', 'value' => $activeCount, 'tone' => 'emerald'],
+                        ['label' => 'متوقفة / صيانة', 'value' => $inactiveCount, 'tone' => $inactiveCount > 0 ? 'amber' : 'slate'],
+                        ['label' => 'إجمالي السعة', 'value' => $totalCap, 'tone' => 'slate'],
+                    ],
+                    'sheets' => [[
+                        'name' => 'دليل الحافلات',
+                        'columns' => [
+                            ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 5, 'align' => 'center'],
+                            ['key' => 'bus', 'header' => 'رقم الحافلة', 'type' => 'text', 'width' => 11, 'align' => 'center'],
+                            ['key' => 'school_bus', 'header' => 'المدرسي', 'type' => 'text', 'width' => 10, 'align' => 'center'],
+                            ['key' => 'plate', 'header' => 'رقم اللوحة', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'model', 'header' => 'الموديل', 'type' => 'text', 'width' => 15, 'align' => 'right'],
+                            ['key' => 'year', 'header' => 'سنة الصنع', 'type' => 'number', 'width' => 9, 'align' => 'center'],
+                            ['key' => 'capacity', 'header' => 'السعة', 'type' => 'number', 'width' => 8, 'align' => 'center', 'sum' => true],
+                            ['key' => 'card_no', 'header' => 'رقم الكرت', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'card_place', 'header' => 'مكان الإصدار', 'type' => 'text', 'width' => 12, 'align' => 'right'],
+                            ['key' => 'card_issue', 'header' => 'تاريخ الإصدار', 'type' => 'date', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'card_exp', 'header' => 'انتهاء الكرت', 'type' => 'date', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'lic_exp', 'header' => 'انتهاء الرخصة', 'type' => 'date', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'ins_exp', 'header' => 'انتهاء التأمين', 'type' => 'date', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'driver', 'header' => 'السائق', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                            ['key' => 'job_grade', 'header' => 'الدرجة الوظيفية', 'type' => 'text', 'width' => 14, 'align' => 'right'],
+                            ['key' => 'driver_phone', 'header' => 'هاتف السائق', 'type' => 'phone', 'width' => 13, 'align' => 'center'],
+                            ['key' => 'drv_lic', 'header' => 'رخصة القيادة', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                            ['key' => 'drv_lic_exp', 'header' => 'انتهاء رخصة القيادة', 'type' => 'date', 'width' => 13, 'align' => 'center'],
+                            ['key' => 'routes', 'header' => 'المسارات المرتبطة', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                            ['key' => 'status', 'header' => 'الحالة', 'type' => 'badge', 'width' => 10, 'align' => 'center'],
+                        ],
+                        'rows' => $vehicles->values()->map(fn ($v, $i) => [
+                            'idx' => $i + 1,
+                            'bus' => $v->bus_number ?? '',
+                            'school_bus' => $v->school_bus_number ?? '',
+                            'plate' => $v->plate_number ?? '',
+                            'model' => $v->model ?? '',
+                            'year' => $v->manufacture_year ?? '',
+                            'capacity' => (int) ($v->capacity ?? 0),
+                            'card_no' => $v->card_number ?? '',
+                            'card_place' => $v->card_issue_place ?? '',
+                            'card_issue' => optional($v->card_issue_date)->format('Y-m-d') ?? '',
+                            'card_exp' => optional($v->card_expiry_date)->format('Y-m-d') ?? '',
+                            'lic_exp' => optional($v->license_expiry_date)->format('Y-m-d') ?? '',
+                            'ins_exp' => optional($v->insurance_expiry_date)->format('Y-m-d') ?? '',
+                            'driver' => $v->driver?->employee?->user?->name ?? '',
+                            'job_grade' => $v->driver?->employee?->jobGrade?->name ?? '',
+                            'driver_phone' => (string) ($v->driver?->emergency_phone ?: ($v->driver?->employee?->user?->phone ?? '')),
+                            'drv_lic' => $v->driver?->license_number ?? '',
+                            'drv_lic_exp' => optional($v->driver?->license_expiry_date)->format('Y-m-d') ?? '',
+                            'routes' => $v->routes->pluck('name')->implode('، '),
+                            'status' => self::VEHICLE_STATUS_LABELS[$v->status] ?? $v->status,
+                            '_cellTones' => array_filter([
+                                'card_exp' => $dateTone($v->card_expiry_date),
+                                'lic_exp' => $dateTone($v->license_expiry_date),
+                                'ins_exp' => $dateTone($v->insurance_expiry_date),
+                                'drv_lic_exp' => $dateTone($v->driver?->license_expiry_date),
+                                'status' => $vehTone($v->status),
+                            ]),
+                        ])->all(),
+                        'totals' => ['labelCol' => 0, 'label' => 'الإجمالي', 'formulas' => ['capacity' => 'sum']],
+                    ]],
+                    'signatures' => $signatures,
+                ]);
+
+            case 'subscribers-fees':
+                $routeId = $request->integer('route_id');
+                $status = $request->input('status', StudentTransportSubscription::STATUS_ACTIVE);
+                $subs = $this->getSubscribersWithFees($branchId, $academicYearId, $routeId, $status);
+                $totalFee = (float) $subs->sum(fn ($s) => (float) ($s->agreed_fee ?? 0));
+                $grouped = $subs->groupBy('route_id');
+                $meta['filters'][] = 'الحالة: ' . (self::SUBSCRIPTION_STATUS_LABELS[$status] ?? 'الكل');
+
+                $groups = $grouped->values()->map(function ($items) use ($dirTone, $subTone) {
+                    $first = $items->first();
+                    $routeName = $first->route?->name ?? ('مسار #' . $first->route_id);
+                    $busNumber = $first->route?->vehicle?->bus_number ?? '—';
+                    return [
+                        'title' => "المسار: {$routeName}  |  الحافلة: {$busNumber}  |  عدد الطلاب: {$items->count()}",
+                        'subtotalLabel' => "إجمالي المسار ({$items->count()} طالب)",
+                        'rows' => $items->values()->map(function ($sub, $i) use ($dirTone, $subTone) {
+                            $div = $this->resolveSubscriptionDivision($sub);
+                            return [
+                                'idx' => $i + 1,
+                                'student' => $sub->student?->user?->name ?? ('#' . $sub->student_id),
+                                'grade' => trim(implode(' — ', array_filter([$div?->grade?->section?->name, $div?->grade?->name, $div?->name]))) ?: '—',
+                                'phone' => (string) ($sub->student?->user?->phone ?? ''),
+                                'direction' => self::DIRECTION_LABELS[$sub->direction] ?? $sub->direction,
+                                'pickup' => $sub->pickupStop?->name ?? '—',
+                                'seat' => (string) ($sub->seat_number ?? '—'),
+                                'agreed_fee' => (float) ($sub->agreed_fee ?? 0),
+                                'start_date' => optional($sub->start_date)->format('Y-m-d') ?? '—',
+                                'status' => self::SUBSCRIPTION_STATUS_LABELS[$sub->status] ?? $sub->status,
+                                '_cellTones' => [
+                                    'direction' => $dirTone($sub->direction),
+                                    'status' => $subTone($sub->status),
+                                ],
+                            ];
+                        })->all(),
+                    ];
+                })->all();
+
+                return response()->json([
+                    'report' => 'subscribers-fees',
+                    'filename' => "transport_subscribers_fees_{$todayStr}",
+                    'title' => 'كشف المشتركين في الباصات مع الرسوم',
+                    'subtitle' => "مجمّع حسب المسار والحافلة مع الرسوم المتفق عليها ({$currency}) والمجاميع الفرعية والإجمالية",
+                    'orientation' => 'landscape',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'عدد المسارات', 'value' => $grouped->count(), 'tone' => 'slate'],
+                        ['label' => 'إجمالي المشتركين', 'value' => $subs->count(), 'tone' => 'brand'],
+                        ['label' => 'إجمالي الرسوم', 'value' => number_format($totalFee, 2) . ' ' . $currency, 'tone' => 'emerald'],
+                    ],
+                    'sheets' => [
+                        [
+                            'name' => 'المشتركون والرسوم',
+                            'columns' => [
+                                ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                                ['key' => 'student', 'header' => 'الطالب', 'type' => 'text', 'width' => 25, 'align' => 'right'],
+                                ['key' => 'grade', 'header' => 'المرحلة / الصف / الشعبة', 'type' => 'text', 'width' => 24, 'align' => 'right'],
+                                ['key' => 'phone', 'header' => 'الهاتف', 'type' => 'phone', 'width' => 14, 'align' => 'center'],
+                                ['key' => 'direction', 'header' => 'الاتجاه', 'type' => 'badge', 'width' => 13, 'align' => 'center'],
+                                ['key' => 'pickup', 'header' => 'محطة الصعود', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                                ['key' => 'seat', 'header' => 'المقعد', 'type' => 'text', 'width' => 8, 'align' => 'center'],
+                                ['key' => 'agreed_fee', 'header' => "الرسوم ({$currency})", 'type' => 'currency', 'width' => 15, 'align' => 'left', 'sum' => true],
+                                ['key' => 'start_date', 'header' => 'تاريخ البدء', 'type' => 'date', 'width' => 12, 'align' => 'center'],
+                                ['key' => 'status', 'header' => 'الحالة', 'type' => 'badge', 'width' => 10, 'align' => 'center'],
+                            ],
+                            'groups' => $groups,
+                            'totals' => ['labelCol' => 0, 'label' => 'الإجمالي العام', 'formulas' => ['agreed_fee' => 'sum']],
+                        ],
+                        [
+                            'name' => 'ملخص المسارات',
+                            'columns' => [
+                                ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                                ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 26, 'align' => 'right'],
+                                ['key' => 'bus', 'header' => 'الحافلة', 'type' => 'text', 'width' => 12, 'align' => 'center'],
+                                ['key' => 'count', 'header' => 'المشتركون', 'type' => 'number', 'width' => 12, 'align' => 'center', 'sum' => true],
+                                ['key' => 'fees', 'header' => "إجمالي الرسوم ({$currency})", 'type' => 'currency', 'width' => 18, 'align' => 'left', 'sum' => true],
+                            ],
+                            'rows' => $grouped->values()->map(fn ($items, $i) => [
+                                'idx' => $i + 1,
+                                'route' => $items->first()->route?->name ?? '—',
+                                'bus' => $items->first()->route?->vehicle?->bus_number ?? '—',
+                                'count' => $items->count(),
+                                'fees' => (float) $items->sum(fn ($s) => (float) ($s->agreed_fee ?? 0)),
+                            ])->all(),
+                            'totals' => ['labelCol' => 0, 'label' => 'الإجمالي العام', 'formulas' => ['count' => 'sum', 'fees' => 'sum']],
+                        ],
+                    ],
+                    'signatures' => $signatures,
+                ]);
+
+            case 'subscribers-by-grade':
+                $subs = $this->getSubscribersByGrade(
+                    $branchId,
+                    $academicYearId,
+                    $request->integer('section_id'),
+                    $request->integer('grade_id'),
+                    $request->integer('division_id'),
+                    $request->integer('route_id')
+                );
+                $grouped = $subs->groupBy(function ($sub) {
+                    $div = $this->resolveSubscriptionDivision($sub);
+                    $label = trim(implode(' — ', array_filter([$div?->grade?->section?->name, $div?->grade?->name, $div?->name])));
+                    return $label !== '' ? $label : 'غير محدد الصف/الشعبة';
+                });
+
+                return response()->json([
+                    'report' => 'subscribers-by-grade',
+                    'filename' => "transport_subscribers_by_grade_{$todayStr}",
+                    'title' => 'كشف المشتركين في الباصات حسب الصف والشعبة',
+                    'subtitle' => 'توزيع طلبة النقل المدرسي حسب المرحلة والصف والشعبة',
+                    'orientation' => 'landscape',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'عدد الصفوف / الشعب', 'value' => $grouped->count(), 'tone' => 'slate'],
+                        ['label' => 'إجمالي المشتركين', 'value' => $subs->count(), 'tone' => 'brand'],
+                    ],
+                    'sheets' => [
+                        [
+                            'name' => 'المشتركون حسب الصف',
+                            'columns' => [
+                                ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                                ['key' => 'group', 'header' => 'المرحلة / الصف / الشعبة', 'type' => 'text', 'width' => 24, 'align' => 'right'],
+                                ['key' => 'student', 'header' => 'الطالب', 'type' => 'text', 'width' => 25, 'align' => 'right'],
+                                ['key' => 'phone', 'header' => 'الهاتف', 'type' => 'phone', 'width' => 14, 'align' => 'center'],
+                                ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                                ['key' => 'bus', 'header' => 'الحافلة', 'type' => 'text', 'width' => 10, 'align' => 'center'],
+                                ['key' => 'direction', 'header' => 'الاتجاه', 'type' => 'badge', 'width' => 13, 'align' => 'center'],
+                                ['key' => 'pickup', 'header' => 'محطة الصعود', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                                ['key' => 'dropoff', 'header' => 'محطة النزول', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                                ['key' => 'seat', 'header' => 'المقعد', 'type' => 'text', 'width' => 8, 'align' => 'center'],
+                            ],
+                            'rows' => $subs->values()->map(function ($sub, $i) use ($dirTone) {
+                                $div = $this->resolveSubscriptionDivision($sub);
+                                $label = trim(implode(' — ', array_filter([$div?->grade?->section?->name, $div?->grade?->name, $div?->name]))) ?: 'غير محدد';
+                                return [
+                                    'idx' => $i + 1,
+                                    'group' => $label,
+                                    'student' => $sub->student?->user?->name ?? ('#' . $sub->student_id),
+                                    'phone' => (string) ($sub->student?->user?->phone ?? ''),
+                                    'route' => $sub->route?->name ?? '—',
+                                    'bus' => $sub->route?->vehicle?->bus_number ?? '—',
+                                    'direction' => self::DIRECTION_LABELS[$sub->direction] ?? $sub->direction,
+                                    'pickup' => $sub->pickupStop?->name ?? '—',
+                                    'dropoff' => $sub->dropoffStop?->name ?? '—',
+                                    'seat' => (string) ($sub->seat_number ?? '—'),
+                                    '_cellTones' => ['direction' => $dirTone($sub->direction)],
+                                ];
+                            })->all(),
+                        ],
+                        [
+                            'name' => 'ملخص الصفوف والشعب',
+                            'columns' => [
+                                ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                                ['key' => 'group', 'header' => 'المرحلة / الصف / الشعبة', 'type' => 'text', 'width' => 30, 'align' => 'right'],
+                                ['key' => 'count', 'header' => 'عدد المشتركين', 'type' => 'number', 'width' => 15, 'align' => 'center', 'sum' => true],
+                            ],
+                            'rows' => $grouped->map(fn ($items, $label) => ['group' => $label, 'count' => $items->count()])
+                                ->values()
+                                ->map(fn ($r, $i) => ['idx' => $i + 1, ...$r])
+                                ->all(),
+                            'totals' => ['labelCol' => 0, 'label' => 'الإجمالي', 'formulas' => ['count' => 'sum']],
+                        ],
+                    ],
+                    'signatures' => $signatures,
+                ]);
+
+            case 'subscribers-detailed':
+                $subs = $this->getDetailedSubscribers($branchId, $academicYearId, [
+                    'route_id' => $request->integer('route_id'),
+                    'vehicle_id' => $request->integer('vehicle_id'),
+                    'section_id' => $request->integer('section_id'),
+                    'grade_id' => $request->integer('grade_id'),
+                    'division_id' => $request->integer('division_id'),
+                    'direction' => (string) $request->input('direction', ''),
+                    'status' => (string) $request->input('status', StudentTransportSubscription::STATUS_ACTIVE),
+                ]);
+                $totalFee = (float) $subs->sum(fn ($s) => (float) ($s->agreed_fee ?? 0));
+                $grouped = $subs->groupBy('route_id');
+
+                return response()->json([
+                    'report' => 'subscribers-detailed',
+                    'filename' => "transport_subscribers_detailed_{$todayStr}",
+                    'title' => 'كشف المشتركين بالباصات (تفصيلي)',
+                    'subtitle' => 'البيانات الكاملة للمسارات والطاقم والطلبة وأولياء الأمور والمحطات والرسوم',
+                    'orientation' => 'landscape',
+                    'accent' => 'brand',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'إجمالي المسارات', 'value' => $grouped->count(), 'tone' => 'slate'],
+                        ['label' => 'إجمالي المشتركين', 'value' => $subs->count(), 'tone' => 'brand'],
+                        ['label' => 'إجمالي الرسوم', 'value' => number_format($totalFee, 2) . ' ' . $currency, 'tone' => 'emerald'],
+                    ],
+                    'sheets' => [
+                        [
+                            'name' => 'الكشف التفصيلي',
+                            'columns' => [
+                                ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 5, 'align' => 'center'],
+                                ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                                ['key' => 'zone', 'header' => 'المنطقة', 'type' => 'text', 'width' => 14, 'align' => 'right'],
+                                ['key' => 'bus', 'header' => 'رقم الحافلة', 'type' => 'text', 'width' => 10, 'align' => 'center'],
+                                ['key' => 'school_bus', 'header' => 'المدرسي', 'type' => 'text', 'width' => 9, 'align' => 'center'],
+                                ['key' => 'plate', 'header' => 'رقم اللوحة', 'type' => 'text', 'width' => 11, 'align' => 'center'],
+                                ['key' => 'driver', 'header' => 'السائق', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                                ['key' => 'driver_phone', 'header' => 'هاتف السائق', 'type' => 'phone', 'width' => 13, 'align' => 'center'],
+                                ['key' => 'attendant', 'header' => 'مشرف الحافلة', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                                ['key' => 'student', 'header' => 'الطالب', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                                ['key' => 'student_phone', 'header' => 'هاتف الطالب', 'type' => 'phone', 'width' => 13, 'align' => 'center'],
+                                ['key' => 'parent', 'header' => 'ولي الأمر', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                                ['key' => 'parent_phone', 'header' => 'هاتف ولي الأمر', 'type' => 'phone', 'width' => 13, 'align' => 'center'],
+                                ['key' => 'section', 'header' => 'المرحلة', 'type' => 'text', 'width' => 12, 'align' => 'right'],
+                                ['key' => 'grade', 'header' => 'الصف', 'type' => 'text', 'width' => 12, 'align' => 'right'],
+                                ['key' => 'division', 'header' => 'الشعبة', 'type' => 'text', 'width' => 8, 'align' => 'center'],
+                                ['key' => 'direction', 'header' => 'الاتجاه', 'type' => 'badge', 'width' => 12, 'align' => 'center'],
+                                ['key' => 'pickup', 'header' => 'محطة الصعود', 'type' => 'text', 'width' => 16, 'align' => 'right'],
+                                ['key' => 'pickup_time', 'header' => 'وقت الصعود', 'type' => 'text', 'width' => 10, 'align' => 'center'],
+                                ['key' => 'dropoff', 'header' => 'محطة النزول', 'type' => 'text', 'width' => 16, 'align' => 'right'],
+                                ['key' => 'dropoff_time', 'header' => 'وقت النزول', 'type' => 'text', 'width' => 10, 'align' => 'center'],
+                                ['key' => 'seat', 'header' => 'المقعد', 'type' => 'text', 'width' => 7, 'align' => 'center'],
+                                ['key' => 'agreed_fee', 'header' => "الرسوم ({$currency})", 'type' => 'currency', 'width' => 14, 'align' => 'left', 'sum' => true],
+                                ['key' => 'start_date', 'header' => 'البدء', 'type' => 'date', 'width' => 11, 'align' => 'center'],
+                                ['key' => 'end_date', 'header' => 'الانتهاء', 'type' => 'date', 'width' => 11, 'align' => 'center'],
+                                ['key' => 'status', 'header' => 'الحالة', 'type' => 'badge', 'width' => 10, 'align' => 'center'],
+                                ['key' => 'notes', 'header' => 'ملاحظات', 'type' => 'text', 'width' => 18, 'align' => 'right'],
+                            ],
+                            'rows' => $subs->values()->map(function ($sub, $i) use ($dirTone, $subTone) {
+                                $div = $this->resolveSubscriptionDivision($sub);
+                                $parent = $sub->student?->parents?->first();
+                                return [
+                                    'idx' => $i + 1,
+                                    'route' => $sub->route?->name ?? '',
+                                    'zone' => $sub->route?->zone?->name ?? '',
+                                    'bus' => $sub->route?->vehicle?->bus_number ?? '',
+                                    'school_bus' => $sub->route?->vehicle?->school_bus_number ?? '',
+                                    'plate' => $sub->route?->vehicle?->plate_number ?? '',
+                                    'driver' => $sub->route?->driver?->employee?->user?->name ?? '',
+                                    'driver_phone' => (string) ($sub->route?->driver?->emergency_phone ?: ($sub->route?->driver?->employee?->user?->phone ?? '')),
+                                    'attendant' => $sub->route?->attendant?->employee?->user?->name ?? '',
+                                    'student' => $sub->student?->user?->name ?? '',
+                                    'student_phone' => (string) ($sub->student?->user?->phone ?? ''),
+                                    'parent' => $parent?->name ?? '',
+                                    'parent_phone' => (string) ($parent?->phone ?? ''),
+                                    'section' => $div?->grade?->section?->name ?? '',
+                                    'grade' => $div?->grade?->name ?? '',
+                                    'division' => $div?->name ?? '',
+                                    'direction' => self::DIRECTION_LABELS[$sub->direction] ?? $sub->direction,
+                                    'pickup' => $sub->pickupStop?->name ?? '',
+                                    'pickup_time' => $sub->pickupStop?->morning_time ? substr($sub->pickupStop->morning_time, 0, 5) : '',
+                                    'dropoff' => $sub->dropoffStop?->name ?? '',
+                                    'dropoff_time' => $sub->dropoffStop?->evening_time ? substr($sub->dropoffStop->evening_time, 0, 5) : '',
+                                    'seat' => (string) ($sub->seat_number ?? ''),
+                                    'agreed_fee' => (float) ($sub->agreed_fee ?? 0),
+                                    'start_date' => optional($sub->start_date)->format('Y-m-d') ?? '',
+                                    'end_date' => optional($sub->end_date)->format('Y-m-d') ?? '',
+                                    'status' => self::SUBSCRIPTION_STATUS_LABELS[$sub->status] ?? $sub->status,
+                                    'notes' => $sub->notes ?? '',
+                                    '_cellTones' => [
+                                        'direction' => $dirTone($sub->direction),
+                                        'status' => $subTone($sub->status),
+                                    ],
+                                ];
+                            })->all(),
+                            'totals' => ['labelCol' => 0, 'label' => 'الإجمالي العام', 'formulas' => ['agreed_fee' => 'sum']],
+                        ],
+                        [
+                            'name' => 'ملخص المسارات والطاقم',
+                            'columns' => [
+                                ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                                ['key' => 'route', 'header' => 'المسار', 'type' => 'text', 'width' => 24, 'align' => 'right'],
+                                ['key' => 'bus', 'header' => 'الحافلة', 'type' => 'text', 'width' => 11, 'align' => 'center'],
+                                ['key' => 'driver', 'header' => 'السائق', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                                ['key' => 'attendant', 'header' => 'المشرف', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                                ['key' => 'count', 'header' => 'المشتركون', 'type' => 'number', 'width' => 11, 'align' => 'center', 'sum' => true],
+                                ['key' => 'fees', 'header' => "إجمالي الرسوم ({$currency})", 'type' => 'currency', 'width' => 16, 'align' => 'left', 'sum' => true],
+                            ],
+                            'rows' => $grouped->values()->map(fn ($items, $i) => [
+                                'idx' => $i + 1,
+                                'route' => $items->first()->route?->name ?? '—',
+                                'bus' => $items->first()->route?->vehicle?->bus_number ?? '—',
+                                'driver' => $items->first()->route?->driver?->employee?->user?->name ?? '—',
+                                'attendant' => $items->first()->route?->attendant?->employee?->user?->name ?? '—',
+                                'count' => $items->count(),
+                                'fees' => (float) $items->sum(fn ($s) => (float) ($s->agreed_fee ?? 0)),
+                            ])->all(),
+                            'totals' => ['labelCol' => 0, 'label' => 'الإجمالي', 'formulas' => ['count' => 'sum', 'fees' => 'sum']],
+                        ],
+                    ],
+                    'signatures' => $signatures,
+                ]);
+
+            case 'unassigned-fees':
+                $rows = $this->getUnassignedWithTransportFees($branchId, $academicYearId, [
+                    'section_id' => $request->integer('section_id'),
+                    'grade_id' => $request->integer('grade_id'),
+                    'division_id' => $request->integer('division_id'),
+                    'fee_mode' => (string) $request->input('fee_mode', 'all'),
+                ]);
+                $totalBilled = (float) $rows->sum('billed_fee');
+                $flagged = $rows->where('has_transport_flag', true)->count();
+
+                return response()->json([
+                    'report' => 'unassigned-fees',
+                    'filename' => "transport_unassigned_fees_{$todayStr}",
+                    'title' => 'كشف الطلاب غير الموزعين وعليهم رسوم مواصلات',
+                    'subtitle' => 'تقرير رقابي لمطابقة الفواتير المالية مع التسكين الفعلي على مسارات الحافلات',
+                    'orientation' => 'landscape',
+                    'accent' => 'danger',
+                    'meta' => $meta,
+                    'kpis' => [
+                        ['label' => 'الطلاب غير الموزعين', 'value' => $rows->count(), 'tone' => $rows->count() > 0 ? 'rose' : 'emerald'],
+                        ['label' => 'علامة نقل بالملف', 'value' => $flagged, 'tone' => $flagged > 0 ? 'amber' : 'slate'],
+                        ['label' => 'إجمالي الرسوم المفوترة', 'value' => number_format($totalBilled, 2) . ' ' . $currency, 'tone' => 'brand'],
+                    ],
+                    'sheets' => [[
+                        'name' => 'طلاب غير موزعين',
+                        'columns' => [
+                            ['key' => 'idx', 'header' => '#', 'type' => 'number', 'width' => 6, 'align' => 'center'],
+                            ['key' => 'student_name', 'header' => 'الطالب', 'type' => 'text', 'width' => 24, 'align' => 'right'],
+                            ['key' => 'grade_label', 'header' => 'المرحلة / الصف / الشعبة', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                            ['key' => 'student_phone', 'header' => 'هاتف الطالب', 'type' => 'phone', 'width' => 13, 'align' => 'center'],
+                            ['key' => 'parent_name', 'header' => 'ولي الأمر', 'type' => 'text', 'width' => 20, 'align' => 'right'],
+                            ['key' => 'parent_phone', 'header' => 'هاتف ولي الأمر', 'type' => 'phone', 'width' => 13, 'align' => 'center'],
+                            ['key' => 'flag', 'header' => 'علامة النقل', 'type' => 'badge', 'width' => 11, 'align' => 'center'],
+                            ['key' => 'invoice_numbers', 'header' => 'رقم الفاتورة', 'type' => 'text', 'width' => 16, 'align' => 'center'],
+                            ['key' => 'billed_fee', 'header' => "الرسوم المفوترة ({$currency})", 'type' => 'currency', 'width' => 16, 'align' => 'left', 'sum' => true],
+                            ['key' => 'status_reason', 'header' => 'الملاحظة / السبب', 'type' => 'text', 'width' => 22, 'align' => 'right'],
+                        ],
+                        'rows' => $rows->values()->map(fn (array $row, $i) => [
+                            'idx' => $i + 1,
+                            'student_name' => $row['student_name'],
+                            'grade_label' => $row['grade_label'] ?: '—',
+                            'student_phone' => (string) ($row['student_phone'] ?? ''),
+                            'parent_name' => $row['parent_name'] ?: '—',
+                            'parent_phone' => (string) ($row['parent_phone'] ?? ''),
+                            'flag' => $row['has_transport_flag'] ? 'نعم' : 'لا',
+                            'invoice_numbers' => $row['invoice_numbers'] ?: '—',
+                            'billed_fee' => (float) ($row['billed_fee'] ?? 0),
+                            'status_reason' => $row['status_reason'],
+                            '_cellTones' => ['flag' => $row['has_transport_flag'] ? 'warning' : 'neutral'],
+                        ])->all(),
+                        'totals' => ['labelCol' => 0, 'label' => 'الإجمالي العام', 'formulas' => ['billed_fee' => 'sum']],
+                    ]],
+                    'signatures' => ['مسؤول النقل والمواصلات', 'المراجعة المالية', $design['sig3_title'] ?? 'اعتماد / مدير الفرع'],
+                ]);
+
+            default:
+                return response()->json(['message' => 'تقرير غير معروف'], 404);
+        }
+    }
+
     public function exportRosterCsv(Request $request): StreamedResponse
     {
         $branchId = $this->resolveTransportBranchId($request);
@@ -241,11 +1131,16 @@ class TransportReportController extends Controller
     public function tripAttendanceRangePdf(Request $request)
     {
         $branchId = $this->resolveTransportBranchId($request);
+        $design = ReportDesignService::getDesignConfig($branchId);
         $data = $this->getTripAttendanceRange($request, $branchId);
+        $data['design'] = $design;
+        $data['branchId'] = $branchId;
 
         return Pdf::view('pdf.transport.trip-attendance-range-report', $data)
             ->format('a4')
             ->landscape()
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-attendance-departure.pdf');
     }
 
@@ -302,14 +1197,19 @@ class TransportReportController extends Controller
         ]);
 
         $totalBilled = (float) $rows->sum('billed_fee');
+        $design = ReportDesignService::getDesignConfig($branchId);
 
         return Pdf::view('pdf.transport.unassigned-fees-report', [
             'rows' => $rows,
             'currencySymbol' => $this->resolveCurrencySymbol($branchId),
             'totalBilled' => $totalBilled,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
             ->landscape()
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-unassigned-fees.pdf');
     }
 
@@ -374,13 +1274,18 @@ class TransportReportController extends Controller
     public function vehiclesPdf(Request $request)
     {
         $branchId = $this->resolveTransportBranchId($request);
+        $design = ReportDesignService::getDesignConfig($branchId);
         $vehicles = $this->getVehiclesDirectory($branchId, $request->input('status'));
 
         return Pdf::view('pdf.transport.vehicles-directory-report', [
             'vehicles' => $vehicles,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
             ->landscape()
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-vehicles-directory.pdf');
     }
 
@@ -434,14 +1339,19 @@ class TransportReportController extends Controller
 
         $subs = $this->getSubscribersWithFees($branchId, $academicYearId, $routeId, $status);
         $totalFee = (float) $subs->sum(fn ($s) => (float) ($s->agreed_fee ?? 0));
+        $design = ReportDesignService::getDesignConfig($branchId);
 
         return Pdf::view('pdf.transport.subscribers-fees-report', [
             'subscriptions' => $subs,
             'currencySymbol' => $this->resolveCurrencySymbol($branchId),
             'statusFilter' => $status,
             'totalFee' => $totalFee,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-subscribers-fees.pdf');
     }
 
@@ -504,11 +1414,17 @@ class TransportReportController extends Controller
             return $label !== '' ? $label : 'غير محدد الصف/الشعبة';
         });
 
+        $design = ReportDesignService::getDesignConfig($branchId);
+
         return Pdf::view('pdf.transport.subscribers-by-grade-report', [
             'grouped' => $grouped,
             'totalCount' => $subs->count(),
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-subscribers-by-grade.pdf');
     }
 
@@ -597,14 +1513,19 @@ class TransportReportController extends Controller
         ]);
 
         $totalFee = (float) $subs->sum(fn ($s) => (float) ($s->agreed_fee ?? 0));
+        $design = ReportDesignService::getDesignConfig($branchId);
 
         return Pdf::view('pdf.transport.subscribers-detailed-report', [
             'subscriptions' => $subs,
             'currencySymbol' => $this->resolveCurrencySymbol($branchId),
             'totalFee' => $totalFee,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
             ->landscape()
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-subscribers-detailed.pdf');
     }
 
@@ -635,8 +1556,16 @@ class TransportReportController extends Controller
                 ->values()
         );
 
-        return Pdf::view('pdf.transport.route-roster', ['route' => $route])
+        $design = ReportDesignService::getDesignConfig($branchId);
+
+        return Pdf::view('pdf.transport.route-roster', [
+            'route' => $route,
+            'design' => $design,
+            'branchId' => $branchId,
+        ])
             ->format('a4')
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name("transport-roster-{$route->id}.pdf");
     }
 
@@ -653,8 +1582,16 @@ class TransportReportController extends Controller
             ->orderBy('name')
             ->get();
 
-        return Pdf::view('pdf.transport.occupancy-report', ['routes' => $routes])
+        $design = ReportDesignService::getDesignConfig($branchId);
+
+        return Pdf::view('pdf.transport.occupancy-report', [
+            'routes' => $routes,
+            'design' => $design,
+            'branchId' => $branchId,
+        ])
             ->format('a4')
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-occupancy-report.pdf');
     }
 
@@ -678,8 +1615,16 @@ class TransportReportController extends Controller
                 ->values()
         );
 
-        return Pdf::view('pdf.transport.trip-attendance-report', ['trip' => $trip])
+        $design = ReportDesignService::getDesignConfig($trip->branch_id);
+
+        return Pdf::view('pdf.transport.trip-attendance-report', [
+            'trip' => $trip,
+            'design' => $design,
+            'branchId' => $trip->branch_id,
+        ])
             ->format('a4')
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name("transport-trip-{$trip->id}.pdf");
     }
 
@@ -689,11 +1634,17 @@ class TransportReportController extends Controller
         $alertFilter = $request->input('status');
         $vehicles = $this->getDocumentsVehicles($branchId, $alertFilter);
 
+        $design = ReportDesignService::getDesignConfig($branchId);
+
         return Pdf::view('pdf.transport.documents-expiry-report', [
             'vehicles' => $vehicles,
             'filterStatus' => $alertFilter,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.transport.partials.page-footer', ['design' => $design])
             ->name('transport-documents-expiry-report.pdf');
     }
 
@@ -711,6 +1662,8 @@ class TransportReportController extends Controller
             'division_id' => $request->integer('division_id'),
             'status' => StudentTransportSubscription::STATUS_ACTIVE,
         ]);
+
+        $design = ReportDesignService::getDesignConfig($branchId);
 
         if ($groupByGrade) {
             $sorted = $subscriptions->sortBy(function ($sub) {
@@ -737,8 +1690,11 @@ class TransportReportController extends Controller
                 'groupByGrade' => true,
                 'grouped' => $grouped,
                 'subscriptions' => $sorted,
+                'design' => $design,
+                'branchId' => $branchId,
             ])
                 ->format('a4')
+                ->margins(8, 8, 8, 8)
                 ->name('transport-boarding-cards-by-grade.pdf');
         }
 
@@ -746,8 +1702,11 @@ class TransportReportController extends Controller
             'groupByGrade' => false,
             'grouped' => collect(),
             'subscriptions' => $subscriptions,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
+            ->margins(8, 8, 8, 8)
             ->name('transport-boarding-cards.pdf');
     }
 
@@ -763,11 +1722,16 @@ class TransportReportController extends Controller
             $request->integer('vehicle_id')
         );
 
+        $design = ReportDesignService::getDesignConfig($branchId);
+
         return Pdf::view('pdf.transport.bus-placards', [
             'routes' => $routes,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
             ->landscape()
+            ->margins(8, 8, 8, 8)
             ->name('transport-bus-placards.pdf');
     }
 
@@ -784,10 +1748,15 @@ class TransportReportController extends Controller
             $request->integer('division_id')
         );
 
+        $design = ReportDesignService::getDesignConfig($branchId);
+
         return Pdf::view('pdf.transport.non-subscribers-cards', [
             'students' => $students,
+            'design' => $design,
+            'branchId' => $branchId,
         ])
             ->format('a4')
+            ->margins(8, 8, 8, 8)
             ->name('transport-non-subscribers-cards.pdf');
     }
 

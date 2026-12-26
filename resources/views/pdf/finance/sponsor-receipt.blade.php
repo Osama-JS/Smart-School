@@ -1,46 +1,81 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>سند قبض جهة مانحة - {{ $payment->receipt_number }}</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 12px; margin: 0; padding: 18px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#059669' }}; color: #fff; text-align: center; padding: 10px; border-radius: 6px; font-size: 16px; font-weight: bold; margin-bottom: 16px; }
-        table.box { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        table.box td { border: 1px solid #cbd5e1; padding: 9px; background: #f8fafc; }
-        .sigs { display: flex; justify-content: space-between; margin-top: 36px; text-align: center; font-size: 11px; }
-        .sigs div { width: 30%; border-top: 1px solid #94a3b8; padding-top: 6px; }
-        .footer { margin-top: 18px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
-    @php $sym = $setting->currency_symbol ?? 'ريال'; @endphp
-    <div class="title">سند قبض جهة مانحة — {{ $payment->receipt_number }} ({{ $design['branch_name'] ?? '' }})</div>
+@extends('pdf.finance.layouts.report')
 
-    <table class="box">
-        <tr>
-            <td><strong>استلمنا من الجهة:</strong> {{ $payment->sponsor?->name ?? '—' }}</td>
-            <td><strong>التاريخ:</strong> {{ $payment->payment_date?->format('Y-m-d') }}</td>
-        </tr>
-        <tr>
-            <td><strong>المبلغ وقدره:</strong> {{ number_format((float)$payment->amount, 2) }} {{ $sym }}</td>
-            <td><strong>طريقة الدفع:</strong> {{ $payment->payment_method }}</td>
-        </tr>
-        <tr>
-            <td><strong>البنك:</strong> {{ $payment->bank_name ?? '—' }}</td>
-            <td><strong>رقم المرجع:</strong> {{ $payment->reference_no ?? '—' }}</td>
-        </tr>
-        <tr>
-            <td colspan="2"><strong>البيان / الملاحظات:</strong> {{ $payment->notes ?? 'دفعة لتغطية كفالات ومنح دراسية' }}</td>
-        </tr>
-    </table>
+@section('title', 'سند قبض جهة مانحة - ' . $payment->receipt_number)
 
-    <div class="sigs">
-        <div>المحصّل ({{ $payment->receivedBy?->name ?? '—' }})</div>
-        <div>مندوب الجهة المانحة</div>
-        <div>اعتماد الإدارة المالية</div>
+@section('content')
+    @php
+        $sym = $setting->currency_symbol ?? 'ريال';
+        $subunit = $setting->currency_subunit ?? 'فلس';
+        $isVoided = strtolower((string) $payment->status) === 'voided' || strtolower((string) $payment->status) === 'cancelled';
+        $amountWords = \App\Support\ArabicMoneyWords::toWords((float) $payment->amount, $sym, $subunit);
+    @endphp
+
+    @if($isVoided)
+        <div class="fin-watermark-void">سند ملغى</div>
+    @endif
+
+    <div class="fin-voucher-frame">
+        @include('pdf.finance.partials.header', [
+            'design' => $design,
+            'title' => 'سند قبض جهة مانحة / كفيل',
+            'subtitle' => 'إيصال استلام دفعة مالية لتغطية الكفالات والمنح الدراسية',
+            'docNumber' => $payment->receipt_number,
+            'statusLabel' => \App\Support\FinancePdfPresenter::paymentStatusLabel($payment->status),
+            'statusBadge' => \App\Support\FinancePdfPresenter::paymentStatusBadge($payment->status),
+            'compact' => true,
+        ])
+
+        @if($isVoided)
+            <div class="fin-callout-danger">
+                <strong>سند ملغى:</strong> {{ $payment->void_reason ?: 'تم إلغاء هذا السند ولا يُعتد به مالياً.' }}
+            </div>
+        @endif
+
+        <table class="fin-amount-box">
+            <tr>
+                <td style="vertical-align: middle;">
+                    <div class="fin-amount-words-lbl">المبلغ وقدره كتابةً:</div>
+                    <div class="fin-amount-words">{{ $amountWords }}</div>
+                </td>
+                <td class="text-left" style="width: 200px; vertical-align: middle;">
+                    <div class="fin-amount-words-lbl" style="text-align: left;">المبلغ بالأرقام</div>
+                    <div class="fin-amount-value num">{{ \App\Support\FinancePdfPresenter::money($payment->amount, $sym) }}</div>
+                </td>
+            </tr>
+        </table>
+
+        <table class="fin-meta-table">
+            <tr>
+                <td class="fin-meta-lbl">استلمنا من الجهة</td>
+                <td class="fin-meta-val bold">{{ $payment->sponsor?->name ?? '—' }}</td>
+                <td class="fin-meta-lbl">التاريخ</td>
+                <td class="fin-meta-val num text-right">{{ $payment->payment_date?->format('Y-m-d') ?? '—' }}</td>
+            </tr>
+            <tr>
+                <td class="fin-meta-lbl">طريقة الدفع</td>
+                <td class="fin-meta-val bold">{{ \App\Support\FinancePdfPresenter::paymentMethodLabel($payment->payment_method) }}</td>
+                <td class="fin-meta-lbl">البنك</td>
+                <td class="fin-meta-val">{{ $payment->bank_name ?? '—' }}</td>
+            </tr>
+            <tr>
+                <td class="fin-meta-lbl">رقم المرجع</td>
+                <td class="fin-meta-val num text-right">{{ $payment->reference_no ?? '—' }}</td>
+                <td class="fin-meta-lbl">المحصّل</td>
+                <td class="fin-meta-val">{{ $payment->receivedBy?->name ?? '—' }}</td>
+            </tr>
+            <tr>
+                <td class="fin-meta-lbl">البيان / الملاحظات</td>
+                <td class="fin-meta-val" colspan="3">{{ $payment->notes ?? 'دفعة لتغطية كفالات ومنح دراسية' }}</td>
+            </tr>
+        </table>
+
+        @include('pdf.finance.partials.footer', [
+            'design' => $design,
+            'signatures' => [
+                ['title' => 'المحصّل / المستلم', 'name' => $payment->receivedBy?->name ?? ''],
+                ['title' => 'مندوب الجهة المانحة', 'name' => ''],
+                ['title' => 'اعتماد الإدارة المالية والختم', 'name' => '', 'is_stamp_box' => true],
+            ],
+        ])
     </div>
-
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — الحالة: {{ $payment->status === 'voided' ? 'ملغى' : 'مرحّل ومعتمد' }}</div>
-</body>
-</html>
+@endsection

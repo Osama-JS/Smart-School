@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 import {
     AlertCircle,
     AlertTriangle,
@@ -390,18 +391,16 @@ export default function FinanceApprovalsIndex({
                                 </FinanceSelect>
                             </div>
                         )}
-                        <a
-                            href={route('finance.approvals.export.csv', {
+                        <FinanceExcelButton
+                            reportKey="approvals"
+                            csvUrl={route('finance.approvals.export.csv', {
                                 branch_id: filters.branch_id,
                                 type: tab,
                                 from_date: filters.from_date || undefined,
                                 to_date: filters.to_date || undefined,
                             })}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold transition-colors duration-150"
-                        >
-                            <Download size={14} />
-                            تصدير CSV
-                        </a>
+                            branchId={filters.branch_id}
+                        />
                     </div>
                 </div>
 

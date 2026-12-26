@@ -1,28 +1,27 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>كشف المشتركين بالباصات تفصيلي</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 8.5px; margin: 0; padding: 10px; }
-        .title { background: #1e3a0e; color: #fff; text-align: center; padding: 7px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-bottom: 8px; }
-        .meta { width: 100%; border-collapse: collapse; margin-top: 10px; background: #f1f5f9; }
-        .meta td { border: 1px solid #cbd5e1; padding: 4px 6px; font-size: 8.5px; }
-        table.data { width: 100%; border-collapse: collapse; }
-        table.data th { background: #f8fafc; border: 1px solid #cbd5e1; padding: 4px 3px; text-align: right; font-size: 7.5px; }
-        table.data td { border: 1px solid #e2e8f0; padding: 3px; font-size: 7.5px; vertical-align: top; }
-        .subtotal td { background: #f8fafc; font-weight: bold; border-top: 1.5px solid #94a3b8; font-size: 8px; }
-        .muted { color: #64748b; }
-        .footer { margin-top: 12px; text-align: center; font-size: 9px; color: #1e293b; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px; border-radius: 4px; }
-    </style>
-</head>
-<body>
+@extends('pdf.transport.layouts.report')
+
+@section('title', 'كشف المشتركين بالباصات (تفصيلي)')
+
+@section('content')
     @php
-        $dirLabels = ['round_trip' => 'ذهاب وعودة', 'pickup_only' => 'ذهاب فقط', 'dropoff_only' => 'عودة فقط'];
-        $statusLabels = ['active' => 'نشط', 'suspended' => 'معلق', 'cancelled' => 'ملغي'];
+        use App\Support\TransportPdfPresenter as T;
         $grouped = $subscriptions->groupBy('route_id');
     @endphp
-    <div class="title">كشف المشتركين بالباصات (تفصيلي)</div>
+
+    @include('pdf.transport.partials.header', [
+        'design' => $design ?? null,
+        'compact' => true,
+        'title' => 'كشف المشتركين بالباصات (تفصيلي)',
+        'subtitle' => 'البيانات الكاملة للمسارات والمركبات والطاقم والطلبة وأولياء الأمور والرسوم',
+    ])
+
+    @include('pdf.transport.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'إجمالي المسارات', 'value' => $grouped->count(), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'إجمالي المشتركين', 'value' => $subscriptions->count(), 'tone' => 'brand', 'is_num' => true],
+            ['label' => 'إجمالي الرسوم المتفق عليها', 'value' => T::money($totalFee ?? 0, $currencySymbol ?? 'ريال'), 'tone' => 'emerald', 'is_num' => true],
+        ],
+    ])
 
     @forelse($grouped as $routeId => $items)
         @php
@@ -30,34 +29,52 @@
             $route = $first->route;
             $veh = $route?->vehicle;
             $subTotal = (float) $items->sum(fn ($s) => (float) ($s->agreed_fee ?? 0));
+            $drvPhone = $route?->driver?->emergency_phone ?: ($route?->driver?->employee?->user?->phone ?? '');
+            $attPhone = $route?->attendant?->emergency_phone ?: ($route?->attendant?->employee?->user?->phone ?? '');
         @endphp
-        <table class="meta">
-            <tr>
-                <td><strong>المسار:</strong> {{ $route?->name ?? 'مسار #' . $routeId }}</td>
-                <td><strong>المنطقة:</strong> {{ $route?->zone?->name ?? '—' }}</td>
-                <td><strong>الحافلة:</strong> {{ $veh?->bus_number ?? '—' }}@if($veh?->school_bus_number) (مدرسي: {{ $veh->school_bus_number }})@endif — {{ $veh?->plate_number ?? '—' }}</td>
-                <td><strong>الإشغال / السعة:</strong> {{ $items->count() }} / {{ $veh?->capacity ?? '—' }}</td>
-            </tr>
-            <tr>
-                <td colspan="2"><strong>السائق:</strong> {{ $route?->driver?->employee?->user?->name ?? '—' }} @if($route?->driver?->emergency_phone || $route?->driver?->employee?->user?->phone) (<span dir="ltr">{{ $route->driver->emergency_phone ?: $route->driver->employee->user->phone }}</span>) @endif</td>
-                <td colspan="2"><strong>مشرف الحافلة:</strong> {{ $route?->attendant?->employee?->user?->name ?? '—' }} @if($route?->attendant?->emergency_phone || $route?->attendant?->employee?->user?->phone) (<span dir="ltr">{{ $route->attendant->emergency_phone ?: $route->attendant->employee->user->phone }}</span>) @endif</td>
-            </tr>
+        <table class="trp-meta-table" style="margin-top: 8px; margin-bottom: 0;">
+            <tbody>
+                <tr>
+                    <td class="trp-meta-lbl" style="width: 9%;">المسار</td>
+                    <td class="trp-meta-val bold" style="width: 21%;">{{ $route?->name ?? 'مسار #' . $routeId }}</td>
+                    <td class="trp-meta-lbl" style="width: 9%;">المنطقة</td>
+                    <td class="trp-meta-val" style="width: 15%;">{{ $route?->zone?->name ?? '—' }}</td>
+                    <td class="trp-meta-lbl" style="width: 9%;">الحافلة</td>
+                    <td class="trp-meta-val" style="width: 21%;">
+                        {{ $veh?->bus_number ?? '—' }}@if($veh?->school_bus_number) ({{ $veh->school_bus_number }})@endif — {{ $veh?->plate_number ?? '—' }}
+                    </td>
+                    <td class="trp-meta-lbl" style="width: 9%;">الإشغال</td>
+                    <td class="trp-meta-val num bold text-center" style="width: 7%;">{{ $items->count() }} / {{ $veh?->capacity ?? '—' }}</td>
+                </tr>
+                <tr>
+                    <td class="trp-meta-lbl">السائق</td>
+                    <td class="trp-meta-val" colspan="3">
+                        {{ $route?->driver?->employee?->user?->name ?? '—' }}
+                        @if($drvPhone) <span class="muted num">— {{ $drvPhone }}</span> @endif
+                    </td>
+                    <td class="trp-meta-lbl">المشرف</td>
+                    <td class="trp-meta-val" colspan="3">
+                        {{ $route?->attendant?->employee?->user?->name ?? '—' }}
+                        @if($attPhone) <span class="muted num">— {{ $attPhone }}</span> @endif
+                    </td>
+                </tr>
+            </tbody>
         </table>
-        <table class="data">
+        <table class="trp-table compact">
             <thead>
                 <tr>
-                    <th>#</th>
-                    <th>الطالب / الهاتف</th>
-                    <th>ولي الأمر / الهاتف</th>
-                    <th>المرحلة / الصف / الشعبة</th>
-                    <th>الاتجاه</th>
-                    <th>محطة الصعود (الوقت)</th>
-                    <th>محطة النزول (الوقت)</th>
-                    <th>المقعد</th>
-                    <th>الرسوم ({{ $currencySymbol }})</th>
-                    <th>البدء / الانتهاء</th>
-                    <th>الحالة</th>
-                    <th>ملاحظات</th>
+                    <th style="width: 3%;" class="text-center">#</th>
+                    <th style="width: 13%;">الطالب / الهاتف</th>
+                    <th style="width: 12%;">ولي الأمر / الهاتف</th>
+                    <th style="width: 12%;">المرحلة / الصف / الشعبة</th>
+                    <th style="width: 7%;" class="text-center">الاتجاه</th>
+                    <th style="width: 10%;">الصعود (الوقت)</th>
+                    <th style="width: 10%;">النزول (الوقت)</th>
+                    <th style="width: 4%;" class="text-center">المقعد</th>
+                    <th style="width: 7%;" class="text-left">الرسوم</th>
+                    <th style="width: 8%;" class="text-center">البدء / الانتهاء</th>
+                    <th style="width: 5%;" class="text-center">الحالة</th>
+                    <th style="width: 9%;">ملاحظات</th>
                 </tr>
             </thead>
             <tbody>
@@ -70,50 +87,44 @@
                         $dropoffTime = $sub->dropoffStop?->evening_time ? substr($sub->dropoffStop->evening_time, 0, 5) : null;
                     @endphp
                     <tr>
-                        <td>{{ $i + 1 }}</td>
+                        <td class="text-center num">{{ $i + 1 }}</td>
                         <td>
-                            <strong>{{ $sub->student?->user?->name ?? '#' . $sub->student_id }}</strong>
-                            @if($sub->student?->user?->phone)<br><span class="muted" dir="ltr">{{ $sub->student->user->phone }}</span>@endif
+                            <span class="bold">{{ $sub->student?->user?->name ?? '#' . $sub->student_id }}</span>
+                            @if($sub->student?->user?->phone)<div class="muted num">{{ $sub->student->user->phone }}</div>@endif
                         </td>
                         <td>
                             {{ $parent?->name ?? '—' }}
-                            @if($parent?->phone)<br><span class="muted" dir="ltr">{{ $parent->phone }}</span>@endif
+                            @if($parent?->phone)<div class="muted num">{{ $parent->phone }}</div>@endif
                         </td>
                         <td>{{ $gradeLabel }}</td>
-                        <td>{{ $dirLabels[$sub->direction] ?? $sub->direction }}</td>
+                        <td class="text-center"><span class="trp-badge {{ T::directionBadge($sub->direction) }}">{{ T::directionLabel($sub->direction) }}</span></td>
                         <td>
                             {{ $sub->pickupStop?->name ?? '—' }}
-                            @if($pickupTime)<br><span class="muted">{{ $pickupTime }}</span>@endif
+                            @if($pickupTime)<div class="muted num">{{ $pickupTime }}</div>@endif
                         </td>
                         <td>
                             {{ $sub->dropoffStop?->name ?? '—' }}
-                            @if($dropoffTime)<br><span class="muted">{{ $dropoffTime }}</span>@endif
+                            @if($dropoffTime)<div class="muted num">{{ $dropoffTime }}</div>@endif
                         </td>
-                        <td>{{ $sub->seat_number ?? '—' }}</td>
-                        <td>{{ number_format((float) ($sub->agreed_fee ?? 0), 2) }}</td>
-                        <td>
+                        <td class="text-center num bold">{{ $sub->seat_number ?? '—' }}</td>
+                        <td class="text-left num bold">{{ number_format((float) ($sub->agreed_fee ?? 0), 2) }}</td>
+                        <td class="text-center num">
                             {{ optional($sub->start_date)->format('Y-m-d') ?? '—' }}
-                            @if($sub->end_date)<br><span class="muted">{{ $sub->end_date->format('Y-m-d') }}</span>@endif
+                            @if($sub->end_date)<div class="muted num">{{ $sub->end_date->format('Y-m-d') }}</div>@endif
                         </td>
-                        <td>{{ $statusLabels[$sub->status] ?? $sub->status }}</td>
+                        <td class="text-center"><span class="trp-badge {{ T::subscriptionStatusBadge($sub->status) }}">{{ T::subscriptionStatusLabel($sub->status) }}</span></td>
                         <td>{{ $sub->notes ?? '' }}</td>
                     </tr>
                 @endforeach
-                <tr class="subtotal">
-                    <td colspan="8" style="text-align:left;">إجمالي المسار ({{ $items->count() }} طالب):</td>
-                    <td colspan="4">{{ number_format($subTotal, 2) }} {{ $currencySymbol }}</td>
+                <tr class="subtotal-row">
+                    <td colspan="8" class="text-left">إجمالي المسار ({{ $items->count() }} طالب):</td>
+                    <td colspan="4" class="text-left num">{{ number_format($subTotal, 2) }} {{ $currencySymbol }}</td>
                 </tr>
             </tbody>
         </table>
     @empty
-        <table class="data"><tr><td style="text-align:center; padding:16px;">لا يوجد مشتركون مطابقون للتصفية</td></tr></table>
+        <table class="trp-table"><tr><td class="empty-row">لا يوجد مشتركون مطابقون للتصفية</td></tr></table>
     @endforelse
 
-    <div class="footer">
-        إجمالي المسارات: <strong>{{ $grouped->count() }}</strong> |
-        إجمالي المشتركين: <strong>{{ $subscriptions->count() }}</strong> |
-        إجمالي الرسوم: <strong>{{ number_format((float) $totalFee, 2) }} {{ $currencySymbol }}</strong> |
-        تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}
-    </div>
-</body>
-</html>
+    @include('pdf.transport.partials.footer', ['design' => $design ?? null])
+@endsection

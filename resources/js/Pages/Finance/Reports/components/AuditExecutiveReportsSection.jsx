@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import FinanceSelect from '@/Components/Finance/FinanceSelect';
 import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -87,15 +88,13 @@ const KpiCard = ({ label, value, sub, tone = 'default' }) => {
     );
 };
 
-const ExportButtons = ({ csvUrl, pdfUrl }) => (
+const ExportButtons = ({ reportKey, csvUrl, pdfUrl, branchId }) => (
     <div className="flex items-center gap-2">
-        <a
-            href={csvUrl}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-        >
-            <FileSpreadsheet size={14} className="text-emerald-600" />
-            <span>CSV</span>
-        </a>
+        <FinanceExcelButton
+            reportKey={reportKey}
+            csvUrl={csvUrl}
+            branchId={branchId}
+        />
         <a
             href={pdfUrl}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-bold bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 border border-slate-900 dark:border-slate-100 hover:bg-slate-800 dark:hover:bg-white transition-colors"
@@ -211,8 +210,10 @@ export default function AuditExecutiveReportsSection({
                         </div>
                     </div>
                     <ExportButtons
+                        reportKey="branches-comparison"
                         csvUrl={route('finance.reports.branches-comparison.csv', q)}
                         pdfUrl={route('finance.reports.branches-comparison.pdf', q)}
+                        branchId={filters.branch_id}
                     />
                 </div>
 
@@ -331,8 +332,10 @@ export default function AuditExecutiveReportsSection({
                             <span>فلاتر السندات الملغاة والمستردات</span>
                         </div>
                         <ExportButtons
+                            reportKey="voided-refunds"
                             csvUrl={route('finance.reports.voided-refunds.csv', q)}
                             pdfUrl={route('finance.reports.voided-refunds.pdf', q)}
+                            branchId={filters.branch_id}
                         />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
@@ -514,8 +517,10 @@ export default function AuditExecutiveReportsSection({
                             <span>فلاتر سندات التحويل</span>
                         </div>
                         <ExportButtons
+                            reportKey="transfers"
                             csvUrl={route('finance.reports.transfers.csv', q)}
                             pdfUrl={route('finance.reports.transfers.pdf', q)}
+                            branchId={filters.branch_id}
                         />
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
@@ -691,8 +696,10 @@ export default function AuditExecutiveReportsSection({
                         <span>فلاتر الحجب المالي والاستثناءات</span>
                     </div>
                     <ExportButtons
+                        reportKey="financial-holds"
                         csvUrl={route('finance.reports.financial-holds.csv', hq)}
                         pdfUrl={route('finance.reports.financial-holds.pdf', hq)}
+                        branchId={filters.branch_id}
                     />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">

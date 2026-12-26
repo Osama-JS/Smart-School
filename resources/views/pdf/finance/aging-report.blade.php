@@ -1,63 +1,81 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>تقرير أعمار الديون والمتأخرات</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 11px; margin: 0; padding: 14px; }
-        .title { background: #dc2626; color: #fff; text-align: center; padding: 8px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 12px; }
-        .summary { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        .summary td { border: 1px solid #cbd5e1; padding: 7px; text-align: center; background: #fef2f2; }
-        table.data { width: 100%; border-collapse: collapse; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px; text-align: right; }
-        table.data td { border: 1px solid #e2e8f0; padding: 5px 6px; }
-        .footer { margin-top: 18px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
-    <div class="title">تقرير أعمار الديون والمتأخرات — {{ $design['branch_name'] ?? '' }}</div>
+@extends('pdf.finance.layouts.report')
 
-    <table class="summary">
-        <tr>
-            <td>0 - 30 يوم<br><strong>{{ number_format((float)$report['totals']['bucket_0_30'], 2) }}</strong></td>
-            <td>31 - 60 يوم<br><strong>{{ number_format((float)$report['totals']['bucket_31_60'], 2) }}</strong></td>
-            <td>61 - 90 يوم<br><strong>{{ number_format((float)$report['totals']['bucket_61_90'], 2) }}</strong></td>
-            <td>+90 يوم<br><strong>{{ number_format((float)$report['totals']['bucket_over_90'], 2) }}</strong></td>
-            <td>الإجمالي ({{ $setting->currency_symbol }})<br><strong>{{ number_format((float)$report['totals']['total_overdue'], 2) }}</strong></td>
-        </tr>
-    </table>
+@section('title', 'تقرير أعمار الديون والمتأخرات')
 
-    <table class="data">
+@section('content')
+    @php
+        $sym = $setting->currency_symbol ?? 'ريال';
+        $t = $report['totals'];
+        $studentsCount = is_countable($report['students']) ? count($report['students']) : 0;
+    @endphp
+
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'تقرير أعمار الديون والمتأخرات',
+        'subtitle' => 'توزيع المتأخرات المالية المستحقة حسب فئات التأخير الزمني',
+        'filtersSummary' => ["عدد الطلاب: {$studentsCount}", "العملة: {$sym}"],
+        'brandColor' => '#cc2b2b',
+        'compact' => true,
+    ])
+
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => '0 - 30 يوم', 'value' => \App\Support\FinancePdfPresenter::money($t['bucket_0_30'], $sym), 'tone' => 'slate', 'is_num' => true],
+            ['label' => '31 - 60 يوم', 'value' => \App\Support\FinancePdfPresenter::money($t['bucket_31_60'], $sym), 'tone' => 'amber', 'is_num' => true],
+            ['label' => '61 - 90 يوم', 'value' => \App\Support\FinancePdfPresenter::money($t['bucket_61_90'], $sym), 'tone' => 'rose', 'is_num' => true],
+            ['label' => 'أكثر من 90 يوم', 'value' => \App\Support\FinancePdfPresenter::money($t['bucket_over_90'], $sym), 'tone' => 'rose', 'is_num' => true],
+            ['label' => 'إجمالي المتأخرات', 'value' => \App\Support\FinancePdfPresenter::money($t['total_overdue'], $sym), 'tone' => 'rose', 'is_num' => true],
+        ],
+    ])
+
+    <table class="fin-table">
         <thead>
             <tr>
+                <th class="text-center" style="width: 32px;">#</th>
                 <th>الطالب</th>
-                <th>الصف</th>
-                <th>0-30 يوم</th>
-                <th>31-60 يوم</th>
-                <th>61-90 يوم</th>
-                <th>+90 يوم</th>
-                <th>إجمالي المتأخرات</th>
-                <th>أقصى تأخير (يوم)</th>
+                <th style="width: 120px;">الصف</th>
+                <th class="text-left" style="width: 88px;">0-30 يوم</th>
+                <th class="text-left" style="width: 88px;">31-60 يوم</th>
+                <th class="text-left" style="width: 88px;">61-90 يوم</th>
+                <th class="text-left" style="width: 88px;">+90 يوم</th>
+                <th class="text-left" style="width: 100px;">إجمالي المتأخرات</th>
+                <th class="text-center" style="width: 80px;">أقصى تأخير</th>
             </tr>
         </thead>
         <tbody>
-            @forelse($report['students'] as $row)
+            @forelse($report['students'] as $idx => $row)
+                @php $maxDays = (int) $row['max_days_overdue']; @endphp
                 <tr>
-                    <td>{{ $row['student_name'] }}</td>
+                    <td class="text-center num">{{ $idx + 1 }}</td>
+                    <td class="bold">{{ $row['student_name'] }}</td>
                     <td>{{ $row['grade_name'] }}</td>
-                    <td>{{ number_format((float)$row['bucket_0_30'], 2) }}</td>
-                    <td>{{ number_format((float)$row['bucket_31_60'], 2) }}</td>
-                    <td>{{ number_format((float)$row['bucket_61_90'], 2) }}</td>
-                    <td>{{ number_format((float)$row['bucket_over_90'], 2) }}</td>
-                    <td><strong>{{ number_format((float)$row['total_overdue'], 2) }}</strong></td>
-                    <td>{{ $row['max_days_overdue'] }}</td>
+                    <td class="num text-left {{ (float) $row['bucket_0_30'] > 0 ? '' : 'num-muted' }}">{{ number_format((float) $row['bucket_0_30'], 2) }}</td>
+                    <td class="num text-left {{ (float) $row['bucket_31_60'] > 0 ? 'bold' : 'num-muted' }}" style="{{ (float) $row['bucket_31_60'] > 0 ? 'color: #b45309;' : '' }}">{{ number_format((float) $row['bucket_31_60'], 2) }}</td>
+                    <td class="num text-left {{ (float) $row['bucket_61_90'] > 0 ? 'num-neg bold' : 'num-muted' }}">{{ number_format((float) $row['bucket_61_90'], 2) }}</td>
+                    <td class="num text-left {{ (float) $row['bucket_over_90'] > 0 ? 'num-neg bold' : 'num-muted' }}">{{ number_format((float) $row['bucket_over_90'], 2) }}</td>
+                    <td class="num text-left num-neg bold">{{ number_format((float) $row['total_overdue'], 2) }}</td>
+                    <td class="text-center">
+                        <span class="fin-badge {{ $maxDays > 60 ? 'badge-danger' : ($maxDays > 30 ? 'badge-warning' : 'badge-neutral') }}">
+                            {{ $maxDays }} يوم
+                        </span>
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="8" style="text-align:center;">لا توجد متأخرات مالية حالياً</td></tr>
+                <tr><td colspan="9" class="empty-row">لا توجد متأخرات مالية حالياً</td></tr>
             @endforelse
         </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="3">الإجمالي العام ({{ $sym }})</td>
+                <td class="num text-left">{{ number_format((float) $t['bucket_0_30'], 2) }}</td>
+                <td class="num text-left">{{ number_format((float) $t['bucket_31_60'], 2) }}</td>
+                <td class="num text-left">{{ number_format((float) $t['bucket_61_90'], 2) }}</td>
+                <td class="num text-left">{{ number_format((float) $t['bucket_over_90'], 2) }}</td>
+                <td class="num text-left">{{ number_format((float) $t['total_overdue'], 2) }}</td>
+                <td class="text-center">—</td>
+            </tr>
+        </tfoot>
     </table>
 
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+    @include('pdf.finance.partials.footer', ['design' => $design])
+@endsection

@@ -320,7 +320,8 @@ class FinanceFeeAdjustmentController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('fee_adjustment_' . $batch->batch_number . '.pdf');
     }
 }

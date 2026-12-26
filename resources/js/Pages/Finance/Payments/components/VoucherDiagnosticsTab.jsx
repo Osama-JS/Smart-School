@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import FinanceSelect from '@/Components/Finance/FinanceSelect';
 import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 
 const METHOD_LABELS = {
     cash: 'نقدي',
@@ -136,8 +137,15 @@ export default function VoucherDiagnosticsTab({
                     >
                         <Printer size={13} /> PDF
                     </a>
-                    <a
-                        href={route(
+                    <FinanceExcelButton
+                        reportKey={
+                            section === 'errors'
+                                ? 'voucher-errors'
+                                : section === 'duplicates'
+                                    ? 'voucher-duplicates'
+                                    : 'voucher-different-items'
+                        }
+                        csvUrl={route(
                             section === 'errors'
                                 ? 'finance.voucher-diagnostics.errors.csv'
                                 : section === 'duplicates'
@@ -145,10 +153,8 @@ export default function VoucherDiagnosticsTab({
                                     : 'finance.voucher-diagnostics.different-items.csv',
                             buildExportQuery()
                         )}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-bold"
-                    >
-                        <Download size={13} /> CSV
-                    </a>
+                        branchId={branchId}
+                    />
                 </div>
             </div>
 

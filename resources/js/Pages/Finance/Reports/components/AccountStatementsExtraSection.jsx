@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Link } from '@inertiajs/react';
 import { Download, Eye, Printer, Search, ShieldAlert } from 'lucide-react';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -88,12 +89,11 @@ export default function AccountStatementsExtraSection({
                             <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input placeholder="بحث بالاسم أو ولي الأمر..." value={search} onChange={(e) => setSearch(e.target.value)} className={inputCls} />
                         </div>
-                        <a
-                            href={`${route('finance.reports.batch-statements.csv')}${qs ? `?${qs}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold"
-                        >
-                            <Download size={13} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="batch-statements"
+                            csvUrl={`${route('finance.reports.batch-statements.csv')}${qs ? `?${qs}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route('finance.reports.batch-statements.pdf')}${qs ? `?${qs}` : ''}`}
                             target="_blank"
@@ -212,12 +212,11 @@ export default function AccountStatementsExtraSection({
                             <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input placeholder="بحث بالاسم أو البيان..." value={search} onChange={(e) => setSearch(e.target.value)} className={inputCls} />
                         </div>
-                        <a
-                            href={`${route('finance.reports.credit-balances.csv')}${qs ? `?${qs}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold"
-                        >
-                            <Download size={13} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="credit-balances"
+                            csvUrl={`${route('finance.reports.credit-balances.csv')}${qs ? `?${qs}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route('finance.reports.credit-balances.pdf')}${qs ? `?${qs}` : ''}`}
                             target="_blank"
@@ -313,12 +312,11 @@ export default function AccountStatementsExtraSection({
                             <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input placeholder="بحث برقم السند أو الطالب..." value={search} onChange={(e) => setSearch(e.target.value)} className={inputCls} />
                         </div>
-                        <a
-                            href={`${route('finance.reports.collector-statement.csv')}${qs ? `?${qs}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold"
-                        >
-                            <Download size={13} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="collector-statement"
+                            csvUrl={`${route('finance.reports.collector-statement.csv')}${qs ? `?${qs}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route('finance.reports.collector-statement.pdf')}${qs ? `?${qs}` : ''}`}
                             target="_blank"
@@ -465,12 +463,11 @@ export default function AccountStatementsExtraSection({
                             <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                             <input placeholder="بحث بالمرجع أو السند أو الطالب..." value={search} onChange={(e) => setSearch(e.target.value)} className={inputCls} />
                         </div>
-                        <a
-                            href={`${route('finance.reports.bank-statement.csv')}${qs ? `?${qs}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold"
-                        >
-                            <Download size={13} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="bank-statement"
+                            csvUrl={`${route('finance.reports.bank-statement.csv')}${qs ? `?${qs}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route('finance.reports.bank-statement.pdf')}${qs ? `?${qs}` : ''}`}
                             target="_blank"

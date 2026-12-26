@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import AdminLayout from '@/Layouts/AdminLayout';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 import {
     AlertCircle,
     AlertTriangle,
@@ -1043,12 +1044,13 @@ export default function FinanceFeeAdjustmentsIndex({
                                                             >
                                                                 <Eye size={13} /> تفاصيل
                                                             </button>
-                                                            <a
-                                                                href={route('finance.fee-adjustments.csv', b.id)}
-                                                                className="inline-flex items-center gap-1 text-slate-600 dark:text-slate-300 hover:underline"
-                                                            >
-                                                                <Download size={13} /> CSV
-                                                            </a>
+                                                            <FinanceExcelButton
+                                                                reportKey="fee-adjustments"
+                                                                csvUrl={route('finance.fee-adjustments.csv', b.id)}
+                                                                branchId={filters?.branch_id}
+                                                                size="xs"
+                                                                label="Excel"
+                                                            />
                                                             <a
                                                                 href={route('finance.fee-adjustments.pdf', b.id)}
                                                                 target="_blank"
@@ -1276,12 +1278,12 @@ export default function FinanceFeeAdjustmentsIndex({
 
                         <div className="flex items-center justify-between gap-2 px-5 py-3 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-200 dark:border-slate-800">
                             <div className="flex items-center gap-2">
-                                <a
-                                    href={route('finance.fee-adjustments.csv', detailsTarget.id)}
-                                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                                >
-                                    <Download size={13} /> تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="fee-adjustments"
+                                    csvUrl={route('finance.fee-adjustments.csv', detailsTarget.id)}
+                                    branchId={filters?.branch_id}
+                                    size="xs"
+                                />
                                 <a
                                     href={route('finance.fee-adjustments.pdf', detailsTarget.id)}
                                     target="_blank"

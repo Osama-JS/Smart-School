@@ -1,21 +1,8 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>تقرير الحجب المالي والاستثناءات</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 10px; margin: 0; padding: 14px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#0f766e' }}; color: #fff; text-align: center; padding: 8px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 10px; }
-        .meta, .kpis { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 9.5px; }
-        .meta td, .kpis td { border: 1px solid #cbd5e1; padding: 6px 8px; background: #f8fafc; text-align: center; }
-        table.data { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px; text-align: right; font-size: 9px; }
-        table.data td { border: 1px solid #e2e8f0; padding: 4.5px 5px; font-size: 9px; }
-        .num { text-align: left; direction: ltr; white-space: nowrap; }
-        .footer { margin-top: 14px; text-align: center; font-size: 9px; color: #64748b; }
-    </style>
-</head>
-<body>
+@extends('pdf.finance.layouts.report')
+
+@section('title', 'تقرير الحجب المالي والاستثناءات')
+
+@section('content')
     @php
         $sym = $setting->currency_symbol ?? 'ريال';
         $s = $report['summary'] ?? [];
@@ -24,56 +11,69 @@
             'active_override' => 'استثناء ساري',
             'expired_override' => 'استثناء منتهي',
         ];
+        $statusBadges = [
+            'blocked' => 'badge-danger',
+            'active_override' => 'badge-success',
+            'expired_override' => 'badge-warning',
+        ];
     @endphp
-    <div class="title">تقرير الحجب المالي والاستثناءات — {{ $design['branch_name'] ?? '' }}</div>
-    <table class="meta">
-        <tr>
-            <td><strong>العام الدراسي:</strong> {{ $academicYear?->name ?? 'جميع الأعوام' }}</td>
-            <td><strong>إجمالي السجلات:</strong> {{ $s['total_count'] ?? 0 }}</td>
-            <td><strong>تاريخ الإصدار:</strong> {{ now()->format('Y-m-d H:i') }}</td>
-        </tr>
-    </table>
-    <table class="kpis">
-        <tr>
-            <td>محجوبون حالياً<br><strong>{{ $s['blocked_count'] ?? 0 }}</strong></td>
-            <td>استثناءات سارية<br><strong>{{ $s['active_override_count'] ?? 0 }}</strong></td>
-            <td>استثناءات منتهية<br><strong>{{ $s['expired_override_count'] ?? 0 }}</strong></td>
-            <td>إجمالي المتأخر<br><strong>{{ number_format((float)($s['total_overdue_amount'] ?? 0), 2) }} {{ $sym }}</strong></td>
-            <td>إجمالي المتبقي<br><strong>{{ number_format((float)($s['total_remaining_balance'] ?? 0), 2) }} {{ $sym }}</strong></td>
-        </tr>
-    </table>
-    <table class="data">
+
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'تقرير الحجب المالي والاستثناءات',
+        'subtitle' => 'حصر الطلاب المحجوبين مالياً وأصحاب الاستثناءات السارية والمنتهية',
+        'academicYearLabel' => $academicYear?->name ?? 'جميع الأعوام',
+        'filtersSummary' => ['إجمالي السجلات: ' . ($s['total_count'] ?? 0), "العملة: {$sym}"],
+        'brandColor' => '#cc2b2b',
+        'compact' => true,
+    ])
+
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'محجوبون حالياً', 'value' => number_format((int) ($s['blocked_count'] ?? 0)), 'tone' => 'rose', 'is_num' => true],
+            ['label' => 'استثناءات سارية', 'value' => number_format((int) ($s['active_override_count'] ?? 0)), 'tone' => 'emerald', 'is_num' => true],
+            ['label' => 'استثناءات منتهية', 'value' => number_format((int) ($s['expired_override_count'] ?? 0)), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'إجمالي المتأخر', 'value' => \App\Support\FinancePdfPresenter::money($s['total_overdue_amount'] ?? 0, $sym), 'tone' => 'rose', 'is_num' => true],
+            ['label' => 'إجمالي المتبقي', 'value' => \App\Support\FinancePdfPresenter::money($s['total_remaining_balance'] ?? 0, $sym), 'tone' => 'brand', 'is_num' => true],
+        ],
+    ])
+
+    <table class="fin-table">
         <thead>
             <tr>
                 <th>الطالب</th>
                 <th>الصف / الشعبة</th>
                 <th>ولي الأمر / الجوال</th>
-                <th>الحالة</th>
-                <th>المتأخر</th>
-                <th>المتبقي الكلي</th>
+                <th class="text-center">الحالة</th>
+                <th class="text-left">المتأخر</th>
+                <th class="text-left">المتبقي الكلي</th>
                 <th>مانح الاستثناء</th>
-                <th>انتهاء الاستثناء</th>
+                <th class="text-center">انتهاء الاستثناء</th>
                 <th>السبب</th>
             </tr>
         </thead>
         <tbody>
             @forelse($report['rows'] ?? [] as $row)
                 <tr>
-                    <td>{{ $row['student_name'] }}</td>
+                    <td class="bold">{{ $row['student_name'] }}</td>
                     <td>{{ $row['grade_name'] }} / {{ $row['division_name'] }}</td>
-                    <td>{{ $row['parent_name'] }} {{ $row['parent_phone'] ? '(' . $row['parent_phone'] . ')' : '' }}</td>
-                    <td>{{ $statusLabels[$row['hold_status']] ?? $row['hold_status'] }}</td>
-                    <td class="num"><strong>{{ number_format((float)$row['overdue_amount'], 2) }}</strong></td>
-                    <td class="num">{{ number_format((float)$row['remaining_balance'], 2) }}</td>
+                    <td>{{ $row['parent_name'] }} @if($row['parent_phone']) (<span class="num">{{ $row['parent_phone'] }}</span>)@endif</td>
+                    <td class="text-center">
+                        <span class="fin-badge {{ $statusBadges[$row['hold_status']] ?? 'badge-neutral' }}">
+                            {{ $statusLabels[$row['hold_status']] ?? $row['hold_status'] }}
+                        </span>
+                    </td>
+                    <td class="num text-left bold num-neg">{{ number_format((float) $row['overdue_amount'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $row['remaining_balance'], 2) }}</td>
                     <td>{{ $row['override_by_name'] }}</td>
-                    <td class="num">{{ $row['override_until'] }}</td>
+                    <td class="num text-center">{{ $row['override_until'] }}</td>
                     <td>{{ $row['override_reason'] ?: '—' }}</td>
                 </tr>
             @empty
-                <tr><td colspan="9" style="text-align:center;">لا توجد حالات حجب أو استثناءات مطابقة</td></tr>
+                <tr><td colspan="9" class="empty-row">لا توجد حالات حجب أو استثناءات مطابقة</td></tr>
             @endforelse
         </tbody>
     </table>
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+
+    @include('pdf.finance.partials.footer', ['design' => $design])
+@endsection

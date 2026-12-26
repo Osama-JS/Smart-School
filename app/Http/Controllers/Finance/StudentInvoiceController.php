@@ -618,7 +618,8 @@ class StudentInvoiceController extends Controller
             'setting' => $setting,
         ])
             ->format('a4')
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download("invoice_{$invoice->invoice_number}.pdf");
     }
 
@@ -653,7 +654,8 @@ class StudentInvoiceController extends Controller
             ],
         ])
             ->format('a4')
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download("statement_student_{$student->id}.pdf");
     }
 }

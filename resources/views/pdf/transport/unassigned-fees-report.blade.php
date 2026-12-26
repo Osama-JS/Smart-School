@@ -1,66 +1,87 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>طلاب غير موزعين وعليهم رسوم مواصلات</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 9px; margin: 0; padding: 12px; }
-        .title { background: #1e3a0e; color: #fff; text-align: center; padding: 7px; border-radius: 6px; font-size: 13px; font-weight: bold; margin-bottom: 8px; }
-        table.data { width: 100%; border-collapse: collapse; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px 4px; text-align: right; font-size: 8.5px; }
-        table.data td { border: 1px solid #e2e8f0; padding: 4px; font-size: 8.5px; vertical-align: top; }
-        .flag-yes { color: #b45309; font-weight: bold; }
-        .flag-no { color: #64748b; }
-        .subtotal td { background: #f8fafc; font-weight: bold; border-top: 1.5px solid #94a3b8; }
-        .footer { margin-top: 12px; text-align: center; font-size: 9.5px; color: #1e293b; background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px; border-radius: 4px; }
-    </style>
-</head>
-<body>
-    <div class="title">كشف الطلاب غير الموزعين وعليهم رسوم مواصلات</div>
-    <table class="data">
+@extends('pdf.transport.layouts.report')
+
+@section('title', 'كشف الطلاب غير الموزعين وعليهم رسوم مواصلات')
+
+@section('content')
+    @php
+        use App\Support\TransportPdfPresenter as T;
+        $flaggedCount = $rows->where('has_transport_flag', true)->count();
+    @endphp
+
+    @include('pdf.transport.partials.header', [
+        'design' => $design ?? null,
+        'compact' => true,
+        'brandColor' => '#cc2b2b',
+        'title' => 'كشف الطلاب غير الموزعين وعليهم رسوم مواصلات',
+        'subtitle' => 'تقرير رقابي لمطابقة الفواتير المالية مع التسكين الفعلي على مسارات الحافلات',
+        'filtersSummary' => array_filter([
+            'عدد الحالات: ' . $rows->count(),
+            'العملة: ' . ($currencySymbol ?? 'ريال'),
+        ]),
+    ])
+
+    @include('pdf.transport.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'الطلاب غير الموزعين', 'value' => $rows->count(), 'sub' => 'بحاجة إلى تسكين أو مراجعة', 'tone' => $rows->count() > 0 ? 'rose' : 'emerald', 'is_num' => true],
+            ['label' => 'لديهم علامة نقل بالملف', 'value' => $flaggedCount, 'sub' => 'مفعّل بملف الطالب', 'tone' => $flaggedCount > 0 ? 'amber' : 'slate', 'is_num' => true],
+            ['label' => 'إجمالي الرسوم المفوترة', 'value' => T::money($totalBilled ?? 0, $currencySymbol ?? 'ريال'), 'sub' => 'غير موزعة على مسار', 'tone' => 'brand', 'is_num' => true],
+        ],
+    ])
+
+    <table class="trp-table compact">
         <thead>
             <tr>
-                <th>#</th>
-                <th>الطالب</th>
-                <th>المرحلة / الصف / الشعبة</th>
-                <th>هاتف الطالب</th>
-                <th>ولي الأمر</th>
-                <th>هاتف ولي الأمر</th>
-                <th>علامة النقل بالملف</th>
-                <th>رقم الفاتورة</th>
-                <th>رسوم المواصلات المفوترة ({{ $currencySymbol }})</th>
-                <th>السبب / الحالة</th>
+                <th style="width: 3%;" class="text-center">#</th>
+                <th style="width: 15%;">الطالب</th>
+                <th style="width: 14%;">المرحلة / الصف / الشعبة</th>
+                <th style="width: 9%;" class="text-center">هاتف الطالب</th>
+                <th style="width: 13%;">ولي الأمر</th>
+                <th style="width: 9%;" class="text-center">هاتف ولي الأمر</th>
+                <th style="width: 6%;" class="text-center">علامة النقل</th>
+                <th style="width: 10%;" class="text-center">رقم الفاتورة</th>
+                <th style="width: 9%;" class="text-left">الرسوم ({{ $currencySymbol ?? 'ريال' }})</th>
+                <th style="width: 12%;">السبب / الحالة</th>
             </tr>
         </thead>
         <tbody>
             @forelse($rows as $i => $row)
                 <tr>
-                    <td>{{ $i + 1 }}</td>
-                    <td><strong>{{ $row['student_name'] }}</strong></td>
+                    <td class="text-center num">{{ $i + 1 }}</td>
+                    <td class="bold">{{ $row['student_name'] }}</td>
                     <td>{{ $row['grade_label'] ?: '—' }}</td>
-                    <td dir="ltr">{{ $row['student_phone'] ?: '—' }}</td>
+                    <td class="text-center num">{{ $row['student_phone'] ?: '—' }}</td>
                     <td>{{ $row['parent_name'] ?: '—' }}</td>
-                    <td dir="ltr">{{ $row['parent_phone'] ?: '—' }}</td>
-                    <td class="{{ $row['has_transport_flag'] ? 'flag-yes' : 'flag-no' }}">{{ $row['has_transport_flag'] ? 'نعم' : 'لا' }}</td>
-                    <td>{{ $row['invoice_numbers'] ?: '—' }}</td>
-                    <td>{{ number_format((float) $row['billed_fee'], 2) }}</td>
+                    <td class="text-center num">{{ $row['parent_phone'] ?: '—' }}</td>
+                    <td class="text-center">
+                        <span class="trp-badge {{ $row['has_transport_flag'] ? 'badge-warning' : 'badge-neutral' }}">
+                            {{ $row['has_transport_flag'] ? 'نعم' : 'لا' }}
+                        </span>
+                    </td>
+                    <td class="text-center num">{{ $row['invoice_numbers'] ?: '—' }}</td>
+                    <td class="text-left num bold">{{ number_format((float) $row['billed_fee'], 2) }}</td>
                     <td>{{ $row['status_reason'] }}</td>
                 </tr>
             @empty
-                <tr><td colspan="10" style="text-align:center; padding:14px;">لا يوجد طلاب غير موزعين وعليهم رسوم مواصلات</td></tr>
+                <tr><td colspan="10" class="empty-row">لا يوجد طلاب غير موزعين وعليهم رسوم مواصلات</td></tr>
             @endforelse
-            @if($rows->count() > 0)
-                <tr class="subtotal">
-                    <td colspan="8" style="text-align:left;">الإجمالي ({{ $rows->count() }} طالب):</td>
-                    <td colspan="2">{{ number_format((float) $totalBilled, 2) }} {{ $currencySymbol }}</td>
-                </tr>
-            @endif
         </tbody>
+        @if($rows->count() > 0)
+            <tfoot>
+                <tr>
+                    <td colspan="8" class="text-left">الإجمالي العام ({{ $rows->count() }} طالب):</td>
+                    <td class="text-left num">{{ number_format((float) $totalBilled, 2) }}</td>
+                    <td>{{ $currencySymbol ?? 'ريال' }}</td>
+                </tr>
+            </tfoot>
+        @endif
     </table>
-    <div class="footer">
-        إجمالي الطلاب غير الموزعين: <strong>{{ $rows->count() }}</strong> |
-        إجمالي رسوم المواصلات المفوترة: <strong>{{ number_format((float) $totalBilled, 2) }} {{ $currencySymbol }}</strong> |
-        تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}
-    </div>
-</body>
-</html>
+
+    @include('pdf.transport.partials.footer', [
+        'design' => $design ?? null,
+        'signatures' => [
+            ['title' => 'مسؤول النقل والمواصلات', 'name' => '', 'active' => true],
+            ['title' => 'المراجعة المالية', 'name' => '', 'active' => true],
+            ['title' => 'اعتماد / مدير الفرع', 'name' => $design['sig3_name'] ?? '', 'active' => true, 'is_stamp_box' => true],
+        ],
+    ])
+@endsection

@@ -5,6 +5,7 @@ import GeneralBudgetReportsSection from './components/GeneralBudgetReportsSectio
 import AccountStatementsExtraSection from './components/AccountStatementsExtraSection';
 import DiscountsReportSection from './components/DiscountsReportSection';
 import AuditExecutiveReportsSection from './components/AuditExecutiveReportsSection';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 import {
     AlertCircle,
     AlertTriangle,
@@ -2520,13 +2521,11 @@ export default function FinanceReportsIndex({
                                 إجمالي العمليات المرحّلة: <strong className="text-slate-800 dark:text-white tabular-nums">{payments.length}</strong> سند
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.collection.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="collection"
+                                    csvUrl={`${route('finance.reports.collection.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.collection.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -2834,13 +2833,11 @@ export default function FinanceReportsIndex({
                             </div>
 
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.aging.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="aging"
+                                    csvUrl={`${route('finance.reports.aging.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.aging.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -3054,13 +3051,11 @@ export default function FinanceReportsIndex({
                             </div>
 
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.non-payers.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="non-payers"
+                                    csvUrl={`${route('finance.reports.non-payers.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.non-payers.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -3238,13 +3233,11 @@ export default function FinanceReportsIndex({
                                 عدد الحركات في الفترة: <strong className="text-slate-900 dark:text-white tabular-nums">{movementsTotals.entries_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.movements.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="movements"
+                                    csvUrl={`${route('finance.reports.movements.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.movements.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -3437,13 +3430,11 @@ export default function FinanceReportsIndex({
                                 دفعات إقفال: <strong className="text-slate-900 dark:text-white tabular-nums">{cashboxTotals.closed_batches_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.cashbox.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="cashbox"
+                                    csvUrl={`${route('finance.reports.cashbox.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.cashbox.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -3711,13 +3702,11 @@ export default function FinanceReportsIndex({
                                 لم يدفع: <strong className="text-rose-700 dark:text-rose-400 tabular-nums">{byPaidTotals.none_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.by-paid.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="by-paid"
+                                    csvUrl={`${route('finance.reports.by-paid.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.by-paid.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -3919,13 +3908,11 @@ export default function FinanceReportsIndex({
                                 عدد الطلاب: <strong className="text-slate-900 dark:text-white tabular-nums">{byItemTotals.students_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.by-item.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="by-item"
+                                    csvUrl={`${route('finance.reports.by-item.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.by-item.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -4147,13 +4134,11 @@ export default function FinanceReportsIndex({
                                 بنود الرسوم: <strong className="text-slate-900 dark:text-white tabular-nums">{tuitionFeeColumns.length}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.tuition-details.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="tuition-details"
+                                    csvUrl={`${route('finance.reports.tuition-details.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.tuition-details.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -4362,13 +4347,11 @@ export default function FinanceReportsIndex({
                                 المحجوبون مالياً: <strong className="text-rose-700 dark:text-rose-400 tabular-nums">{remainingTotals.blocked_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.remaining.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="remaining"
+                                    csvUrl={`${route('finance.reports.remaining.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.remaining.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -4558,13 +4541,11 @@ export default function FinanceReportsIndex({
                                 أقساط متأخرة: <strong className="text-rose-700 dark:text-rose-400 tabular-nums">{remInstTotals.overdue_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.remaining-installments.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="remaining-installments"
+                                    csvUrl={`${route('finance.reports.remaining-installments.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.remaining-installments.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -4756,13 +4737,11 @@ export default function FinanceReportsIndex({
                                 أبناء محجوبون: <strong className="text-rose-700 dark:text-rose-400 tabular-nums">{remParentTotals.blocked_children_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.remaining-by-parent.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="remaining-by-parent"
+                                    csvUrl={`${route('finance.reports.remaining-by-parent.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.remaining-by-parent.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -4953,13 +4932,11 @@ export default function FinanceReportsIndex({
                                 الأقساط المفتوحة: <strong className="text-slate-900 dark:text-white tabular-nums">{remPITotals.installments_count ?? 0}</strong>
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.remaining-parent-installments.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="remaining-parent-installments"
+                                    csvUrl={`${route('finance.reports.remaining-parent-installments.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.remaining-parent-installments.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -5155,13 +5132,11 @@ export default function FinanceReportsIndex({
                             </div>
 
                             <div className="flex flex-wrap gap-2">
-                                <a
-                                    href={`${route('finance.reports.missing-fees.csv')}?${queryStr}`}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                >
-                                    <Download size={14} />
-                                    تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="missing-fees"
+                                    csvUrl={`${route('finance.reports.missing-fees.csv')}?${queryStr}`}
+                                    branchId={filters.branch_id}
+                                />
                                 <a
                                     href={`${route('finance.reports.missing-fees.pdf')}?${queryStr}`}
                                     target="_blank"
@@ -5543,7 +5518,7 @@ export default function FinanceReportsIndex({
                                     اختر ولي أمر لعرض كشف الحساب الموحّد لجميع أبنائه
                                 </h3>
                                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                                    يجمع الكشف كل الفواتير والدفعات والخصومات لجميع الأبناء المرتبطين بولي الأمر في رصيد عائلي واحد مع إمكانية التصدير CSV أو طباعة PDF.
+                                    يجمع الكشف كل الفواتير والدفعات والخصومات لجميع الأبناء المرتبطين بولي الأمر في رصيد عائلي واحد مع إمكانية التصدير Excel أو طباعة PDF.
                                 </p>
                             </div>
                         ) : (
@@ -5566,13 +5541,11 @@ export default function FinanceReportsIndex({
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap gap-2 shrink-0">
-                                        <a
-                                            href={`${route('finance.reports.parent-statement.csv', parentAccountStatement.parent.id)}${parentStatementQuery}`}
-                                            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs font-bold transition-colors"
-                                        >
-                                            <Download size={14} />
-                                            تصدير CSV
-                                        </a>
+                                        <FinanceExcelButton
+                                            reportKey="parent-statement"
+                                            csvUrl={`${route('finance.reports.parent-statement.csv', parentAccountStatement.parent.id)}${parentStatementQuery}`}
+                                            branchId={filters.branch_id}
+                                        />
                                         <a
                                             href={`${route('finance.reports.parent-statement.pdf', parentAccountStatement.parent.id)}${parentStatementQuery}`}
                                             target="_blank"
@@ -5788,12 +5761,11 @@ export default function FinanceReportsIndex({
                                     </span>
                                 </div>
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <a
-                                        href={`${route('finance.reports.general.csv')}${gQuery ? `?${gQuery}` : ''}`}
-                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold transition-colors"
-                                    >
-                                        <Download size={13} /> تصدير CSV
-                                    </a>
+                                    <FinanceExcelButton
+                                        reportKey="general"
+                                        csvUrl={`${route('finance.reports.general.csv')}${gQuery ? `?${gQuery}` : ''}`}
+                                        branchId={filters.branch_id}
+                                    />
                                     <a
                                         href={`${route('finance.reports.general.pdf')}${gQuery ? `?${gQuery}` : ''}`}
                                         target="_blank"

@@ -1,40 +1,39 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>كشف السندات مختلفة بنود التسديد</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 11px; margin: 0; padding: 14px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#3730a3' }}; color: #fff; text-align: center; padding: 8px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 12px; }
-        .summary { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        .summary td { border: 1px solid #cbd5e1; padding: 7px; text-align: center; background: #f8fafc; }
-        table.data { width: 100%; border-collapse: collapse; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px; text-align: right; }
-        table.data td { border: 1px solid #e2e8f0; padding: 5px 6px; vertical-align: top; }
-        .footer { margin-top: 14px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
-    <div class="title">كشف السندات مختلفة بنود التسديد — ({{ $design['branch_name'] ?? '' }})</div>
+@extends('pdf.finance.layouts.report')
 
-    <table class="summary">
-        <tr>
-            <td>إجمالي السندات<br><strong>{{ $report['summary']['total_vouchers'] ?? 0 }}</strong></td>
-            <td>إجمالي المبالغ ({{ $setting->currency_symbol ?? 'ريال' }})<br><strong>{{ number_format((float)($report['summary']['total_amount'] ?? 0), 2) }}</strong></td>
-            <td>تعدد فواتير<br><strong>{{ $report['summary']['multi_invoice_count'] ?? 0 }}</strong></td>
-            <td>تعدد بنود رسوم<br><strong>{{ $report['summary']['multi_fee_type_count'] ?? 0 }}</strong></td>
-            <td>تعدد أقساط<br><strong>{{ $report['summary']['multi_installment_count'] ?? 0 }}</strong></td>
-            <td>اختلاف سنة دراسية<br><strong>{{ $report['summary']['cross_year_count'] ?? 0 }}</strong></td>
-        </tr>
-    </table>
+@section('title', 'كشف السندات مختلفة بنود التسديد')
 
-    <table class="data">
+@section('content')
+    @php
+        $sym = $setting->currency_symbol ?? 'ريال';
+        $s = $report['summary'] ?? [];
+    @endphp
+
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'كشف السندات مختلفة بنود التسديد',
+        'subtitle' => 'تدقيق السندات الموزّعة على أكثر من فاتورة أو بند رسوم أو قسط أو سنة دراسية',
+        'brandColor' => '#325518',
+        'compact' => true,
+    ])
+
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'إجمالي السندات', 'value' => number_format((int) ($s['total_vouchers'] ?? 0)), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'إجمالي المبالغ', 'value' => \App\Support\FinancePdfPresenter::money($s['total_amount'] ?? 0, $sym), 'tone' => 'brand', 'is_num' => true],
+            ['label' => 'تعدد فواتير', 'value' => number_format((int) ($s['multi_invoice_count'] ?? 0)), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'تعدد بنود رسوم', 'value' => number_format((int) ($s['multi_fee_type_count'] ?? 0)), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'تعدد أقساط', 'value' => number_format((int) ($s['multi_installment_count'] ?? 0)), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'اختلاف سنة دراسية', 'value' => number_format((int) ($s['cross_year_count'] ?? 0)), 'tone' => 'rose', 'is_num' => true],
+        ],
+    ])
+
+    <table class="fin-table">
         <thead>
             <tr>
                 <th>رقم السند</th>
                 <th>الطالب</th>
-                <th>التاريخ</th>
-                <th>المبلغ</th>
+                <th class="text-center">التاريخ</th>
+                <th class="text-left">المبلغ ({{ $sym }})</th>
                 <th>أسباب الإدراج</th>
                 <th>بنود الرسوم</th>
                 <th>تفصيل التوزيع</th>
@@ -43,24 +42,23 @@
         <tbody>
             @forelse($report['items'] as $row)
                 <tr>
-                    <td>{{ $row['receipt_number'] }}</td>
-                    <td>{{ $row['student_name'] }}</td>
-                    <td>{{ $row['payment_date'] }}</td>
-                    <td><strong>{{ number_format((float)$row['amount'], 2) }}</strong></td>
+                    <td class="num text-right bold">{{ $row['receipt_number'] }}</td>
+                    <td class="bold">{{ $row['student_name'] }}</td>
+                    <td class="num text-center">{{ $row['payment_date'] }}</td>
+                    <td class="num text-left bold">{{ number_format((float) $row['amount'], 2) }}</td>
                     <td>{{ implode('، ', array_column($row['reasons'], 'label')) }}</td>
                     <td>{{ implode('، ', array_column($row['fee_types'], 'name')) }}</td>
-                    <td>
+                    <td style="vertical-align: top; font-size: 8.2px;">
                         @foreach($row['allocations_detail'] as $a)
-                            <div>• {{ $a['invoice_number'] }} ({{ $a['installment'] }}): {{ number_format((float)$a['allocated_amount'], 2) }}</div>
+                            <div>• <span class="num">{{ $a['invoice_number'] }}</span> ({{ $a['installment'] }}): <span class="num bold">{{ number_format((float) $a['allocated_amount'], 2) }}</span></div>
                         @endforeach
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="7" style="text-align:center; padding:12px;">لا توجد سندات مطابقة للمعايير المختارة</td></tr>
+                <tr><td colspan="7" class="empty-row">لا توجد سندات مطابقة للمعايير المختارة</td></tr>
             @endforelse
         </tbody>
     </table>
 
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+    @include('pdf.finance.partials.footer', ['design' => $design])
+@endsection

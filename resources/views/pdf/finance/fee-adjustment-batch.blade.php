@@ -1,23 +1,8 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>قرار رفع/خفض الرسوم - {{ $batch->batch_number }}</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 11px; margin: 0; padding: 14px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#059669' }}; color: #fff; text-align: center; padding: 9px; border-radius: 6px; font-size: 15px; font-weight: bold; margin-bottom: 12px; }
-        table.meta { width: 100%; border-collapse: collapse; margin-bottom: 12px; background: #f8fafc; }
-        table.meta td { border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 10.5px; }
-        table.data { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px; text-align: center; font-size: 10px; }
-        table.data td { border: 1px solid #e2e8f0; padding: 5px 6px; text-align: center; font-size: 10px; }
-        table.data td.right { text-align: right; }
-        .signatures { width: 100%; margin-top: 26px; border-collapse: collapse; }
-        .signatures td { width: 33.3%; text-align: center; font-size: 10.5px; padding-top: 24px; }
-        .footer { margin-top: 16px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
+@extends('pdf.finance.layouts.report')
+
+@section('title', 'قرار رفع/خفض الرسوم - ' . $batch->batch_number)
+
+@section('content')
     @php
         $symbol = $setting->currency_symbol ?? 'ريال';
         $dirLabel = $batch->direction === 'increase' ? 'رفع الرسوم' : 'خفض الرسوم';
@@ -32,72 +17,94 @@
             'fee_plan_item' => 'بند خطة رسوم',
             'student_invoice' => 'فاتورة طالب',
         ];
+        $isReversed = $batch->status === 'reversed';
     @endphp
 
-    <div class="title">
-        قرار {{ $dirLabel }} الدراسية — {{ $design['school_name'] ?? '' }} / {{ $design['branch_name'] ?? '' }}
-    </div>
+    @if($isReversed)
+        <div class="fin-watermark-void">دفعة ملغاة</div>
+    @endif
 
-    <table class="meta">
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => "قرار {$dirLabel} الدراسية",
+        'subtitle' => "القيمة المعتمدة: {$valLabel}",
+        'docNumber' => $batch->batch_number,
+        'academicYearLabel' => $batch->academicYear?->name ?? '—',
+        'statusLabel' => $isReversed ? 'متراجع عنها' : 'منفذة',
+        'statusBadge' => $isReversed ? 'badge-danger' : 'badge-success',
+        'compact' => true,
+    ])
+
+    @if($batch->reversal_reason)
+        <div class="fin-callout-danger">
+            <strong>سبب التراجع:</strong> {{ $batch->reversal_reason }}
+            ({{ $batch->reversedBy?->name ?? '' }} — <span class="num">{{ $batch->reversed_at?->format('Y-m-d H:i') }}</span>)
+        </div>
+    @endif
+
+    <table class="fin-meta-table">
         <tr>
-            <td><strong>رقم الدفعة:</strong> {{ $batch->batch_number }}</td>
-            <td><strong>رقم القرار الإداري:</strong> {{ $batch->decision_ref ?? '—' }}</td>
-            <td><strong>الاتجاه والقيمة:</strong> {{ $dirLabel }} ({{ $valLabel }})</td>
-            <td><strong>تاريخ السريان:</strong> {{ $batch->effective_date?->format('Y-m-d') }}</td>
+            <td class="fin-meta-lbl">رقم القرار الإداري</td>
+            <td class="fin-meta-val num text-right bold">{{ $batch->decision_ref ?? '—' }}</td>
+            <td class="fin-meta-lbl">تاريخ السريان</td>
+            <td class="fin-meta-val num text-right">{{ $batch->effective_date?->format('Y-m-d') ?? '—' }}</td>
         </tr>
         <tr>
-            <td><strong>السنة الدراسية:</strong> {{ $batch->academicYear?->name ?? '—' }}</td>
-            <td><strong>الهدف:</strong> {{ $scopeLabels[$batch->target_scope] ?? $batch->target_scope }}</td>
-            <td><strong>الحالة:</strong> {{ $batch->status === 'reversed' ? 'متراجع عنها' : 'منفذة' }}</td>
-            <td><strong>المنفّذ:</strong> {{ $batch->creator?->name ?? '—' }}</td>
+            <td class="fin-meta-lbl">الهدف / النطاق</td>
+            <td class="fin-meta-val">{{ $scopeLabels[$batch->target_scope] ?? $batch->target_scope }}</td>
+            <td class="fin-meta-lbl">المنفّذ</td>
+            <td class="fin-meta-val">{{ $batch->creator?->name ?? '—' }}</td>
         </tr>
         <tr>
-            <td colspan="2"><strong>السبب:</strong> {{ $batch->reason }}</td>
-            <td><strong>الإجمالي قبل:</strong> {{ number_format((float) $batch->total_before, 2) }} {{ $symbol }}</td>
-            <td><strong>الإجمالي بعد:</strong> {{ number_format((float) $batch->total_after, 2) }} {{ $symbol }} (فرق: {{ number_format((float) $batch->total_delta, 2) }})</td>
+            <td class="fin-meta-lbl">السبب</td>
+            <td class="fin-meta-val" colspan="3">{{ $batch->reason }}</td>
         </tr>
-        @if($batch->reversal_reason)
-            <tr>
-                <td colspan="4"><strong>سبب التراجع:</strong> {{ $batch->reversal_reason }} ({{ $batch->reversedBy?->name ?? '' }} — {{ $batch->reversed_at?->format('Y-m-d H:i') }})</td>
-            </tr>
-        @endif
     </table>
 
-    <table class="data">
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'الإجمالي قبل التعديل', 'value' => \App\Support\FinancePdfPresenter::money($batch->total_before, $symbol), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'الإجمالي بعد التعديل', 'value' => \App\Support\FinancePdfPresenter::money($batch->total_after, $symbol), 'tone' => 'brand', 'is_num' => true],
+            ['label' => 'صافي الفرق', 'value' => ((float) $batch->total_delta >= 0 ? '+' : '') . \App\Support\FinancePdfPresenter::money($batch->total_delta, $symbol), 'tone' => (float) $batch->total_delta >= 0 ? 'amber' : 'emerald', 'is_num' => true],
+        ],
+    ])
+
+    <table class="fin-table">
         <thead>
             <tr>
-                <th>#</th>
-                <th>نوع السجل</th>
+                <th class="text-center" style="width: 30px;">#</th>
+                <th class="text-center" style="width: 110px;">نوع السجل</th>
                 <th>الوصف</th>
-                <th>المبلغ القديم</th>
-                <th>المبلغ الجديد</th>
-                <th>الفرق</th>
+                <th class="text-left" style="width: 100px;">المبلغ القديم</th>
+                <th class="text-left" style="width: 100px;">المبلغ الجديد</th>
+                <th class="text-left" style="width: 96px;">الفرق</th>
             </tr>
         </thead>
         <tbody>
             @forelse($batch->items as $idx => $item)
+                @php $delta = (float) $item->delta_amount; @endphp
                 <tr>
-                    <td>{{ $idx + 1 }}</td>
-                    <td>{{ $typeLabels[$item->item_type] ?? $item->item_type }}</td>
-                    <td class="right">{{ $item->label }}</td>
-                    <td>{{ number_format((float) $item->old_amount, 2) }}</td>
-                    <td><strong>{{ number_format((float) $item->new_amount, 2) }}</strong></td>
-                    <td>{{ (float) $item->delta_amount >= 0 ? '+' : '' }}{{ number_format((float) $item->delta_amount, 2) }}</td>
+                    <td class="text-center num">{{ $idx + 1 }}</td>
+                    <td class="text-center"><span class="fin-badge badge-info">{{ $typeLabels[$item->item_type] ?? $item->item_type }}</span></td>
+                    <td>{{ $item->label }}</td>
+                    <td class="num text-left">{{ number_format((float) $item->old_amount, 2) }}</td>
+                    <td class="num text-left bold">{{ number_format((float) $item->new_amount, 2) }}</td>
+                    <td class="num text-left bold {{ $delta >= 0 ? 'num-neg' : 'num-pos' }}">
+                        {{ $delta >= 0 ? '+' : '' }}{{ number_format($delta, 2) }}
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="6" style="padding: 12px; color: #64748b;">لا توجد بنود متأثرة.</td></tr>
+                <tr><td colspan="6" class="empty-row">لا توجد بنود متأثرة.</td></tr>
             @endforelse
         </tbody>
     </table>
 
-    <table class="signatures">
-        <tr>
-            <td>المحاسب / معدّ القرار<br><br>______________________</td>
-            <td>المدير المالي<br><br>______________________</td>
-            <td>اعتماد الإدارة العليا<br><br>______________________</td>
-        </tr>
-    </table>
-
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+    @include('pdf.finance.partials.footer', [
+        'design' => $design,
+        'signatures' => [
+            ['title' => 'المحاسب / معدّ القرار', 'name' => $batch->creator?->name ?? ''],
+            ['title' => 'المدير المالي', 'name' => ''],
+            ['title' => 'اعتماد الإدارة العليا والختم', 'name' => '', 'is_stamp_box' => true],
+        ],
+    ])
+@endsection

@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import TransportSelect from '@/Components/Transport/TransportSelect';
+import { exportTransportExcel } from '@/Utils/transportExcel';
 import QRCode from 'react-qr-code';
-import { UserPlus, Users, Plus, ArrowLeftRight, PauseCircle, RotateCcw, XCircle, QrCode, Pencil, X, Search, FileSpreadsheet, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
+import toast from 'react-hot-toast';
+import { UserPlus, Users, Plus, ArrowLeftRight, PauseCircle, RotateCcw, XCircle, QrCode, Pencil, X, Search, FileSpreadsheet, Loader2, AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function TransportSubscriptionsIndex({
     subscriptions = { data: [], links: [] },
@@ -28,6 +30,25 @@ export default function TransportSubscriptionsIndex({
     const [transferTarget, setTransferTarget] = useState(null);
     const [qrSub, setQrSub] = useState(null);
     const [reasonModal, setReasonModal] = useState(null); // { type: 'suspend'|'cancel', sub }
+    const [exportingExcel, setExportingExcel] = useState(false);
+
+    const handleExportRosterExcel = async () => {
+        if (exportingExcel) return;
+        setExportingExcel(true);
+        const toastId = toast.loading('جاري تجهيز ملف Excel...');
+        try {
+            const filename = await exportTransportExcel('roster', {
+                branch_id: branchId,
+                route_id: filters.route_id || undefined,
+            });
+            toast.success(`تم تصدير ${filename}`, { id: toastId });
+        } catch (err) {
+            console.error('Transport Excel export failed:', err);
+            toast.error('تعذر تصدير ملف Excel. يرجى المحاولة مرة أخرى.', { id: toastId });
+        } finally {
+            setExportingExcel(false);
+        }
+    };
     const [modalSectionId, setModalSectionId] = useState('');
     const [modalGradeId, setModalGradeId] = useState('');
     const [modalDivisionId, setModalDivisionId] = useState('');
@@ -358,9 +379,15 @@ export default function TransportSubscriptionsIndex({
                                 placeholder="اختر الفرع..."
                             />
                         )}
-                        <a href={route('transport.reports.roster.csv', { branch_id: branchId, route_id: filters.route_id || '' })} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
-                            <FileSpreadsheet size={15} /> CSV
-                        </a>
+                        <button
+                            type="button"
+                            onClick={handleExportRosterExcel}
+                            disabled={exportingExcel}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-md border border-emerald-700/30 bg-emerald-50/70 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/60 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/40 disabled:opacity-50"
+                        >
+                            {exportingExcel ? <Loader2 size={15} className="animate-spin" /> : <FileSpreadsheet size={15} />}
+                            {exportingExcel ? 'جاري التصدير...' : 'Excel (.xlsx)'}
+                        </button>
                         <a href={route('transport.reports.boarding-cards.pdf', { branch_id: branchId, route_id: filters.route_id || '' })} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">
                             <QrCode size={15} /> بطاقات QR
                         </a>

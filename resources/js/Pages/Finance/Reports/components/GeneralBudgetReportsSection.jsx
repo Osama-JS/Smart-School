@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useForm } from '@inertiajs/react';
 import { Download, Pencil, Printer, RefreshCw, X } from 'lucide-react';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -95,12 +96,11 @@ export default function GeneralBudgetReportsSection({
                                 <Pencil size={13} /> تحديد / تعديل الموازنة المستهدفة
                             </button>
                         )}
-                        <a
-                            href={`${route('finance.reports.revenue-budget.csv')}${budgetQuery ? `?${budgetQuery}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold"
-                        >
-                            <Download size={13} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="revenue-budget"
+                            csvUrl={`${route('finance.reports.revenue-budget.csv')}${budgetQuery ? `?${budgetQuery}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route('finance.reports.revenue-budget.pdf')}${budgetQuery ? `?${budgetQuery}` : ''}`}
                             target="_blank"
@@ -270,12 +270,11 @@ export default function GeneralBudgetReportsSection({
                         <p className="text-[11px] text-slate-500 mt-0.5">مقارنة الأقساط المستحقة شهرياً مع صافي سندات القبض المرحلة بعد الاستردادات.</p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <a
-                            href={`${route('finance.reports.cashflow-budget.csv')}${budgetQuery ? `?${budgetQuery}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold"
-                        >
-                            <Download size={13} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="cashflow-budget"
+                            csvUrl={`${route('finance.reports.cashflow-budget.csv')}${budgetQuery ? `?${budgetQuery}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route('finance.reports.cashflow-budget.pdf')}${budgetQuery ? `?${budgetQuery}` : ''}`}
                             target="_blank"
@@ -389,12 +388,11 @@ export default function GeneralBudgetReportsSection({
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <a
-                            href={`${route('finance.reports.discounts-budget.csv')}${budgetQuery ? `?${budgetQuery}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold"
-                        >
-                            <Download size={13} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="discounts-budget"
+                            csvUrl={`${route('finance.reports.discounts-budget.csv')}${budgetQuery ? `?${budgetQuery}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route('finance.reports.discounts-budget.pdf')}${budgetQuery ? `?${budgetQuery}` : ''}`}
                             target="_blank"

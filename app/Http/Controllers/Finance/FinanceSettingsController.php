@@ -805,7 +805,8 @@ class FinanceSettingsController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('fee_plan_guide_' . ($selectedYear?->name ?? 'current') . '.pdf');
     }
 
@@ -1017,7 +1018,8 @@ class FinanceSettingsController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discount_policy_' . ($selectedYear?->name ?? 'current') . '.pdf');
     }
 }

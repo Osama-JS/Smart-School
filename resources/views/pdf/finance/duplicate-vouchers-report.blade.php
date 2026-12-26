@@ -1,71 +1,76 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>تقرير السندات المكررة</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 11px; margin: 0; padding: 14px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#b45309' }}; color: #fff; text-align: center; padding: 8px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 12px; }
-        .summary { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        .summary td { border: 1px solid #cbd5e1; padding: 7px; text-align: center; background: #f8fafc; }
-        .group-hdr { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px 8px; font-weight: bold; margin-top: 10px; }
-        table.data { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        table.data th { background: #f8fafc; border: 1px solid #cbd5e1; padding: 5px; text-align: right; }
-        table.data td { border: 1px solid #e2e8f0; padding: 5px; }
-        .footer { margin-top: 14px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
-    <div class="title">تقرير البحث عن السندات المكررة — ({{ $design['branch_name'] ?? '' }})</div>
+@extends('pdf.finance.layouts.report')
 
-    <table class="summary">
-        <tr>
-            <td>مجموعات التكرار<br><strong>{{ $report['summary']['groups_count'] ?? 0 }}</strong></td>
-            <td>ثقة عالية<br><strong>{{ $report['summary']['high_confidence_count'] ?? 0 }}</strong></td>
-            <td>ثقة متوسطة<br><strong>{{ $report['summary']['medium_confidence_count'] ?? 0 }}</strong></td>
-            <td>عدد السندات المشتبهة<br><strong>{{ $report['summary']['suspected_vouchers_count'] ?? 0 }}</strong></td>
-            <td>إجمالي المبالغ ({{ $setting->currency_symbol ?? 'ريال' }})<br><strong>{{ number_format((float)($report['summary']['suspected_amount_total'] ?? 0), 2) }}</strong></td>
-        </tr>
-    </table>
+@section('title', 'تقرير السندات المكررة')
+
+@section('content')
+    @php
+        $sym = $setting->currency_symbol ?? 'ريال';
+        $s = $report['summary'] ?? [];
+    @endphp
+
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'تقرير البحث عن السندات المكررة',
+        'subtitle' => 'كشف مجموعات السندات المشتبه بتكرارها ومستوى الثقة والأثر المالي',
+        'brandColor' => '#cc2b2b',
+        'compact' => true,
+    ])
+
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'مجموعات التكرار', 'value' => number_format((int) ($s['groups_count'] ?? 0)), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'ثقة عالية', 'value' => number_format((int) ($s['high_confidence_count'] ?? 0)), 'tone' => 'rose', 'is_num' => true],
+            ['label' => 'ثقة متوسطة', 'value' => number_format((int) ($s['medium_confidence_count'] ?? 0)), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'السندات المشتبهة', 'value' => number_format((int) ($s['suspected_vouchers_count'] ?? 0)), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'إجمالي المبالغ', 'value' => \App\Support\FinancePdfPresenter::money($s['suspected_amount_total'] ?? 0, $sym), 'tone' => 'brand', 'is_num' => true],
+        ],
+    ])
 
     @forelse($report['groups'] as $g)
-        <div class="group-hdr">
-            {{ $g['label'] }} — ({{ $g['confidence'] === 'high' ? 'ثقة عالية' : 'ثقة متوسطة' }}) — عدد: {{ $g['count'] }} — الإجمالي: {{ number_format((float)$g['total_amount'], 2) }}
+        <div class="fin-section-title">
+            {{ $g['label'] }}
+            &nbsp;<span class="fin-badge {{ $g['confidence'] === 'high' ? 'badge-danger' : 'badge-warning' }}">{{ $g['confidence'] === 'high' ? 'ثقة عالية' : 'ثقة متوسطة' }}</span>
+            &nbsp;<span style="font-weight: normal; font-size: 9px; color: #475569;">(العدد: {{ $g['count'] }} — الإجمالي: <span class="num">{{ \App\Support\FinancePdfPresenter::money($g['total_amount'], $sym) }}</span>)</span>
         </div>
-        <table class="data">
+        <table class="fin-table">
             <thead>
                 <tr>
                     <th>رقم السند</th>
                     <th>الطالب</th>
-                    <th>المبلغ</th>
-                    <th>الطريقة</th>
-                    <th>تاريخ السند</th>
-                    <th>وقت التسجيل</th>
+                    <th class="text-left">المبلغ ({{ $sym }})</th>
+                    <th class="text-center">الطريقة</th>
+                    <th class="text-center">تاريخ السند</th>
+                    <th class="text-center">وقت التسجيل</th>
                     <th>المرجع</th>
                     <th>المحصّل</th>
-                    <th>الحالة</th>
+                    <th class="text-center">الحالة</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($g['vouchers'] as $v)
                     <tr>
-                        <td>{{ $v['receipt_number'] }}</td>
-                        <td>{{ $v['student_name'] }}</td>
-                        <td>{{ number_format((float)$v['amount'], 2) }}</td>
-                        <td>{{ $v['payment_method'] }}</td>
-                        <td>{{ $v['payment_date'] }}</td>
-                        <td>{{ $v['created_at'] }}</td>
-                        <td>{{ $v['reference_no'] ?? '—' }}</td>
+                        <td class="num text-right bold">{{ $v['receipt_number'] }}</td>
+                        <td class="bold">{{ $v['student_name'] }}</td>
+                        <td class="num text-left bold">{{ number_format((float) $v['amount'], 2) }}</td>
+                        <td class="text-center">{{ \App\Support\FinancePdfPresenter::paymentMethodLabel($v['payment_method']) }}</td>
+                        <td class="num text-center">{{ $v['payment_date'] }}</td>
+                        <td class="num text-center">{{ $v['created_at'] }}</td>
+                        <td class="num text-right">{{ $v['reference_no'] ?? '—' }}</td>
                         <td>{{ $v['received_by_name'] }}</td>
-                        <td>{{ $v['status'] }}</td>
+                        <td class="text-center">
+                            <span class="fin-badge {{ \App\Support\FinancePdfPresenter::paymentStatusBadge($v['status']) }}">
+                                {{ \App\Support\FinancePdfPresenter::paymentStatusLabel($v['status']) }}
+                            </span>
+                        </td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
     @empty
-        <p style="text-align:center; padding:16px;">لا توجد سندات مكررة مطابقة للمعايير المختارة.</p>
+        <div class="fin-callout text-center" style="padding: 18px;">
+            لا توجد سندات مكررة مطابقة للمعايير المختارة.
+        </div>
     @endforelse
 
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — تاريخ الطباعة: {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+    @include('pdf.finance.partials.footer', ['design' => $design])
+@endsection

@@ -1,62 +1,77 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>تقرير التحصيل المالي</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 11px; margin: 0; padding: 14px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#059669' }}; color: #fff; text-align: center; padding: 8px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 12px; }
-        .summary { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        .summary td { border: 1px solid #cbd5e1; padding: 7px; text-align: center; background: #f8fafc; }
-        table.data { width: 100%; border-collapse: collapse; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px; text-align: right; }
-        table.data td { border: 1px solid #e2e8f0; padding: 5px 6px; }
-        .footer { margin-top: 18px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
-    <div class="title">تقرير التحصيل المالي — {{ $design['branch_name'] ?? '' }} ({{ $fromDate ?: 'البداية' }} إلى {{ $toDate ?: 'اليوم' }})</div>
+@extends('pdf.finance.layouts.report')
 
-    <table class="summary">
-        <tr>
-            <td>إجمالي المقبوضات<br><strong>{{ number_format((float)$report['total_receipts'], 2) }} {{ $setting->currency_symbol }}</strong></td>
-            <td>الاستردادات<br><strong>{{ number_format((float)$report['total_refunds'], 2) }} {{ $setting->currency_symbol }}</strong></td>
-            <td>إشعارات الدائن<br><strong>{{ number_format((float)$report['total_credit_notes'], 2) }} {{ $setting->currency_symbol }}</strong></td>
-            <td>صافي التحصيل<br><strong>{{ number_format((float)$report['net_collected'], 2) }} {{ $setting->currency_symbol }}</strong></td>
-        </tr>
-    </table>
+@section('title', 'تقرير التحصيل المالي')
 
-    <table class="data">
+@section('content')
+    @php
+        $sym = $setting->currency_symbol ?? 'ريال';
+        $periodLabel = ($fromDate ?: 'البداية') . ' إلى ' . ($toDate ?: 'اليوم');
+        $paymentsCount = is_countable($report['payments']) ? count($report['payments']) : 0;
+    @endphp
+
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'تقرير التحصيل المالي',
+        'subtitle' => 'كشف تفصيلي بسندات القبض والاسترداد وإشعارات الدائن ضمن الفترة المحددة',
+        'periodLabel' => $periodLabel,
+        'filtersSummary' => ["عدد السندات: {$paymentsCount}", "العملة: {$sym}"],
+        'compact' => true,
+    ])
+
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'إجمالي المقبوضات', 'value' => \App\Support\FinancePdfPresenter::money($report['total_receipts'], $sym), 'tone' => 'emerald', 'is_num' => true],
+            ['label' => 'إجمالي الاستردادات', 'value' => \App\Support\FinancePdfPresenter::money($report['total_refunds'], $sym), 'tone' => 'rose', 'is_num' => true],
+            ['label' => 'إشعارات الدائن', 'value' => \App\Support\FinancePdfPresenter::money($report['total_credit_notes'], $sym), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'صافي التحصيل', 'value' => \App\Support\FinancePdfPresenter::money($report['net_collected'], $sym), 'tone' => 'brand', 'is_num' => true],
+        ],
+    ])
+
+    <table class="fin-table">
         <thead>
             <tr>
-                <th>رقم السند</th>
-                <th>التاريخ</th>
+                <th class="text-center" style="width: 32px;">#</th>
+                <th style="width: 108px;">رقم السند</th>
+                <th class="text-center" style="width: 78px;">التاريخ</th>
                 <th>الطالب</th>
-                <th>النوع</th>
-                <th>طريقة الدفع</th>
-                <th>المرجع</th>
-                <th>المحصّل</th>
-                <th>المبلغ</th>
+                <th class="text-center" style="width: 82px;">نوع السند</th>
+                <th class="text-center" style="width: 96px;">طريقة الدفع</th>
+                <th style="width: 92px;">المرجع</th>
+                <th style="width: 118px;">المحصّل</th>
+                <th class="text-left" style="width: 94px;">المبلغ ({{ $sym }})</th>
             </tr>
         </thead>
         <tbody>
-            @forelse($report['payments'] as $p)
+            @forelse($report['payments'] as $idx => $p)
+                @php $isRefund = strtolower((string) $p->direction) === 'refund'; @endphp
                 <tr>
-                    <td>{{ $p->receipt_number }}</td>
-                    <td>{{ $p->payment_date?->format('Y-m-d') }}</td>
-                    <td>{{ $p->student?->user?->name ?? '—' }}</td>
-                    <td>{{ $p->direction }}</td>
-                    <td>{{ $p->payment_method }}</td>
-                    <td>{{ $p->reference_no ?? '—' }}</td>
+                    <td class="text-center num">{{ $idx + 1 }}</td>
+                    <td class="num text-right bold">{{ $p->receipt_number }}</td>
+                    <td class="text-center num">{{ $p->payment_date?->format('Y-m-d') ?? '—' }}</td>
+                    <td class="bold">{{ $p->student?->user?->name ?? '—' }}</td>
+                    <td class="text-center">
+                        <span class="fin-badge {{ \App\Support\FinancePdfPresenter::paymentDirectionBadge($p->direction) }}">
+                            {{ \App\Support\FinancePdfPresenter::paymentDirectionLabel($p->direction) }}
+                        </span>
+                    </td>
+                    <td class="text-center">{{ \App\Support\FinancePdfPresenter::paymentMethodLabel($p->payment_method) }}</td>
+                    <td class="num text-right">{{ $p->reference_no ?? '—' }}</td>
                     <td>{{ $p->receivedBy?->name ?? '—' }}</td>
-                    <td><strong>{{ number_format((float)$p->amount, 2) }}</strong></td>
+                    <td class="num text-left bold {{ $isRefund ? 'num-neg' : 'num-pos' }}">
+                        {{ $isRefund ? '-' : '' }}{{ number_format((float) $p->amount, 2) }}
+                    </td>
                 </tr>
             @empty
-                <tr><td colspan="8" style="text-align:center;">لا توجد سندات ضمن الفترة المحددة</td></tr>
+                <tr><td colspan="9" class="empty-row">لا توجد سندات ضمن الفترة المحددة</td></tr>
             @endforelse
         </tbody>
+        <tfoot>
+            <tr>
+                <td colspan="8">صافي التحصيل خلال الفترة ({{ $paymentsCount }} سند)</td>
+                <td class="num text-left">{{ \App\Support\FinancePdfPresenter::money($report['net_collected'], $sym) }}</td>
+            </tr>
+        </tfoot>
     </table>
 
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+    @include('pdf.finance.partials.footer', ['design' => $design])
+@endsection

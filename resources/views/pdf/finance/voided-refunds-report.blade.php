@@ -1,54 +1,42 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>تقرير السندات الملغاة والمستردات</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 10px; margin: 0; padding: 14px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#0f766e' }}; color: #fff; text-align: center; padding: 8px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 10px; }
-        .meta, .kpis { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 9.5px; }
-        .meta td, .kpis td { border: 1px solid #cbd5e1; padding: 6px 8px; background: #f8fafc; text-align: center; }
-        table.data { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px; text-align: right; font-size: 9px; }
-        table.data td { border: 1px solid #e2e8f0; padding: 4.5px 5px; font-size: 9px; }
-        .num { text-align: left; direction: ltr; white-space: nowrap; }
-        .footer { margin-top: 14px; text-align: center; font-size: 9px; color: #64748b; }
-    </style>
-</head>
-<body>
+@extends('pdf.finance.layouts.report')
+
+@section('title', 'تقرير السندات الملغاة والمستردات')
+
+@section('content')
     @php
         $sym = $setting->currency_symbol ?? 'ريال';
         $s = $report['summary'] ?? [];
-        $dirLabels = ['payment' => 'قبض', 'refund' => 'استرداد', 'credit_note' => 'إشعار دائن'];
-        $statusLabels = ['draft' => 'مسودة', 'posted' => 'مرحّل', 'voided' => 'ملغى'];
-        $methodLabels = ['cash' => 'نقدي', 'bank_transfer' => 'تحويل بنكي', 'pos_card' => 'بطاقة / POS', 'cheque' => 'شيك', 'online' => 'إلكتروني'];
     @endphp
-    <div class="title">تقرير السندات الملغاة والمستردات — {{ $design['branch_name'] ?? '' }}</div>
-    <table class="meta">
-        <tr>
-            <td><strong>العام الدراسي:</strong> {{ $academicYear?->name ?? 'جميع الأعوام' }}</td>
-            <td><strong>الفترة:</strong> {{ $fromDate ?: 'الكل' }} إلى {{ $toDate ?: 'الكل' }}</td>
-            <td><strong>تاريخ الإصدار:</strong> {{ now()->format('Y-m-d H:i') }}</td>
-        </tr>
-    </table>
-    <table class="kpis">
-        <tr>
-            <td>إجمالي السجلات<br><strong>{{ $s['total_count'] ?? 0 }}</strong></td>
-            <td>السندات الملغاة<br><strong>{{ $s['voided_count'] ?? 0 }} ({{ number_format((float)($s['voided_amount'] ?? 0), 2) }} {{ $sym }})</strong></td>
-            <td>المستردات السارية<br><strong>{{ $s['refund_count'] ?? 0 }} ({{ number_format((float)($s['refund_amount'] ?? 0), 2) }} {{ $sym }})</strong></td>
-            <td>إجمالي الأثر الرقابي<br><strong>{{ number_format((float)($s['total_impact_amount'] ?? 0), 2) }} {{ $sym }}</strong></td>
-        </tr>
-    </table>
-    <table class="data">
+
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'تقرير السندات الملغاة والمستردات',
+        'subtitle' => 'تقرير رقابي للسندات الملغاة ومبالغ الاسترداد السارية وأثرها المالي',
+        'academicYearLabel' => $academicYear?->name ?? 'جميع الأعوام',
+        'periodLabel' => ($fromDate ?: 'الكل') . ' إلى ' . ($toDate ?: 'الكل'),
+        'brandColor' => '#cc2b2b',
+        'compact' => true,
+    ])
+
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'إجمالي السجلات', 'value' => number_format((int) ($s['total_count'] ?? 0)), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'السندات الملغاة', 'value' => \App\Support\FinancePdfPresenter::money($s['voided_amount'] ?? 0, $sym), 'sub' => ($s['voided_count'] ?? 0) . ' سند', 'tone' => 'rose', 'is_num' => true],
+            ['label' => 'المستردات السارية', 'value' => \App\Support\FinancePdfPresenter::money($s['refund_amount'] ?? 0, $sym), 'sub' => ($s['refund_count'] ?? 0) . ' سند', 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'إجمالي الأثر الرقابي', 'value' => \App\Support\FinancePdfPresenter::money($s['total_impact_amount'] ?? 0, $sym), 'tone' => 'rose', 'is_num' => true],
+        ],
+    ])
+
+    <table class="fin-table">
         <thead>
             <tr>
                 <th>رقم السند</th>
                 <th>الطالب</th>
-                <th>النوع</th>
-                <th>الحالة</th>
-                <th>طريقة الدفع</th>
-                <th>المبلغ</th>
-                <th>تاريخ السند</th>
+                <th class="text-center">النوع</th>
+                <th class="text-center">الحالة</th>
+                <th class="text-center">طريقة الدفع</th>
+                <th class="text-left">المبلغ ({{ $sym }})</th>
+                <th class="text-center">تاريخ السند</th>
                 <th>المحصّل</th>
                 <th>ألغي بواسطة</th>
                 <th>السبب</th>
@@ -57,22 +45,30 @@
         <tbody>
             @forelse($report['rows'] ?? [] as $row)
                 <tr>
-                    <td class="num">{{ $row['receipt_number'] }}</td>
-                    <td>{{ $row['student_name'] }}</td>
-                    <td>{{ $dirLabels[$row['direction']] ?? $row['direction'] }}</td>
-                    <td>{{ $statusLabels[$row['status']] ?? $row['status'] }}</td>
-                    <td>{{ $methodLabels[$row['payment_method']] ?? $row['payment_method'] }}</td>
-                    <td class="num"><strong>{{ number_format((float)$row['amount'], 2) }}</strong></td>
-                    <td class="num">{{ $row['payment_date'] }}</td>
+                    <td class="num text-right bold">{{ $row['receipt_number'] }}</td>
+                    <td class="bold">{{ $row['student_name'] }}</td>
+                    <td class="text-center">
+                        <span class="fin-badge {{ \App\Support\FinancePdfPresenter::paymentDirectionBadge($row['direction']) }}">
+                            {{ \App\Support\FinancePdfPresenter::paymentDirectionLabel($row['direction']) }}
+                        </span>
+                    </td>
+                    <td class="text-center">
+                        <span class="fin-badge {{ \App\Support\FinancePdfPresenter::paymentStatusBadge($row['status']) }}">
+                            {{ \App\Support\FinancePdfPresenter::paymentStatusLabel($row['status']) }}
+                        </span>
+                    </td>
+                    <td class="text-center">{{ \App\Support\FinancePdfPresenter::paymentMethodLabel($row['payment_method']) }}</td>
+                    <td class="num text-left bold num-neg">{{ number_format((float) $row['amount'], 2) }}</td>
+                    <td class="num text-center">{{ $row['payment_date'] }}</td>
                     <td>{{ $row['received_by_name'] }}</td>
                     <td>{{ $row['voided_by_name'] }}</td>
                     <td>{{ $row['void_reason'] ?: ($row['notes'] ?: '—') }}</td>
                 </tr>
             @empty
-                <tr><td colspan="10" style="text-align:center;">لا توجد سندات ملغاة أو مستردة مطابقة</td></tr>
+                <tr><td colspan="10" class="empty-row">لا توجد سندات ملغاة أو مستردة مطابقة</td></tr>
             @endforelse
         </tbody>
     </table>
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+
+    @include('pdf.finance.partials.footer', ['design' => $design])
+@endsection

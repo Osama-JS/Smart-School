@@ -1,23 +1,8 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>كشف دفعة إنزال الرسوم - {{ $batch->batch_number }}</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 11px; margin: 0; padding: 14px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#059669' }}; color: #fff; text-align: center; padding: 9px; border-radius: 6px; font-size: 15px; font-weight: bold; margin-bottom: 12px; }
-        table.meta { width: 100%; border-collapse: collapse; margin-bottom: 12px; background: #f8fafc; }
-        table.meta td { border: 1px solid #cbd5e1; padding: 6px 8px; font-size: 10.5px; }
-        table.data { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 6px; text-align: center; font-size: 10px; }
-        table.data td { border: 1px solid #e2e8f0; padding: 5px 6px; text-align: center; font-size: 10px; }
-        table.data td.right { text-align: right; }
-        .signatures { width: 100%; margin-top: 28px; border-collapse: collapse; }
-        .signatures td { width: 33.3%; text-align: center; font-size: 10.5px; padding-top: 26px; }
-        .footer { margin-top: 16px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
+@extends('pdf.finance.layouts.report')
+
+@section('title', 'كشف دفعة إنزال الرسوم - ' . $batch->batch_number)
+
+@section('content')
     @php
         $symbol = $setting->currency_symbol ?? 'ريال';
         $modeLabel = $batch->mode === 'annual' ? 'إنزال رسوم أساسية' : 'إنزال بند إضافي (' . ($batch->feeType?->name ?? '') . ')';
@@ -26,107 +11,119 @@
             'partially_reversed' => 'تراجع جزئي',
             'reversed' => 'متراجع عنها',
         ];
+        $statusBadges = [
+            'completed' => 'badge-success',
+            'partially_reversed' => 'badge-warning',
+            'reversed' => 'badge-danger',
+        ];
     @endphp
 
-    <div class="title">
-        كشف دفعة إنزال الرسوم الدراسية — {{ $design['school_name'] ?? '' }} / {{ $design['branch_name'] ?? '' }}
-    </div>
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'كشف دفعة إنزال الرسوم الدراسية',
+        'subtitle' => $modeLabel,
+        'docNumber' => $batch->batch_number,
+        'academicYearLabel' => $batch->academicYear?->name ?? '—',
+        'statusLabel' => $statusMap[$batch->status] ?? $batch->status,
+        'statusBadge' => $statusBadges[$batch->status] ?? 'badge-neutral',
+        'compact' => true,
+    ])
 
-    <table class="meta">
+    @if($batch->reversal_reason)
+        <div class="fin-callout-danger">
+            <strong>سبب التراجع:</strong> {{ $batch->reversal_reason }}
+            ({{ $batch->reversedBy?->name ?? '' }} — <span class="num">{{ $batch->reversed_at?->format('Y-m-d H:i') }}</span>)
+        </div>
+    @endif
+
+    <table class="fin-meta-table">
         <tr>
-            <td><strong>رقم الدفعة:</strong> {{ $batch->batch_number }}</td>
-            <td><strong>السنة الدراسية:</strong> {{ $batch->academicYear?->name ?? '—' }}</td>
-            <td><strong>النوع:</strong> {{ $modeLabel }}</td>
-            <td><strong>تاريخ الإصدار:</strong> {{ $batch->issue_date?->format('Y-m-d') }}</td>
+            <td class="fin-meta-lbl">تاريخ الإصدار</td>
+            <td class="fin-meta-val num text-right">{{ $batch->issue_date?->format('Y-m-d') ?? '—' }}</td>
+            <td class="fin-meta-lbl">نسبة الاحتساب</td>
+            <td class="fin-meta-val num text-right bold">{{ number_format((float) $batch->proration_percent, 0) }}%</td>
         </tr>
         <tr>
-            <td><strong>النطاق:</strong> {{ $batch->scope_summary ?? '—' }}</td>
-            <td><strong>نسبة الاحتساب:</strong> {{ number_format((float) $batch->proration_percent, 0) }}%</td>
-            <td><strong>الحالة:</strong> {{ $statusMap[$batch->status] ?? $batch->status }}</td>
-            <td><strong>المنفّذ:</strong> {{ $batch->creator?->name ?? '—' }}</td>
+            <td class="fin-meta-lbl">النطاق</td>
+            <td class="fin-meta-val">{{ $batch->scope_summary ?? '—' }}</td>
+            <td class="fin-meta-lbl">المنفّذ</td>
+            <td class="fin-meta-val">{{ $batch->creator?->name ?? '—' }}</td>
         </tr>
-        <tr>
-            <td><strong>المستهدفون:</strong> {{ $batch->target_count }}</td>
-            <td><strong>الفواتير المُصدرة:</strong> {{ $batch->created_count }} / <strong>المُحدَّثة:</strong> {{ $batch->updated_count }}</td>
-            <td><strong>المتخطون:</strong> {{ $batch->skipped_count }}</td>
-            <td><strong>إجمالي الدفعة:</strong> {{ number_format((float) $batch->total_amount, 2) }} {{ $symbol }}</td>
-        </tr>
-        @if($batch->reversal_reason)
-            <tr>
-                <td colspan="4"><strong>سبب التراجع:</strong> {{ $batch->reversal_reason }} ({{ $batch->reversedBy?->name ?? '' }} — {{ $batch->reversed_at?->format('Y-m-d H:i') }})</td>
-            </tr>
-        @endif
     </table>
 
-    <table class="data">
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'الطلاب المستهدفون', 'value' => number_format((int) $batch->target_count), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'الفواتير المُصدرة', 'value' => number_format((int) $batch->created_count), 'tone' => 'emerald', 'is_num' => true],
+            ['label' => 'الفواتير المُحدَّثة', 'value' => number_format((int) $batch->updated_count), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'المتخطون', 'value' => number_format((int) $batch->skipped_count), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'إجمالي الدفعة', 'value' => \App\Support\FinancePdfPresenter::money($batch->total_amount, $symbol), 'tone' => 'brand', 'is_num' => true],
+        ],
+    ])
+
+    <table class="fin-table">
         <thead>
             <tr>
-                <th>#</th>
+                <th class="text-center" style="width: 26px;">#</th>
                 <th>رقم الفاتورة</th>
                 <th>اسم الطالب</th>
                 <th>الصف / الشعبة</th>
-                <th>المبلغ قبل الخصم</th>
-                <th>الخصومات</th>
-                <th>الضريبة</th>
-                <th>الصافي</th>
-                <th>المدفوع</th>
-                <th>المتبقي</th>
-                <th>الحالة</th>
+                <th class="text-left">قبل الخصم</th>
+                <th class="text-left">الخصومات</th>
+                <th class="text-left">الضريبة</th>
+                <th class="text-left">الصافي</th>
+                <th class="text-left">المدفوع</th>
+                <th class="text-left">المتبقي</th>
+                <th class="text-center">الحالة</th>
             </tr>
         </thead>
         <tbody>
             @forelse($batch->invoices as $idx => $inv)
                 <tr>
-                    <td>{{ $idx + 1 }}</td>
-                    <td><strong>{{ $inv->invoice_number }}</strong></td>
-                    <td class="right">{{ $inv->student?->user?->name ?? ('طالب #' . $inv->student_id) }}</td>
+                    <td class="text-center num">{{ $idx + 1 }}</td>
+                    <td class="num text-right bold">{{ $inv->invoice_number }}</td>
+                    <td class="bold">{{ $inv->student?->user?->name ?? ('طالب #' . $inv->student_id) }}</td>
                     <td>{{ $inv->enrollment?->division?->grade?->name ?? '—' }} / {{ $inv->enrollment?->division?->name ?? '—' }}</td>
-                    <td>{{ number_format((float) $inv->subtotal, 2) }}</td>
-                    <td>{{ number_format((float) $inv->discount_total, 2) }}</td>
-                    <td>{{ number_format((float) $inv->tax_total, 2) }}</td>
-                    <td><strong>{{ number_format((float) $inv->net_total, 2) }}</strong></td>
-                    <td>{{ number_format((float) $inv->paid_total, 2) }}</td>
-                    <td>{{ number_format((float) $inv->remaining_balance, 2) }}</td>
-                    <td>
-                        @switch($inv->status)
-                            @case('paid') مدفوعة @break
-                            @case('partial') جزئية @break
-                            @case('overdue') متأخرة @break
-                            @case('cancelled') ملغاة @break
-                            @default صادرة
-                        @endswitch
+                    <td class="num text-left">{{ number_format((float) $inv->subtotal, 2) }}</td>
+                    <td class="num text-left {{ (float) $inv->discount_total > 0 ? 'num-pos' : 'num-muted' }}">{{ number_format((float) $inv->discount_total, 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $inv->tax_total, 2) }}</td>
+                    <td class="num text-left bold">{{ number_format((float) $inv->net_total, 2) }}</td>
+                    <td class="num text-left num-pos">{{ number_format((float) $inv->paid_total, 2) }}</td>
+                    <td class="num text-left {{ (float) $inv->remaining_balance > 0.009 ? 'num-neg' : 'num-muted' }}">{{ number_format((float) $inv->remaining_balance, 2) }}</td>
+                    <td class="text-center">
+                        <span class="fin-badge {{ \App\Support\FinancePdfPresenter::invoiceStatusBadge($inv->status) }}">
+                            {{ \App\Support\FinancePdfPresenter::invoiceStatusLabel($inv->status) }}
+                        </span>
                     </td>
                 </tr>
             @empty
                 <tr>
-                    <td colspan="11" style="padding: 14px; color: #64748b;">لا توجد فواتير مستقلة مرتبطة بهذه الدفعة (قد تكون بنوداً مضافة على فواتير قائمة).</td>
+                    <td colspan="11" class="empty-row">لا توجد فواتير مستقلة مرتبطة بهذه الدفعة (قد تكون بنوداً مضافة على فواتير قائمة).</td>
                 </tr>
             @endforelse
         </tbody>
         @if($batch->invoices->isNotEmpty())
             <tfoot>
-                <tr style="background:#f8fafc; font-weight:bold;">
-                    <td colspan="4" class="right"><strong>الإجمالي الكلي للفواتير</strong></td>
-                    <td>{{ number_format((float) $batch->invoices->sum('subtotal'), 2) }}</td>
-                    <td>{{ number_format((float) $batch->invoices->sum('discount_total'), 2) }}</td>
-                    <td>{{ number_format((float) $batch->invoices->sum('tax_total'), 2) }}</td>
-                    <td>{{ number_format((float) $batch->invoices->sum('net_total'), 2) }}</td>
-                    <td>{{ number_format((float) $batch->invoices->sum('paid_total'), 2) }}</td>
-                    <td>{{ number_format((float) $batch->invoices->sum('remaining_balance'), 2) }}</td>
-                    <td>{{ $symbol }}</td>
+                <tr>
+                    <td colspan="4">الإجمالي الكلي للفواتير</td>
+                    <td class="num text-left">{{ number_format((float) $batch->invoices->sum('subtotal'), 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $batch->invoices->sum('discount_total'), 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $batch->invoices->sum('tax_total'), 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $batch->invoices->sum('net_total'), 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $batch->invoices->sum('paid_total'), 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $batch->invoices->sum('remaining_balance'), 2) }}</td>
+                    <td class="text-center">{{ $symbol }}</td>
                 </tr>
             </tfoot>
         @endif
     </table>
 
-    <table class="signatures">
-        <tr>
-            <td>المحاسب / منفذ الإنزال<br><br>______________________</td>
-            <td>المدير المالي<br><br>______________________</td>
-            <td>اعتماد الإدارة<br><br>______________________</td>
-        </tr>
-    </table>
-
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+    @include('pdf.finance.partials.footer', [
+        'design' => $design,
+        'signatures' => [
+            ['title' => 'المحاسب / منفذ الإنزال', 'name' => $batch->creator?->name ?? ''],
+            ['title' => 'المدير المالي', 'name' => ''],
+            ['title' => 'اعتماد الإدارة والختم', 'name' => '', 'is_stamp_box' => true],
+        ],
+    ])
+@endsection

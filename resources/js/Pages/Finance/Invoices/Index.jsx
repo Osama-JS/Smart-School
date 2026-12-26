@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 import {
     AlertCircle,
     AlertTriangle,
@@ -291,12 +292,11 @@ export default function FinanceInvoicesIndex({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <a
-                            href={route('finance.invoices.export-csv', cleanFilters)}
-                            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
-                        >
-                            <Download size={14} /> تصدير CSV
-                        </a>
+                        <FinanceExcelButton
+                            reportKey="invoices"
+                            csvUrl={route('finance.invoices.export-csv', cleanFilters)}
+                            branchId={filters.branch_id}
+                        />
                         {can.create_invoice && (
                             <>
                                 <Link

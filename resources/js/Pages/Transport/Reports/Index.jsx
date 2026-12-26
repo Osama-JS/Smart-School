@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Head, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import TransportSelect from '@/Components/Transport/TransportSelect';
-import { BarChart, FileSpreadsheet, Printer, QrCode, ShieldAlert, AlertCircle } from 'lucide-react';
+import { exportTransportExcel } from '@/Utils/transportExcel';
+import { BarChart, FileSpreadsheet, Loader2, Printer, QrCode, ShieldAlert, AlertCircle } from 'lucide-react';
+import toast from 'react-hot-toast';
 
 export default function TransportReportsIndex({
     routes = [],
@@ -55,6 +57,37 @@ export default function TransportReportsIndex({
     const [detDivisionId, setDetDivisionId] = useState('');
     const [detDirection, setDetDirection] = useState('');
     const [detStatus, setDetStatus] = useState('active');
+    const [exportingKey, setExportingKey] = useState(null);
+
+    const handleExcelExport = async (reportKey, params = {}, buttonKey = reportKey) => {
+        if (exportingKey) return;
+        setExportingKey(buttonKey);
+        const toastId = toast.loading('جاري تجهيز ملف Excel...');
+        try {
+            const filename = await exportTransportExcel(reportKey, params);
+            toast.success(`تم تصدير ${filename}`, { id: toastId });
+        } catch (err) {
+            console.error('Transport Excel export failed:', err);
+            toast.error('تعذر تصدير ملف Excel. يرجى المحاولة مرة أخرى.', { id: toastId });
+        } finally {
+            setExportingKey(null);
+        }
+    };
+
+    const renderExcelBtn = (buttonKey, onClick, label = 'Excel (.xlsx)', disabled = false) => {
+        const isBusy = exportingKey === buttonKey;
+        return (
+            <button
+                type="button"
+                onClick={onClick}
+                disabled={disabled || Boolean(exportingKey)}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-emerald-700/30 bg-emerald-50/70 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/60 hover:bg-emerald-100/80 dark:hover:bg-emerald-900/40 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+                {isBusy ? <Loader2 size={14} className="animate-spin" /> : <FileSpreadsheet size={14} />}
+                {isBusy ? 'جاري التصدير...' : label}
+            </button>
+        );
+    };
 
     useEffect(() => {
         setRosterRouteId(routes[0]?.id ? String(routes[0].id) : '');
@@ -184,7 +217,7 @@ export default function TransportReportsIndex({
                             <BarChart size={20} className="text-primary-600" />
                             تقارير النقل والمواصلات
                         </h1>
-                        <p className="text-xs text-slate-500 mt-0.5">تصدير كشوفات الركاب، نسب الإشغال، حضور الرحلات، صلاحية الوثائق، وبطاقات الصعود بصيغتي PDF وCSV</p>
+                        <p className="text-xs text-slate-500 mt-0.5">تصدير كشوفات الركاب، نسب الإشغال، حضور الرحلات، صلاحية الوثائق، وبطاقات الصعود بصيغتي PDF وExcel</p>
                     </div>
                     {canSwitchBranches && branches.length > 0 && (
                         <TransportSelect
@@ -216,7 +249,7 @@ export default function TransportReportsIndex({
                             value={rosterRouteId}
                             onChange={(val) => setRosterRouteId(val)}
                             options={[
-                                { value: '', label: 'جميع المسارات (لـ CSV)' },
+                                { value: '', label: 'جميع المسارات (لـ Excel)' },
                                 ...routes.map((r) => ({ value: String(r.id), label: `${r.name} (${r.active_subscriptions_count ?? 0})` })),
                             ]}
                             placeholder="اختر المسار..."
@@ -225,9 +258,7 @@ export default function TransportReportsIndex({
                             <a href={route('transport.reports.roster.pdf', { branch_id: branchId, route_id: rosterRouteId })} target="_blank" rel="noreferrer" className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors ${!rosterRouteId ? 'pointer-events-none opacity-50' : ''}`}>
                                 <Printer size={14} /> PDF
                             </a>
-                            <a href={route('transport.reports.roster.csv', { branch_id: branchId, route_id: rosterRouteId || undefined })} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('roster', () => handleExcelExport('roster', { branch_id: branchId, route_id: rosterRouteId || undefined }))}
                         </div>
                     </div>
 
@@ -239,9 +270,7 @@ export default function TransportReportsIndex({
                             <a href={route('transport.reports.occupancy.pdf', { branch_id: branchId })} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors">
                                 <Printer size={14} /> PDF
                             </a>
-                            <a href={route('transport.reports.occupancy.csv', { branch_id: branchId })} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('occupancy', () => handleExcelExport('occupancy', { branch_id: branchId }))}
                         </div>
                     </div>
 
@@ -420,9 +449,7 @@ export default function TransportReportsIndex({
                             <a href={route('transport.reports.documents.pdf', { branch_id: branchId, status: docStatus || undefined })} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors">
                                 <Printer size={14} /> PDF
                             </a>
-                            <a href={route('transport.reports.documents.csv', { branch_id: branchId, status: docStatus || undefined })} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('documents', () => handleExcelExport('documents', { branch_id: branchId, status: docStatus || undefined }))}
                         </div>
                     </div>
 
@@ -444,9 +471,7 @@ export default function TransportReportsIndex({
                             <a href={route('transport.reports.vehicles.pdf', { branch_id: branchId, status: vehicleStatus || undefined })} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors">
                                 <Printer size={14} /> PDF
                             </a>
-                            <a href={route('transport.reports.vehicles.csv', { branch_id: branchId, status: vehicleStatus || undefined })} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('vehicles', () => handleExcelExport('vehicles', { branch_id: branchId, status: vehicleStatus || undefined }))}
                         </div>
                     </div>
 
@@ -477,9 +502,7 @@ export default function TransportReportsIndex({
                             <a href={route('transport.reports.subscribers-fees.pdf', { branch_id: branchId, route_id: feesRouteId || undefined, status: feesStatus })} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors">
                                 <Printer size={14} /> PDF
                             </a>
-                            <a href={route('transport.reports.subscribers-fees.csv', { branch_id: branchId, route_id: feesRouteId || undefined, status: feesStatus })} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors">
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('subscribers-fees', () => handleExcelExport('subscribers-fees', { branch_id: branchId, route_id: feesRouteId || undefined, status: feesStatus }))}
                         </div>
                     </div>
 
@@ -527,18 +550,13 @@ export default function TransportReportsIndex({
                             >
                                 <Printer size={14} /> PDF
                             </a>
-                            <a
-                                href={route('transport.reports.subscribers-by-grade.csv', {
-                                    branch_id: branchId,
-                                    section_id: gradeSectionId || undefined,
-                                    grade_id: gradeGradeId || undefined,
-                                    division_id: gradeDivisionId || undefined,
-                                    route_id: gradeRouteId || undefined,
-                                })}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                            >
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('subscribers-by-grade', () => handleExcelExport('subscribers-by-grade', {
+                                branch_id: branchId,
+                                section_id: gradeSectionId || undefined,
+                                grade_id: gradeGradeId || undefined,
+                                division_id: gradeDivisionId || undefined,
+                                route_id: gradeRouteId || undefined,
+                            }))}
                         </div>
                     </div>
 
@@ -628,21 +646,16 @@ export default function TransportReportsIndex({
                             >
                                 <Printer size={14} /> PDF تفصيلي
                             </a>
-                            <a
-                                href={route('transport.reports.subscribers-detailed.csv', {
-                                    branch_id: branchId,
-                                    route_id: detRouteId || undefined,
-                                    vehicle_id: detVehicleId || undefined,
-                                    section_id: detSectionId || undefined,
-                                    grade_id: detGradeId || undefined,
-                                    division_id: detDivisionId || undefined,
-                                    direction: detDirection || undefined,
-                                    status: detStatus,
-                                })}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                            >
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('subscribers-detailed', () => handleExcelExport('subscribers-detailed', {
+                                branch_id: branchId,
+                                route_id: detRouteId || undefined,
+                                vehicle_id: detVehicleId || undefined,
+                                section_id: detSectionId || undefined,
+                                grade_id: detGradeId || undefined,
+                                division_id: detDivisionId || undefined,
+                                direction: detDirection || undefined,
+                                status: detStatus,
+                            }))}
                         </div>
                     </div>
 
@@ -697,18 +710,13 @@ export default function TransportReportsIndex({
                             >
                                 <Printer size={14} /> PDF
                             </a>
-                            <a
-                                href={route('transport.reports.unassigned-fees.csv', {
-                                    branch_id: branchId,
-                                    section_id: unassignedSectionId || undefined,
-                                    grade_id: unassignedGradeId || undefined,
-                                    division_id: unassignedDivisionId || undefined,
-                                    fee_mode: unassignedFeeMode,
-                                })}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
-                            >
-                                <FileSpreadsheet size={14} /> Excel / CSV
-                            </a>
+                            {renderExcelBtn('unassigned-fees', () => handleExcelExport('unassigned-fees', {
+                                branch_id: branchId,
+                                section_id: unassignedSectionId || undefined,
+                                grade_id: unassignedGradeId || undefined,
+                                division_id: unassignedDivisionId || undefined,
+                                fee_mode: unassignedFeeMode,
+                            }))}
                         </div>
                     </div>
 
@@ -769,36 +777,34 @@ export default function TransportReportsIndex({
                             >
                                 <Printer size={14} /> طباعة كشف الفترة PDF
                             </a>
-                            <a
-                                href={route('transport.reports.trip-attendance.csv', {
-                                    branch_id: branchId,
-                                    date_from: dateFrom || undefined,
-                                    date_to: dateTo || undefined,
-                                    route_id: attendanceRouteId || undefined,
-                                    period: attendancePeriod || undefined,
-                                    status: attendanceStatus || undefined,
-                                })}
-                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors ${invalidDateRange ? 'pointer-events-none opacity-50' : ''}`}
-                            >
-                                <FileSpreadsheet size={14} /> تصدير الفترة CSV
-                            </a>
+                            {renderExcelBtn('trip-attendance', () => handleExcelExport('trip-attendance', {
+                                branch_id: branchId,
+                                date_from: dateFrom || undefined,
+                                date_to: dateTo || undefined,
+                                route_id: attendanceRouteId || undefined,
+                                period: attendancePeriod || undefined,
+                                status: attendanceStatus || undefined,
+                            }), 'تصدير الفترة Excel (.xlsx)', invalidDateRange)}
                             <TransportSelect
                                 className="flex-1 min-w-[220px]"
                                 value={tripId}
                                 onChange={(val) => setTripId(val)}
                                 options={[
-                                    { value: '', label: 'اختر رحلة لطباعة PDF...' },
+                                    { value: '', label: 'اختر رحلة للتصدير...' },
                                     ...trips.map((t) => ({
                                         value: String(t.id),
                                         label: `${String(t.trip_date).slice(0, 10)} — ${t.route?.name} (${t.period === 'morning' ? 'صباحي' : 'مسائي'})`,
                                     })),
                                 ]}
-                                placeholder="اختر رحلة لطباعة PDF..."
+                                placeholder="اختر رحلة للتصدير..."
                             />
                             {tripId && (
-                                <a href={route('transport.reports.trip.pdf', tripId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors">
-                                    <Printer size={14} /> PDF للرحلة
-                                </a>
+                                <>
+                                    <a href={route('transport.reports.trip.pdf', tripId)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-600 text-white hover:bg-primary-700 transition-colors">
+                                        <Printer size={14} /> PDF للرحلة
+                                    </a>
+                                    {renderExcelBtn('trip-single', () => handleExcelExport('trip-single', { trip_id: tripId }), 'Excel للرحلة')}
+                                </>
                             )}
                         </div>
                     </div>

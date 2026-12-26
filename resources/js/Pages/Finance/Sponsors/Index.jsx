@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 import {
     AlertCircle,
     AlertTriangle,
@@ -763,9 +764,11 @@ export default function FinanceSponsorsIndex({
                                 <a href={route('finance.sponsors.summary.pdf', { branch_id: filters.branch_id, academic_year_id: filters.academic_year_id })} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
                                     <Printer size={13} /> PDF مختصر
                                 </a>
-                                <a href={route('finance.sponsors.summary.csv', { branch_id: filters.branch_id, academic_year_id: filters.academic_year_id })} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                                    <Download size={13} /> CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="sponsors-summary"
+                                    csvUrl={route('finance.sponsors.summary.csv', { branch_id: filters.branch_id, academic_year_id: filters.academic_year_id })}
+                                    branchId={filters.branch_id}
+                                />
                             </div>
                         </div>
 
@@ -841,9 +844,11 @@ export default function FinanceSponsorsIndex({
                                     <a href={route('finance.sponsors.detailed.pdf', { sponsor: detailedStatement.sponsor.id, academic_year_id: filters.academic_year_id, from_date: filters.from_date || undefined, to_date: filters.to_date || undefined })} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
                                         <Printer size={13} /> PDF تفصيلي
                                     </a>
-                                    <a href={route('finance.sponsors.detailed.csv', { sponsor: detailedStatement.sponsor.id, academic_year_id: filters.academic_year_id, from_date: filters.from_date || undefined, to_date: filters.to_date || undefined })} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold">
-                                        <Download size={13} /> CSV
-                                    </a>
+                                    <FinanceExcelButton
+                                        reportKey="sponsor-detailed"
+                                        csvUrl={route('finance.sponsors.detailed.csv', { sponsor: detailedStatement.sponsor.id, academic_year_id: filters.academic_year_id, from_date: filters.from_date || undefined, to_date: filters.to_date || undefined })}
+                                        branchId={filters.branch_id}
+                                    />
                                 </div>
                             )}
                         </div>

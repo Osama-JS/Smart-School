@@ -21,6 +21,7 @@ use App\Services\Finance\StudentLedgerService;
 use App\Services\ReportDesignService;
 use App\Support\FinancePermissions;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -754,6 +755,27 @@ class FinanceReportController extends Controller
         ]);
     }
 
+    public function excelMeta(Request $request): JsonResponse
+    {
+        $branchId = $this->resolveFinanceBranchId($request);
+        $design = ReportDesignService::getDesignConfig($branchId);
+        $setting = $this->settingsService->getForBranch($branchId);
+
+        return response()->json([
+            'school_name' => $design['school_name'] ?? 'مدارس القيم الأهلية',
+            'branch_name' => $design['branch_name'] ?? '',
+            'department' => 'الإدارة المالية والحسابات',
+            'logo_url' => '/images/logo.png',
+            'currency' => $setting->currency_symbol ?: 'ريال',
+            'exported_at' => now()->format('Y-m-d H:i'),
+            'signatures' => [
+                'المحاسب / إعداد',
+                'المراجع المالي',
+                $design['sig3_title'] ?? 'اعتماد / مدير الفرع',
+            ],
+        ]);
+    }
+
     public function exportCollectionCsv(Request $request): StreamedResponse
     {
         $branchId = $this->resolveFinanceBranchId($request);
@@ -861,7 +883,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('collection_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -884,7 +907,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('aging_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1012,7 +1036,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('non_payers_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1178,7 +1203,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('student_movements_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1290,7 +1316,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('cashbox_movement_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1382,7 +1409,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('by_paid_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1465,7 +1493,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('by_fee_item_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1570,7 +1599,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(8, 8, 10, 8)
+            ->margins(8, 8, 15, 8)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('detailed_tuition_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1677,7 +1707,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('remaining_fees_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1789,7 +1820,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('remaining_installments_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1890,7 +1922,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('remaining_by_parent_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -1966,7 +1999,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(8, 8, 10, 8)
+            ->margins(8, 8, 15, 8)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('remaining_parent_installments_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2039,7 +2073,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('students_without_fees_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2115,7 +2150,8 @@ class FinanceReportController extends Controller
             'toDate' => $toDate,
         ])
             ->format('a4')
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('parent_statement_' . $parent->id . '_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2203,7 +2239,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('general_financial_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2308,7 +2345,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('revenue_budget_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2365,7 +2403,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('cashflow_budget_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2422,7 +2461,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_sponsors_budget_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2487,7 +2527,8 @@ class FinanceReportController extends Controller
             'setting' => $setting,
         ])
             ->format('a4')
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('batch_student_statements_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2549,7 +2590,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('student_credit_balances_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2625,7 +2667,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('collector_custody_statement_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2697,7 +2740,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('bank_reconciliation_statement_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2799,7 +2843,8 @@ class FinanceReportController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_report_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2860,7 +2905,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.discounts-summary-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_summary_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2923,7 +2968,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.discounts-fixed-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_fixed_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -2988,7 +3033,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.discounts-percentage-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_percentage_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3054,7 +3099,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.discounts-variances-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_variances_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3110,7 +3155,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.discounts-digest-summary-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_digest_summary_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3169,7 +3214,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.discounts-digest-detailed-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('discounts_digest_detailed_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3224,7 +3269,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.students-without-discounts-report', compact('report', 'academicYear', 'excludePending', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('students_without_discounts_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3289,7 +3334,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.branches-comparison-report', compact('report', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('branches_comparison_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3356,7 +3401,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.voided-refunds-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'recordType', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('voided_refunds_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3429,7 +3474,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.transfers-report', compact('report', 'academicYear', 'fromDate', 'toDate', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('transfer_vouchers_' . now()->format('Y-m-d') . '.pdf');
     }
 
@@ -3492,7 +3537,7 @@ class FinanceReportController extends Controller
         $setting = $this->settingsService->getForBranch($branchId);
 
         return Pdf::view('pdf.finance.financial-holds-report', compact('report', 'academicYear', 'holdStatus', 'design', 'setting'))
-            ->format('a4')->landscape()->margins(10, 10, 12, 10)
+            ->format('a4')->landscape()->margins(10, 10, 15, 10)->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('financial_holds_' . now()->format('Y-m-d') . '.pdf');
     }
 }

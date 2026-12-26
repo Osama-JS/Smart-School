@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import FinanceSelect from '@/Components/Finance/FinanceSelect';
 import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
 
 const money = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -56,6 +57,7 @@ const HEADER_META = {
         title: 'كشف التخفيضات الشامل',
         subtitle: 'ملخص وتفاصيل جميع الخصومات المعتمدة والمعلقة والمرفوضة مع أسبابها ومعتمديها.',
         Icon: Percent,
+        excelKey: 'discounts',
         csvRoute: 'finance.reports.discounts.csv',
         pdfRoute: 'finance.reports.discounts.pdf',
     },
@@ -63,6 +65,7 @@ const HEADER_META = {
         title: 'كشف التخفيضات مختصر',
         subtitle: 'ملخص تنفيذي مجمّع حسب الصف الدراسي ولكل طالب مع فصل المبالغ المقطوعة عن النسب.',
         Icon: FileSpreadsheet,
+        excelKey: 'discounts-summary',
         csvRoute: 'finance.reports.discounts-summary.csv',
         pdfRoute: 'finance.reports.discounts-summary.pdf',
     },
@@ -70,6 +73,7 @@ const HEADER_META = {
         title: 'كشف تفصيلي بتخفيضات المبالغ المقطوعة',
         subtitle: 'جميع الخصومات المسجّلة كمبلغ ثابت (مقطوع) مع النسبة المكافئة من الفاتورة.',
         Icon: Banknote,
+        excelKey: 'discounts-fixed',
         csvRoute: 'finance.reports.discounts-fixed.csv',
         pdfRoute: 'finance.reports.discounts-fixed.pdf',
     },
@@ -77,6 +81,7 @@ const HEADER_META = {
         title: 'كشف تفصيلي بالتخفيضات حسب النسب',
         subtitle: 'توزيع شرائح النسب المئوية (مثل 10%، 25%، 50%) والتفاصيل لكل طالب.',
         Icon: Percent,
+        excelKey: 'discounts-percentage',
         csvRoute: 'finance.reports.discounts-percentage.csv',
         pdfRoute: 'finance.reports.discounts-percentage.pdf',
     },
@@ -84,6 +89,7 @@ const HEADER_META = {
         title: 'كشف فوارق تخفيضات النسب (رقابي)',
         subtitle: 'مقارنة الخصم النسبي النظري المتوقع مع المبلغ الفعلي المسجّل واكتشاف اختلافات النسب والسقوف.',
         Icon: AlertTriangle,
+        excelKey: 'discounts-variances',
         csvRoute: 'finance.reports.discounts-variances.csv',
         pdfRoute: 'finance.reports.discounts-variances.pdf',
     },
@@ -91,6 +97,7 @@ const HEADER_META = {
         title: 'خلاصة التخفيضات مختصر',
         subtitle: 'نظرة تنفيذية حسب تصنيف الخصم والحالة والنوع مع نسبة تغطية الطلاب من إجمالي الفواتير.',
         Icon: PieChart,
+        excelKey: 'discounts-digest-summary',
         csvRoute: 'finance.reports.discounts-digest-summary.csv',
         pdfRoute: 'finance.reports.discounts-digest-summary.pdf',
     },
@@ -98,6 +105,7 @@ const HEADER_META = {
         title: 'خلاصة التخفيضات تفصيلي',
         subtitle: 'توزيع التخفيضات عبر الصفوف والشعب وتقاطع قواعد الخصم مع الصفوف الدراسية.',
         Icon: Layers,
+        excelKey: 'discounts-digest-detailed',
         csvRoute: 'finance.reports.discounts-digest-detailed.csv',
         pdfRoute: 'finance.reports.discounts-digest-detailed.pdf',
     },
@@ -105,6 +113,7 @@ const HEADER_META = {
         title: 'الطلاب الذين ليس لديهم تخفيضات',
         subtitle: 'كشف بالطلاب المفوترين الذين لا يوجد لهم أي تخفيض معتمد مع تمييز أصحاب الطلبات المعلقة.',
         Icon: UserX,
+        excelKey: 'students-without-discounts',
         csvRoute: 'finance.reports.students-without-discounts.csv',
         pdfRoute: 'finance.reports.students-without-discounts.pdf',
     },
@@ -241,13 +250,11 @@ export default function DiscountsReportSection({
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{meta.subtitle}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        <a
-                            href={`${route(meta.csvRoute)}${exportQuery ? `?${exportQuery}` : ''}`}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold transition-colors"
-                        >
-                            <Download size={14} />
-                            <span>تصدير CSV</span>
-                        </a>
+                        <FinanceExcelButton
+                            reportKey={meta.excelKey}
+                            csvUrl={`${route(meta.csvRoute)}${exportQuery ? `?${exportQuery}` : ''}`}
+                            branchId={filters.branch_id}
+                        />
                         <a
                             href={`${route(meta.pdfRoute)}${exportQuery ? `?${exportQuery}` : ''}`}
                             target="_blank"

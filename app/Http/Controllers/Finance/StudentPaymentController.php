@@ -493,7 +493,8 @@ class StudentPaymentController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download("posting_batch_{$batch->batch_number}.pdf");
     }
 
@@ -605,7 +606,8 @@ class StudentPaymentController extends Controller
             'setting' => $setting,
         ])
             ->format('a4')
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download("receipt_{$payment->receipt_number}.pdf");
     }
 

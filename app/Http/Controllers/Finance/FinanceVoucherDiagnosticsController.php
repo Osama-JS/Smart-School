@@ -35,7 +35,8 @@ class FinanceVoucherDiagnosticsController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('voucher_errors_' . now()->format('Ymd') . '.pdf');
     }
 
@@ -80,7 +81,8 @@ class FinanceVoucherDiagnosticsController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('duplicate_vouchers_' . now()->format('Ymd') . '.pdf');
     }
 
@@ -129,7 +131,8 @@ class FinanceVoucherDiagnosticsController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('different_payment_items_' . now()->format('Ymd') . '.pdf');
     }
 

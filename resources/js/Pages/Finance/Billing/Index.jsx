@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import axios from 'axios';
 import AdminLayout from '@/Layouts/AdminLayout';
+import FinanceExcelButton from '@/Components/Finance/FinanceExcelButton';
+import { exportFinanceExcelFromRows } from '@/Utils/financeExcel';
+import toast from 'react-hot-toast';
 import {
     AlertCircle,
     AlertTriangle,
@@ -11,10 +14,12 @@ import {
     CheckSquare,
     Download,
     Eye,
+    FileSpreadsheet,
     FileText,
     Filter,
     History,
     Layers,
+    Loader2,
     Lock,
     Percent,
     PlusCircle,
@@ -262,36 +267,39 @@ export default function FinanceBillingIndex({
         }
     };
 
-    const exportPreviewCsv = () => {
-        if (!visiblePreviewRows.length) return;
-        const headers = ['الطالب', 'اسم المستخدم', 'الصف', 'الشعبة', 'الحالة', 'البنود', 'الإجمالي', 'الخصم', 'الصافي', 'مستثنى'];
-        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-        const lines = [
-            headers.map(esc).join(','),
-            ...visiblePreviewRows.map((row) =>
-                [
-                    row.student_name,
-                    row.username || '',
-                    row.grade_name,
-                    row.division_name,
-                    row.status_label,
-                    row.items_summary || '',
-                    row.subtotal,
-                    row.discount,
-                    row.net,
-                    excludedIds.includes(row.student_id) ? 'نعم' : 'لا',
-                ].map(esc).join(',')
-            ),
-        ];
-        const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `billing_preview_${today}.csv`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+    const [exportingPreview, setExportingPreview] = useState(false);
+
+    const exportPreviewExcel = async () => {
+        if (!visiblePreviewRows.length || exportingPreview) return;
+        setExportingPreview(true);
+        const toastId = toast.loading('جاري تجهيز ملف Excel...');
+        try {
+            const headers = ['الطالب', 'اسم المستخدم', 'الصف', 'الشعبة', 'الحالة', 'البنود', 'الإجمالي', 'الخصم', 'الصافي', 'مستثنى'];
+            const rows = visiblePreviewRows.map((row) => [
+                row.student_name,
+                row.username || '',
+                row.grade_name,
+                row.division_name,
+                row.status_label,
+                row.items_summary || '',
+                row.subtotal,
+                row.discount,
+                row.net,
+                excludedIds.includes(row.student_id) ? 'نعم' : 'لا',
+            ]);
+            const name = await exportFinanceExcelFromRows({
+                reportKey: 'billing-preview',
+                headers,
+                rows,
+                branchId: filters.branch_id,
+            });
+            toast.success(`تم تصدير ${name}`, { id: toastId });
+        } catch (err) {
+            console.error('Billing preview Excel export failed:', err);
+            toast.error('تعذر تصدير ملف Excel. يرجى المحاولة مرة أخرى.', { id: toastId });
+        } finally {
+            setExportingPreview(false);
+        }
     };
 
     const toggleExclude = (studentId) => {
@@ -818,8 +826,14 @@ export default function FinanceBillingIndex({
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-1.5">
-                                            <button type="button" onClick={exportPreviewCsv} className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-50">
-                                                <Download size={13} /> تصدير المعاينة CSV
+                                            <button
+                                                type="button"
+                                                onClick={exportPreviewExcel}
+                                                disabled={exportingPreview || !visiblePreviewRows.length}
+                                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-emerald-700/30 bg-emerald-50/80 text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/60 text-xs font-bold disabled:opacity-50"
+                                            >
+                                                {exportingPreview ? <Loader2 size={13} className="animate-spin" /> : <FileSpreadsheet size={13} />}
+                                                <span>{exportingPreview ? 'جاري التصدير...' : 'تصدير المعاينة Excel (.xlsx)'}</span>
                                             </button>
                                             <button type="button" onClick={selectAllReady} className="px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-200/70">تحديد الجاهزين</button>
                                             <button type="button" onClick={clearAllReady} className="px-2.5 py-1.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold hover:bg-slate-200/70">إلغاء الكل</button>
@@ -912,9 +926,11 @@ export default function FinanceBillingIndex({
                                 </FinanceSelect>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
-                                <a href={unbilledCsvUrl} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50">
-                                    <Download size={14} /> تصدير CSV
-                                </a>
+                                <FinanceExcelButton
+                                    reportKey="unbilled"
+                                    csvUrl={unbilledCsvUrl}
+                                    branchId={filters.branch_id}
+                                />
                                 <button
                                     type="button"
                                     disabled={selectedUnbilledIds.length === 0}

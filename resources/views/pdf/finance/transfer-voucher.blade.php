@@ -1,92 +1,127 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>سند تحويل مالي - {{ $transfer->voucher_number }}</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 12px; margin: 0; padding: 16px; }
-        .title { background: {{ $design['default_brand_color'] ?? '#0f766e' }}; color: #fff; text-align: center; padding: 10px; border-radius: 6px; font-size: 15px; font-weight: bold; margin-bottom: 14px; }
-        .meta-grid { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        .meta-grid td { border: 1px solid #cbd5e1; padding: 8px; background: #f8fafc; }
-        .parties { width: 100%; border-collapse: collapse; margin-bottom: 14px; }
-        .parties th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 8px; text-align: right; }
-        .parties td { border: 1px solid #cbd5e1; padding: 8px; vertical-align: top; width: 50%; }
-        .reason-box { border: 1px solid #cbd5e1; background: #f8fafc; padding: 10px; border-radius: 4px; margin-bottom: 14px; }
-        .sigs { display: flex; justify-content: space-between; margin-top: 34px; text-align: center; font-size: 11px; }
-        .sigs div { width: 30%; border-top: 1px solid #94a3b8; padding-top: 6px; }
-        .footer { margin-top: 18px; text-align: center; font-size: 10px; color: #64748b; }
-    </style>
-</head>
-<body>
+@extends('pdf.finance.layouts.report')
+
+@section('title', 'سند تحويل مالي - ' . $transfer->voucher_number)
+
+@section('content')
     @php
         $isPaid = $transfer->transfer_type === 'paid_amount';
+        $isReversed = $transfer->status === 'reversed';
         $typeLabel = $isPaid ? 'سند تحويل مبلغ مدفوع' : 'سند تحويل رسوم متبقية';
         $meta = is_array($transfer->meta) ? $transfer->meta : [];
         $sym = $setting->currency_symbol ?? 'ريال';
+        $subunit = $setting->currency_subunit ?? 'فلس';
+        $amountWords = \App\Support\ArabicMoneyWords::toWords((float) $transfer->amount, $sym, $subunit);
+        $sourceBefore = (float) ($isPaid ? ($meta['source_before_paid'] ?? 0) : ($meta['source_before_remaining'] ?? 0));
+        $sourceAfter = (float) ($isPaid ? ($meta['source_after_paid'] ?? 0) : ($meta['source_after_remaining'] ?? 0));
+        $targetBefore = (float) ($isPaid ? ($meta['target_before_paid'] ?? 0) : ($meta['target_before_remaining'] ?? 0));
+        $targetAfter = (float) ($isPaid ? ($meta['target_after_paid'] ?? 0) : ($meta['target_after_remaining'] ?? 0));
+        $balanceLabel = $isPaid ? 'المدفوع' : 'المتبقي';
     @endphp
 
-    <div class="title">{{ $typeLabel }} — {{ $transfer->voucher_number }} ({{ $design['branch_name'] ?? '' }})</div>
+    @if($isReversed)
+        <div class="fin-watermark-void">سند معكوس</div>
+    @endif
 
-    <table class="meta-grid">
-        <tr>
-            <td><strong>رقم السند:</strong> {{ $transfer->voucher_number }}</td>
-            <td><strong>تاريخ التحويل:</strong> {{ $transfer->transfer_date?->format('Y-m-d') }}</td>
-            <td><strong>المبلغ:</strong> {{ number_format((float)$transfer->amount, 2) }} {{ $sym }}</td>
-            <td><strong>الحالة:</strong> {{ $transfer->status === 'reversed' ? 'معكوس' : 'مرحل' }}</td>
-        </tr>
-    </table>
+    <div class="fin-voucher-frame">
+        @include('pdf.finance.partials.header', [
+            'design' => $design,
+            'title' => $typeLabel,
+            'subtitle' => $isPaid ? 'تحويل داخلي لمبلغ مدفوع مسبقاً (بدون أثر نقدي على الصندوق)' : 'تحويل داخلي لمديونية رسوم متبقية (أثر صفري على الإجمالي)',
+            'docNumber' => $transfer->voucher_number,
+            'statusLabel' => \App\Support\FinancePdfPresenter::transferStatusLabel($transfer->status),
+            'statusBadge' => \App\Support\FinancePdfPresenter::transferStatusBadge($transfer->status),
+            'compact' => true,
+        ])
 
-    <table class="parties">
-        <thead>
+        @if($isReversed)
+            <div class="fin-callout-danger">
+                <strong>سبب عكس السند:</strong> {{ $transfer->reversal_reason ?: 'تم عكس العملية' }}
+                @if($transfer->reversedBy?->name || $transfer->reversed_at)
+                    <div style="font-size: 8.5px; margin-top: 2px;">
+                        بواسطة: {{ $transfer->reversedBy?->name ?? '—' }}
+                        @if($transfer->reversed_at)
+                            — <span class="num">{{ $transfer->reversed_at->format('Y-m-d H:i') }}</span>
+                        @endif
+                    </div>
+                @endif
+            </div>
+        @endif
+
+        <table class="fin-amount-box {{ $isReversed ? 'is-refund' : '' }}">
             <tr>
-                <th>من (المصدر)</th>
-                <th>إلى (الهدف)</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>
-                    <div><strong>الطالب:</strong> {{ $transfer->sourceStudent?->user?->name ?? '—' }}</div>
-                    <div><strong>الفاتورة:</strong> {{ $transfer->sourceInvoice?->invoice_number ?? '—' }}</div>
-                    @if($isPaid)
-                        <div>المدفوع قبل: {{ number_format((float)($meta['source_before_paid'] ?? 0), 2) }} {{ $sym }}</div>
-                        <div>المدفوع بعد: <strong>{{ number_format((float)($meta['source_after_paid'] ?? 0), 2) }} {{ $sym }}</strong></div>
-                    @else
-                        <div>المتبقي قبل: {{ number_format((float)($meta['source_before_remaining'] ?? 0), 2) }} {{ $sym }}</div>
-                        <div>المتبقي بعد: <strong>{{ number_format((float)($meta['source_after_remaining'] ?? 0), 2) }} {{ $sym }}</strong></div>
-                    @endif
+                <td style="vertical-align: middle;">
+                    <div class="fin-amount-words-lbl">مبلغ التحويل كتابةً:</div>
+                    <div class="fin-amount-words">{{ $amountWords }}</div>
                 </td>
-                <td>
-                    <div><strong>الطالب:</strong> {{ $transfer->targetStudent?->user?->name ?? '—' }}</div>
-                    <div><strong>الفاتورة:</strong> {{ $transfer->targetInvoice?->invoice_number ?? '—' }}</div>
-                    @if($isPaid)
-                        <div>المدفوع قبل: {{ number_format((float)($meta['target_before_paid'] ?? 0), 2) }} {{ $sym }}</div>
-                        <div>المدفوع بعد: <strong>{{ number_format((float)($meta['target_after_paid'] ?? 0), 2) }} {{ $sym }}</strong></div>
-                    @else
-                        <div>المتبقي قبل: {{ number_format((float)($meta['target_before_remaining'] ?? 0), 2) }} {{ $sym }}</div>
-                        <div>المتبقي بعد: <strong>{{ number_format((float)($meta['target_after_remaining'] ?? 0), 2) }} {{ $sym }}</strong></div>
-                    @endif
+                <td class="text-left" style="width: 200px; vertical-align: middle;">
+                    <div class="fin-amount-words-lbl" style="text-align: left;">مبلغ التحويل</div>
+                    <div class="fin-amount-value num">{{ \App\Support\FinancePdfPresenter::money($transfer->amount, $sym) }}</div>
                 </td>
             </tr>
-        </tbody>
-    </table>
+        </table>
 
-    <div class="reason-box">
-        <div><strong>سبب التحويل:</strong> {{ $transfer->reason }}</div>
-        @if($transfer->notes)
-            <div style="margin-top:6px;"><strong>ملاحظات:</strong> {{ $transfer->notes }}</div>
-        @endif
-        @if($transfer->status === 'reversed')
-            <div style="margin-top:6px; color:#b91c1c;"><strong>سبب العكس:</strong> {{ $transfer->reversal_reason }} ({{ $transfer->reversedBy?->name ?? '—' }} — {{ $transfer->reversed_at?->format('Y-m-d H:i') }})</div>
-        @endif
+        <table class="fin-meta-table">
+            <tr>
+                <td class="fin-meta-lbl">رقم السند</td>
+                <td class="fin-meta-val num text-right bold">{{ $transfer->voucher_number }}</td>
+                <td class="fin-meta-lbl">تاريخ التحويل</td>
+                <td class="fin-meta-val num text-right">{{ $transfer->transfer_date?->format('Y-m-d') ?? '—' }}</td>
+            </tr>
+        </table>
+
+        <div class="fin-section-title">تفاصيل أطراف التحويل (المصدر والهدف)</div>
+        <table class="fin-table">
+            <thead>
+                <tr>
+                    <th style="width: 50%;">من (الحساب المصدر)</th>
+                    <th style="width: 50%;">إلى (الحساب الهدف)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="vertical-align: top; padding: 9px 10px; line-height: 1.75; background: #ffffff;">
+                        <div><span style="color: #64748b;">الطالب:</span> <strong>{{ $transfer->sourceStudent?->user?->name ?? '—' }}</strong></div>
+                        <div><span style="color: #64748b;">رقم الفاتورة:</span> <span class="num bold">{{ $transfer->sourceInvoice?->invoice_number ?? '—' }}</span></div>
+                        <div style="margin-top: 5px; padding-top: 5px; border-top: 1px dashed #cbd5e1;">
+                            <span style="color: #64748b;">{{ $balanceLabel }} قبل التحويل:</span>
+                            <span class="num bold">{{ \App\Support\FinancePdfPresenter::money($sourceBefore, $sym) }}</span>
+                        </div>
+                        <div>
+                            <span style="color: #64748b;">{{ $balanceLabel }} بعد التحويل:</span>
+                            <span class="num bold num-neg">{{ \App\Support\FinancePdfPresenter::money($sourceAfter, $sym) }}</span>
+                        </div>
+                    </td>
+                    <td style="vertical-align: top; padding: 9px 10px; line-height: 1.75; background: #ffffff;">
+                        <div><span style="color: #64748b;">الطالب:</span> <strong>{{ $transfer->targetStudent?->user?->name ?? '—' }}</strong></div>
+                        <div><span style="color: #64748b;">رقم الفاتورة:</span> <span class="num bold">{{ $transfer->targetInvoice?->invoice_number ?? '—' }}</span></div>
+                        <div style="margin-top: 5px; padding-top: 5px; border-top: 1px dashed #cbd5e1;">
+                            <span style="color: #64748b;">{{ $balanceLabel }} قبل التحويل:</span>
+                            <span class="num bold">{{ \App\Support\FinancePdfPresenter::money($targetBefore, $sym) }}</span>
+                        </div>
+                        <div>
+                            <span style="color: #64748b;">{{ $balanceLabel }} بعد التحويل:</span>
+                            <span class="num bold num-pos">{{ \App\Support\FinancePdfPresenter::money($targetAfter, $sym) }}</span>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="fin-callout">
+            <div><strong>سبب التحويل:</strong> {{ $transfer->reason }}</div>
+            @if(!empty($transfer->notes))
+                <div style="margin-top: 4px;"><strong>ملاحظات:</strong> {{ $transfer->notes }}</div>
+            @endif
+        </div>
+
+        @include('pdf.finance.partials.footer', [
+            'design' => $design,
+            'signatures' => [
+                ['title' => 'المحاسب المُصدر', 'name' => $transfer->creator?->name ?? '—'],
+                ['title' => 'المراجع المالي', 'name' => $transfer->reviewedBy?->name ?? 'غير مراجع'],
+                ['title' => 'اعتماد مدير الفرع والختم', 'name' => '', 'is_stamp_box' => true],
+            ],
+            'extraNotice' => $isPaid ? 'تحويل داخلي لمبلغ مدفوع مسبقاً' : 'تحويل داخلي لمديونية رسوم متبقية',
+        ])
     </div>
-
-    <div class="sigs">
-        <div>المحاسب المُصدر ({{ $transfer->creator?->name ?? '—' }})</div>
-        <div>المراجع المالي ({{ $transfer->reviewedBy?->name ?? 'غير مراجع' }})</div>
-        <div>اعتماد مدير الفرع</div>
-    </div>
-
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — {{ $isPaid ? 'تحويل داخلي لمبلغ مدفوع مسبقاً (بدون أثر نقدي على الصندوق)' : 'تحويل داخلي لمديونية رسوم متبقية (أثر صفري على الإجمالي)' }}</div>
-</body>
-</html>
+@endsection

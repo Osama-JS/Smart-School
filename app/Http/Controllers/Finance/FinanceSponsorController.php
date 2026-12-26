@@ -425,7 +425,8 @@ class FinanceSponsorController extends Controller
             'setting' => $setting,
         ])
             ->format('a4')
-            ->margins(12, 12, 12, 12)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download("sponsor_receipt_{$payment->receipt_number}.pdf");
     }
 
@@ -443,7 +444,8 @@ class FinanceSponsorController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download('sponsors_summary_' . now()->format('Ymd') . '.pdf');
     }
 
@@ -487,7 +489,8 @@ class FinanceSponsorController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download("sponsor_statement_{$sponsor->id}_" . now()->format('Ymd') . '.pdf');
     }
 
@@ -528,7 +531,8 @@ class FinanceSponsorController extends Controller
         ])
             ->format('a4')
             ->landscape()
-            ->margins(10, 10, 12, 10)
+            ->margins(10, 10, 15, 10)
+            ->footerView('pdf.finance.partials.page-footer-chromium', ['design' => $design])
             ->download("sponsor_students_{$sponsor->id}_" . now()->format('Ymd') . '.pdf');
     }
 

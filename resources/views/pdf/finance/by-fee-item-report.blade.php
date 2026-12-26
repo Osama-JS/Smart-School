@@ -1,120 +1,113 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>تقرير الرسوم حسب البند</title>
-    <style>
-        body { font-family: 'DejaVu Sans', 'Tajawal', sans-serif; direction: rtl; color: #1e293b; font-size: 10px; margin: 0; padding: 14px; }
-        .title { background: #1e293b; color: #fff; text-align: center; padding: 9px; border-radius: 6px; font-size: 14px; font-weight: bold; margin-bottom: 8px; }
-        .subtitle { text-align: center; color: #475569; font-size: 10px; margin-bottom: 12px; }
-        h4 { margin: 12px 0 6px; font-size: 11px; color: #0f172a; }
-        .summary { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-        .summary td { border: 1px solid #cbd5e1; padding: 7px; text-align: center; background: #f8fafc; }
-        table.data { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-        table.data th { background: #f1f5f9; border: 1px solid #cbd5e1; padding: 5px 6px; text-align: right; font-weight: bold; }
-        table.data td { border: 1px solid #e2e8f0; padding: 4px 6px; }
-        table.data tfoot td { background: #f1f5f9; border: 1px solid #cbd5e1; font-weight: bold; padding: 6px; }
-        .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
-        .footer { margin-top: 14px; text-align: center; font-size: 9.5px; color: #64748b; }
-    </style>
-</head>
-<body>
-    <div class="title">كشف الرسوم حسب البند — {{ $design['branch_name'] ?? '' }}</div>
-    <div class="subtitle">
-        البند المحدد: {{ $selectedFeeTypeName ?: 'جميع البنود' }}
-        — عدد البنود: {{ $report['totals']['fee_types_count'] }}
-        — عدد السجلات: {{ $report['totals']['items_count'] }}
-        — عدد الطلاب: {{ $report['totals']['students_count'] }}
-    </div>
+@extends('pdf.finance.layouts.report')
 
-    <table class="summary">
-        <tr>
-            <td>الإجمالي قبل الخصم<br><strong class="num">{{ number_format((float)$report['totals']['gross_total'], 2) }}</strong></td>
-            <td>إجمالي الخصومات<br><strong class="num">{{ number_format((float)$report['totals']['discount_total'], 2) }}</strong></td>
-            <td>إجمالي الضريبة<br><strong class="num">{{ number_format((float)$report['totals']['tax_total'], 2) }}</strong></td>
-            <td>الصافي النهائي ({{ $setting->currency_symbol }})<br><strong class="num">{{ number_format((float)$report['totals']['net_total'], 2) }}</strong></td>
-        </tr>
-    </table>
+@section('title', 'كشف الرسوم حسب البند')
 
-    <h4>ملخص حسب بند الرسم</h4>
-    <table class="data">
+@section('content')
+    @php
+        $sym = $setting->currency_symbol ?? 'ريال';
+        $t = $report['totals'];
+    @endphp
+
+    @include('pdf.finance.partials.header', [
+        'design' => $design,
+        'title' => 'كشف الرسوم حسب البند',
+        'subtitle' => 'ملخص وتفصيل بنود الرسوم والخصومات والضرائب المفوترة للطلاب',
+        'filtersSummary' => [
+            'البند: ' . ($selectedFeeTypeName ?: 'جميع البنود'),
+            "عدد البنود: {$t['fee_types_count']}",
+            "السجلات: {$t['items_count']}",
+            "الطلاب: {$t['students_count']}",
+        ],
+        'compact' => true,
+    ])
+
+    @include('pdf.finance.partials.kpi-strip', [
+        'items' => [
+            ['label' => 'الإجمالي قبل الخصم', 'value' => \App\Support\FinancePdfPresenter::money($t['gross_total'], $sym), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'إجمالي الخصومات', 'value' => \App\Support\FinancePdfPresenter::money($t['discount_total'], $sym), 'tone' => 'amber', 'is_num' => true],
+            ['label' => 'إجمالي الضريبة', 'value' => \App\Support\FinancePdfPresenter::money($t['tax_total'], $sym), 'tone' => 'slate', 'is_num' => true],
+            ['label' => 'الصافي النهائي', 'value' => \App\Support\FinancePdfPresenter::money($t['net_total'], $sym), 'tone' => 'brand', 'is_num' => true],
+        ],
+    ])
+
+    <div class="fin-section-title">أولاً: ملخص حسب بند الرسم</div>
+    <table class="fin-table">
         <thead>
             <tr>
                 <th>البند</th>
-                <th>الطلاب</th>
-                <th>عدد السجلات</th>
-                <th>قبل الخصم</th>
-                <th>الخصم</th>
-                <th>الضريبة</th>
-                <th>الصافي</th>
-                <th>النسبة</th>
+                <th class="text-center">الطلاب</th>
+                <th class="text-center">عدد السجلات</th>
+                <th class="text-left">قبل الخصم</th>
+                <th class="text-left">الخصم</th>
+                <th class="text-left">الضريبة</th>
+                <th class="text-left">الصافي</th>
+                <th class="text-center">النسبة</th>
             </tr>
         </thead>
         <tbody>
             @forelse($report['summary'] as $row)
                 <tr>
-                    <td><strong>{{ $row['fee_type_name'] }}</strong></td>
-                    <td class="num">{{ $row['students_count'] }}</td>
-                    <td class="num">{{ $row['items_count'] }}</td>
-                    <td class="num">{{ number_format((float)$row['gross_total'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$row['discount_total'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$row['tax_total'], 2) }}</td>
-                    <td class="num"><strong>{{ number_format((float)$row['net_total'], 2) }}</strong></td>
-                    <td class="num">{{ number_format((float)$row['share_percent'], 1) }}%</td>
+                    <td class="bold">{{ $row['fee_type_name'] }}</td>
+                    <td class="text-center num">{{ $row['students_count'] }}</td>
+                    <td class="text-center num">{{ $row['items_count'] }}</td>
+                    <td class="num text-left">{{ number_format((float) $row['gross_total'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $row['discount_total'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $row['tax_total'], 2) }}</td>
+                    <td class="num text-left bold">{{ number_format((float) $row['net_total'], 2) }}</td>
+                    <td class="text-center num">{{ number_format((float) $row['share_percent'], 1) }}%</td>
                 </tr>
             @empty
-                <tr><td colspan="8" style="text-align:center; padding: 12px;">لا توجد بنود مطابقة للمعايير المحددة</td></tr>
+                <tr><td colspan="8" class="empty-row">لا توجد بنود مطابقة للمعايير المحددة</td></tr>
             @endforelse
         </tbody>
     </table>
 
-    <h4>تفاصيل الطلاب والبنود</h4>
-    <table class="data">
+    <div class="fin-section-title">ثانياً: تفاصيل الطلاب والبنود</div>
+    <table class="fin-table">
         <thead>
             <tr>
-                <th>#</th>
+                <th class="text-center" style="width: 30px;">#</th>
                 <th>البند</th>
-                <th>رقم الفاتورة</th>
+                <th style="width: 96px;">رقم الفاتورة</th>
                 <th>الطالب</th>
                 <th>الصف / الشعبة</th>
-                <th>الكمية</th>
-                <th>قبل الخصم</th>
-                <th>الخصم</th>
-                <th>الضريبة</th>
-                <th>الصافي</th>
+                <th class="text-center">الكمية</th>
+                <th class="text-left">قبل الخصم</th>
+                <th class="text-left">الخصم</th>
+                <th class="text-left">الضريبة</th>
+                <th class="text-left">الصافي</th>
             </tr>
         </thead>
         <tbody>
             @forelse($report['details'] as $idx => $row)
                 <tr>
-                    <td class="num">{{ $idx + 1 }}</td>
+                    <td class="text-center num">{{ $idx + 1 }}</td>
                     <td>{{ $row['fee_type_name'] }}</td>
-                    <td class="num">{{ $row['invoice_number'] }}</td>
-                    <td>{{ $row['student_name'] }}</td>
+                    <td class="num text-right">{{ $row['invoice_number'] }}</td>
+                    <td class="bold">{{ $row['student_name'] }}</td>
                     <td>{{ $row['grade_name'] }} / {{ $row['division_name'] }}</td>
-                    <td class="num">{{ number_format((float)$row['quantity'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$row['gross_amount'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$row['discount_amount'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$row['tax_amount'], 2) }}</td>
-                    <td class="num"><strong>{{ number_format((float)$row['line_total'], 2) }}</strong></td>
+                    <td class="text-center num">{{ number_format((float) $row['quantity'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $row['gross_amount'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $row['discount_amount'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $row['tax_amount'], 2) }}</td>
+                    <td class="num text-left bold">{{ number_format((float) $row['line_total'], 2) }}</td>
                 </tr>
             @empty
-                <tr><td colspan="10" style="text-align:center; padding: 12px;">لا توجد تفاصيل</td></tr>
+                <tr><td colspan="10" class="empty-row">لا توجد تفاصيل</td></tr>
             @endforelse
         </tbody>
         @if(!empty($report['details']))
             <tfoot>
                 <tr>
-                    <td colspan="6">الإجمالي العام</td>
-                    <td class="num">{{ number_format((float)$report['totals']['gross_total'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$report['totals']['discount_total'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$report['totals']['tax_total'], 2) }}</td>
-                    <td class="num">{{ number_format((float)$report['totals']['net_total'], 2) }}</td>
+                    <td colspan="6">الإجمالي العام ({{ $sym }})</td>
+                    <td class="num text-left">{{ number_format((float) $t['gross_total'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $t['discount_total'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $t['tax_total'], 2) }}</td>
+                    <td class="num text-left">{{ number_format((float) $t['net_total'], 2) }}</td>
                 </tr>
             </tfoot>
         @endif
     </table>
 
-    <div class="footer">{{ $design['footer_notice'] ?? '' }} — طُبع بتاريخ {{ now()->format('Y-m-d H:i') }}</div>
-</body>
-</html>
+    @include('pdf.finance.partials.footer', ['design' => $design])
+@endsection

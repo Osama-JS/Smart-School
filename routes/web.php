@@ -1362,6 +1362,7 @@ Route::middleware('auth')->group(function () {
             ->name('reports.revenue-budgets.save');
 
         Route::middleware('permission:تصدير التقارير المالية')->group(function () {
+            Route::get('/reports/excel-meta', [\App\Http\Controllers\Finance\FinanceReportController::class, 'excelMeta'])->name('reports.excel-meta');
             Route::get('/reports/general/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportGeneralCsv'])->name('reports.general.csv');
             Route::get('/reports/general/pdf', [\App\Http\Controllers\Finance\FinanceReportController::class, 'generalPdf'])->name('reports.general.pdf');
             Route::get('/reports/revenue-budget/csv', [\App\Http\Controllers\Finance\FinanceReportController::class, 'exportRevenueBudgetCsv'])->name('reports.revenue-budget.csv');
@@ -1502,6 +1503,7 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::middleware('permission:تصدير تقارير النقل')->prefix('reports')->name('reports.')->group(function () {
+            Route::get('/excel-data/{report}', [\App\Http\Controllers\Transport\TransportReportController::class, 'excelData'])->name('excel-data');
             Route::get('/roster/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportRosterCsv'])->name('roster.csv');
             Route::get('/occupancy/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportOccupancyCsv'])->name('occupancy.csv');
             Route::get('/trip-attendance/csv', [\App\Http\Controllers\Transport\TransportReportController::class, 'exportTripAttendanceCsv'])->name('trip-attendance.csv');
