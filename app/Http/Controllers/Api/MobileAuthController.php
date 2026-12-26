@@ -50,6 +50,7 @@ class MobileAuthController extends Controller
         }
 
         $token = $user->createToken('mobile_app_token')->plainTextToken;
+        $maxAccountsPerDevice = (int) \App\Models\Setting::get('max_accounts_per_device', 5);
 
         return response()->json([
             'success' => true,
@@ -57,6 +58,7 @@ class MobileAuthController extends Controller
             'data' => [
                 'token' => $token,
                 'user' => $this->formatUserData($user),
+                'max_accounts_per_device' => $maxAccountsPerDevice,
             ]
         ]);
     }
@@ -73,9 +75,13 @@ class MobileAuthController extends Controller
 
         $user->load(['role', 'employee.department', 'branch', 'student']);
 
+        $maxAccountsPerDevice = (int) \App\Models\Setting::get('max_accounts_per_device', 5);
+        $data = $this->formatUserData($user);
+        $data['max_accounts_per_device'] = $maxAccountsPerDevice;
+
         return response()->json([
             'success' => true,
-            'data' => $this->formatUserData($user),
+            'data' => $data,
         ]);
     }
 
@@ -84,7 +90,13 @@ class MobileAuthController extends Controller
      */
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        $fcmToken = $request->input('fcm_token');
+        if ($user && $fcmToken && $user->fcm_token === $fcmToken) {
+            $user->fcm_token = null;
+            $user->save();
+        }
+        $user?->currentAccessToken()?->delete();
 
         return response()->json([
             'success' => true,

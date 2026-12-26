@@ -160,7 +160,11 @@ class MobileTransportController extends Controller
 
     public function studentTransport(Request $request): JsonResponse
     {
-        $student = $request->user()->student;
+        $user = $request->user();
+        if (!$user || (!$user->hasPermission('عرض النقل والمواصلات للطالب') && !$user->hasPermission(TransportPermissions::VIEW_PORTAL))) {
+            return response()->json(['message' => 'لا تملك صلاحية عرض بيانات النقل والمواصلات.'], 403);
+        }
+        $student = $user->student;
         if (!$student) {
             return response()->json(['message' => 'لا يوجد ملف طالب مرتبط بهذا الحساب.'], 404);
         }
@@ -171,6 +175,9 @@ class MobileTransportController extends Controller
     public function parentChildTransport(Request $request, int $student_id): JsonResponse
     {
         $user = $request->user();
+        if (!$user || (!$user->hasPermission('عرض النقل والمواصلات للأبناء') && !$user->hasPermission(TransportPermissions::VIEW_PORTAL))) {
+            return response()->json(['message' => 'لا تملك صلاحية عرض بيانات نقل الأبناء.'], 403);
+        }
         $child = $user->children()->where('students.id', $student_id)->first();
 
         if (!$child) {

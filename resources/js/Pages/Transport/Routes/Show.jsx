@@ -72,7 +72,7 @@ export default function TransportRouteShow({ transportRoute }) {
             <Head title={`مسار: ${transportRoute.name}`} />
 
             <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg p-4">
+                <div className="erp-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <div className="flex items-center gap-2 text-xs text-slate-500 mb-1">
                             <Link href={route('transport.routes.index')} className="hover:text-primary-600 inline-flex items-center gap-1">

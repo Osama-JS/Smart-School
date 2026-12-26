@@ -21,8 +21,9 @@ class SettingsController extends Controller
             'timezone'           => Setting::get('timezone', config('app.timezone', 'Asia/Riyadh')),
             'locale'             => Setting::get('locale', 'ar'),
             'allow_self_reg'     => Setting::get('allow_self_reg', false),
-            'session_timeout'    => Setting::get('session_timeout', 120),
-            'max_login_attempts' => Setting::get('max_login_attempts', 5),
+            'session_timeout'         => Setting::get('session_timeout', 120),
+            'max_login_attempts'      => Setting::get('max_login_attempts', 5),
+            'max_accounts_per_device' => (int) Setting::get('max_accounts_per_device', 5),
             'logo'               => Setting::get('logo', null),
             'maintenance_mode'   => filter_var(Setting::get('maintenance_mode', false), FILTER_VALIDATE_BOOLEAN),
             'google_play_url'    => Setting::get('google_play_url', ''),
@@ -60,8 +61,9 @@ class SettingsController extends Controller
         $request->validate([
             'school_name'        => 'required|string|max:255',
             'academic_year'      => 'required|string|max:20',
-            'session_timeout'    => 'required|integer|min:10|max:1440',
-            'max_login_attempts' => 'required|integer|min:3|max:20',
+            'session_timeout'         => 'required|integer|min:10|max:1440',
+            'max_login_attempts'      => 'required|integer|min:3|max:20',
+            'max_accounts_per_device' => 'required|integer|min:1|max:20',
             'logo'               => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
             'maintenance_mode'   => 'nullable|boolean',
             'google_play_url'    => 'nullable|string|url|max:500',
@@ -97,6 +99,7 @@ class SettingsController extends Controller
         Setting::set('academic_year', $request->academic_year, 'string');
         Setting::set('session_timeout', $request->session_timeout, 'integer');
         Setting::set('max_login_attempts', $request->max_login_attempts, 'integer');
+        Setting::set('max_accounts_per_device', $request->max_accounts_per_device, 'integer');
         Setting::set('maintenance_mode', $request->boolean('maintenance_mode') ? '1' : '0', 'boolean');
 
         $integrationFields = [

@@ -340,7 +340,7 @@ export default function TransportSubscriptionsIndex({
             <Head title="اشتراكات النقل" />
 
             <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg p-4">
+                <div className="erp-page-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div>
                         <h1 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                             <UserPlus size={20} className="text-primary-600" />

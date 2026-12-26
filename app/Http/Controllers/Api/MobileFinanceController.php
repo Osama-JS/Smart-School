@@ -24,6 +24,9 @@ class MobileFinanceController extends Controller
     public function parentSummary(Request $request)
     {
         $user = $request->user();
+        if (!$user || !$user->hasPermission('عرض المالية والأقساط للأبناء')) {
+            return response()->json(['status' => 'error', 'message' => 'لا تملك صلاحية عرض المالية والأقساط للأبناء.'], 403);
+        }
         $children = $user->children()->with(['user:id,name,branch_id', 'currentEnrollment.division.grade'])->get();
 
         $rows = [];
@@ -61,6 +64,9 @@ class MobileFinanceController extends Controller
     public function parentChildFinance(Request $request, int $student_id)
     {
         $user = $request->user();
+        if (!$user || !$user->hasPermission('عرض المالية والأقساط للأبناء')) {
+            return response()->json(['status' => 'error', 'message' => 'لا تملك صلاحية عرض المالية والأقساط للأبناء.'], 403);
+        }
         $child = $user->children()->with(['user:id,name,branch_id', 'currentEnrollment'])->where('students.id', $student_id)->first();
 
         if (!$child) {
@@ -76,6 +82,9 @@ class MobileFinanceController extends Controller
     public function parentSubmitBankTransfer(Request $request, int $student_id)
     {
         $user = $request->user();
+        if (!$user || !$user->hasPermission('عرض المالية والأقساط للأبناء')) {
+            return response()->json(['status' => 'error', 'message' => 'لا تملك صلاحية رفع إيصال تحويل بنكي.'], 403);
+        }
         $child = $user->children()->with('user:id,name,branch_id')->where('students.id', $student_id)->first();
 
         if (!$child) {
@@ -130,6 +139,9 @@ class MobileFinanceController extends Controller
     public function studentFinance(Request $request)
     {
         $user = $request->user();
+        if (!$user || !$user->hasPermission('عرض المالية والأقساط للطالب')) {
+            return response()->json(['status' => 'error', 'message' => 'لا تملك صلاحية عرض المالية والأقساط.'], 403);
+        }
         $student = Student::with(['user:id,name,branch_id', 'currentEnrollment'])
             ->where('user_id', $user->id)
             ->first();

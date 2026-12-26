@@ -152,7 +152,7 @@ export default function TransportTripShow({
             <Head title={`رحلة: ${trip.route?.name || trip.id}`} />
 
             <div className="space-y-4">
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg p-4 space-y-3">
+                <div className="erp-page-header">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
                             <Link href={route('transport.trips.index')} className="text-xs text-slate-500 hover:text-primary-600 inline-flex items-center gap-1 mb-1">

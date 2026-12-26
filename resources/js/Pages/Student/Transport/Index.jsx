@@ -35,7 +35,7 @@ export default function StudentTransportIndex({
             <div className="space-y-4">
                 {isParent && <ChildSelector children={children} activeChildId={activeChildId} />}
 
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg p-4">
+                <div className="erp-page-header">
                     <h1 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                         <Bus size={20} className="text-primary-600" />
                         بيانات النقل والمواصلات {student?.user?.name ? `— ${student.user.name}` : ''}

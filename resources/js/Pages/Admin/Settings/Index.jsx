@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Head, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Check, Save, Settings as SettingsIcon, Building, Clock, ShieldCheck, Upload, Calendar, Lock, Link, Mail, MessageSquare, Key, Server, Hash, User, Network, RefreshCw, Smartphone } from 'lucide-react';
+import { Check, Save, Settings as SettingsIcon, Building, Clock, ShieldCheck, Upload, Calendar, Lock, Link, Mail, MessageSquare, Key, Server, Hash, User, Users, Network, RefreshCw, Smartphone } from 'lucide-react';
 
 export default function SettingsIndex({ settings }) {
     const { flash, logo_url, errors } = usePage().props;
@@ -13,6 +13,7 @@ export default function SettingsIndex({ settings }) {
         app_store_url: settings.app_store_url || '',
         session_timeout: settings.session_timeout || 120,
         max_login_attempts: settings.max_login_attempts || 5,
+        max_accounts_per_device: settings.max_accounts_per_device || 5,
         maintenance_mode: settings.maintenance_mode || false,
         mail_host: settings.mail_host || '',
         mail_port: settings.mail_port || '',
@@ -297,6 +298,16 @@ export default function SettingsIndex({ settings }) {
                                                 value={form.max_login_attempts} onChange={handleChange} />
                                         </div>
                                         <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold mt-1.5 mr-1">عدد المحاولات الخاطئة المتاحة قبل قفل الحساب مؤقتاً.</span>
+                                    </div>
+                                    <div className="group/input flex flex-col">
+                                        <label className="block text-sm font-bold text-dark-900 dark:text-slate-200 mb-2">أقصى عدد حسابات في الهاتف الواحد <span className="text-accent-500">*</span></label>
+                                        <div className="relative flex items-center">
+                                            <Users size={18} className="absolute right-4 text-slate-400 dark:text-slate-500 group-focus-within/input:text-primary-500 dark:group-focus-within/input:text-primary-400 pointer-events-none transition-all duration-300" />
+                                            <input type="number" name="max_accounts_per_device" required min="1" max="20"
+                                                className="erp-input pr-11 pl-4 text-sm font-semibold"
+                                                value={form.max_accounts_per_device} onChange={handleChange} />
+                                        </div>
+                                        <span className="text-[10px] text-slate-400 dark:text-slate-500 font-semibold mt-1.5 mr-1">الحد الأقصى للحسابات المحفوظة في تطبيق الجوال على نفس الجهاز (الافتراضي: 5).</span>
                                     </div>
                                 </div>
 

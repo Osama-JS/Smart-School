@@ -8,12 +8,21 @@ use Illuminate\Http\Request;
 
 class MobileQuickTaskController extends Controller
 {
+    private function ensurePermission(Request $request)
+    {
+        $user = $request->user();
+        if (!$user || !$user->hasPermission('إدارة المهام السريعة')) {
+            abort(403, 'لا تملك صلاحية إدارة المهام السريعة.');
+        }
+        return $user;
+    }
+
     /**
      * Get the user's quick tasks.
      */
     public function index(Request $request)
     {
-        $user = $request->user();
+        $user = $this->ensurePermission($request);
 
         $tasks = Task::where('assigned_to', $user->id)
             ->latest()
@@ -44,7 +53,7 @@ class MobileQuickTaskController extends Controller
             'text' => 'required|string|max:255'
         ]);
 
-        $user = $request->user();
+        $user = $this->ensurePermission($request);
 
         $task = Task::create([
             'branch_id' => $user->branch_id ?? 1,
@@ -72,7 +81,7 @@ class MobileQuickTaskController extends Controller
      */
     public function toggle(Request $request, $id)
     {
-        $user = $request->user();
+        $user = $this->ensurePermission($request);
         $task = Task::findOrFail($id);
 
         if ($task->assigned_to !== $user->id) {
@@ -99,7 +108,7 @@ class MobileQuickTaskController extends Controller
      */
     public function destroy(Request $request, $id)
     {
-        $user = $request->user();
+        $user = $this->ensurePermission($request);
         $task = Task::findOrFail($id);
 
         if ($task->assigned_to !== $user->id) {

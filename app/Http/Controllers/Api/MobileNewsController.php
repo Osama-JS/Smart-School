@@ -16,12 +16,18 @@ class MobileNewsController extends Controller
     {
         $user = $request->user();
 
-        // Scope to branch if the user has a branch
+        // Scope to branch if the user has a branch (always include global/executive/unscoped authors)
         $branchScope = function ($query) use ($user) {
             if ($user && $user->branch_id) {
-                return $query->whereHas('author', function($q) use ($user) {
-                    $q->whereNull('branch_id')
-                      ->orWhere('branch_id', $user->branch_id);
+                return $query->where(function ($outer) use ($user) {
+                    $outer->whereNull('author_id')
+                        ->orWhereHas('author', function ($q) use ($user) {
+                            $q->whereNull('branch_id')
+                              ->orWhere('branch_id', $user->branch_id)
+                              ->orWhereHas('role', function ($r) {
+                                  $r->whereIn('name', ['مدير النظام', 'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة', 'المدير التنفيذي']);
+                              });
+                        });
                 });
             }
             return $query;
@@ -30,9 +36,10 @@ class MobileNewsController extends Controller
         $newsQuery = News::with(['author:id,name', 'attachments'])
             ->withCount(['likes', 'comments'])
             ->where('is_published', true)
-            ->where(function($q) {
+            ->where(function ($q) {
+                // Allow +4h tolerance so local datetime-local (+03:00) posts appear immediately even when APP_TIMEZONE=UTC
                 $q->whereNull('published_at')
-                  ->orWhere('published_at', '<=', now());
+                  ->orWhere('published_at', '<=', now()->addHours(4));
             })
             ->where($branchScope)
             ->when($request->category && $request->category !== 'all', function ($query) use ($request) {
@@ -45,7 +52,7 @@ class MobileNewsController extends Controller
             }]);
         }
 
-        $news = $newsQuery->latest('published_at')->paginate(15);
+        $news = $newsQuery->orderByRaw('COALESCE(published_at, created_at) DESC')->paginate(15);
 
         // Transform the results
         $news->getCollection()->transform(function ($item) {
