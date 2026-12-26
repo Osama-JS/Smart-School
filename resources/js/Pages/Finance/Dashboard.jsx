@@ -27,6 +27,7 @@ import {
     Vault,
     Wallet,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
 
 const money = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -261,7 +262,7 @@ export default function FinanceDashboard({
 
             <div className="space-y-4">
                 {/* 1. Flat Enterprise Header */}
-                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5">
+                <div className="erp-page-header">
                     <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                         <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
@@ -303,7 +304,7 @@ export default function FinanceDashboard({
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 {canSwitchBranches && branches.length > 1 && (
-                                    <select
+                                    <FinanceSelect
                                         value={filters.branch_id || ''}
                                         onChange={(e) => handleFilter('branch_id', e.target.value)}
                                         className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm px-3 py-2 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -311,9 +312,9 @@ export default function FinanceDashboard({
                                         {branches.map((b) => (
                                             <option key={b.id} value={b.id}>{b.name}</option>
                                         ))}
-                                    </select>
+                                    </FinanceSelect>
                                 )}
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => handleFilter('academic_year_id', e.target.value)}
                                     className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm px-3 py-2 font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
@@ -321,7 +322,7 @@ export default function FinanceDashboard({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}{y.is_active ? ' (الحالية)' : ''}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                                 {can.manage_settings && (
                                     <Link
                                         href={route('finance.settings.index')}

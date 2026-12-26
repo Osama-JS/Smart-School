@@ -44,6 +44,8 @@ import {
     Wallet,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -764,7 +766,7 @@ export default function FinanceReportsIndex({
                 )}
 
                 {/* Header Card */}
-                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800">
+                <div className="erp-page-header">
                     <div className="p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="space-y-2">
                             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -798,7 +800,7 @@ export default function FinanceReportsIndex({
                             {canSwitchBranches && branches.length > 1 && (
                                 <div className="relative">
                                     <Building2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                                    <select
+                                    <FinanceSelect
                                         value={filters.branch_id || ''}
                                         onChange={(e) => applyFilter('branch_id', e.target.value)}
                                         className="pr-9 pl-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold focus:border-slate-500 transition-colors"
@@ -806,7 +808,7 @@ export default function FinanceReportsIndex({
                                         {branches.map((b) => (
                                             <option key={b.id} value={b.id}>{b.name}</option>
                                         ))}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                             )}
                         </div>
@@ -1386,7 +1388,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1394,11 +1396,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ (للتحصيل والاستردادات)</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -1407,7 +1409,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ (للتحصيل والاستردادات)</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -1419,7 +1421,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">اسم البنك</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.bank_name || ''}
                                     onChange={(e) => applyFilter('bank_name', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1430,11 +1432,11 @@ export default function FinanceReportsIndex({
                                         .map((a, i) => (
                                             <option key={i} value={a.bank_name}>{a.bank_name}</option>
                                         ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">طريقة الدفع</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.payment_method || ''}
                                     onChange={(e) => applyFilter('payment_method', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1444,11 +1446,11 @@ export default function FinanceReportsIndex({
                                     <option value="cheque">شيك</option>
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -1457,7 +1459,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -1469,7 +1471,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">المحصّل / أمين الصندوق</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.received_by || ''}
                                     onChange={(e) => applyFilter('received_by', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1478,11 +1480,11 @@ export default function FinanceReportsIndex({
                                     {collectors.map((c) => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -1491,7 +1493,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -1503,7 +1505,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1511,11 +1513,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1524,11 +1526,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1537,7 +1539,7 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             {tab === 'batch_statements' && (
                                 <label className="inline-flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300 pb-2 cursor-pointer">
@@ -1555,7 +1557,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm"
@@ -1563,14 +1565,14 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                     ) : tab === 'collection' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -1579,7 +1581,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -1588,7 +1590,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">طريقة الدفع</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.payment_method || ''}
                                     onChange={(e) => applyFilter('payment_method', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
@@ -1599,11 +1601,11 @@ export default function FinanceReportsIndex({
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">المحصّل</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.received_by || ''}
                                     onChange={(e) => applyFilter('received_by', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all"
@@ -1612,14 +1614,14 @@ export default function FinanceReportsIndex({
                                     {collectors.map((c) => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                     ) : tab === 'aging' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
@@ -1627,11 +1629,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500 transition-all"
@@ -1640,7 +1642,7 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <div className="w-full px-3.5 py-2 rounded-md bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-800/60 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center justify-between">
@@ -1653,7 +1655,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1661,11 +1663,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1674,11 +1676,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1687,7 +1689,7 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <label className="w-full flex items-center gap-2.5 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -1705,7 +1707,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1713,11 +1715,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -1726,7 +1728,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -1735,7 +1737,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1744,11 +1746,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1757,7 +1759,7 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <label className="w-full flex items-center gap-2 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -1775,7 +1777,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -1784,7 +1786,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -1793,7 +1795,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">طريقة الدفع</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.payment_method || ''}
                                     onChange={(e) => applyFilter('payment_method', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1804,11 +1806,11 @@ export default function FinanceReportsIndex({
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">أمين الصندوق / المحصّل</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.received_by || ''}
                                     onChange={(e) => applyFilter('received_by', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1817,7 +1819,7 @@ export default function FinanceReportsIndex({
                                     {collectors.map((c) => (
                                         <option key={c.id} value={c.id}>{c.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <label className="w-full flex items-center gap-2 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -1835,7 +1837,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1843,11 +1845,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1856,11 +1858,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1869,11 +1871,11 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">حالة السداد</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.paid_status || ''}
                                     onChange={(e) => applyFilter('paid_status', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1882,7 +1884,7 @@ export default function FinanceReportsIndex({
                                     <option value="full">سداد كامل</option>
                                     <option value="partial">سداد جزئي</option>
                                     <option value="none">لم يدفع</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">المدفوع من</label>
@@ -1910,21 +1912,21 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الترتيب</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.sort_dir || 'desc'}
                                     onChange={(e) => applyFilter('sort_dir', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
                                 >
                                     <option value="desc">الأعلى سداداً أولاً</option>
                                     <option value="asc">الأقل سداداً أولاً</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                     ) : tab === 'by_item' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1932,11 +1934,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">بند الرسم</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.fee_type_id || ''}
                                     onChange={(e) => applyFilter('fee_type_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1945,11 +1947,11 @@ export default function FinanceReportsIndex({
                                     {feeTypes.map((ft) => (
                                         <option key={ft.id} value={ft.id}>{ft.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1958,11 +1960,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1971,14 +1973,14 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                     ) : tab === 'tuition_details' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1986,11 +1988,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -1999,11 +2001,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2012,11 +2014,11 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">حالة الفاتورة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.invoice_status || ''}
                                     onChange={(e) => applyFilter('invoice_status', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2027,14 +2029,14 @@ export default function FinanceReportsIndex({
                                     <option value="paid">مدفوعة</option>
                                     <option value="overdue">متأخرة</option>
                                     <option value="draft">مسودة</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                     ) : tab === 'remaining' ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2042,11 +2044,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2055,11 +2057,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2068,7 +2070,7 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">أقل مبلغ متبقٍ</label>
@@ -2084,14 +2086,14 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الترتيب</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.remaining_sort_dir || 'desc'}
                                     onChange={(e) => applyFilter('remaining_sort_dir', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
                                 >
                                     <option value="desc">الأعلى متبقياً أولاً</option>
                                     <option value="asc">الأقل متبقياً أولاً</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <label className="w-full flex items-center gap-2 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -2109,7 +2111,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2117,11 +2119,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2130,11 +2132,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2143,11 +2145,11 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">رقم القسط</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.inst_number || ''}
                                     onChange={(e) => applyFilter('inst_number', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2156,11 +2158,11 @@ export default function FinanceReportsIndex({
                                     {remInstNumbers.map((num) => (
                                         <option key={num} value={num}>القسط {num}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">استحقاق من</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.due_from || ''}
                                     onChange={(e) => applyFilter('due_from', e.target.value)}
@@ -2169,7 +2171,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">استحقاق إلى</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.due_to || ''}
                                     onChange={(e) => applyFilter('due_to', e.target.value)}
@@ -2192,7 +2194,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2200,11 +2202,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2213,11 +2215,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2226,7 +2228,7 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">أقل مبلغ متبقٍ</label>
@@ -2242,14 +2244,14 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الترتيب</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.parent_sort_dir || 'desc'}
                                     onChange={(e) => applyFilter('parent_sort_dir', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
                                 >
                                     <option value="desc">الأعلى متبقياً أولاً</option>
                                     <option value="asc">الأقل متبقياً أولاً</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <label className="w-full flex items-center gap-2 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -2267,7 +2269,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2275,11 +2277,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2288,11 +2290,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2301,18 +2303,18 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الترتيب</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.pi_sort_dir || 'desc'}
                                     onChange={(e) => applyFilter('pi_sort_dir', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
                                 >
                                     <option value="desc">الأعلى متبقياً أولاً</option>
                                     <option value="asc">الأقل متبقياً أولاً</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <label className="w-full flex items-center gap-2 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -2330,7 +2332,7 @@ export default function FinanceReportsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">العام الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.academic_year_id || ''}
                                     onChange={(e) => applyFilter('academic_year_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2338,11 +2340,11 @@ export default function FinanceReportsIndex({
                                     {academicYears.map((y) => (
                                         <option key={y.id} value={y.id}>{y.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">البند المفحوص</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.missing_fee_type_id || ''}
                                     onChange={(e) => applyFilter('missing_fee_type_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2351,11 +2353,11 @@ export default function FinanceReportsIndex({
                                     {feeTypes.map((ft) => (
                                         <option key={ft.id} value={ft.id}>بدون بند: {ft.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الصف الدراسي</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.grade_id || ''}
                                     onChange={(e) => applyFilter('grade_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2364,11 +2366,11 @@ export default function FinanceReportsIndex({
                                     {grades.map((g) => (
                                         <option key={g.id} value={g.id}>{g.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.division_id || ''}
                                     onChange={(e) => applyFilter('division_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2377,7 +2379,7 @@ export default function FinanceReportsIndex({
                                     {divisions.map((d) => (
                                         <option key={d.id} value={d.id}>{d.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex items-end">
                                 <label className="w-full flex items-center gap-2 px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer">
@@ -2405,7 +2407,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">الطالب</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.statement_student_id || ''}
                                     onChange={(e) => applyFilter('statement_student_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2416,11 +2418,11 @@ export default function FinanceReportsIndex({
                                             {s.name} ({s.grade_name} - {s.username})
                                         </option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -2429,7 +2431,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -2462,7 +2464,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">ولي الأمر</label>
-                                <select
+                                <FinanceSelect
                                     value={filters.statement_parent_id || ''}
                                     onChange={(e) => applyFilter('statement_parent_id', e.target.value)}
                                     className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800 px-3 py-2 text-sm focus:bg-white dark:focus:bg-slate-900 focus:border-slate-500 transition-colors"
@@ -2473,11 +2475,11 @@ export default function FinanceReportsIndex({
                                             {p.name} ({p.children_count} {p.children_count === 1 ? 'ابن' : 'أبناء'})
                                         </option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.from_date || ''}
                                     onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -2486,7 +2488,7 @@ export default function FinanceReportsIndex({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={filters.to_date || ''}
                                     onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -2809,7 +2811,7 @@ export default function FinanceReportsIndex({
                         {/* Action Bar */}
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex flex-wrap items-center gap-2">
-                                <select
+                                <FinanceSelect
                                     value={remindMinDays}
                                     onChange={(e) => setRemindMinDays(Number(e.target.value))}
                                     className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-bold focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
@@ -2818,7 +2820,7 @@ export default function FinanceReportsIndex({
                                     <option value={30}>المتأخرين +30 يوم</option>
                                     <option value={60}>المتأخرين +60 يوم</option>
                                     <option value={90}>المتأخرين +90 يوم</option>
-                                </select>
+                                </FinanceSelect>
                                 {(can.send_reminders ?? false) && (
                                 <button
                                     type="button"

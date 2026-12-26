@@ -26,6 +26,8 @@ import {
     Trash2,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const TABS = [
     { key: 'general', label: 'الإعدادات الأساسية والترحيل', icon: Sliders },
@@ -618,7 +620,7 @@ export default function FinanceSettingsIndex({
                 )}
 
                 {/* Hero Header Card */}
-                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200/70 dark:border-slate-800">
+                <div className="erp-page-header">
                     <div className="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                         <div className="space-y-2.5">
                             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
@@ -657,13 +659,13 @@ export default function FinanceSettingsIndex({
                             {canSwitchBranches && branches.length > 1 && (
                                 <div className="relative">
                                     <Building2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                                    <select
+                                    <FinanceSelect
                                         value={filters.branch_id || ''}
                                         onChange={(e) => router.get(route('finance.settings.index'), { branch_id: e.target.value, tab })}
                                         className="pr-9 pl-4 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                                     >
                                         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                             )}
                         </div>
@@ -798,11 +800,11 @@ export default function FinanceSettingsIndex({
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div>
                                     <label className={labelCls}>آلية ترحيل السندات</label>
-                                    <select value={settingsForm.data.voucher_posting_mode} onChange={(e) => settingsForm.setData('voucher_posting_mode', e.target.value)} className={inputCls}>
+                                    <FinanceSelect value={settingsForm.data.voucher_posting_mode} onChange={(e) => settingsForm.setData('voucher_posting_mode', e.target.value)} className={inputCls}>
                                         <option value="auto_post">ترحيل فوري عند التسجيل (Auto Post)</option>
                                         <option value="draft_then_post">حفظ كمسودة ثم مراجعة وترحيل (Draft → Post)</option>
                                         <option value="threshold_post">ترحيل فوري تحت حد مبلغ (Threshold)</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className={labelCls}>حد الترحيل الفوري (لوضعية Threshold)</label>
@@ -810,7 +812,7 @@ export default function FinanceSettingsIndex({
                                 </div>
                                 <div>
                                     <label className={labelCls}>تاريخ إقفال الفترة المحاسبية</label>
-                                    <input type="date" value={settingsForm.data.accounting_lock_date} onChange={(e) => settingsForm.setData('accounting_lock_date', e.target.value)} className={inputCls} />
+                                    <FinanceDateInput type="date" value={settingsForm.data.accounting_lock_date} onChange={(e) => settingsForm.setData('accounting_lock_date', e.target.value)} className={inputCls} />
                                 </div>
                             </div>
                             <div className="flex flex-wrap gap-2.5">
@@ -965,7 +967,7 @@ export default function FinanceSettingsIndex({
                                 </div>
                                 <div>
                                     <label className={labelCls}>الفئة</label>
-                                    <select value={feeTypeForm.data.category} onChange={(e) => feeTypeForm.setData('category', e.target.value)} className={inputCls}>
+                                    <FinanceSelect value={feeTypeForm.data.category} onChange={(e) => feeTypeForm.setData('category', e.target.value)} className={inputCls}>
                                         <option value="tuition">رسوم دراسية</option>
                                         <option value="registration">تسجيل</option>
                                         <option value="books">كتب</option>
@@ -973,25 +975,25 @@ export default function FinanceSettingsIndex({
                                         <option value="uniform">زي مدرسي</option>
                                         <option value="activity">أنشطة</option>
                                         <option value="other">أخرى</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className={labelCls}>الدورية</label>
-                                    <select value={feeTypeForm.data.billing_frequency} onChange={(e) => feeTypeForm.setData('billing_frequency', e.target.value)} className={inputCls}>
+                                    <FinanceSelect value={feeTypeForm.data.billing_frequency} onChange={(e) => feeTypeForm.setData('billing_frequency', e.target.value)} className={inputCls}>
                                         <option value="annual">سنوي</option>
                                         <option value="semester">فصلي</option>
                                         <option value="monthly">شهري</option>
                                         <option value="one_time">مرة واحدة</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className={labelCls}>نطاق الشمول</label>
-                                    <select value={feeTypeForm.data.student_scope} onChange={(e) => feeTypeForm.setData('student_scope', e.target.value)} className={inputCls}>
+                                    <FinanceSelect value={feeTypeForm.data.student_scope} onChange={(e) => feeTypeForm.setData('student_scope', e.target.value)} className={inputCls}>
                                         <option value="all">جميع الطلاب</option>
                                         <option value="new_only">المستجدون فقط</option>
                                         <option value="returning_only">المستمرون فقط</option>
                                         <option value="transport_only">مشتركو النقل فقط</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                             </div>
                             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -1064,9 +1066,9 @@ export default function FinanceSettingsIndex({
                     <div className="space-y-4">
                         <div className={`${cardCls} p-4 flex flex-wrap items-center justify-between gap-3`}>
                             <div className="flex flex-wrap items-center gap-2.5">
-                                <select value={matrixYearId} onChange={(e) => loadMatrixForYear(e.target.value)} className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500/20">
+                                <FinanceSelect value={matrixYearId} onChange={(e) => loadMatrixForYear(e.target.value)} className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3.5 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500/20">
                                     {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                                 <div className="inline-flex p-1 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/70 dark:border-slate-700/60">
                                     <button type="button" onClick={() => setMatrixViewMode('matrix')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${matrixViewMode === 'matrix' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400' : 'text-slate-500'}`}>عرض المصفوفة</button>
                                     <button type="button" onClick={() => setMatrixViewMode('list')} className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${matrixViewMode === 'list' ? 'bg-white dark:bg-slate-900 text-emerald-700 dark:text-emerald-400' : 'text-slate-500'}`}>عرض القائمة</button>
@@ -1138,9 +1140,9 @@ export default function FinanceSettingsIndex({
                         ) : (
                             <>
                                 <form onSubmit={(e) => { e.preventDefault(); structureForm.post(route('finance.fee-structures.store'), { onSuccess: () => structureForm.reset('amount', 'tax_rate_override') }); }} className={`${cardCls} p-5 grid grid-cols-1 md:grid-cols-6 gap-3 items-end`}>
-                                    <div><label className={labelCls}>السنة</label><select value={structureForm.data.academic_year_id} onChange={(e) => structureForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select></div>
-                                    <div><label className={labelCls}>نوع الرسم</label><select value={structureForm.data.fee_type_id} onChange={(e) => structureForm.setData('fee_type_id', e.target.value)} className={inputCls}>{feeTypes.map((ft) => <option key={ft.id} value={ft.id}>{ft.name}</option>)}</select></div>
-                                    <div><label className={labelCls}>الصف</label><select value={structureForm.data.grade_id} onChange={(e) => structureForm.setData('grade_id', e.target.value)} className={inputCls}><option value="">كل الصفوف</option>{grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
+                                    <div><label className={labelCls}>السنة</label><FinanceSelect value={structureForm.data.academic_year_id} onChange={(e) => structureForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</FinanceSelect></div>
+                                    <div><label className={labelCls}>نوع الرسم</label><FinanceSelect value={structureForm.data.fee_type_id} onChange={(e) => structureForm.setData('fee_type_id', e.target.value)} className={inputCls}>{feeTypes.map((ft) => <option key={ft.id} value={ft.id}>{ft.name}</option>)}</FinanceSelect></div>
+                                    <div><label className={labelCls}>الصف</label><FinanceSelect value={structureForm.data.grade_id} onChange={(e) => structureForm.setData('grade_id', e.target.value)} className={inputCls}><option value="">كل الصفوف</option>{grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</FinanceSelect></div>
                                     <div><label className={labelCls}>المبلغ</label><input type="number" step="0.01" required placeholder="0.00" value={structureForm.data.amount} onChange={(e) => structureForm.setData('amount', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
                                     <label className={`${chipCheckCls} py-2.5 justify-center`}><input type="checkbox" className="rounded" checked={structureForm.data.applies_only_to_transport_subscribers} onChange={(e) => structureForm.setData('applies_only_to_transport_subscribers', e.target.checked)} /> للنقل فقط</label>
                                     <button type="submit" className="px-4 py-2.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm transition-colors">إضافة تسعيرة</button>
@@ -1184,17 +1186,17 @@ export default function FinanceSettingsIndex({
                                 <SectionHeader icon={Package} tone="emerald" title="إنشاء خطة رسوم مسمّاة" subtitle="تجميع بنود الرسوم في باقة مخصصة لصف أو مسار" />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div><label className={labelCls}>اسم الخطة</label><input required placeholder="مثال: المسار العام" value={feePlanForm.data.name} onChange={(e) => feePlanForm.setData('name', e.target.value)} className={inputCls} /></div>
-                                    <div><label className={labelCls}>السنة الدراسية</label><select value={feePlanForm.data.academic_year_id} onChange={(e) => feePlanForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select></div>
-                                    <div><label className={labelCls}>الصف المستهدف</label><select value={feePlanForm.data.grade_id} onChange={(e) => feePlanForm.setData('grade_id', e.target.value)} className={inputCls}><option value="">جميع الصفوف</option>{grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
-                                    <div><label className={labelCls}>خطة التقسيط الافتراضية</label><select value={feePlanForm.data.default_installment_plan_id} onChange={(e) => feePlanForm.setData('default_installment_plan_id', e.target.value)} className={inputCls}><option value="">بدون (دفعة واحدة)</option>{installmentPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+                                    <div><label className={labelCls}>السنة الدراسية</label><FinanceSelect value={feePlanForm.data.academic_year_id} onChange={(e) => feePlanForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</FinanceSelect></div>
+                                    <div><label className={labelCls}>الصف المستهدف</label><FinanceSelect value={feePlanForm.data.grade_id} onChange={(e) => feePlanForm.setData('grade_id', e.target.value)} className={inputCls}><option value="">جميع الصفوف</option>{grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</FinanceSelect></div>
+                                    <div><label className={labelCls}>خطة التقسيط الافتراضية</label><FinanceSelect value={feePlanForm.data.default_installment_plan_id} onChange={(e) => feePlanForm.setData('default_installment_plan_id', e.target.value)} className={inputCls}><option value="">بدون (دفعة واحدة)</option>{installmentPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</FinanceSelect></div>
                                 </div>
                                 <div className="space-y-2">
                                     <label className={labelCls}>بنود الخطة ومبالغها</label>
                                     {feePlanForm.data.items.map((item, idx) => (
                                         <div key={idx} className="grid grid-cols-12 gap-2 items-center">
-                                            <select value={item.fee_type_id} onChange={(e) => { const items = [...feePlanForm.data.items]; items[idx] = { ...items[idx], fee_type_id: e.target.value }; feePlanForm.setData('items', items); }} className={`${inputCls} col-span-6 text-xs`}>
+                                            <FinanceSelect value={item.fee_type_id} onChange={(e) => { const items = [...feePlanForm.data.items]; items[idx] = { ...items[idx], fee_type_id: e.target.value }; feePlanForm.setData('items', items); }} className={`${inputCls} col-span-6 text-xs`}>
                                                 {feeTypes.map((ft) => <option key={ft.id} value={ft.id}>{ft.name}</option>)}
-                                            </select>
+                                            </FinanceSelect>
                                             <input required type="number" step="0.01" placeholder="المبلغ" value={item.amount} onChange={(e) => { const items = [...feePlanForm.data.items]; items[idx] = { ...items[idx], amount: e.target.value }; feePlanForm.setData('items', items); }} className={`${inputCls} col-span-4 text-xs tabular-nums`} />
                                             <button type="button" onClick={() => feePlanForm.setData('items', feePlanForm.data.items.filter((_, i) => i !== idx))} className="col-span-2 flex justify-center p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-md"><Trash2 size={15} /></button>
                                         </div>
@@ -1234,10 +1236,10 @@ export default function FinanceSettingsIndex({
                         <div className={`${cardCls} p-5 space-y-4 lg:sticky lg:top-4`}>
                             <SectionHeader icon={Calculator} tone="indigo" title="حاسبة ومعاينة خطة الرسوم" subtitle="محاكاة فورية للفاتورة وجدول الأقساط قبل الإصدار" />
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                                <div><label className={labelCls}>السنة</label><select value={simParams.academic_year_id} onChange={(e) => setSimParams({ ...simParams, academic_year_id: e.target.value })} className={`${inputCls} text-xs`}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select></div>
-                                <div><label className={labelCls}>الصف</label><select value={simParams.grade_id} onChange={(e) => setSimParams({ ...simParams, grade_id: e.target.value })} className={`${inputCls} text-xs`}>{grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></div>
-                                <div><label className={labelCls}>خطة الرسوم</label><select value={simParams.fee_plan_id} onChange={(e) => setSimParams({ ...simParams, fee_plan_id: e.target.value })} className={`${inputCls} text-xs`}><option value="">تسعيرة الصف التلقائية</option>{feePlans.map((fp) => <option key={fp.id} value={fp.id}>{fp.name}</option>)}</select></div>
-                                <div><label className={labelCls}>خطة التقسيط</label><select value={simParams.installment_plan_id} onChange={(e) => setSimParams({ ...simParams, installment_plan_id: e.target.value })} className={`${inputCls} text-xs`}><option value="">خطة التقسيط الافتراضية</option>{installmentPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+                                <div><label className={labelCls}>السنة</label><FinanceSelect value={simParams.academic_year_id} onChange={(e) => setSimParams({ ...simParams, academic_year_id: e.target.value })} className={`${inputCls} text-xs`}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</FinanceSelect></div>
+                                <div><label className={labelCls}>الصف</label><FinanceSelect value={simParams.grade_id} onChange={(e) => setSimParams({ ...simParams, grade_id: e.target.value })} className={`${inputCls} text-xs`}>{grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</FinanceSelect></div>
+                                <div><label className={labelCls}>خطة الرسوم</label><FinanceSelect value={simParams.fee_plan_id} onChange={(e) => setSimParams({ ...simParams, fee_plan_id: e.target.value })} className={`${inputCls} text-xs`}><option value="">تسعيرة الصف التلقائية</option>{feePlans.map((fp) => <option key={fp.id} value={fp.id}>{fp.name}</option>)}</FinanceSelect></div>
+                                <div><label className={labelCls}>خطة التقسيط</label><FinanceSelect value={simParams.installment_plan_id} onChange={(e) => setSimParams({ ...simParams, installment_plan_id: e.target.value })} className={`${inputCls} text-xs`}><option value="">خطة التقسيط الافتراضية</option>{installmentPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</FinanceSelect></div>
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 <label className={chipCheckCls}><input type="checkbox" className="rounded text-indigo-600" checked={simParams.is_new_student} onChange={(e) => setSimParams({ ...simParams, is_new_student: e.target.checked })} /> طالب مستجد</label>
@@ -1307,7 +1309,7 @@ export default function FinanceSettingsIndex({
                                 }
                             />
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-                                <div><label className={labelCls}>السنة الدراسية</label><select value={planForm.data.academic_year_id} onChange={(e) => planForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select></div>
+                                <div><label className={labelCls}>السنة الدراسية</label><FinanceSelect value={planForm.data.academic_year_id} onChange={(e) => planForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</FinanceSelect></div>
                                 <div><label className={labelCls}>اسم الخطة</label><input required placeholder="مثال: دفعتان فصليتان" value={planForm.data.name} onChange={(e) => planForm.setData('name', e.target.value)} className={inputCls} /></div>
                                 <label className={`${chipCheckCls} py-2.5 justify-center`}><input type="checkbox" className="rounded text-emerald-600" checked={planForm.data.is_default} onChange={(e) => planForm.setData('is_default', e.target.checked)} /> جعلها خطة افتراضية</label>
                             </div>
@@ -1317,7 +1319,7 @@ export default function FinanceSettingsIndex({
                                         <span className="hidden md:flex col-span-1 justify-center items-center w-6 h-6 rounded bg-white dark:bg-slate-800 text-[11px] font-extrabold text-slate-500 border border-slate-200 dark:border-slate-700">{idx + 1}</span>
                                         <input required placeholder="اسم القسط" value={item.title} onChange={(e) => updatePlanItem(idx, 'title', e.target.value)} className={`${inputCls} md:col-span-5`} />
                                         <input required type="number" step="0.01" placeholder="النسبة %" value={item.percentage} onChange={(e) => updatePlanItem(idx, 'percentage', e.target.value)} className={`${inputCls} md:col-span-2 tabular-nums`} />
-                                        <input type="date" value={item.due_date || ''} onChange={(e) => updatePlanItem(idx, 'due_date', e.target.value)} className={`${inputCls} md:col-span-3`} />
+                                        <FinanceDateInput type="date" value={item.due_date || ''} onChange={(e) => updatePlanItem(idx, 'due_date', e.target.value)} className={`${inputCls} md:col-span-3`} />
                                         <div className="md:col-span-1 flex justify-end">
                                             <button type="button" onClick={() => planForm.setData('items', planForm.data.items.filter((_, i) => i !== idx))} className="p-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-900/30 rounded-md"><Trash2 size={15} /></button>
                                         </div>
@@ -1408,7 +1410,7 @@ export default function FinanceSettingsIndex({
                                     <div><label className={labelCls}>اسم البند</label><input required placeholder="خصم الإخوة" value={discountForm.data.name} onChange={(e) => discountForm.setData('name', e.target.value)} className={inputCls} /></div>
                                     <div>
                                         <label className={labelCls}>الفئة</label>
-                                        <select value={discountForm.data.rule_kind} onChange={(e) => {
+                                        <FinanceSelect value={discountForm.data.rule_kind} onChange={(e) => {
                                             const kind = e.target.value;
                                             discountForm.setData({
                                                 ...discountForm.data,
@@ -1419,17 +1421,17 @@ export default function FinanceSettingsIndex({
                                             });
                                         }} className={inputCls}>
                                             <option value="manual">يدوي</option><option value="sibling">إخوة (شرائح)</option><option value="staff_child">أبناء الموظفين</option><option value="merit">تفوق دراسي</option><option value="early_payment">سداد مبكر</option>
-                                        </select>
+                                        </FinanceSelect>
                                     </div>
-                                    <div><label className={labelCls}>النوع</label><select value={discountForm.data.type} onChange={(e) => discountForm.setData('type', e.target.value)} className={inputCls}><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت</option></select></div>
+                                    <div><label className={labelCls}>النوع</label><FinanceSelect value={discountForm.data.type} onChange={(e) => discountForm.setData('type', e.target.value)} className={inputCls}><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت</option></FinanceSelect></div>
                                     <div><label className={labelCls}>القيمة</label><input required type="number" step="0.01" value={discountForm.data.value} onChange={(e) => discountForm.setData('value', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
                                     <div><label className={labelCls}>الحد الأقصى</label><input type="number" step="0.01" placeholder="اختياري" value={discountForm.data.max_amount} onChange={(e) => discountForm.setData('max_amount', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
                                     <div><label className={labelCls}>الأولوية</label><input type="number" min={1} max={999} value={discountForm.data.priority} onChange={(e) => discountForm.setData('priority', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
-                                    <div><label className={labelCls}>صالح من</label><input type="date" value={discountForm.data.valid_from} onChange={(e) => discountForm.setData('valid_from', e.target.value)} className={inputCls} /></div>
-                                    <div><label className={labelCls}>صالح إلى</label><input type="date" value={discountForm.data.valid_until} onChange={(e) => discountForm.setData('valid_until', e.target.value)} className={inputCls} /></div>
+                                    <div><label className={labelCls}>صالح من</label><FinanceDateInput type="date" value={discountForm.data.valid_from} onChange={(e) => discountForm.setData('valid_from', e.target.value)} className={inputCls} /></div>
+                                    <div><label className={labelCls}>صالح إلى</label><FinanceDateInput type="date" value={discountForm.data.valid_until} onChange={(e) => discountForm.setData('valid_until', e.target.value)} className={inputCls} /></div>
                                     <div className="flex flex-wrap gap-2">
                                         <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={discountForm.data.requires_approval} onChange={(e) => discountForm.setData('requires_approval', e.target.checked)} /> يتطلب اعتماداً</label>
                                         <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={discountForm.data.is_stackable} onChange={(e) => discountForm.setData('is_stackable', e.target.checked)} /> تراكمي</label>
@@ -1544,9 +1546,9 @@ export default function FinanceSettingsIndex({
                                 className={`${cardCls} p-5 space-y-4`}
                             >
                                 <div className="grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
-                                    <div><label className={labelCls}>السنة</label><select required value={discountPlanForm.data.academic_year_id} onChange={(e) => discountPlanForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select></div>
+                                    <div><label className={labelCls}>السنة</label><FinanceSelect required value={discountPlanForm.data.academic_year_id} onChange={(e) => discountPlanForm.setData('academic_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</FinanceSelect></div>
                                     <div><label className={labelCls}>اسم الخطة</label><input required placeholder="سياسة 2026" value={discountPlanForm.data.name} onChange={(e) => discountPlanForm.setData('name', e.target.value)} className={inputCls} /></div>
-                                    <div><label className={labelCls}>سياسة التراكم</label><select value={discountPlanForm.data.stacking_policy} onChange={(e) => discountPlanForm.setData('stacking_policy', e.target.value)} className={inputCls}><option value="highest_only">الأعلى فقط</option><option value="additive">تراكمي جمعي</option><option value="compounded">تراكمي متتابع</option></select></div>
+                                    <div><label className={labelCls}>سياسة التراكم</label><FinanceSelect value={discountPlanForm.data.stacking_policy} onChange={(e) => discountPlanForm.setData('stacking_policy', e.target.value)} className={inputCls}><option value="highest_only">الأعلى فقط</option><option value="additive">تراكمي جمعي</option><option value="compounded">تراكمي متتابع</option></FinanceSelect></div>
                                     <div><label className={labelCls}>سقف الطالب %</label><input type="number" step="0.01" min={0} max={100} placeholder="%" value={discountPlanForm.data.max_total_discount_percent} onChange={(e) => discountPlanForm.setData('max_total_discount_percent', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
                                     <div><label className={labelCls}>سقف الطالب (مبلغ)</label><input type="number" step="0.01" min={0} placeholder="مبلغ" value={discountPlanForm.data.max_total_discount_amount} onChange={(e) => discountPlanForm.setData('max_total_discount_amount', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
                                     <div><label className={labelCls}>ميزانية الخطة</label><input type="number" step="0.01" min={0} placeholder="الميزانية" value={discountPlanForm.data.budget_cap} onChange={(e) => discountPlanForm.setData('budget_cap', e.target.value)} className={`${inputCls} tabular-nums`} /></div>
@@ -1625,10 +1627,10 @@ export default function FinanceSettingsIndex({
                         <div className={`${cardCls} p-5 space-y-4`}>
                             <SectionHeader icon={Calculator} tone="indigo" title="3. حاسبة سياسة التخفيضات (محاكاة فورية)" subtitle="اختبر تأثير قواعد التراكم والسقوف وشرائح الإخوة على مبلغ معيّن" />
                             <div className="grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
-                                <div><label className={labelCls}>الخطة</label><select value={discSimParams.discount_plan_id} onChange={(e) => setDiscSimParams({ ...discSimParams, discount_plan_id: e.target.value })} className={inputCls}><option value="">السياسة الافتراضية</option>{discountPlans.map((dp) => <option key={dp.id} value={dp.id}>{dp.name}</option>)}</select></div>
+                                <div><label className={labelCls}>الخطة</label><FinanceSelect value={discSimParams.discount_plan_id} onChange={(e) => setDiscSimParams({ ...discSimParams, discount_plan_id: e.target.value })} className={inputCls}><option value="">السياسة الافتراضية</option>{discountPlans.map((dp) => <option key={dp.id} value={dp.id}>{dp.name}</option>)}</FinanceSelect></div>
                                 <div><label className={labelCls}>مبلغ الرسوم</label><input type="number" min={0} value={discSimParams.tuition_amount} onChange={(e) => setDiscSimParams({ ...discSimParams, tuition_amount: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
-                                <div><label className={labelCls}>ترتيب الأخ</label><select value={discSimParams.sibling_rank} onChange={(e) => setDiscSimParams({ ...discSimParams, sibling_rank: e.target.value })} className={inputCls}>{[1, 2, 3, 4, 5].map((r) => <option key={r} value={r}>ترتيب الأخ: {r}</option>)}</select></div>
-                                <div><label className={labelCls}>تاريخ الحساب</label><input type="date" value={discSimParams.as_of_date} onChange={(e) => setDiscSimParams({ ...discSimParams, as_of_date: e.target.value })} className={inputCls} /></div>
+                                <div><label className={labelCls}>ترتيب الأخ</label><FinanceSelect value={discSimParams.sibling_rank} onChange={(e) => setDiscSimParams({ ...discSimParams, sibling_rank: e.target.value })} className={inputCls}>{[1, 2, 3, 4, 5].map((r) => <option key={r} value={r}>ترتيب الأخ: {r}</option>)}</FinanceSelect></div>
+                                <div><label className={labelCls}>تاريخ الحساب</label><FinanceDateInput type="date" value={discSimParams.as_of_date} onChange={(e) => setDiscSimParams({ ...discSimParams, as_of_date: e.target.value })} className={inputCls} /></div>
                                 <button type="button" onClick={runDiscountSimulator} disabled={discSimLoading} className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-md bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white font-semibold text-sm disabled:opacity-60">
                                     {discSimLoading ? <RefreshCw size={15} className="animate-spin" /> : <Calculator size={15} />}
                                     احسب التخفيض
@@ -1681,11 +1683,11 @@ export default function FinanceSettingsIndex({
                     <form onSubmit={(e) => { e.preventDefault(); cloneForm.post(route('finance.settings.clone-year'), { onSuccess: () => setShowCloneModal(false) }); }} className="space-y-4">
                         <div>
                             <label className={labelCls}>من سنة (المصدر)</label>
-                            <select value={cloneForm.data.source_year_id} onChange={(e) => cloneForm.setData('source_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select>
+                            <FinanceSelect value={cloneForm.data.source_year_id} onChange={(e) => cloneForm.setData('source_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>إلى سنة (الهدف)</label>
-                            <select value={cloneForm.data.target_year_id} onChange={(e) => cloneForm.setData('target_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</select>
+                            <FinanceSelect value={cloneForm.data.target_year_id} onChange={(e) => cloneForm.setData('target_year_id', e.target.value)} className={inputCls}>{academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}</FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>نسبة تعديل الأسعار % (0 للنسخ المطابق، أو 10 لزيادة 10%)</label>
@@ -1707,8 +1709,8 @@ export default function FinanceSettingsIndex({
                         <div><label className={labelCls}>اسم البند</label><input required value={editingFeeType.name} onChange={(e) => setEditingFeeType({ ...editingFeeType, name: e.target.value })} className={inputCls} /></div>
                         <div><label className={labelCls}>الكود</label><input required value={editingFeeType.code} onChange={(e) => setEditingFeeType({ ...editingFeeType, code: e.target.value })} className={`${inputCls} font-mono`} /></div>
                         <div className="grid grid-cols-2 gap-3">
-                            <div><label className={labelCls}>الدورية</label><select value={editingFeeType.billing_frequency || 'annual'} onChange={(e) => setEditingFeeType({ ...editingFeeType, billing_frequency: e.target.value })} className={inputCls}><option value="annual">سنوي</option><option value="semester">فصلي</option><option value="monthly">شهري</option><option value="one_time">مرة واحدة</option></select></div>
-                            <div><label className={labelCls}>نطاق الشمول</label><select value={editingFeeType.student_scope || 'all'} onChange={(e) => setEditingFeeType({ ...editingFeeType, student_scope: e.target.value })} className={inputCls}><option value="all">جميع الطلاب</option><option value="new_only">المستجدون فقط</option><option value="returning_only">المستمرون فقط</option><option value="transport_only">مشتركو النقل</option></select></div>
+                            <div><label className={labelCls}>الدورية</label><FinanceSelect value={editingFeeType.billing_frequency || 'annual'} onChange={(e) => setEditingFeeType({ ...editingFeeType, billing_frequency: e.target.value })} className={inputCls}><option value="annual">سنوي</option><option value="semester">فصلي</option><option value="monthly">شهري</option><option value="one_time">مرة واحدة</option></FinanceSelect></div>
+                            <div><label className={labelCls}>نطاق الشمول</label><FinanceSelect value={editingFeeType.student_scope || 'all'} onChange={(e) => setEditingFeeType({ ...editingFeeType, student_scope: e.target.value })} className={inputCls}><option value="all">جميع الطلاب</option><option value="new_only">المستجدون فقط</option><option value="returning_only">المستمرون فقط</option><option value="transport_only">مشتركو النقل</option></FinanceSelect></div>
                         </div>
                         <div className="flex flex-wrap gap-2 pt-1">
                             <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={Boolean(editingFeeType.is_mandatory)} onChange={(e) => setEditingFeeType({ ...editingFeeType, is_mandatory: e.target.checked })} /> إلزامي</label>
@@ -1756,7 +1758,7 @@ export default function FinanceSettingsIndex({
                                 <div key={idx} className="grid grid-cols-3 gap-2">
                                     <input required value={item.title} onChange={(e) => { const items = [...editingPlan.items]; items[idx] = { ...items[idx], title: e.target.value }; setEditingPlan({ ...editingPlan, items }); }} className={`${inputCls} text-xs`} />
                                     <input required type="number" step="0.01" value={item.percentage} onChange={(e) => { const items = [...editingPlan.items]; items[idx] = { ...items[idx], percentage: e.target.value }; setEditingPlan({ ...editingPlan, items }); }} className={`${inputCls} text-xs tabular-nums`} />
-                                    <input type="date" value={item.due_date || ''} onChange={(e) => { const items = [...editingPlan.items]; items[idx] = { ...items[idx], due_date: e.target.value }; setEditingPlan({ ...editingPlan, items }); }} className={`${inputCls} text-xs`} />
+                                    <FinanceDateInput type="date" value={item.due_date || ''} onChange={(e) => { const items = [...editingPlan.items]; items[idx] = { ...items[idx], due_date: e.target.value }; setEditingPlan({ ...editingPlan, items }); }} className={`${inputCls} text-xs`} />
                                 </div>
                             ))}
                         </div>
@@ -1775,13 +1777,13 @@ export default function FinanceSettingsIndex({
                         )}
                         <div><label className={labelCls}>اسم البند</label><input required value={editingDiscount.name} onChange={(e) => setEditingDiscount({ ...editingDiscount, name: e.target.value })} className={inputCls} /></div>
                         <div className="grid grid-cols-3 gap-2.5">
-                            <div><label className={labelCls}>النوع</label><select value={editingDiscount.type} onChange={(e) => setEditingDiscount({ ...editingDiscount, type: e.target.value })} className={inputCls}><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت</option></select></div>
+                            <div><label className={labelCls}>النوع</label><FinanceSelect value={editingDiscount.type} onChange={(e) => setEditingDiscount({ ...editingDiscount, type: e.target.value })} className={inputCls}><option value="percentage">نسبة %</option><option value="fixed">مبلغ ثابت</option></FinanceSelect></div>
                             <div><label className={labelCls}>القيمة</label><input required type="number" step="0.01" max={editingDiscount.type === 'percentage' ? 100 : undefined} value={editingDiscount.value} onChange={(e) => setEditingDiscount({ ...editingDiscount, value: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
                             <div><label className={labelCls}>الأولوية</label><input type="number" min={1} max={999} value={editingDiscount.priority ?? 10} onChange={(e) => setEditingDiscount({ ...editingDiscount, priority: e.target.value })} className={`${inputCls} tabular-nums`} /></div>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">
-                            <div><label className={labelCls}>صالح من</label><input type="date" value={editingDiscount.valid_from || ''} onChange={(e) => setEditingDiscount({ ...editingDiscount, valid_from: e.target.value })} className={inputCls} /></div>
-                            <div><label className={labelCls}>صالح إلى</label><input type="date" value={editingDiscount.valid_until || ''} onChange={(e) => setEditingDiscount({ ...editingDiscount, valid_until: e.target.value })} className={inputCls} /></div>
+                            <div><label className={labelCls}>صالح من</label><FinanceDateInput type="date" value={editingDiscount.valid_from || ''} onChange={(e) => setEditingDiscount({ ...editingDiscount, valid_from: e.target.value })} className={inputCls} /></div>
+                            <div><label className={labelCls}>صالح إلى</label><FinanceDateInput type="date" value={editingDiscount.valid_until || ''} onChange={(e) => setEditingDiscount({ ...editingDiscount, valid_until: e.target.value })} className={inputCls} /></div>
                         </div>
                         <div className="flex flex-wrap gap-2">
                             <label className={chipCheckCls}><input type="checkbox" className="rounded" checked={Boolean(editingDiscount.requires_approval)} onChange={(e) => setEditingDiscount({ ...editingDiscount, requires_approval: e.target.checked })} /> يتطلب اعتماداً</label>
@@ -1812,7 +1814,7 @@ export default function FinanceSettingsIndex({
                         )}
                         <div><label className={labelCls}>اسم الخطة</label><input required value={editingDiscountPlan.name} onChange={(e) => setEditingDiscountPlan({ ...editingDiscountPlan, name: e.target.value })} className={inputCls} /></div>
                         <div className="grid grid-cols-2 gap-2.5">
-                            <div><label className={labelCls}>سياسة التراكم</label><select value={editingDiscountPlan.stacking_policy} onChange={(e) => setEditingDiscountPlan({ ...editingDiscountPlan, stacking_policy: e.target.value })} className={inputCls}><option value="highest_only">الأعلى فقط</option><option value="additive">تراكمي جمعي</option><option value="compounded">تراكمي متتابع</option></select></div>
+                            <div><label className={labelCls}>سياسة التراكم</label><FinanceSelect value={editingDiscountPlan.stacking_policy} onChange={(e) => setEditingDiscountPlan({ ...editingDiscountPlan, stacking_policy: e.target.value })} className={inputCls}><option value="highest_only">الأعلى فقط</option><option value="additive">تراكمي جمعي</option><option value="compounded">تراكمي متتابع</option></FinanceSelect></div>
                             <div><label className={labelCls}>ميزانية الخطة</label><input type="number" step="0.01" value={editingDiscountPlan.budget_cap ?? ''} onChange={(e) => setEditingDiscountPlan({ ...editingDiscountPlan, budget_cap: e.target.value || null })} className={`${inputCls} tabular-nums`} /></div>
                         </div>
                         <div className="grid grid-cols-2 gap-2.5">

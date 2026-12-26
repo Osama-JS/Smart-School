@@ -44,6 +44,8 @@ import TransfersTab from './components/TransfersTab';
 import VoucherReviewInspectTab from './components/VoucherReviewInspectTab';
 import VoucherReviewReleaseTab from './components/VoucherReviewReleaseTab';
 import VoucherDiagnosticsTab from './components/VoucherDiagnosticsTab';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -90,7 +92,7 @@ function BankNameSelect({ bankAccounts = [], value = '', onChange, error }) {
     return (
         <div className="space-y-1.5">
             <label className={labelCls}>اسم البنك</label>
-            <select
+            <FinanceSelect
                 value={manualMode ? '__custom__' : value}
                 onChange={(e) => {
                     const v = e.target.value;
@@ -111,7 +113,7 @@ function BankNameSelect({ bankAccounts = [], value = '', onChange, error }) {
                     </option>
                 ))}
                 <option value="__custom__">بنك آخر (إدخال يدوي)</option>
-            </select>
+            </FinanceSelect>
             {manualMode && (
                 <input
                     placeholder="اكتب اسم البنك يدوياً..."
@@ -776,7 +778,7 @@ export default function FinancePaymentsIndex({
                 )}
 
                 {/* Header Card */}
-                <div className={cardCls}>
+                <div className="erp-page-header !p-0">
                     <div className="p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4 border-b border-slate-100 dark:border-slate-800">
                         <div className="flex items-center gap-3">
                             <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60 shrink-0">
@@ -805,13 +807,13 @@ export default function FinancePaymentsIndex({
                             {canSwitchBranches && branches.length > 1 && (
                                 <div className="relative">
                                     <Building2 size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                                    <select
+                                    <FinanceSelect
                                         value={filters.branch_id || ''}
                                         onChange={(e) => applyFilter('branch_id', e.target.value)}
                                         className="pr-8 pl-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-2 focus:ring-emerald-500/20"
                                     >
                                         {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                             )}
 
@@ -1053,40 +1055,40 @@ export default function FinancePaymentsIndex({
                                 </div>
                                 <div className="lg:col-span-2">
                                     <label className={labelCls}>الحالة</label>
-                                    <select value={filters.status || ''} onChange={(e) => applyFilter('status', e.target.value)} className={`${inputCls} text-xs`}>
+                                    <FinanceSelect value={filters.status || ''} onChange={(e) => applyFilter('status', e.target.value)} className={`${inputCls} text-xs`}>
                                         <option value="">كل الحالات</option>
                                         <option value="draft">مسودات بانتظار الترحيل</option>
                                         <option value="posted">مرحّلة</option>
                                         <option value="voided">ملغاة</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div className="lg:col-span-2">
                                     <label className={labelCls}>طريقة الدفع</label>
-                                    <select value={filters.payment_method || ''} onChange={(e) => applyFilter('payment_method', e.target.value)} className={`${inputCls} text-xs`}>
+                                    <FinanceSelect value={filters.payment_method || ''} onChange={(e) => applyFilter('payment_method', e.target.value)} className={`${inputCls} text-xs`}>
                                         <option value="">كل الطرق</option>
                                         <option value="cash">نقدي</option>
                                         <option value="bank_transfer">تحويل بنكي</option>
                                         <option value="pos_card">بطاقة / POS</option>
                                         <option value="cheque">شيك</option>
                                         <option value="online">إلكتروني</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div className="lg:col-span-1">
                                     <label className={labelCls}>النوع</label>
-                                    <select value={filters.direction || ''} onChange={(e) => applyFilter('direction', e.target.value)} className={`${inputCls} text-xs px-2`}>
+                                    <FinanceSelect value={filters.direction || ''} onChange={(e) => applyFilter('direction', e.target.value)} className={`${inputCls} text-xs px-2`}>
                                         <option value="">الكل</option>
                                         <option value="payment">قبض</option>
                                         <option value="refund">استرداد</option>
                                         <option value="credit_note">دائن</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div className="lg:col-span-2">
                                     <label className={labelCls}>من تاريخ</label>
-                                    <input type="date" value={filters.from_date || ''} onChange={(e) => applyFilter('from_date', e.target.value)} className={`${inputCls} text-xs`} />
+                                    <FinanceDateInput type="date" value={filters.from_date || ''} onChange={(e) => applyFilter('from_date', e.target.value)} className={`${inputCls} text-xs`} />
                                 </div>
                                 <div className="lg:col-span-2">
                                     <label className={labelCls}>إلى تاريخ</label>
-                                    <input type="date" value={filters.to_date || ''} onChange={(e) => applyFilter('to_date', e.target.value)} className={`${inputCls} text-xs`} />
+                                    <FinanceDateInput type="date" value={filters.to_date || ''} onChange={(e) => applyFilter('to_date', e.target.value)} className={`${inputCls} text-xs`} />
                                 </div>
                             </div>
                         </div>
@@ -1356,7 +1358,7 @@ export default function FinancePaymentsIndex({
                             <div className="flex flex-col md:flex-row gap-3 items-end">
                                 <div className="flex-1 w-full">
                                     <label className={labelCls}>إقفال جميع السندات المرحّلة حتى تاريخ</label>
-                                    <input
+                                    <FinanceDateInput
                                         type="date"
                                         value={closeBoxForm.data.batch_date}
                                         onChange={(e) => handleCashboxDateChange(e.target.value)}
@@ -1611,20 +1613,20 @@ export default function FinancePaymentsIndex({
                             </div>
                             <div>
                                 <label className={labelCls}>التاريخ</label>
-                                <input type="date" value={payForm.data.payment_date} onChange={(e) => payForm.setData('payment_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput type="date" value={payForm.data.payment_date} onChange={(e) => payForm.setData('payment_date', e.target.value)} className={inputCls} />
                                 <FieldError message={payForm.errors.payment_date} />
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>طريقة الدفع</label>
-                                <select value={payForm.data.payment_method} onChange={(e) => payForm.setData('payment_method', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={payForm.data.payment_method} onChange={(e) => payForm.setData('payment_method', e.target.value)} className={inputCls}>
                                     <option value="cash">نقدي</option>
                                     <option value="bank_transfer">تحويل بنكي</option>
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={payForm.errors.payment_method} />
                             </div>
                             <div>
@@ -1677,20 +1679,20 @@ export default function FinancePaymentsIndex({
                             </div>
                             <div>
                                 <label className={labelCls}>التاريخ</label>
-                                <input required type="date" value={editDraftForm.data.payment_date} onChange={(e) => editDraftForm.setData('payment_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput required type="date" value={editDraftForm.data.payment_date} onChange={(e) => editDraftForm.setData('payment_date', e.target.value)} className={inputCls} />
                                 <FieldError message={editDraftForm.errors.payment_date} />
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>طريقة الدفع</label>
-                                <select value={editDraftForm.data.payment_method} onChange={(e) => editDraftForm.setData('payment_method', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={editDraftForm.data.payment_method} onChange={(e) => editDraftForm.setData('payment_method', e.target.value)} className={inputCls}>
                                     <option value="cash">نقدي</option>
                                     <option value="bank_transfer">تحويل بنكي</option>
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={editDraftForm.errors.payment_method} />
                             </div>
                             <div>
@@ -1770,20 +1772,20 @@ export default function FinancePaymentsIndex({
                             </div>
                             <div>
                                 <label className={labelCls}>التاريخ</label>
-                                <input type="date" value={bulkForm.data.payment_date} onChange={(e) => bulkForm.setData('payment_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput type="date" value={bulkForm.data.payment_date} onChange={(e) => bulkForm.setData('payment_date', e.target.value)} className={inputCls} />
                                 <FieldError message={bulkForm.errors.payment_date} />
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>طريقة الدفع</label>
-                                <select value={bulkForm.data.payment_method} onChange={(e) => bulkForm.setData('payment_method', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={bulkForm.data.payment_method} onChange={(e) => bulkForm.setData('payment_method', e.target.value)} className={inputCls}>
                                     <option value="cash">نقدي</option>
                                     <option value="bank_transfer">تحويل بنكي</option>
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={bulkForm.errors.payment_method} />
                             </div>
                             <div>
@@ -1842,10 +1844,10 @@ export default function FinancePaymentsIndex({
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>نوع السند</label>
-                                <select value={refundForm.data.direction} onChange={(e) => refundForm.setData('direction', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={refundForm.data.direction} onChange={(e) => refundForm.setData('direction', e.target.value)} className={inputCls}>
                                     <option value="refund">سند استرداد</option>
                                     <option value="credit_note">إشعار دائن</option>
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={refundForm.errors.direction} />
                             </div>
                             <div>
@@ -1857,18 +1859,18 @@ export default function FinancePaymentsIndex({
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>طريقة الدفع / التسوية</label>
-                                <select value={refundForm.data.payment_method} onChange={(e) => refundForm.setData('payment_method', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={refundForm.data.payment_method} onChange={(e) => refundForm.setData('payment_method', e.target.value)} className={inputCls}>
                                     <option value="cash">نقدي</option>
                                     <option value="bank_transfer">تحويل بنكي</option>
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={refundForm.errors.payment_method} />
                             </div>
                             <div>
                                 <label className={labelCls}>التاريخ</label>
-                                <input type="date" value={refundForm.data.payment_date} onChange={(e) => refundForm.setData('payment_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput type="date" value={refundForm.data.payment_date} onChange={(e) => refundForm.setData('payment_date', e.target.value)} className={inputCls} />
                                 <FieldError message={refundForm.errors.payment_date} />
                             </div>
                         </div>

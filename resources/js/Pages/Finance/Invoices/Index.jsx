@@ -21,6 +21,8 @@ import {
     Users,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const money = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -262,7 +264,7 @@ export default function FinanceInvoicesIndex({
                 )}
 
                 {/* Header */}
-                <div className={`${cardCls} p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4`}>
+                <div className="erp-page-header flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                     <div className="flex items-start gap-3">
                         <div className="p-2.5 rounded-lg bg-sky-50 dark:bg-sky-900/30 text-sky-700 dark:text-sky-400 border border-sky-200/80 dark:border-sky-800/60">
                             <FileText size={22} />
@@ -460,31 +462,31 @@ export default function FinanceInvoicesIndex({
                         </div>
 
                         {canSwitchBranches && branches.length > 1 && (
-                            <select
+                            <FinanceSelect
                                 value={filters.branch_id || ''}
                                 onChange={(e) => applyFilter({ branch_id: e.target.value, academic_year_id: '', grade_id: '', division_id: '' })}
                                 className={`${inputCls} text-xs`}
                             >
                                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         )}
-                        <select value={filters.academic_year_id || ''} onChange={(e) => applyFilter({ academic_year_id: e.target.value, division_id: '' })} className={`${inputCls} text-xs`}>
+                        <FinanceSelect value={filters.academic_year_id || ''} onChange={(e) => applyFilter({ academic_year_id: e.target.value, division_id: '' })} className={`${inputCls} text-xs`}>
                             {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                        </select>
-                        <select value={filters.grade_id || ''} onChange={(e) => applyFilter({ grade_id: e.target.value, division_id: '' })} className={`${inputCls} text-xs`}>
+                        </FinanceSelect>
+                        <FinanceSelect value={filters.grade_id || ''} onChange={(e) => applyFilter({ grade_id: e.target.value, division_id: '' })} className={`${inputCls} text-xs`}>
                             <option value="">كل الصفوف</option>
                             {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                        </select>
-                        <select value={filters.division_id || ''} onChange={(e) => applyFilter({ division_id: e.target.value })} className={`${inputCls} text-xs`}>
+                        </FinanceSelect>
+                        <FinanceSelect value={filters.division_id || ''} onChange={(e) => applyFilter({ division_id: e.target.value })} className={`${inputCls} text-xs`}>
                             <option value="">كل الشعب</option>
                             {filteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                        </select>
-                        <select value={filters.sort || 'newest'} onChange={(e) => applyFilter({ sort: e.target.value })} className={`${inputCls} text-xs`}>
+                        </FinanceSelect>
+                        <FinanceSelect value={filters.sort || 'newest'} onChange={(e) => applyFilter({ sort: e.target.value })} className={`${inputCls} text-xs`}>
                             <option value="newest">الترتيب: الأحدث</option>
                             <option value="highest_remaining">الأعلى متبقي</option>
                             <option value="highest_net">الأعلى صافي</option>
                             <option value="oldest">الأقدم</option>
-                        </select>
+                        </FinanceSelect>
                     </div>
                 </div>
 
@@ -646,20 +648,20 @@ export default function FinanceInvoicesIndex({
                             </div>
                             <div>
                                 <label className={labelCls}>تاريخ السند *</label>
-                                <input required type="date" value={quickPayForm.data.payment_date} onChange={(e) => quickPayForm.setData('payment_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput required type="date" value={quickPayForm.data.payment_date} onChange={(e) => quickPayForm.setData('payment_date', e.target.value)} className={inputCls} />
                                 <FieldError message={quickPayForm.errors.payment_date} />
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>طريقة الدفع</label>
-                                <select value={quickPayForm.data.payment_method} onChange={(e) => quickPayForm.setData('payment_method', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={quickPayForm.data.payment_method} onChange={(e) => quickPayForm.setData('payment_method', e.target.value)} className={inputCls}>
                                     <option value="cash">نقدي</option>
                                     <option value="bank_transfer">تحويل بنكي</option>
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className={labelCls}>رقم المرجع (اختياري)</label>
@@ -672,7 +674,7 @@ export default function FinanceInvoicesIndex({
                                 <label className={labelCls}>اسم البنك</label>
                                 {activeBanks.length > 0 ? (
                                     <>
-                                        <select
+                                        <FinanceSelect
                                             value={manualBank ? '__custom__' : quickPayForm.data.bank_name}
                                             onChange={(e) => {
                                                 if (e.target.value === '__custom__') {
@@ -692,7 +694,7 @@ export default function FinanceInvoicesIndex({
                                                 </option>
                                             ))}
                                             <option value="__custom__">بنك آخر (إدخال يدوي)</option>
-                                        </select>
+                                        </FinanceSelect>
                                         {manualBank && (
                                             <input placeholder="اسم البنك يدوياً" value={quickPayForm.data.bank_name} onChange={(e) => quickPayForm.setData('bank_name', e.target.value)} className={inputCls} />
                                         )}
@@ -724,38 +726,38 @@ export default function FinanceInvoicesIndex({
                                 <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
                                 <input placeholder="ابحث باسم الطالب أو المعرف..." value={studentQuery} onChange={(e) => setStudentQuery(e.target.value)} className={`${inputCls} pr-8 text-xs`} />
                             </div>
-                            <select required value={singleForm.data.student_id} onChange={(e) => singleForm.setData('student_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect required value={singleForm.data.student_id} onChange={(e) => singleForm.setData('student_id', e.target.value)} className={inputCls}>
                                 <option value="">اختر الطالب ({filteredStudents.length})...</option>
                                 {filteredStudents.map((s) => <option key={s.id} value={s.id}>{s.name} ({s.username})</option>)}
-                            </select>
+                            </FinanceSelect>
                             <FieldError message={singleForm.errors.student_id} />
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>السنة الدراسية *</label>
-                                <select value={singleForm.data.academic_year_id} onChange={(e) => singleForm.setData('academic_year_id', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={singleForm.data.academic_year_id} onChange={(e) => singleForm.setData('academic_year_id', e.target.value)} className={inputCls}>
                                     {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={singleForm.errors.academic_year_id} />
                             </div>
                             <div>
                                 <label className={labelCls}>تاريخ الإصدار</label>
-                                <input type="date" value={singleForm.data.issue_date} onChange={(e) => singleForm.setData('issue_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput type="date" value={singleForm.data.issue_date} onChange={(e) => singleForm.setData('issue_date', e.target.value)} className={inputCls} />
                             </div>
                         </div>
                         <div>
                             <label className={labelCls}>خطة الرسوم</label>
-                            <select value={singleForm.data.fee_plan_id} onChange={(e) => singleForm.setData('fee_plan_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect value={singleForm.data.fee_plan_id} onChange={(e) => singleForm.setData('fee_plan_id', e.target.value)} className={inputCls}>
                                 <option value="">حسب تسعيرة الصف تلقائياً</option>
                                 {feePlans.map((fp) => <option key={fp.id} value={fp.id}>{fp.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>خطة الأقساط</label>
-                            <select value={singleForm.data.installment_plan_id} onChange={(e) => singleForm.setData('installment_plan_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect value={singleForm.data.installment_plan_id} onChange={(e) => singleForm.setData('installment_plan_id', e.target.value)} className={inputCls}>
                                 <option value="">الخطة الافتراضية / دفعة واحدة</option>
                                 {installmentPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>ملاحظات</label>
@@ -783,47 +785,47 @@ export default function FinanceInvoicesIndex({
                         </div>
                         <div>
                             <label className={labelCls}>السنة الدراسية *</label>
-                            <select required value={bulkForm.data.academic_year_id} onChange={(e) => bulkForm.setData('academic_year_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect required value={bulkForm.data.academic_year_id} onChange={(e) => bulkForm.setData('academic_year_id', e.target.value)} className={inputCls}>
                                 {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                             <FieldError message={bulkForm.errors.academic_year_id} />
                         </div>
                         <div>
                             <label className={labelCls}>المرحلة</label>
-                            <select value={bulkForm.data.section_id} onChange={(e) => bulkForm.setData({ ...bulkForm.data, section_id: e.target.value, grade_id: '', division_id: '' })} className={inputCls}>
+                            <FinanceSelect value={bulkForm.data.section_id} onChange={(e) => bulkForm.setData({ ...bulkForm.data, section_id: e.target.value, grade_id: '', division_id: '' })} className={inputCls}>
                                 <option value="">كل المراحل</option>
                                 {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>الصف</label>
-                                <select value={bulkForm.data.grade_id} onChange={(e) => bulkForm.setData({ ...bulkForm.data, grade_id: e.target.value, division_id: '' })} className={inputCls}>
+                                <FinanceSelect value={bulkForm.data.grade_id} onChange={(e) => bulkForm.setData({ ...bulkForm.data, grade_id: e.target.value, division_id: '' })} className={inputCls}>
                                     <option value="">كل الصفوف</option>
                                     {bulkFilteredGrades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className={labelCls}>الشعبة</label>
-                                <select value={bulkForm.data.division_id} onChange={(e) => bulkForm.setData('division_id', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={bulkForm.data.division_id} onChange={(e) => bulkForm.setData('division_id', e.target.value)} className={inputCls}>
                                     <option value="">كل الشعب</option>
                                     {bulkFilteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                         <div>
                             <label className={labelCls}>خطة الرسوم</label>
-                            <select value={bulkForm.data.fee_plan_id} onChange={(e) => bulkForm.setData('fee_plan_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect value={bulkForm.data.fee_plan_id} onChange={(e) => bulkForm.setData('fee_plan_id', e.target.value)} className={inputCls}>
                                 <option value="">حسب تسعيرة الصف تلقائياً</option>
                                 {feePlans.map((fp) => <option key={fp.id} value={fp.id}>{fp.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>خطة الأقساط</label>
-                            <select value={bulkForm.data.installment_plan_id} onChange={(e) => bulkForm.setData('installment_plan_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect value={bulkForm.data.installment_plan_id} onChange={(e) => bulkForm.setData('installment_plan_id', e.target.value)} className={inputCls}>
                                 <option value="">الخطة الافتراضية</option>
                                 {installmentPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div className="space-y-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
                             <label className="flex items-center gap-2"><input type="checkbox" checked={bulkForm.data.apply_sibling_discount} onChange={(e) => bulkForm.setData('apply_sibling_discount', e.target.checked)} className="rounded border-slate-300" /> تطبيق خصم الإخوة التلقائي</label>

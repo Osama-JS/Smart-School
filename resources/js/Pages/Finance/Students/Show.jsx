@@ -17,6 +17,8 @@ import {
     ShieldCheck,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -261,7 +263,7 @@ export default function FinanceStudentShow({
                 )}
 
                 {/* Header */}
-                <div className={`${cardCls} p-5 flex flex-col md:flex-row md:items-center md:justify-between gap-4`}>
+                <div className="erp-page-header flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                     <div>
                         <Link href={route('finance.invoices.index')} className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-emerald-600 mb-1.5">
                             <ArrowRight size={14} /> العودة للفواتير
@@ -622,11 +624,11 @@ export default function FinanceStudentShow({
                             <div className="flex flex-wrap items-end gap-2.5">
                                 <div>
                                     <label className={labelCls}>من تاريخ</label>
-                                    <input type="date" value={ledgerFrom} onChange={(e) => setLedgerFrom(e.target.value)} className={`${inputCls} text-xs`} />
+                                    <FinanceDateInput type="date" value={ledgerFrom} onChange={(e) => setLedgerFrom(e.target.value)} className={`${inputCls} text-xs`} />
                                 </div>
                                 <div>
                                     <label className={labelCls}>إلى تاريخ</label>
-                                    <input type="date" value={ledgerTo} onChange={(e) => setLedgerTo(e.target.value)} className={`${inputCls} text-xs`} />
+                                    <FinanceDateInput type="date" value={ledgerTo} onChange={(e) => setLedgerTo(e.target.value)} className={`${inputCls} text-xs`} />
                                 </div>
                                 {(ledgerFrom || ledgerTo) && (
                                     <button type="button" onClick={() => { setLedgerFrom(''); setLedgerTo(''); }} className="px-2.5 py-2 rounded-md border border-slate-200 bg-slate-100 text-xs font-bold text-slate-600">
@@ -698,12 +700,12 @@ export default function FinanceStudentShow({
                         </div>
                         <div>
                             <label className={labelCls}>الفاتورة المستهدفة</label>
-                            <select value={payForm.data.invoice_id} onChange={(e) => payForm.setData('invoice_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect value={payForm.data.invoice_id} onChange={(e) => payForm.setData('invoice_id', e.target.value)} className={inputCls}>
                                 <option value="">توزيع تلقائي (الأقدم أولاً FIFO)</option>
                                 {payableInvoices.map((i) => (
                                     <option key={i.id} value={i.id}>{i.invoice_number} — المتبقي {fmt(i.remaining_balance, symbol)}</option>
                                 ))}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
@@ -713,20 +715,20 @@ export default function FinanceStudentShow({
                             </div>
                             <div>
                                 <label className={labelCls}>تاريخ السند *</label>
-                                <input required type="date" value={payForm.data.payment_date} onChange={(e) => payForm.setData('payment_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput required type="date" value={payForm.data.payment_date} onChange={(e) => payForm.setData('payment_date', e.target.value)} className={inputCls} />
                                 <FieldError message={payForm.errors.payment_date} />
                             </div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>طريقة الدفع</label>
-                                <select value={payForm.data.payment_method} onChange={(e) => payForm.setData('payment_method', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={payForm.data.payment_method} onChange={(e) => payForm.setData('payment_method', e.target.value)} className={inputCls}>
                                     <option value="cash">نقدي</option>
                                     <option value="bank_transfer">تحويل بنكي</option>
                                     <option value="pos_card">بطاقة / POS</option>
                                     <option value="cheque">شيك</option>
                                     <option value="online">دفع إلكتروني</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className={labelCls}>رقم المرجع</label>
@@ -739,7 +741,7 @@ export default function FinanceStudentShow({
                                 <label className={labelCls}>اسم البنك</label>
                                 {activeBanks.length > 0 ? (
                                     <>
-                                        <select
+                                        <FinanceSelect
                                             value={manualBank ? '__custom__' : payForm.data.bank_name}
                                             onChange={(e) => {
                                                 if (e.target.value === '__custom__') {
@@ -757,7 +759,7 @@ export default function FinanceStudentShow({
                                                 <option key={i} value={b.bank_name}>{b.bank_name}{b.account_number ? ` — ${b.account_number}` : ''}</option>
                                             ))}
                                             <option value="__custom__">بنك آخر (إدخال يدوي)</option>
-                                        </select>
+                                        </FinanceSelect>
                                         {manualBank && <input placeholder="اسم البنك يدوياً" value={payForm.data.bank_name} onChange={(e) => payForm.setData('bank_name', e.target.value)} className={inputCls} />}
                                     </>
                                 ) : (
@@ -788,7 +790,7 @@ export default function FinanceStudentShow({
                     >
                         <div>
                             <label className={labelCls}>قاعدة خصم (اختياري)</label>
-                            <select
+                            <FinanceSelect
                                 value={discountForm.data.discount_rule_id}
                                 onChange={(e) => {
                                     const rule = discountRules.find((r) => String(r.id) === e.target.value);
@@ -804,7 +806,7 @@ export default function FinanceStudentShow({
                             >
                                 <option value="">خصم مخصص</option>
                                 {discountRules.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>عنوان الخصم *</label>
@@ -814,10 +816,10 @@ export default function FinanceStudentShow({
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>النوع</label>
-                                <select value={discountForm.data.type} onChange={(e) => discountForm.setData('type', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={discountForm.data.type} onChange={(e) => discountForm.setData('type', e.target.value)} className={inputCls}>
                                     <option value="percentage">نسبة %</option>
                                     <option value="fixed">مبلغ ثابت</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className={labelCls}>القيمة *</label>
@@ -933,7 +935,7 @@ export default function FinanceStudentShow({
                         </div>
                         <div>
                             <label className={labelCls}>صالح حتى تاريخ (اتركه فارغاً للاستثناء الدائم)</label>
-                            <input type="date" value={overrideForm.data.financial_block_override_until} onChange={(e) => overrideForm.setData('financial_block_override_until', e.target.value)} className={inputCls} />
+                            <FinanceDateInput type="date" value={overrideForm.data.financial_block_override_until} onChange={(e) => overrideForm.setData('financial_block_override_until', e.target.value)} className={inputCls} />
                         </div>
                         <button type="submit" disabled={overrideForm.processing} className="w-full py-2.5 rounded-md bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm disabled:opacity-50">
                             اعتماد الاستثناء

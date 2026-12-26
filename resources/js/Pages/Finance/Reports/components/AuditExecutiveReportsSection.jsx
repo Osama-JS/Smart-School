@@ -9,6 +9,8 @@ import {
     Search,
     ShieldAlert,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -196,7 +198,7 @@ export default function AuditExecutiveReportsSection({
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">السنة الدراسية (مطابقة بالاسم)</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.academic_year_id || ''}
                                 onChange={(e) => onApplyFilter('academic_year_id', e.target.value)}
                                 className="px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200"
@@ -205,7 +207,7 @@ export default function AuditExecutiveReportsSection({
                                 {academicYears.map((y) => (
                                     <option key={y.id} value={y.id}>{y.name}</option>
                                 ))}
-                            </select>
+                            </FinanceSelect>
                         </div>
                     </div>
                     <ExportButtons
@@ -336,7 +338,7 @@ export default function AuditExecutiveReportsSection({
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">نوع السجل</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.audit_record_type || 'all'}
                                 onChange={(e) => onApplyFilter('audit_record_type', e.target.value)}
                                 className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -344,11 +346,11 @@ export default function AuditExecutiveReportsSection({
                                 <option value="all">الكل (ملغاة + مستردات)</option>
                                 <option value="voided">السندات الملغاة فقط</option>
                                 <option value="refund">المستردات فقط</option>
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">من تاريخ</label>
-                            <input
+                            <FinanceDateInput
                                 type="date"
                                 value={filters.from_date || ''}
                                 onChange={(e) => onApplyFilter('from_date', e.target.value)}
@@ -357,7 +359,7 @@ export default function AuditExecutiveReportsSection({
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">إلى تاريخ</label>
-                            <input
+                            <FinanceDateInput
                                 type="date"
                                 value={filters.to_date || ''}
                                 onChange={(e) => onApplyFilter('to_date', e.target.value)}
@@ -366,7 +368,7 @@ export default function AuditExecutiveReportsSection({
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">طريقة الدفع</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.payment_method || ''}
                                 onChange={(e) => onApplyFilter('payment_method', e.target.value)}
                                 className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -375,11 +377,11 @@ export default function AuditExecutiveReportsSection({
                                 {Object.entries(METHOD_LABELS).map(([k, v]) => (
                                     <option key={k} value={k}>{v}</option>
                                 ))}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">المحصّل</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.received_by || ''}
                                 onChange={(e) => onApplyFilter('received_by', e.target.value)}
                                 className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -388,7 +390,7 @@ export default function AuditExecutiveReportsSection({
                                 {collectors.map((c) => (
                                     <option key={c.id} value={c.id}>{c.name}</option>
                                 ))}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">بحث سريع</label>
@@ -519,7 +521,7 @@ export default function AuditExecutiveReportsSection({
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">نوع التحويل</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.transfer_type || 'all'}
                                 onChange={(e) => onApplyFilter('transfer_type', e.target.value)}
                                 className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -527,11 +529,11 @@ export default function AuditExecutiveReportsSection({
                                 <option value="all">الكل</option>
                                 <option value="remaining_fees">تحويل رسوم متبقية</option>
                                 <option value="paid_amount">تحويل مبلغ مدفوع</option>
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">الحالة</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.transfer_status || 'all'}
                                 onChange={(e) => onApplyFilter('transfer_status', e.target.value)}
                                 className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -539,11 +541,11 @@ export default function AuditExecutiveReportsSection({
                                 <option value="all">الكل</option>
                                 <option value="posted">مرحّل</option>
                                 <option value="reversed">معكوس</option>
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">حالة المراجعة</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.transfer_review_status || 'all'}
                                 onChange={(e) => onApplyFilter('transfer_review_status', e.target.value)}
                                 className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -552,11 +554,11 @@ export default function AuditExecutiveReportsSection({
                                 <option value="unreviewed">غير مراجع</option>
                                 <option value="reviewed">مراجع</option>
                                 <option value="flagged">معلّم</option>
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">من تاريخ</label>
-                            <input
+                            <FinanceDateInput
                                 type="date"
                                 value={filters.from_date || ''}
                                 onChange={(e) => onApplyFilter('from_date', e.target.value)}
@@ -565,7 +567,7 @@ export default function AuditExecutiveReportsSection({
                         </div>
                         <div>
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">إلى تاريخ</label>
-                            <input
+                            <FinanceDateInput
                                 type="date"
                                 value={filters.to_date || ''}
                                 onChange={(e) => onApplyFilter('to_date', e.target.value)}
@@ -696,7 +698,7 @@ export default function AuditExecutiveReportsSection({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                     <div>
                         <label className="block text-[11px] font-semibold text-slate-500 mb-1">حالة الحجب</label>
-                        <select
+                        <FinanceSelect
                             value={filters.hold_status || 'all'}
                             onChange={(e) => onApplyFilter('hold_status', e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -705,11 +707,11 @@ export default function AuditExecutiveReportsSection({
                             <option value="blocked">محجوب حالياً</option>
                             <option value="active_override">استثناء ساري</option>
                             <option value="expired_override">استثناء منتهي</option>
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-semibold text-slate-500 mb-1">السنة الدراسية</label>
-                        <select
+                        <FinanceSelect
                             value={filters.academic_year_id || ''}
                             onChange={(e) => onApplyFilter('academic_year_id', e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -718,11 +720,11 @@ export default function AuditExecutiveReportsSection({
                             {academicYears.map((y) => (
                                 <option key={y.id} value={y.id}>{y.name}</option>
                             ))}
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-semibold text-slate-500 mb-1">الصف الدراسي</label>
-                        <select
+                        <FinanceSelect
                             value={filters.grade_id || ''}
                             onChange={(e) => onApplyFilter('grade_id', e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -731,11 +733,11 @@ export default function AuditExecutiveReportsSection({
                             {grades.map((g) => (
                                 <option key={g.id} value={g.id}>{g.name}</option>
                             ))}
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-semibold text-slate-500 mb-1">الشعبة</label>
-                        <select
+                        <FinanceSelect
                             value={filters.division_id || ''}
                             onChange={(e) => onApplyFilter('division_id', e.target.value)}
                             className="w-full px-2.5 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-xs"
@@ -744,7 +746,7 @@ export default function AuditExecutiveReportsSection({
                             {divisions.map((d) => (
                                 <option key={d.id} value={d.id}>{d.name}</option>
                             ))}
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-semibold text-slate-500 mb-1">بحث سريع</label>

@@ -47,27 +47,28 @@ const SelectInput = forwardRef(({
 
     const customClassNames = {
         control: (state) => `
-            flex bg-white dark:bg-slate-900 
-            border ${state.isFocused ? 'border-primary-400 dark:border-primary-500 ring-4 ring-primary-500/10' : 'border-slate-200 dark:border-slate-800'} 
-            rounded-2xl px-2 py-1 text-sm transition-all text-slate-700 dark:text-slate-200 font-bold hover:border-slate-300 dark:hover:border-slate-700 shadow-sm
+            flex items-center min-h-[38px] bg-white dark:bg-slate-900
+            border ${state.isFocused ? 'border-primary-500 ring-2 ring-primary-500/20' : 'border-slate-200 dark:border-slate-700'}
+            rounded-md px-1.5 py-0.5 text-sm transition-colors text-slate-800 dark:text-slate-100 font-medium hover:border-slate-300 dark:hover:border-slate-600
+            ${state.isDisabled ? 'opacity-60 cursor-not-allowed bg-slate-50 dark:bg-slate-800/60' : ''}
         `,
-        menu: () => "mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl overflow-hidden z-[9999]",
-        menuList: () => "p-1",
+        menu: () => "mt-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-lg overflow-hidden z-[9999]",
+        menuList: () => "p-1 max-h-60 overflow-y-auto",
         option: (state) => `
-            px-4 py-2.5 rounded-xl text-sm font-bold cursor-pointer transition-colors
-            ${state.isSelected ? 'bg-primary-500 text-white' : 
-              state.isFocused ? 'bg-primary-50 dark:bg-primary-500/10 text-primary-700 dark:text-primary-300' : 
-              'text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'}
+            px-3 py-2 rounded text-sm font-medium cursor-pointer transition-colors
+            ${state.isSelected ? 'bg-primary-600 text-white' :
+              state.isFocused ? 'bg-primary-50 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300' :
+              'text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'}
         `,
-        multiValue: () => "bg-primary-50 dark:bg-primary-500/10 text-primary-700 dark:text-primary-300 rounded-lg m-1 flex items-center",
-        multiValueLabel: () => "px-2 py-1 text-xs font-bold",
-        multiValueRemove: () => "px-2 hover:bg-primary-100 dark:hover:bg-primary-500/20 hover:text-primary-800 dark:hover:text-primary-200 rounded-l-lg transition-colors cursor-pointer",
-        placeholder: () => "text-slate-400 dark:text-slate-500 font-semibold",
-        singleValue: () => "text-slate-800 dark:text-slate-200 font-bold",
-        input: () => "text-slate-800 dark:text-slate-200 font-bold outline-none",
-        indicatorSeparator: () => "bg-slate-200 dark:bg-slate-700 my-2",
-        dropdownIndicator: () => "p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer",
-        clearIndicator: () => "p-2 text-slate-400 hover:text-accent-500 cursor-pointer"
+        multiValue: () => "bg-primary-50 dark:bg-primary-500/15 text-primary-700 dark:text-primary-300 border border-primary-200/70 dark:border-primary-500/30 rounded m-0.5 flex items-center",
+        multiValueLabel: () => "px-2 py-0.5 text-xs font-semibold",
+        multiValueRemove: () => "px-1.5 hover:bg-primary-100 dark:hover:bg-primary-500/25 hover:text-primary-900 dark:hover:text-primary-100 rounded-l transition-colors cursor-pointer",
+        placeholder: () => "text-slate-400 dark:text-slate-500 text-xs font-medium",
+        singleValue: () => "text-slate-800 dark:text-slate-100 text-sm font-medium",
+        input: () => "text-slate-800 dark:text-slate-100 text-sm font-medium outline-none",
+        indicatorSeparator: () => "bg-slate-200 dark:bg-slate-700 my-1.5",
+        dropdownIndicator: () => "px-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 cursor-pointer",
+        clearIndicator: () => "px-1 text-slate-400 hover:text-rose-500 cursor-pointer"
     };
 
     return (

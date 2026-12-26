@@ -27,6 +27,8 @@ import {
     Wallet,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -471,7 +473,7 @@ export default function FinanceSponsorsIndex({
                 )}
 
                 {/* Header */}
-                <div className={`${cardCls} p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4`}>
+                <div className="erp-page-header flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="p-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/80 dark:border-emerald-800/60">
                             <Award size={22} />
@@ -486,15 +488,15 @@ export default function FinanceSponsorsIndex({
                         {canSwitchBranches && branches.length > 1 && (
                             <div className="relative">
                                 <Building2 size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                                <select value={filters.branch_id || ''} onChange={(e) => applyFilters({ branch_id: e.target.value, sponsor_id: '' })} className="pr-8 pl-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                                <FinanceSelect value={filters.branch_id || ''} onChange={(e) => applyFilters({ branch_id: e.target.value, sponsor_id: '' })} className="pr-8 pl-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
                                     {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         )}
-                        <select value={filters.academic_year_id || ''} onChange={(e) => applyFilters({ academic_year_id: e.target.value })} className="px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
+                        <FinanceSelect value={filters.academic_year_id || ''} onChange={(e) => applyFilters({ academic_year_id: e.target.value })} className="px-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold">
                             <option value="">كل السنوات</option>
                             {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                        </select>
+                        </FinanceSelect>
                         {(canManageSponsors || canManageSponsorships) && (
                             <>
                                 {canManageSponsors && (
@@ -555,10 +557,10 @@ export default function FinanceSponsorsIndex({
                                 </div>
                                 <button type="button" onClick={() => applyFilters({ search: searchInput })} className="px-3 py-2 rounded-md bg-emerald-600 text-white text-xs font-bold">بحث</button>
                             </div>
-                            <select value={filters.sponsor_type || ''} onChange={(e) => applyFilters({ sponsor_type: e.target.value })} className={`${inputCls} text-xs w-48`}>
+                            <FinanceSelect value={filters.sponsor_type || ''} onChange={(e) => applyFilters({ sponsor_type: e.target.value })} className={`${inputCls} text-xs w-48`}>
                                 <option value="">كل الأنواع</option>
                                 {Object.entries(SPONSOR_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div className="overflow-x-auto">
                             <table className="w-full text-sm text-right">
@@ -659,17 +661,17 @@ export default function FinanceSponsorsIndex({
                     <div className={`${cardCls} overflow-hidden`}>
                         <div className="p-3.5 border-b border-slate-200 dark:border-slate-700/80 flex flex-wrap gap-2 items-center justify-between">
                             <div className="flex flex-wrap gap-2 items-center">
-                                <select value={filters.sponsor_id || ''} onChange={(e) => applyFilters({ sponsor_id: e.target.value })} className={`${inputCls} text-xs w-56`}>
+                                <FinanceSelect value={filters.sponsor_id || ''} onChange={(e) => applyFilters({ sponsor_id: e.target.value })} className={`${inputCls} text-xs w-56`}>
                                     <option value="">كل الجهات المانحة</option>
                                     {sponsors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                </select>
-                                <select value={filters.status || ''} onChange={(e) => applyFilters({ status: e.target.value })} className={`${inputCls} text-xs w-40`}>
+                                </FinanceSelect>
+                                <FinanceSelect value={filters.status || ''} onChange={(e) => applyFilters({ status: e.target.value })} className={`${inputCls} text-xs w-40`}>
                                     <option value="">كل الحالات</option>
                                     <option value="active">نشطة</option>
                                     <option value="suspended">معلقة</option>
                                     <option value="completed">مسددة</option>
                                     <option value="cancelled">ملغاة</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             {canManageSponsorships && (
                                 <button type="button" onClick={openBulkAssignModal} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
@@ -820,17 +822,17 @@ export default function FinanceSponsorsIndex({
                             <div className="flex flex-wrap items-end gap-2.5">
                                 <div>
                                     <label className={labelCls}>اختر الجهة المانحة</label>
-                                    <select value={filters.sponsor_id || ''} onChange={(e) => applyFilters({ tab: 'detailed', sponsor_id: e.target.value })} className={`${inputCls} text-xs w-64`}>
+                                    <FinanceSelect value={filters.sponsor_id || ''} onChange={(e) => applyFilters({ tab: 'detailed', sponsor_id: e.target.value })} className={`${inputCls} text-xs w-64`}>
                                         {sponsors.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className={labelCls}>من تاريخ</label>
-                                    <input type="date" value={filters.from_date || ''} onChange={(e) => applyFilters({ tab: 'detailed', from_date: e.target.value })} className={`${inputCls} text-xs`} />
+                                    <FinanceDateInput type="date" value={filters.from_date || ''} onChange={(e) => applyFilters({ tab: 'detailed', from_date: e.target.value })} className={`${inputCls} text-xs`} />
                                 </div>
                                 <div>
                                     <label className={labelCls}>إلى تاريخ</label>
-                                    <input type="date" value={filters.to_date || ''} onChange={(e) => applyFilters({ tab: 'detailed', to_date: e.target.value })} className={`${inputCls} text-xs`} />
+                                    <FinanceDateInput type="date" value={filters.to_date || ''} onChange={(e) => applyFilters({ tab: 'detailed', to_date: e.target.value })} className={`${inputCls} text-xs`} />
                                 </div>
                             </div>
 
@@ -943,7 +945,7 @@ export default function FinanceSponsorsIndex({
                     <form onSubmit={submitSponsor} className="space-y-3">
                         <div className="grid grid-cols-2 gap-3">
                             <div className="col-span-2 sm:col-span-1"><label className={labelCls}>اسم الجهة المانحة *</label><input required value={sponsorForm.data.name} onChange={(e) => sponsorForm.setData('name', e.target.value)} className={inputCls} /><FieldError message={sponsorForm.errors.name} /></div>
-                            <div className="col-span-2 sm:col-span-1"><label className={labelCls}>نوع الجهة *</label><select value={sponsorForm.data.sponsor_type} onChange={(e) => sponsorForm.setData('sponsor_type', e.target.value)} className={inputCls}>{Object.entries(SPONSOR_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></div>
+                            <div className="col-span-2 sm:col-span-1"><label className={labelCls}>نوع الجهة *</label><FinanceSelect value={sponsorForm.data.sponsor_type} onChange={(e) => sponsorForm.setData('sponsor_type', e.target.value)} className={inputCls}>{Object.entries(SPONSOR_TYPES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</FinanceSelect></div>
                         </div>
                         <div className="grid grid-cols-2 gap-3">
                             <div><label className={labelCls}>الكود (اختياري)</label><input value={sponsorForm.data.code} onChange={(e) => sponsorForm.setData('code', e.target.value)} className={`${inputCls} font-mono`} /></div>
@@ -972,27 +974,27 @@ export default function FinanceSponsorsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>الجهة المانحة *</label>
-                                <select required value={assignForm.data.sponsor_id} onChange={(e) => assignForm.setData('sponsor_id', e.target.value)} className={inputCls}>
+                                <FinanceSelect required value={assignForm.data.sponsor_id} onChange={(e) => assignForm.setData('sponsor_id', e.target.value)} className={inputCls}>
                                     <option value="">اختر الجهة...</option>
                                     {sponsors.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={assignForm.errors.sponsor_id} />
                             </div>
                             <div>
                                 <label className={labelCls}>السنة الدراسية *</label>
-                                <select required value={assignForm.data.academic_year_id} onChange={(e) => assignForm.setData('academic_year_id', e.target.value)} className={inputCls}>
+                                <FinanceSelect required value={assignForm.data.academic_year_id} onChange={(e) => assignForm.setData('academic_year_id', e.target.value)} className={inputCls}>
                                     <option value="">اختر السنة...</option>
                                     {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                         <div>
                             <label className={labelCls}>بحث واختيار الطالب *</label>
                             <input placeholder="اكتب اسم الطالب للتصفية..." value={studentSearch} onChange={(e) => setStudentSearch(e.target.value)} className={`${inputCls} mb-1.5 text-xs`} />
-                            <select required value={assignForm.data.student_id} onChange={(e) => assignForm.setData({ ...assignForm.data, student_id: e.target.value, invoice_id: '' })} className={inputCls}>
+                            <FinanceSelect required value={assignForm.data.student_id} onChange={(e) => assignForm.setData({ ...assignForm.data, student_id: e.target.value, invoice_id: '' })} className={inputCls}>
                                 <option value="">اختر الطالب...</option>
                                 {filteredStudents.map((s) => <option key={s.id} value={s.id}>{s.name} {s.username ? `(${s.username})` : ''}</option>)}
-                            </select>
+                            </FinanceSelect>
                             <FieldError message={assignForm.errors.student_id} />
                             {selectedStudent && selectedStudent.active_sponsorships_count > 0 && (
                                 <div className="mt-2 p-2.5 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2 font-semibold">
@@ -1006,10 +1008,10 @@ export default function FinanceSponsorsIndex({
                         </div>
                         <div>
                             <label className={labelCls}>الفاتورة (اختياري — افتراضياً الأحدث)</label>
-                            <select value={assignForm.data.invoice_id} onChange={(e) => assignForm.setData('invoice_id', e.target.value)} className={inputCls}>
+                            <FinanceSelect value={assignForm.data.invoice_id} onChange={(e) => assignForm.setData('invoice_id', e.target.value)} className={inputCls}>
                                 <option value="">تلقائي (أحدث فاتورة نشطة)</option>
                                 {availableInvoices.map((inv) => <option key={inv.id} value={inv.id}>{inv.invoice_number} — المتبقي: {fmt(inv.remaining_balance, symbol)}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                         {feeTypes.length > 0 && (
                             <div>
@@ -1030,10 +1032,10 @@ export default function FinanceSponsorsIndex({
                         <div className="grid grid-cols-3 gap-3">
                             <div>
                                 <label className={labelCls}>نوع التغطية</label>
-                                <select value={assignForm.data.coverage_type} onChange={(e) => assignForm.setData('coverage_type', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={assignForm.data.coverage_type} onChange={(e) => assignForm.setData('coverage_type', e.target.value)} className={inputCls}>
                                     <option value="percentage">نسبة %</option>
                                     <option value="fixed">مبلغ ثابت</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className={labelCls}>القيمة *</label>
@@ -1041,7 +1043,7 @@ export default function FinanceSponsorsIndex({
                             </div>
                             <div>
                                 <label className={labelCls}>تاريخ البدء</label>
-                                <input type="date" value={assignForm.data.start_date} onChange={(e) => assignForm.setData('start_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput type="date" value={assignForm.data.start_date} onChange={(e) => assignForm.setData('start_date', e.target.value)} className={inputCls} />
                             </div>
                         </div>
                         {selectedInvoice && (
@@ -1079,27 +1081,27 @@ export default function FinanceSponsorsIndex({
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>الجهة المانحة *</label>
-                                <select required value={bulkAssignForm.data.sponsor_id} onChange={(e) => bulkAssignForm.setData('sponsor_id', e.target.value)} className={inputCls}>
+                                <FinanceSelect required value={bulkAssignForm.data.sponsor_id} onChange={(e) => bulkAssignForm.setData('sponsor_id', e.target.value)} className={inputCls}>
                                     <option value="">اختر الجهة...</option>
                                     {sponsors.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                                 <FieldError message={bulkAssignForm.errors.sponsor_id} />
                             </div>
                             <div>
                                 <label className={labelCls}>السنة الدراسية *</label>
-                                <select required value={bulkAssignForm.data.academic_year_id} onChange={(e) => bulkAssignForm.setData('academic_year_id', e.target.value)} className={inputCls}>
+                                <FinanceSelect required value={bulkAssignForm.data.academic_year_id} onChange={(e) => bulkAssignForm.setData('academic_year_id', e.target.value)} className={inputCls}>
                                     <option value="">اختر السنة...</option>
                                     {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         </div>
                         <div className="grid grid-cols-3 gap-3">
                             <div>
                                 <label className={labelCls}>نوع التغطية</label>
-                                <select value={bulkAssignForm.data.coverage_type} onChange={(e) => bulkAssignForm.setData('coverage_type', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={bulkAssignForm.data.coverage_type} onChange={(e) => bulkAssignForm.setData('coverage_type', e.target.value)} className={inputCls}>
                                     <option value="percentage">نسبة %</option>
                                     <option value="fixed">مبلغ ثابت</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div>
                                 <label className={labelCls}>القيمة *</label>
@@ -1107,7 +1109,7 @@ export default function FinanceSponsorsIndex({
                             </div>
                             <div>
                                 <label className={labelCls}>تاريخ البدء</label>
-                                <input type="date" value={bulkAssignForm.data.start_date} onChange={(e) => bulkAssignForm.setData('start_date', e.target.value)} className={inputCls} />
+                                <FinanceDateInput type="date" value={bulkAssignForm.data.start_date} onChange={(e) => bulkAssignForm.setData('start_date', e.target.value)} className={inputCls} />
                             </div>
                         </div>
                         {feeTypes.length > 0 && (
@@ -1219,19 +1221,19 @@ export default function FinanceSponsorsIndex({
                         {paymentSponsorSponsorships.length > 0 && (
                             <div>
                                 <label className={labelCls}>توجيه الدفعة (اختياري)</label>
-                                <select value={payForm.data.sponsorship_id} onChange={(e) => payForm.setData('sponsorship_id', e.target.value)} className={`${inputCls} text-xs`}>
+                                <FinanceSelect value={payForm.data.sponsorship_id} onChange={(e) => payForm.setData('sponsorship_id', e.target.value)} className={`${inputCls} text-xs`}>
                                     <option value="">توزيع تلقائي (FIFO) على جميع منح الجهة</option>
                                     {paymentSponsorSponsorships.map((sp) => (
                                         <option key={sp.id} value={sp.id}>
                                             {sp.student_name} — {sp.invoice_number} (متبقي: {fmt(sp.remaining_amount, symbol)})
                                         </option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         )}
                         <div className="grid grid-cols-2 gap-3">
                             <div><label className={labelCls}>المبلغ *</label><input required type="number" step="0.01" min="0.01" value={payForm.data.amount} onChange={(e) => payForm.setData('amount', e.target.value)} className={`${inputCls} tabular-nums`} /><FieldError message={payForm.errors.amount} /></div>
-                            <div><label className={labelCls}>تاريخ الدفعة *</label><input required type="date" value={payForm.data.payment_date} onChange={(e) => payForm.setData('payment_date', e.target.value)} className={inputCls} /></div>
+                            <div><label className={labelCls}>تاريخ الدفعة *</label><FinanceDateInput required type="date" value={payForm.data.payment_date} onChange={(e) => payForm.setData('payment_date', e.target.value)} className={inputCls} /></div>
                         </div>
                         {isAdvancePayment && (
                             <div className="p-2.5 rounded-md bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 text-amber-800 dark:text-amber-300 text-xs flex items-center gap-2 font-semibold">
@@ -1242,12 +1244,12 @@ export default function FinanceSponsorsIndex({
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className={labelCls}>طريقة الدفع</label>
-                                <select value={payForm.data.payment_method} onChange={(e) => payForm.setData('payment_method', e.target.value)} className={inputCls}>
+                                <FinanceSelect value={payForm.data.payment_method} onChange={(e) => payForm.setData('payment_method', e.target.value)} className={inputCls}>
                                     <option value="bank_transfer">تحويل بنكي</option>
                                     <option value="cash">نقدي</option>
                                     <option value="cheque">شيك</option>
                                     <option value="pos_card">بطاقة / POS</option>
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div><label className={labelCls}>رقم المرجع</label><input value={payForm.data.reference_no} onChange={(e) => payForm.setData('reference_no', e.target.value)} className={`${inputCls} font-mono`} /></div>
                         </div>
@@ -1256,11 +1258,11 @@ export default function FinanceSponsorsIndex({
                                 <label className={labelCls}>اسم البنك</label>
                                 {activeBanks.length > 0 ? (
                                     <>
-                                        <select value={manualBank ? '__custom__' : payForm.data.bank_name} onChange={(e) => { if (e.target.value === '__custom__') { setManualBank(true); payForm.setData('bank_name', ''); } else { setManualBank(false); payForm.setData('bank_name', e.target.value); } }} className={inputCls}>
+                                        <FinanceSelect value={manualBank ? '__custom__' : payForm.data.bank_name} onChange={(e) => { if (e.target.value === '__custom__') { setManualBank(true); payForm.setData('bank_name', ''); } else { setManualBank(false); payForm.setData('bank_name', e.target.value); } }} className={inputCls}>
                                             <option value="">اختر البنك...</option>
                                             {activeBanks.map((b, i) => <option key={i} value={b.bank_name}>{b.bank_name}{b.account_number ? ` — ${b.account_number}` : ''}</option>)}
                                             <option value="__custom__">بنك آخر (إدخال يدوي)</option>
-                                        </select>
+                                        </FinanceSelect>
                                         {manualBank && <input placeholder="اسم البنك يدوياً" value={payForm.data.bank_name} onChange={(e) => payForm.setData('bank_name', e.target.value)} className={inputCls} />}
                                     </>
                                 ) : (

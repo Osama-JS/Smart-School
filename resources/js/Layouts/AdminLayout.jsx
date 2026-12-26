@@ -524,9 +524,19 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         hasPermission,
     ]);
 
-    // Determine which department owns the current active URL
+    // Split pinned main menu (overview) out of the header tabs so it always sits at the top of the sidebar
+    const pinnedDepartment = useMemo(
+        () => departments.find((d) => d.id === 'overview') || null,
+        [departments]
+    );
+    const headerDepartments = useMemo(
+        () => departments.filter((d) => d.id !== 'overview'),
+        [departments]
+    );
+
+    // Determine which department tab owns the current active URL
     const routeDeptId = useMemo(() => {
-        for (const dept of departments) {
+        for (const dept of headerDepartments) {
             for (const group of dept.groups) {
                 for (const item of group.items) {
                     if (isMenuActive(item.url, item.name)) {
@@ -536,11 +546,12 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
             }
         }
         return null;
-    }, [departments, isMenuActive]);
+    }, [headerDepartments, isMenuActive]);
 
     const [selectedDeptId, setSelectedDeptId] = useState(() => {
         if (typeof window !== 'undefined') {
-            return localStorage.getItem('erp_active_dept') || null;
+            const saved = localStorage.getItem('erp_active_dept');
+            return saved === 'overview' ? null : (saved || null);
         }
         return null;
     });
@@ -556,13 +567,13 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
     }, [routeDeptId]);
 
     const activeDepartment = useMemo(() => {
-        if (departments.length === 0) return null;
+        if (headerDepartments.length === 0) return null;
         return (
-            departments.find((d) => d.id === selectedDeptId) ||
-            departments.find((d) => d.id === routeDeptId) ||
-            departments[0]
+            headerDepartments.find((d) => d.id === selectedDeptId) ||
+            headerDepartments.find((d) => d.id === routeDeptId) ||
+            headerDepartments[0]
         );
-    }, [departments, selectedDeptId, routeDeptId]);
+    }, [headerDepartments, selectedDeptId, routeDeptId]);
 
     const handleSelectDepartment = useCallback((deptId) => {
         setSelectedDeptId(deptId);
@@ -585,17 +596,17 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         const calculate = () => {
             const width = container.clientWidth;
             if (width <= 0) {
-                setVisibleDeptCount(departments.length);
+                setVisibleDeptCount(headerDepartments.length);
                 return;
             }
             const estTabWidth = 118;
             const moreBtnWidth = 92;
-            const totalNeeded = departments.length * estTabWidth;
+            const totalNeeded = headerDepartments.length * estTabWidth;
             if (width >= totalNeeded) {
-                setVisibleDeptCount(departments.length);
+                setVisibleDeptCount(headerDepartments.length);
             } else {
                 const count = Math.max(1, Math.floor((width - moreBtnWidth) / estTabWidth));
-                setVisibleDeptCount(Math.min(count, departments.length));
+                setVisibleDeptCount(Math.min(count, headerDepartments.length));
             }
         };
 
@@ -603,10 +614,10 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         const ro = new ResizeObserver(calculate);
         ro.observe(container);
         return () => ro.disconnect();
-    }, [departments.length, sidebarOpen]);
+    }, [headerDepartments.length, sidebarOpen]);
 
-    const visibleDepartments = departments.slice(0, visibleDeptCount);
-    const overflowDepartments = departments.slice(visibleDeptCount);
+    const visibleDepartments = headerDepartments.slice(0, visibleDeptCount);
+    const overflowDepartments = headerDepartments.slice(visibleDeptCount);
     const isActiveInOverflow = overflowDepartments.some((d) => d.id === activeDepartment?.id);
     const overflowBadgeSum = overflowDepartments.reduce((sum, d) => sum + (d.badge || 0), 0);
 
@@ -723,7 +734,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
     ];
     const filteredBottomNavItems = bottomNavItems.filter((item) => !item.permission || hasPermission(item.permission));
 
-    const showDeptBar = departments.length > 1;
+    const showDeptBar = headerDepartments.length > 1;
     const isSearching = searchQuery.trim() !== '';
 
     const sidebarContent = (
@@ -789,7 +800,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 {/* Mobile Department Pills (only shown on < md inside Drawer when user has > 1 department) */}
                 {showDeptBar && !isSearching && (
                     <div className="md:hidden mt-2.5 -mx-1 px-1 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                        {departments.map((dept) => {
+                        {headerDepartments.map((dept) => {
                             const Icon = dept.icon;
                             const isDeptActive = activeDepartment?.id === dept.id;
                             return (
@@ -873,37 +884,74 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                             </div>
                         )}
                     </div>
-                ) : activeDepartment ? (
-                    activeDepartment.groups.map((group, gIdx) => (
-                        <div key={`${activeDepartment.id}-${gIdx}`}>
-                            <p className="erp-sidebar-section">{group.title}</p>
-                            <ul className="space-y-0.5">
-                                {group.items.map((menu, index) => {
-                                    const isActive = isMenuActive(menu.url, menu.name);
-                                    return (
-                                        <li key={index}>
-                                            <Link
-                                                href={menu.url || '#'}
-                                                className={`erp-sidebar-item ${isActive ? 'active' : ''}`}
-                                                onClick={() => {
-                                                    if (mobileSidebarOpen) closeMobileSidebar();
-                                                }}
-                                            >
-                                                <menu.icon size={17} className="sidebar-icon" />
-                                                <span className="flex-1 truncate">{menu.name}</span>
-                                                {menu.badge > 0 && (
-                                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
-                                                        {menu.badge}
-                                                    </span>
-                                                )}
-                                            </Link>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </div>
-                    ))
-                ) : null}
+                ) : (
+                    <>
+                        {/* Pinned Main Menu (always visible across all department tabs) */}
+                        {pinnedDepartment && pinnedDepartment.groups.map((group, gIdx) => (
+                            <div
+                                key={`pinned-${gIdx}`}
+                                className="pb-3 border-b border-slate-200/70 dark:border-slate-800/80"
+                            >
+                                <p className="erp-sidebar-section">{group.title}</p>
+                                <ul className="space-y-0.5">
+                                    {group.items.map((menu, index) => {
+                                        const isActive = isMenuActive(menu.url, menu.name);
+                                        return (
+                                            <li key={index}>
+                                                <Link
+                                                    href={menu.url || '#'}
+                                                    className={`erp-sidebar-item ${isActive ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        if (mobileSidebarOpen) closeMobileSidebar();
+                                                    }}
+                                                >
+                                                    <menu.icon size={17} className="sidebar-icon" />
+                                                    <span className="flex-1 truncate">{menu.name}</span>
+                                                    {menu.badge > 0 && (
+                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
+                                                            {menu.badge}
+                                                        </span>
+                                                    )}
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        ))}
+
+                        {/* Active Department Menu Groups */}
+                        {activeDepartment && activeDepartment.groups.map((group, gIdx) => (
+                            <div key={`${activeDepartment.id}-${gIdx}`}>
+                                <p className="erp-sidebar-section">{group.title}</p>
+                                <ul className="space-y-0.5">
+                                    {group.items.map((menu, index) => {
+                                        const isActive = isMenuActive(menu.url, menu.name);
+                                        return (
+                                            <li key={index}>
+                                                <Link
+                                                    href={menu.url || '#'}
+                                                    className={`erp-sidebar-item ${isActive ? 'active' : ''}`}
+                                                    onClick={() => {
+                                                        if (mobileSidebarOpen) closeMobileSidebar();
+                                                    }}
+                                                >
+                                                    <menu.icon size={17} className="sidebar-icon" />
+                                                    <span className="flex-1 truncate">{menu.name}</span>
+                                                    {menu.badge > 0 && (
+                                                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white">
+                                                            {menu.badge}
+                                                        </span>
+                                                    )}
+                                                </Link>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </div>
+                        ))}
+                    </>
+                )}
             </nav>
 
             {/* Footer */}

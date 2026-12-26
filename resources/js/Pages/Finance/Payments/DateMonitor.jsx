@@ -29,6 +29,8 @@ import {
     User,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -390,7 +392,7 @@ export default function FinancePaymentsDateMonitor({
                 )}
 
                 {/* Header Card */}
-                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="erp-page-header flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
                             <Link
@@ -423,7 +425,7 @@ export default function FinancePaymentsDateMonitor({
                         {canSwitchBranches && branches.length > 1 && (
                             <div className="relative">
                                 <Building2 size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                                <select
+                                <FinanceSelect
                                     value={filters.branch_id || ''}
                                     onChange={(e) => applyFilter('branch_id', e.target.value)}
                                     className="pr-8 pl-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
@@ -431,7 +433,7 @@ export default function FinancePaymentsDateMonitor({
                                     {branches.map((b) => (
                                         <option key={b.id} value={b.id}>{b.name}</option>
                                     ))}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         )}
 
@@ -719,7 +721,7 @@ export default function FinancePaymentsDateMonitor({
                                     <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                                         نوع المطابقة
                                     </label>
-                                    <select
+                                    <FinanceSelect
                                         value={filters.anomaly || ''}
                                         onChange={(e) => applyFilter('anomaly', e.target.value)}
                                         className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
@@ -728,7 +730,7 @@ export default function FinancePaymentsDateMonitor({
                                         <option value="backdated">بأثر رجعي فقط</option>
                                         <option value="future">بتاريخ مستقبلي فقط</option>
                                         <option value="modified">المعدّل تاريخها فقط</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
 
                                 {/* Cashier */}
@@ -736,7 +738,7 @@ export default function FinancePaymentsDateMonitor({
                                     <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                                         المحصّل
                                     </label>
-                                    <select
+                                    <FinanceSelect
                                         value={filters.received_by || ''}
                                         onChange={(e) => applyFilter('received_by', e.target.value)}
                                         className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors"
@@ -745,7 +747,7 @@ export default function FinancePaymentsDateMonitor({
                                         {cashiers.map((c) => (
                                             <option key={c.id} value={c.id}>{c.name}</option>
                                         ))}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                             </>
                         )}
@@ -755,7 +757,7 @@ export default function FinancePaymentsDateMonitor({
                             <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                                 {activeTab === 'audit' ? 'تعديل من تاريخ' : 'من تاريخ'}
                             </label>
-                            <input
+                            <FinanceDateInput
                                 type="date"
                                 value={filters.from_date || ''}
                                 onChange={(e) => applyFilter('from_date', e.target.value)}
@@ -768,7 +770,7 @@ export default function FinancePaymentsDateMonitor({
                             <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">
                                 {activeTab === 'audit' ? 'تعديل إلى تاريخ' : 'إلى تاريخ'}
                             </label>
-                            <input
+                            <FinanceDateInput
                                 type="date"
                                 value={filters.to_date || ''}
                                 onChange={(e) => applyFilter('to_date', e.target.value)}
@@ -1188,7 +1190,7 @@ export default function FinancePaymentsDateMonitor({
                                         </span>
                                     )}
                                 </div>
-                                <input
+                                <FinanceDateInput
                                     required
                                     type="date"
                                     min={minEditableDate || undefined}
@@ -1319,7 +1321,7 @@ export default function FinancePaymentsDateMonitor({
                                         </span>
                                     )}
                                 </div>
-                                <input
+                                <FinanceDateInput
                                     required
                                     type="date"
                                     min={minEditableDate || undefined}

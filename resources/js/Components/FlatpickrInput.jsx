@@ -23,7 +23,7 @@ const FlatpickrInput = forwardRef(({ type = 'date', value, onChange, placeholder
     const defaultPlaceholder = isTime ? "اختر الوقت..." : "اختر التاريخ...";
     const finalPlaceholder = placeholder || defaultPlaceholder;
 
-    const baseClassName = "w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-3 pl-10 text-sm focus:ring-2 focus:ring-primary-500 outline-none transition-all dark:text-white";
+    const baseClassName = "w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md px-3 py-2 pl-9 text-sm focus:ring-2 focus:ring-primary-500/20 focus:border-primary-500 outline-none transition-colors dark:text-white disabled:opacity-60 disabled:cursor-not-allowed";
 
     return (
         <div className="relative">

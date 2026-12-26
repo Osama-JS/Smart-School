@@ -22,6 +22,8 @@ import {
     TrendingUp,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}${symbol ? ` ${symbol}` : ''}`;
@@ -359,7 +361,7 @@ export default function FinanceFeeAdjustmentsIndex({
                 )}
 
                 {/* 1. Flat Enterprise Header */}
-                <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-800 p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
+                <div className="erp-page-header flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                     <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/25 dark:text-amber-300 dark:border-amber-800/60">
@@ -393,7 +395,7 @@ export default function FinanceFeeAdjustmentsIndex({
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
                         {canSwitchBranches && branches.length > 1 && (
-                            <select
+                            <FinanceSelect
                                 value={filters.branch_id || ''}
                                 onChange={(e) => applyPageFilter({ branch_id: e.target.value, academic_year_id: '' })}
                                 className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm px-3 py-2 font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
@@ -401,9 +403,9 @@ export default function FinanceFeeAdjustmentsIndex({
                                 {branches.map((b) => (
                                     <option key={b.id} value={b.id}>{b.name}</option>
                                 ))}
-                            </select>
+                            </FinanceSelect>
                         )}
-                        <select
+                        <FinanceSelect
                             value={filters.academic_year_id || ''}
                             onChange={(e) => applyPageFilter({ academic_year_id: e.target.value })}
                             className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm px-3 py-2 font-medium focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
@@ -411,7 +413,7 @@ export default function FinanceFeeAdjustmentsIndex({
                             {academicYears.map((y) => (
                                 <option key={y.id} value={y.id}>{y.name}</option>
                             ))}
-                        </select>
+                        </FinanceSelect>
                         <Link
                             href={route('finance.invoices.index')}
                             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors"
@@ -587,14 +589,14 @@ export default function FinanceFeeAdjustmentsIndex({
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                                 <div>
                                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">نوع التعديل</label>
-                                    <select
+                                    <FinanceSelect
                                         value={form.adjustment_type}
                                         onChange={(e) => updateForm('adjustment_type', e.target.value)}
                                         className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                                     >
                                         <option value="percentage">نسبة مئوية (%)</option>
                                         <option value="fixed">مبلغ ثابت ({symbol})</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">القيمة</label>
@@ -611,7 +613,7 @@ export default function FinanceFeeAdjustmentsIndex({
                                 </div>
                                 <div>
                                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">التقريب لأقرب</label>
-                                    <select
+                                    <FinanceSelect
                                         value={form.rounding_step}
                                         onChange={(e) => updateForm('rounding_step', e.target.value)}
                                         className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
@@ -620,11 +622,11 @@ export default function FinanceFeeAdjustmentsIndex({
                                         <option value={100}>100 {symbol}</option>
                                         <option value={500}>500 {symbol}</option>
                                         <option value={1000}>1,000 {symbol}</option>
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className="text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1 block">تاريخ السريان</label>
-                                    <input
+                                    <FinanceDateInput
                                         type="date"
                                         value={form.effective_date}
                                         onChange={(e) => updateForm('effective_date', e.target.value)}
@@ -636,36 +638,36 @@ export default function FinanceFeeAdjustmentsIndex({
 
                             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                 <div>
-                                    <select
+                                    <FinanceSelect
                                         value={form.section_id}
                                         onChange={(e) => updateForm('section_id', e.target.value)}
                                         className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
                                     >
                                         <option value="">كل المراحل</option>
                                         {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                     <FieldError message={errors?.section_id} />
                                 </div>
                                 <div>
-                                    <select
+                                    <FinanceSelect
                                         value={form.grade_id}
                                         onChange={(e) => updateForm('grade_id', e.target.value)}
                                         className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
                                     >
                                         <option value="">كل الصفوف</option>
                                         {filteredGrades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                     <FieldError message={errors?.grade_id} />
                                 </div>
                                 <div>
-                                    <select
+                                    <FinanceSelect
                                         value={form.fee_type_id}
                                         onChange={(e) => updateForm('fee_type_id', e.target.value)}
                                         className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
                                     >
                                         <option value="">كل بنود الرسوم</option>
                                         {feeTypes.map((ft) => <option key={ft.id} value={ft.id}>{ft.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                     <FieldError message={errors?.fee_type_id} />
                                 </div>
                             </div>

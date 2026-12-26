@@ -7,6 +7,7 @@ import {
     RefreshCw,
     Search,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
 
 export default function VoucherReviewReleaseTab({
     reviewLocked = [],
@@ -119,7 +120,7 @@ export default function VoucherReviewReleaseTab({
                     </div>
                     <div>
                         <label className={labelCls}>نوع السند</label>
-                        <select
+                        <FinanceSelect
                             value={filters.release_voucher_type || ''}
                             onChange={(e) => onFilterChange({ tab: 'review_release', release_voucher_type: e.target.value })}
                             className={`${inputCls} text-xs`}
@@ -127,7 +128,7 @@ export default function VoucherReviewReleaseTab({
                             <option value="">الكل</option>
                             <option value="student_payment">سندات القبض والاسترداد</option>
                             <option value="transfer_voucher">سندات التحويل</option>
-                        </select>
+                        </FinanceSelect>
                     </div>
                 </div>
 

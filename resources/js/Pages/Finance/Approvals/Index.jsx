@@ -27,6 +27,8 @@ import {
     X,
     XCircle,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const fmt = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -350,7 +352,7 @@ export default function FinanceApprovalsIndex({
                 )}
 
                 {/* Header Card */}
-                <div className={`${cardCls} p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4`}>
+                <div className="erp-page-header flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                     <div className="space-y-2">
                         <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400">
                             <Link href={route('finance.payments.index')} className="inline-flex items-center gap-1 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
@@ -379,13 +381,13 @@ export default function FinanceApprovalsIndex({
                         {canSwitchBranches && branches.length > 1 && (
                             <div className="relative">
                                 <Building2 size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
-                                <select
+                                <FinanceSelect
                                     value={filters.branch_id || ''}
                                     onChange={(e) => applyServerFilter({ branch_id: e.target.value })}
                                     className="pr-8 pl-3 py-2 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100"
                                 >
                                     {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                             </div>
                         )}
                         <a
@@ -593,14 +595,14 @@ export default function FinanceApprovalsIndex({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        <input
+                        <FinanceDateInput
                             type="date"
                             value={filters.from_date || ''}
                             onChange={(e) => applyServerFilter({ from_date: e.target.value })}
                             className={`${inputCls} text-xs w-36`}
                             title="من تاريخ"
                         />
-                        <input
+                        <FinanceDateInput
                             type="date"
                             value={filters.to_date || ''}
                             onChange={(e) => applyServerFilter({ to_date: e.target.value })}
@@ -1010,7 +1012,7 @@ export default function FinanceApprovalsIndex({
                                             <label className="text-[11px] font-bold text-slate-600 dark:text-slate-400">تاريخ ترحيل السند</label>
                                             <button type="button" onClick={() => setPostingDate(today)} className="text-[10px] font-bold text-emerald-700 hover:underline">تاريخ اليوم</button>
                                         </div>
-                                        <input type="date" value={postingDate} onChange={(e) => setPostingDate(e.target.value)} className={inputCls} />
+                                        <FinanceDateInput type="date" value={postingDate} onChange={(e) => setPostingDate(e.target.value)} className={inputCls} />
                                     </div>
                                     <div>
                                         <label className={labelCls}>ملاحظات المراجعة (اختياري)</label>

@@ -15,6 +15,8 @@ import {
     RotateCcw,
     Wallet,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 export default function TransfersTab({
     transfers = [],
@@ -370,7 +372,7 @@ export default function TransfersTab({
                                 </div>
                                 <div>
                                     <label className={labelCls}>فاتورة المصدر (اختياري)</label>
-                                    <select
+                                    <FinanceSelect
                                         value={form.data.source_invoice_id}
                                         onChange={(e) => {
                                             form.setData('source_invoice_id', e.target.value);
@@ -387,7 +389,7 @@ export default function TransfersTab({
                                                     : `متبقي: ${fmt(inv.remaining_balance, symbol)}`}
                                             </option>
                                         ))}
-                                    </select>
+                                    </FinanceSelect>
                                     <FieldError message={form.errors.source_invoice_id} />
                                 </div>
                             </div>
@@ -415,7 +417,7 @@ export default function TransfersTab({
                                 </div>
                                 <div>
                                     <label className={labelCls}>فاتورة الهدف (اختياري)</label>
-                                    <select
+                                    <FinanceSelect
                                         value={form.data.target_invoice_id}
                                         onChange={(e) => {
                                             form.setData('target_invoice_id', e.target.value);
@@ -429,7 +431,7 @@ export default function TransfersTab({
                                                 {inv.invoice_number} — متبقي: {fmt(inv.remaining_balance, symbol)}
                                             </option>
                                         ))}
-                                    </select>
+                                    </FinanceSelect>
                                     <FieldError message={form.errors.target_invoice_id} />
                                 </div>
                             </div>
@@ -455,7 +457,7 @@ export default function TransfersTab({
                             </div>
                             <div>
                                 <label className={labelCls}>تاريخ التحويل</label>
-                                <input
+                                <FinanceDateInput
                                     type="date"
                                     value={form.data.transfer_date}
                                     onChange={(e) => form.setData('transfer_date', e.target.value)}

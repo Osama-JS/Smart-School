@@ -9,6 +9,7 @@ import {
     Search,
     ShieldCheck,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
 
 export default function VoucherReviewInspectTab({
     reviewInspect = { summary: {}, items: [] },
@@ -137,7 +138,7 @@ export default function VoucherReviewInspectTab({
                     </div>
                     <div>
                         <label className={labelCls}>نوع السند</label>
-                        <select
+                        <FinanceSelect
                             value={filters.review_voucher_type || ''}
                             onChange={(e) => onFilterChange({ tab: 'review_inspect', review_voucher_type: e.target.value })}
                             className={`${inputCls} text-xs`}
@@ -145,11 +146,11 @@ export default function VoucherReviewInspectTab({
                             <option value="">الكل</option>
                             <option value="student_payment">سندات القبض والاسترداد</option>
                             <option value="transfer_voucher">سندات التحويل</option>
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className={labelCls}>حالة المراجعة</label>
-                        <select
+                        <FinanceSelect
                             value={filters.review_status || ''}
                             onChange={(e) => onFilterChange({ tab: 'review_inspect', review_status: e.target.value })}
                             className={`${inputCls} text-xs`}
@@ -158,7 +159,7 @@ export default function VoucherReviewInspectTab({
                             <option value="unreviewed">غير مراجع</option>
                             <option value="flagged">به ملاحظة</option>
                             <option value="reviewed">مراجع ومعتمد</option>
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div className="flex items-end pb-1">
                         <label className="inline-flex items-center gap-2 text-xs font-bold text-amber-800 dark:text-amber-300 cursor-pointer">

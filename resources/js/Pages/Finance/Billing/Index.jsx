@@ -26,6 +26,8 @@ import {
     Users,
     X,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const cardCls = 'bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 shadow-sm';
 const inputCls =
@@ -420,7 +422,7 @@ export default function FinanceBillingIndex({
                 )}
 
                 {/* Header */}
-                <div className={`${cardCls} p-5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4`}>
+                <div className="erp-page-header flex flex-col xl:flex-row xl:items-center xl:justify-between gap-4">
                     <div className="flex items-start gap-3">
                         <div className="p-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 border border-indigo-200/80 dark:border-indigo-800/60">
                             <Layers size={22} />
@@ -445,7 +447,7 @@ export default function FinanceBillingIndex({
 
                     <div className="flex flex-wrap items-center gap-2">
                         {canSwitchBranches && branches.length > 1 && (
-                            <select
+                            <FinanceSelect
                                 value={filters.branch_id || ''}
                                 onChange={(e) =>
                                     applyPageFilter({
@@ -460,15 +462,15 @@ export default function FinanceBillingIndex({
                                 className={`${inputCls} text-xs w-44`}
                             >
                                 {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         )}
-                        <select
+                        <FinanceSelect
                             value={filters.academic_year_id || ''}
                             onChange={(e) => applyPageFilter({ academic_year_id: e.target.value })}
                             className={`${inputCls} text-xs w-40`}
                         >
                             {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                        </select>
+                        </FinanceSelect>
                         <Link href={route('finance.invoices.index', { branch_id: filters.branch_id, academic_year_id: filters.academic_year_id })} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50 transition-colors">
                             <FileText size={14} /> الفواتير
                         </Link>
@@ -620,28 +622,28 @@ export default function FinanceBillingIndex({
                             <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                                 <div>
                                     <label className={labelCls}>المرحلة</label>
-                                    <select value={form.section_id} onChange={(e) => updateForm('section_id', e.target.value)} className={inputCls}>
+                                    <FinanceSelect value={form.section_id} onChange={(e) => updateForm('section_id', e.target.value)} className={inputCls}>
                                         <option value="">كل المراحل</option>
                                         {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className={labelCls}>الصف</label>
-                                    <select value={form.grade_id} onChange={(e) => updateForm('grade_id', e.target.value)} className={inputCls}>
+                                    <FinanceSelect value={form.grade_id} onChange={(e) => updateForm('grade_id', e.target.value)} className={inputCls}>
                                         <option value="">كل الصفوف</option>
                                         {filteredGrades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className={labelCls}>الشعبة</label>
-                                    <select value={form.division_id} onChange={(e) => updateForm('division_id', e.target.value)} className={inputCls}>
+                                    <FinanceSelect value={form.division_id} onChange={(e) => updateForm('division_id', e.target.value)} className={inputCls}>
                                         <option value="">كل الشعب</option>
                                         {filteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                    </select>
+                                    </FinanceSelect>
                                 </div>
                                 <div>
                                     <label className={labelCls}>تاريخ الإصدار</label>
-                                    <input type="date" value={form.issue_date} onChange={(e) => updateForm('issue_date', e.target.value)} className={inputCls} />
+                                    <FinanceDateInput type="date" value={form.issue_date} onChange={(e) => updateForm('issue_date', e.target.value)} className={inputCls} />
                                 </div>
                             </div>
 
@@ -649,24 +651,24 @@ export default function FinanceBillingIndex({
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                                     <div>
                                         <label className={labelCls}>خطة الرسوم (اختياري)</label>
-                                        <select value={form.fee_plan_id} onChange={(e) => updateForm('fee_plan_id', e.target.value)} className={inputCls}>
+                                        <FinanceSelect value={form.fee_plan_id} onChange={(e) => updateForm('fee_plan_id', e.target.value)} className={inputCls}>
                                             <option value="">حسب مصفوفة تسعيرة الصف تلقائياً</option>
                                             {feePlans.map((fp) => <option key={fp.id} value={fp.id}>{fp.name}</option>)}
-                                        </select>
+                                        </FinanceSelect>
                                     </div>
                                     <div>
                                         <label className={labelCls}>خطة التخفيضات</label>
-                                        <select value={form.discount_plan_id} onChange={(e) => updateForm('discount_plan_id', e.target.value)} className={inputCls}>
+                                        <FinanceSelect value={form.discount_plan_id} onChange={(e) => updateForm('discount_plan_id', e.target.value)} className={inputCls}>
                                             <option value="">السياسة الافتراضية للفرع</option>
                                             {discountPlans.map((dp) => <option key={dp.id} value={dp.id}>{dp.name}</option>)}
-                                        </select>
+                                        </FinanceSelect>
                                     </div>
                                     <div>
                                         <label className={labelCls}>خطة التقسيط</label>
-                                        <select value={form.installment_plan_id} onChange={(e) => updateForm('installment_plan_id', e.target.value)} className={inputCls}>
+                                        <FinanceSelect value={form.installment_plan_id} onChange={(e) => updateForm('installment_plan_id', e.target.value)} className={inputCls}>
                                             <option value="">الافتراضية / دفعة واحدة</option>
                                             {installmentPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                                        </select>
+                                        </FinanceSelect>
                                     </div>
                                     <div>
                                         <label className={`${labelCls} flex items-center gap-1`}><Percent size={11} /> الاحتساب الجزئي (يستثني المرة الواحدة)</label>
@@ -696,10 +698,10 @@ export default function FinanceBillingIndex({
                                 <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
                                     <div>
                                         <label className={labelCls}>بند الرسوم الإضافي *</label>
-                                        <select value={form.fee_type_id} onChange={(e) => updateForm('fee_type_id', e.target.value)} className={inputCls}>
+                                        <FinanceSelect value={form.fee_type_id} onChange={(e) => updateForm('fee_type_id', e.target.value)} className={inputCls}>
                                             <option value="">اختر البند...</option>
                                             {feeTypes.map((ft) => <option key={ft.id} value={ft.id}>{ft.name}</option>)}
-                                        </select>
+                                        </FinanceSelect>
                                     </div>
                                     <div>
                                         <label className={labelCls}>المبلغ (فارغ = من التسعيرة)</label>
@@ -707,10 +709,10 @@ export default function FinanceBillingIndex({
                                     </div>
                                     <div>
                                         <label className={labelCls}>طريقة الإنزال</label>
-                                        <select value={form.supplementary_mode} onChange={(e) => updateForm('supplementary_mode', e.target.value)} className={inputCls}>
+                                        <FinanceSelect value={form.supplementary_mode} onChange={(e) => updateForm('supplementary_mode', e.target.value)} className={inputCls}>
                                             <option value="append_existing">إضافة على الفاتورة النشطة الحالية</option>
                                             <option value="separate_invoice">إصدار فاتورة ملحقة مستقلة</option>
-                                        </select>
+                                        </FinanceSelect>
                                     </div>
                                     <div>
                                         <label className={labelCls}>وصف البند (اختياري)</label>
@@ -896,18 +898,18 @@ export default function FinanceBillingIndex({
                                         className={`${inputCls} pr-8 text-xs w-56`}
                                     />
                                 </div>
-                                <select value={filters.unbilled_section_id || ''} onChange={(e) => applyPageFilter({ unbilled_section_id: e.target.value, unbilled_grade_id: '', unbilled_division_id: '' })} className={`${inputCls} text-xs w-40`}>
+                                <FinanceSelect value={filters.unbilled_section_id || ''} onChange={(e) => applyPageFilter({ unbilled_section_id: e.target.value, unbilled_grade_id: '', unbilled_division_id: '' })} className={`${inputCls} text-xs w-40`}>
                                     <option value="">كل المراحل</option>
                                     {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                                </select>
-                                <select value={filters.unbilled_grade_id || ''} onChange={(e) => applyPageFilter({ unbilled_grade_id: e.target.value, unbilled_division_id: '' })} className={`${inputCls} text-xs w-40`}>
+                                </FinanceSelect>
+                                <FinanceSelect value={filters.unbilled_grade_id || ''} onChange={(e) => applyPageFilter({ unbilled_grade_id: e.target.value, unbilled_division_id: '' })} className={`${inputCls} text-xs w-40`}>
                                     <option value="">كل الصفوف</option>
                                     {unbilledFilteredGrades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                                </select>
-                                <select value={filters.unbilled_division_id || ''} onChange={(e) => applyPageFilter({ unbilled_division_id: e.target.value })} className={`${inputCls} text-xs w-40`}>
+                                </FinanceSelect>
+                                <FinanceSelect value={filters.unbilled_division_id || ''} onChange={(e) => applyPageFilter({ unbilled_division_id: e.target.value })} className={`${inputCls} text-xs w-40`}>
                                     <option value="">كل الشعب</option>
                                     {unbilledFilteredDivisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                                </select>
+                                </FinanceSelect>
                             </div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <a href={unbilledCsvUrl} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold hover:bg-slate-50">

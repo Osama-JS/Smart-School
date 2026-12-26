@@ -18,6 +18,8 @@ import {
     X,
     XCircle,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const money = (v, symbol = 'ريال') =>
     `${Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${symbol}`;
@@ -261,48 +263,48 @@ export default function DiscountsReportSection({
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 items-end">
                     <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">السنة الدراسية</label>
-                        <select value={filters.academic_year_id || ''} onChange={(e) => onApplyFilter('academic_year_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
+                        <FinanceSelect value={filters.academic_year_id || ''} onChange={(e) => onApplyFilter('academic_year_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
                             <option value="">كل السنوات</option>
                             {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}</option>)}
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">الصف</label>
-                        <select value={filters.grade_id || ''} onChange={(e) => onApplyFilter('grade_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
+                        <FinanceSelect value={filters.grade_id || ''} onChange={(e) => onApplyFilter('grade_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
                             <option value="">كل الصفوف</option>
                             {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">الشعبة</label>
-                        <select value={filters.division_id || ''} onChange={(e) => onApplyFilter('division_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
+                        <FinanceSelect value={filters.division_id || ''} onChange={(e) => onApplyFilter('division_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
                             <option value="">كل الشعب</option>
                             {divisions.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">قاعدة الخصم</label>
-                        <select value={filters.discount_rule_id || ''} onChange={(e) => onApplyFilter('discount_rule_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
+                        <FinanceSelect value={filters.discount_rule_id || ''} onChange={(e) => onApplyFilter('discount_rule_id', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
                             <option value="">كل القواعد</option>
                             {discountRules.map((dr) => <option key={dr.id} value={dr.id}>{dr.name}</option>)}
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">الحالة</label>
-                        <select value={filters.discount_status || ''} onChange={(e) => onApplyFilter('discount_status', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
+                        <FinanceSelect value={filters.discount_status || ''} onChange={(e) => onApplyFilter('discount_status', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs">
                             <option value="">كل الحالات</option>
                             <option value="approved">معتمد</option>
                             <option value="pending">بانتظار الاعتماد</option>
                             <option value="rejected">مرفوض / ملغى</option>
-                        </select>
+                        </FinanceSelect>
                     </div>
                     <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">من تاريخ</label>
-                        <input type="date" value={filters.from_date || ''} onChange={(e) => onApplyFilter('from_date', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono" />
+                        <FinanceDateInput type="date" value={filters.from_date || ''} onChange={(e) => onApplyFilter('from_date', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono" />
                     </div>
                     <div>
                         <label className="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">إلى تاريخ</label>
-                        <input type="date" value={filters.to_date || ''} onChange={(e) => onApplyFilter('to_date', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono" />
+                        <FinanceDateInput type="date" value={filters.to_date || ''} onChange={(e) => onApplyFilter('to_date', e.target.value)} className="w-full rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-mono" />
                     </div>
                 </div>
 

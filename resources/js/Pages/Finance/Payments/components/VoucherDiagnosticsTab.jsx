@@ -11,6 +11,8 @@ import {
     Search,
     ShieldAlert,
 } from 'lucide-react';
+import FinanceSelect from '@/Components/Finance/FinanceSelect';
+import FinanceDateInput from '@/Components/Finance/FinanceDateInput';
 
 const METHOD_LABELS = {
     cash: 'نقدي',
@@ -176,7 +178,7 @@ export default function VoucherDiagnosticsTab({
                 </div>
                 <div>
                     <label className={labelCls}>من تاريخ</label>
-                    <input
+                    <FinanceDateInput
                         type="date"
                         value={filters.diag_from_date || ''}
                         onChange={(e) => onFilterChange({ tab: 'diagnostics', diag_section: section, diag_from_date: e.target.value })}
@@ -185,7 +187,7 @@ export default function VoucherDiagnosticsTab({
                 </div>
                 <div>
                     <label className={labelCls}>إلى تاريخ</label>
-                    <input
+                    <FinanceDateInput
                         type="date"
                         value={filters.diag_to_date || ''}
                         onChange={(e) => onFilterChange({ tab: 'diagnostics', diag_section: section, diag_to_date: e.target.value })}
@@ -197,7 +199,7 @@ export default function VoucherDiagnosticsTab({
                     <>
                         <div>
                             <label className={labelCls}>الخطورة</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.severity || ''}
                                 onChange={(e) => onFilterChange({ tab: 'diagnostics', diag_section: 'errors', severity: e.target.value })}
                                 className={`${inputCls} text-xs`}
@@ -205,17 +207,17 @@ export default function VoucherDiagnosticsTab({
                                 <option value="">الكل</option>
                                 <option value="critical">حرج فقط</option>
                                 <option value="warning">تحذير فقط</option>
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>نوع الخطأ</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.error_code || ''}
                                 onChange={(e) => onFilterChange({ tab: 'diagnostics', diag_section: 'errors', error_code: e.target.value })}
                                 className={`${inputCls} text-xs`}
                             >
                                 {ERROR_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                     </>
                 )}
@@ -224,7 +226,7 @@ export default function VoucherDiagnosticsTab({
                     <>
                         <div>
                             <label className={labelCls}>معيار البحث</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.dup_mode || 'all'}
                                 onChange={(e) => onFilterChange({ tab: 'diagnostics', diag_section: 'duplicates', dup_mode: e.target.value })}
                                 className={`${inputCls} text-xs`}
@@ -234,7 +236,7 @@ export default function VoucherDiagnosticsTab({
                                 <option value="exact">تكرار مطابق تماماً</option>
                                 <option value="window">نفس الطالب والمبلغ خلال أيام</option>
                                 <option value="rapid">تسجيل مزدوج سريع (5 دقائق)</option>
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div className="flex gap-2 items-end">
                             <div className="flex-1">
@@ -265,7 +267,7 @@ export default function VoucherDiagnosticsTab({
                     <>
                         <div>
                             <label className={labelCls}>نوع الاختلاف</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.diff_type || 'all'}
                                 onChange={(e) => onFilterChange({ tab: 'diagnostics', diag_section: 'different_items', diff_type: e.target.value })}
                                 className={`${inputCls} text-xs`}
@@ -275,18 +277,18 @@ export default function VoucherDiagnosticsTab({
                                 <option value="multi_fee_type">تعدد بنود رسوم</option>
                                 <option value="multi_installment">تعدد أقساط</option>
                                 <option value="cross_year">اختلاف سنة دراسية</option>
-                            </select>
+                            </FinanceSelect>
                         </div>
                         <div>
                             <label className={labelCls}>بند الرسوم</label>
-                            <select
+                            <FinanceSelect
                                 value={filters.fee_type_id || ''}
                                 onChange={(e) => onFilterChange({ tab: 'diagnostics', diag_section: 'different_items', fee_type_id: e.target.value })}
                                 className={`${inputCls} text-xs`}
                             >
                                 <option value="">كل البنود</option>
                                 {feeTypes.map((ft) => <option key={ft.id} value={ft.id}>{ft.name}</option>)}
-                            </select>
+                            </FinanceSelect>
                         </div>
                     </>
                 )}
