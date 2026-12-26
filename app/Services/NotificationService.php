@@ -64,8 +64,17 @@ class NotificationService
      */
     public function sendFirebaseNotification($userOrToken, $title, $body, $data = [])
     {
-        $token = is_string($userOrToken) ? $userOrToken : ($userOrToken->fcm_token ?? null);
-        if (empty($token)) {
+        if (is_string($userOrToken)) {
+            $trimmed = trim($userOrToken);
+            $tokens = $trimmed !== '' ? [$trimmed] : [];
+        } elseif ($userOrToken instanceof User) {
+            $tokens = $userOrToken->allFcmTokens();
+        } else {
+            $legacy = is_object($userOrToken) ? ($userOrToken->fcm_token ?? null) : null;
+            $tokens = is_string($legacy) && trim($legacy) !== '' ? [trim($legacy)] : [];
+        }
+
+        if (empty($tokens)) {
             return false;
         }
 
@@ -83,7 +92,7 @@ class NotificationService
                 return false;
             }
 
-            // توليد Google OAuth2 Access Token
+            // توليد Google OAuth2 Access Token مرة واحدة لجميع الأجهزة
             $accessToken = $this->getGoogleAccessToken($serviceAccount);
             if (!$accessToken) {
                 Log::error('فشل في توليد Google Access Token لفايربيس.');
@@ -93,72 +102,115 @@ class NotificationService
             $projectId = $serviceAccount['project_id'];
             $url = "https://fcm.googleapis.com/v1/projects/{$projectId}/messages:send";
 
-            // تجهيز حمولة الرسالة
-            $message = [
-                'token' => (string)$token,
-                'notification' => [
-                    'title' => (string)$title,
-                    'body'  => (string)$body,
-                ],
-                'android' => [
-                    'priority' => 'HIGH',
-                    'notification' => [
-                        'channel_id' => 'high_importance_channel',
-                        'sound' => 'default',
-                        'default_vibrate_timings' => true,
-                        'default_sound' => true,
-                    ],
-                ],
-                'apns' => [
-                    'payload' => [
-                        'aps' => [
-                            'sound' => 'default',
-                            'badge' => 1,
-                            'content-available' => 1,
-                        ],
-                    ],
-                ],
-            ];
-
+            $stringData = [];
             if (!empty($data) && is_array($data)) {
-                $stringData = [];
                 foreach ($data as $k => $v) {
                     $stringData[(string)$k] = is_array($v) ? json_encode($v) : (string)$v;
                 }
+            }
+
+            $recipientName = is_object($userOrToken)
+                ? ($userOrToken->name . " ({$userOrToken->id})")
+                : substr($tokens[0], 0, 15) . '...';
+
+            $anySuccess = false;
+
+            foreach ($tokens as $token) {
+                $message = [
+                    'token' => (string)$token,
+                    'notification' => [
+                        'title' => (string)$title,
+                        'body'  => (string)$body,
+                    ],
+                    'android' => [
+                        'priority' => 'HIGH',
+                        'notification' => [
+                            'channel_id' => 'high_importance_channel',
+                            'sound' => 'default',
+                            'default_vibrate_timings' => true,
+                            'default_sound' => true,
+                        ],
+                    ],
+                    'apns' => [
+                        'payload' => [
+                            'aps' => [
+                                'sound' => 'default',
+                                'badge' => 1,
+                                'content-available' => 1,
+                            ],
+                        ],
+                    ],
+                ];
+
                 if (!empty($stringData)) {
                     $message['data'] = $stringData;
                 }
+
+                $ch = curl_init();
+                curl_setopt($ch, CURLOPT_URL, $url);
+                curl_setopt($ch, CURLOPT_POST, true);
+                curl_setopt($ch, CURLOPT_HTTPHEADER, [
+                    'Authorization: Bearer ' . $accessToken,
+                    'Content-Type: application/json; UTF-8',
+                ]);
+                curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+                curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode(['message' => $message]));
+                curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+
+                $response = curl_exec($ch);
+                $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+                curl_close($ch);
+
+                if ($httpCode >= 200 && $httpCode < 300) {
+                    $anySuccess = true;
+                    Log::info("تم إرسال إشعار FCM بنجاح للمستلم: {$recipientName}");
+                } else {
+                    Log::error("فشل إرسال إشعار FCM (كود: {$httpCode}): " . $response);
+                    $this->handleFirebaseErrorResponse((string) $token, $httpCode, is_string($response) ? $response : null);
+                }
             }
 
-            $payload = ['message' => $message];
-
-            $ch = curl_init();
-            curl_setopt($ch, CURLOPT_URL, $url);
-            curl_setopt($ch, CURLOPT_POST, true);
-            curl_setopt($ch, CURLOPT_HTTPHEADER, [
-                'Authorization: Bearer ' . $accessToken,
-                'Content-Type: application/json; UTF-8',
-            ]);
-            curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
-            curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-
-            $response = curl_exec($ch);
-            $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-            curl_close($ch);
-
-            if ($httpCode >= 200 && $httpCode < 300) {
-                $recipientName = is_object($userOrToken) ? ($userOrToken->name . " ({$userOrToken->id})") : substr($token, 0, 15) . '...';
-                Log::info("تم إرسال إشعار FCM بنجاح للمستلم: {$recipientName}");
-                return true;
-            } else {
-                Log::error("فشل إرسال إشعار FCM (كود: {$httpCode}): " . $response);
-                return false;
-            }
+            return $anySuccess;
         } catch (\Exception $e) {
             Log::error('خطأ أثناء إرسال إشعار فايربيس: ' . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * تنظيف التوكنات المنتهية أو غير الصالحة تلقائياً عند رد خطأ من FCM
+     */
+    public function handleFirebaseErrorResponse(string $token, int $httpCode, ?string $responseBody): bool
+    {
+        $shouldPrune = $httpCode === 404;
+
+        if (!$shouldPrune && is_string($responseBody) && $responseBody !== '') {
+            $decoded = json_decode($responseBody, true);
+            $status = strtoupper((string) ($decoded['error']['status'] ?? ''));
+            $message = strtolower((string) ($decoded['error']['message'] ?? $responseBody));
+
+            if (in_array($status, ['UNREGISTERED', 'NOT_FOUND'], true)) {
+                $shouldPrune = true;
+            } elseif (str_contains($message, 'unregistered') || str_contains($message, 'registration-token-not-registered') || str_contains($message, 'not a valid fcm registration token')) {
+                $shouldPrune = true;
+            } else {
+                foreach (($decoded['error']['details'] ?? []) as $detail) {
+                    $code = strtoupper((string) ($detail['errorCode'] ?? ''));
+                    if (in_array($code, ['UNREGISTERED', 'INVALID_ARGUMENT'], true)) {
+                        $shouldPrune = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if ($shouldPrune) {
+            \App\Models\UserDeviceToken::pruneToken($token);
+            Log::info('تم حذف رمز FCM منتهي الصلاحية تلقائياً: ' . substr($token, 0, 15) . '...');
+            return true;
+        }
+
+        return false;
     }
 
     /**

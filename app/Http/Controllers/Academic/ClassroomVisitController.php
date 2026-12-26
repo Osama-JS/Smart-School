@@ -416,8 +416,7 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
         };
 
         return $pdf->withBrowsershot(function ($browsershot) {
-            $browsershot->setChromePath('C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
-                ->noSandbox()
+            $browsershot->noSandbox()
                 ->showBackground()
                 ->waitUntilNetworkIdle()
                 ->delay(1000);
@@ -459,8 +458,7 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
             ->footerHtml($this->buildPdfFooterHtml($brandColor, $schoolName));
 
         return $pdf->withBrowsershot(function ($browsershot) {
-            $browsershot->setChromePath('C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
-                ->noSandbox()
+            $browsershot->noSandbox()
                 ->showBackground()
                 ->waitUntilNetworkIdle()
                 ->delay(1000);

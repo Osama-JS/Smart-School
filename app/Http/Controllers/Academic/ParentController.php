@@ -503,15 +503,6 @@ class ParentController extends Controller
             </div>
         ';
 
-        $browserCandidates = [
-            'C:\Program Files\Google\Chrome\Application\chrome.exe',
-            'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
-            'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
-            'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
-        ];
-        $chromePath = collect($browserCandidates)->first(fn ($path) => file_exists($path))
-            ?? 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe';
-
         $fileName = 'parents-credentials-' . now()->format('Y-m-d') . '.pdf';
         $tempPath = storage_path('app/temp-' . uniqid('parents-cred-', true) . '.pdf');
 
@@ -525,9 +516,8 @@ class ParentController extends Controller
             ->format('A4')
             ->margins(10, 10, 18, 10)
             ->footerHtml($footerHtml)
-            ->withBrowsershot(function ($browsershot) use ($chromePath) {
+            ->withBrowsershot(function ($browsershot) {
                 $browsershot->setOption('args', ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
-                    ->setChromePath($chromePath)
                     ->timeout(300)
                     ->protocolTimeout(300);
             })

@@ -13,9 +13,13 @@ use App\Models\EmployeeRequest;
 use App\Models\EmployeeAchievement;
 use App\Models\EmployeeViolation;
 use App\Models\Meeting;
+use App\Models\ClinicVisit;
 use App\Models\ExamSchedule;
 use App\Models\NotificationCampaign;
+use App\Models\TransportTrip;
+use App\Models\TransportTripAttendance;
 use App\Services\Notifications\CampaignWorkflowService;
+use App\Support\TransportPermissions;
 use Illuminate\Support\Facades\Log;
 
 class AutomaticNotificationService
@@ -1012,6 +1016,427 @@ class AutomaticNotificationService
         } catch (\Throwable $e) {
             Log::error('AutomaticNotificationService::notifyBankTransferReviewed failed: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * إرسال إشعار فوري لأولياء الأمور عند تسجيل زيارة في العيادة المدرسية
+     */
+    public function notifyClinicVisit(ClinicVisit $visit): void
+    {
+        try {
+            $sendFirebase = $this->canSend('clinic_visit', 'firebase');
+            $sendInApp = $this->canSend('clinic_visit', 'in_app');
+            $sendEmail = $this->canSend('clinic_visit', 'email');
+
+            if (!$sendFirebase && !$sendInApp && !$sendEmail) {
+                return;
+            }
+
+            $visit->loadMissing(['student.parents', 'student.user']);
+            $student = $visit->student;
+            if (!$student || !$student->parents || $student->parents->isEmpty()) {
+                return;
+            }
+
+            $studentName = $student->user?->name ?? 'طالب';
+            $time = $visit->visited_at ? $visit->visited_at->format('H:i') : now()->format('H:i');
+
+            [$title, $type] = match ($visit->status) {
+                'emergency' => ['تنبيه طارئ من العيادة المدرسية', 'warning'],
+                'sent_home' => ['إشعار مغادرة طالب من العيادة المدرسية', 'warning'],
+                default => ['زيارة للعيادة المدرسية', 'info'],
+            };
+
+            $message = "تمت زيارة ابنكم/ابنتكم ({$studentName}) للعيادة المدرسية الساعة {$time}. "
+                . "الأعراض: {$visit->symptoms}. الإجراء المتخذ: {$visit->action_taken}.";
+
+            $data = [
+                'type' => 'clinic_visit',
+                'visit_id' => (string) $visit->id,
+                'status' => (string) $visit->status,
+                'url' => '/parent/dashboard',
+            ];
+
+            foreach ($student->parents as $parent) {
+                try {
+                    if ($sendInApp) {
+                        $this->notificationService->sendInternalNotification(
+                            $parent->id,
+                            $title,
+                            $message,
+                            $type,
+                            $visit->user_id
+                        );
+                    }
+                    if ($sendFirebase) {
+                        $this->notificationService->sendFirebaseNotification($parent, $title, $message, $data);
+                    }
+                    if ($sendEmail && !empty($parent->email)) {
+                        $this->notificationService->sendEmailNotification($parent, $title, $message);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('AutomaticNotificationService::notifyClinicVisit parent delivery failed', [
+                        'visit_id' => $visit->id,
+                        'parent_id' => $parent->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyClinicVisit failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * إشعار أولياء الأمور ببدء رحلة الحافلة المدرسية (إشعار واحد لكل ولي أمر)
+     */
+    public function notifyTransportTripStarted(TransportTrip $trip): void
+    {
+        try {
+            $sendFirebase = $this->canSend('transport_trip_started', 'firebase');
+            $sendInApp = $this->canSend('transport_trip_started', 'in_app');
+
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $trip->loadMissing(['route', 'vehicle', 'attendances.student.parents', 'attendances.student.user']);
+
+            $parents = $this->collectUniqueTripParents($trip);
+            if ($parents->isEmpty()) {
+                return;
+            }
+
+            $periodLabel = $trip->period === TransportTrip::PERIOD_MORNING ? 'الصباحية' : 'المسائية';
+            $routeName = $trip->route?->name ?? 'المسار المدرسي';
+            $busNumber = $trip->vehicle?->bus_number ?? $trip->vehicle?->school_bus_number ?? 'غير محددة';
+            $startTime = $trip->started_at ? $trip->started_at->format('H:i') : now()->format('H:i');
+
+            $title = 'بدء رحلة الحافلة المدرسية';
+            $message = "بدأت الرحلة {$periodLabel} لمسار ({$routeName}) - الحافلة رقم ({$busNumber}) الساعة {$startTime}.";
+            $data = [
+                'type' => 'transport_trip_started',
+                'trip_id' => (string) $trip->id,
+                'route_id' => (string) ($trip->route_id ?? ''),
+                'url' => '/parent/transport',
+            ];
+
+            foreach ($parents as $parent) {
+                try {
+                    if ($sendInApp) {
+                        $this->notificationService->sendInternalNotification(
+                            $parent->id,
+                            $title,
+                            $message,
+                            'info',
+                            $trip->created_by
+                        );
+                    }
+                    if ($sendFirebase) {
+                        $this->notificationService->sendFirebaseNotification($parent, $title, $message, $data);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('AutomaticNotificationService::notifyTransportTripStarted parent delivery failed', [
+                        'trip_id' => $trip->id,
+                        'parent_id' => $parent->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyTransportTripStarted failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * إشعار ولي الأمر بتحديث حالة طالب في رحلة الحافلة (صعود / نزول / غياب)
+     */
+    public function notifyTransportStudentStatus(TransportTripAttendance $attendance, ?TransportTrip $trip = null): void
+    {
+        try {
+            $eventKey = match ($attendance->status) {
+                TransportTripAttendance::STATUS_BOARDED => 'transport_student_boarded',
+                TransportTripAttendance::STATUS_DROPPED_OFF => 'transport_student_dropped_off',
+                TransportTripAttendance::STATUS_ABSENT => 'transport_student_absent',
+                default => null,
+            };
+
+            if ($eventKey === null) {
+                return;
+            }
+
+            $sendFirebase = $this->canSend($eventKey, 'firebase');
+            $sendInApp = $this->canSend($eventKey, 'in_app');
+
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $attendance->loadMissing(['student.parents', 'student.user', 'stop']);
+            $student = $attendance->student;
+            if (!$student || !$student->parents || $student->parents->isEmpty()) {
+                return;
+            }
+
+            $trip = $trip ?? $attendance->trip;
+            if ($trip) {
+                $trip->loadMissing(['route', 'vehicle']);
+            }
+
+            $studentName = $student->user?->name ?? 'الطالب';
+            $routeName = $trip?->route?->name ?? 'المسار المدرسي';
+            $busNumber = $trip?->vehicle?->bus_number ?? $trip?->vehicle?->school_bus_number ?? 'غير محددة';
+            $stopText = $attendance->stop?->name ? " عند محطة ({$attendance->stop->name})" : '';
+
+            [$title, $type, $message] = match ($attendance->status) {
+                TransportTripAttendance::STATUS_BOARDED => [
+                    'صعود الطالب إلى الحافلة المدرسية',
+                    'info',
+                    "تم تسجيل صعود ابنكم/ابنتكم ({$studentName}) إلى الحافلة رقم ({$busNumber}) - مسار ({$routeName}){$stopText} الساعة "
+                        . ($attendance->boarded_at ? $attendance->boarded_at->format('H:i') : now()->format('H:i')) . '.',
+                ],
+                TransportTripAttendance::STATUS_DROPPED_OFF => [
+                    'نزول الطالب من الحافلة المدرسية بسلام',
+                    'info',
+                    "تم تسجيل نزول ابنكم/ابنتكم ({$studentName}) بسلام من الحافلة رقم ({$busNumber}) - مسار ({$routeName}){$stopText} الساعة "
+                        . ($attendance->dropped_at ? $attendance->dropped_at->format('H:i') : now()->format('H:i')) . '.',
+                ],
+                TransportTripAttendance::STATUS_ABSENT => [
+                    'غياب الطالب عن الحافلة المدرسية',
+                    'warning',
+                    "تم تسجيل غياب ابنكم/ابنتكم ({$studentName}) عن رحلة الحافلة رقم ({$busNumber}) - مسار ({$routeName}){$stopText}.",
+                ],
+            };
+
+            $data = [
+                'type' => $eventKey,
+                'trip_id' => (string) ($trip?->id ?? $attendance->trip_id),
+                'student_id' => (string) $attendance->student_id,
+                'status' => (string) $attendance->status,
+                'url' => '/parent/transport',
+            ];
+
+            foreach ($student->parents as $parent) {
+                try {
+                    if ($sendInApp) {
+                        $this->notificationService->sendInternalNotification(
+                            $parent->id,
+                            $title,
+                            $message,
+                            $type,
+                            $attendance->recorded_by
+                        );
+                    }
+                    if ($sendFirebase) {
+                        $this->notificationService->sendFirebaseNotification($parent, $title, $message, $data);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('AutomaticNotificationService::notifyTransportStudentStatus parent delivery failed', [
+                        'attendance_id' => $attendance->id,
+                        'parent_id' => $parent->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyTransportStudentStatus failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * إشعار أولياء الأمور بانتهاء رحلة الحافلة المدرسية وخلوها بالكامل
+     */
+    public function notifyTransportTripCompleted(TransportTrip $trip): void
+    {
+        try {
+            $sendFirebase = $this->canSend('transport_trip_completed', 'firebase');
+            $sendInApp = $this->canSend('transport_trip_completed', 'in_app');
+
+            if (!$sendFirebase && !$sendInApp) {
+                return;
+            }
+
+            $trip->loadMissing(['route', 'vehicle', 'attendances.student.parents']);
+
+            $parents = $this->collectUniqueTripParents($trip);
+            if ($parents->isEmpty()) {
+                return;
+            }
+
+            $periodLabel = $trip->period === TransportTrip::PERIOD_MORNING ? 'الصباحية' : 'المسائية';
+            $routeName = $trip->route?->name ?? 'المسار المدرسي';
+            $busNumber = $trip->vehicle?->bus_number ?? $trip->vehicle?->school_bus_number ?? 'غير محددة';
+            $completedTime = $trip->completed_at ? $trip->completed_at->format('H:i') : now()->format('H:i');
+
+            $title = 'انتهاء رحلة الحافلة المدرسية';
+            $message = "انتهت الرحلة {$periodLabel} لمسار ({$routeName}) - الحافلة رقم ({$busNumber}) الساعة {$completedTime} وتم تأكيد خلو الحافلة بالكامل بسلام.";
+            $data = [
+                'type' => 'transport_trip_completed',
+                'trip_id' => (string) $trip->id,
+                'route_id' => (string) ($trip->route_id ?? ''),
+                'url' => '/parent/transport',
+            ];
+
+            foreach ($parents as $parent) {
+                try {
+                    if ($sendInApp) {
+                        $this->notificationService->sendInternalNotification(
+                            $parent->id,
+                            $title,
+                            $message,
+                            'info',
+                            $trip->created_by
+                        );
+                    }
+                    if ($sendFirebase) {
+                        $this->notificationService->sendFirebaseNotification($parent, $title, $message, $data);
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('AutomaticNotificationService::notifyTransportTripCompleted parent delivery failed', [
+                        'trip_id' => $trip->id,
+                        'parent_id' => $parent->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyTransportTripCompleted failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * إرسال تنبيه استباقي للإدارة عند اقتراب أو انتهاء تراخيص/تأمين الحافلات أو رخص السائقين
+     *
+     * @param array{
+     *     expired_vehicles?: array<int, string>,
+     *     expiring_vehicles?: array<int, string>,
+     *     expired_drivers?: array<int, string>,
+     *     expiring_drivers?: array<int, string>
+     * } $summary
+     */
+    public function notifyTransportDocumentExpiry(int $branchId, array $summary): int
+    {
+        try {
+            $sendFirebase = $this->canSend('transport_document_expiry', 'firebase');
+            $sendInApp = $this->canSend('transport_document_expiry', 'in_app');
+            $sendEmail = $this->canSend('transport_document_expiry', 'email');
+
+            if (!$sendFirebase && !$sendInApp && !$sendEmail) {
+                return 0;
+            }
+
+            $expiredVehicles = array_values(array_filter($summary['expired_vehicles'] ?? []));
+            $expiringVehicles = array_values(array_filter($summary['expiring_vehicles'] ?? []));
+            $expiredDrivers = array_values(array_filter($summary['expired_drivers'] ?? []));
+            $expiringDrivers = array_values(array_filter($summary['expiring_drivers'] ?? []));
+
+            if (empty($expiredVehicles) && empty($expiringVehicles) && empty($expiredDrivers) && empty($expiringDrivers)) {
+                return 0;
+            }
+
+            $recipients = User::withoutGlobalScope('branch_isolation')
+                ->where('is_active', true)
+                ->with('role.permissions')
+                ->get()
+                ->filter(function (User $user) use ($branchId) {
+                    $roleName = $user->role?->name;
+                    if ($roleName === 'مدير النظام') {
+                        return true;
+                    }
+                    if ((int) $user->branch_id !== $branchId) {
+                        return false;
+                    }
+                    if ($roleName === 'مدير الفرع') {
+                        return true;
+                    }
+                    $permNames = $user->role?->permissions?->pluck('name')->all() ?? [];
+                    return in_array(TransportPermissions::MANAGE_VEHICLES, $permNames, true)
+                        || in_array(TransportPermissions::MANAGE_STAFF, $permNames, true);
+                })
+                ->unique('id')
+                ->values();
+
+            if ($recipients->isEmpty()) {
+                return 0;
+            }
+
+            $lines = [];
+            $formatSample = static function (array $items): string {
+                $sample = implode('، ', array_slice($items, 0, 5));
+                $extra = count($items) > 5 ? ' (+' . (count($items) - 5) . ' أخرى)' : '';
+                return $sample . $extra;
+            };
+
+            if (!empty($expiredVehicles)) {
+                $lines[] = 'حافلات بوثائق منتهية (' . count($expiredVehicles) . '): ' . $formatSample($expiredVehicles);
+            }
+            if (!empty($expiringVehicles)) {
+                $lines[] = 'حافلات قريبة الانتهاء (' . count($expiringVehicles) . '): ' . $formatSample($expiringVehicles);
+            }
+            if (!empty($expiredDrivers)) {
+                $lines[] = 'سائقون برخص منتهية (' . count($expiredDrivers) . '): ' . $formatSample($expiredDrivers);
+            }
+            if (!empty($expiringDrivers)) {
+                $lines[] = 'سائقون برخص قريبة الانتهاء (' . count($expiringDrivers) . '): ' . $formatSample($expiringDrivers);
+            }
+
+            $title = 'تنبيه وثائق وتراخيص أسطول النقل';
+            $message = implode(" | ", $lines);
+            $data = [
+                'type' => 'transport_document_expiry',
+                'branch_id' => (string) $branchId,
+                'url' => '/transport/monitoring',
+            ];
+
+            $notified = 0;
+            foreach ($recipients as $recipient) {
+                $delivered = false;
+                try {
+                    if ($sendInApp) {
+                        $this->notificationService->sendInternalNotification(
+                            $recipient->id,
+                            $title,
+                            $message,
+                            'warning',
+                            null
+                        );
+                        $delivered = true;
+                    }
+                    if ($sendFirebase) {
+                        $this->notificationService->sendFirebaseNotification($recipient, $title, $message, $data);
+                        $delivered = true;
+                    }
+                    if ($sendEmail && !empty($recipient->email)) {
+                        $this->notificationService->sendEmailNotification($recipient, $title, $message);
+                        $delivered = true;
+                    }
+                } catch (\Throwable $e) {
+                    Log::warning('AutomaticNotificationService::notifyTransportDocumentExpiry recipient failed', [
+                        'branch_id' => $branchId,
+                        'recipient_id' => $recipient->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+
+                if ($delivered) {
+                    $notified++;
+                }
+            }
+
+            return $notified;
+        } catch (\Throwable $e) {
+            Log::error('AutomaticNotificationService::notifyTransportDocumentExpiry failed: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    private function collectUniqueTripParents(TransportTrip $trip)
+    {
+        return $trip->attendances
+            ->flatMap(fn (TransportTripAttendance $attendance) => $attendance->student?->parents ?? collect())
+            ->filter()
+            ->unique('id')
+            ->values();
     }
 
     private function dispatchToStudentParents(

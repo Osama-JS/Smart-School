@@ -2,22 +2,51 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Console\Commands\PruneSystemLogs;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Branch;
 use App\Models\Department;
+use App\Models\Setting;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Inertia;
 
 class ActivityLogController extends Controller
 {
+    private const ALLOWED_ROLES = [
+        'مدير النظام',
+        'رئيس مجلس الإدارة',
+        'رئيس مجلس الأدارة',
+        'المدير التنفيذي',
+        'مدير عام',
+        'مدير الفرع',
+        'مدير فرع',
+        'نائب المدير',
+    ];
+
     public function index(Request $request)
     {
-        $query = ActivityLog::withoutGlobalScope('branch_isolation')->with(['user:id,name,role_id', 'user.role:id,name', 'branch:id,name']);
+        $user = auth()->user();
+        $roleName = $user?->role?->name;
+        $isAllowed = $user && (
+            in_array($roleName, self::ALLOWED_ROLES, true)
+            || $user->hasPermission('إدارة النظام')
+        );
+
+        if (!$isAllowed) {
+            abort(403, 'غير مصرح لك بالوصول إلى سجل نشاطات النظام.');
+        }
+
+        $isSystemAdmin = $roleName === 'مدير النظام';
+
+        $query = ActivityLog::withoutGlobalScope('branch_isolation')
+            ->with(['user:id,name,role_id', 'user.role:id,name', 'branch:id,name']);
 
         // Only System Admin can see all branches. Others only see their branch.
-        $user = auth()->user();
-        if (!$user->role || $user->role->name !== 'مدير النظام') {
+        if (!$isSystemAdmin) {
             $query->where('activity_logs.branch_id', $user->branch_id);
         }
 
@@ -50,8 +79,8 @@ class ActivityLogController extends Controller
 
         if ($request->filled('search')) {
             $search = $request->search;
-            $query->where(function($q) use ($search) {
-                $q->whereHas('user', function($uq) use ($search) {
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('user', function ($uq) use ($search) {
                     $uq->where('name', 'like', "%{$search}%");
                 })->orWhere('table_name', 'like', "%{$search}%")
                   ->orWhere('action', 'like', "%{$search}%");
@@ -65,12 +94,24 @@ class ActivityLogController extends Controller
 
         $branches = [];
         $departments = [];
-        
-        if ($user->role->name === 'مدير النظام') {
+
+        if ($isSystemAdmin) {
             $branches = Branch::select('id', 'name')->get();
             $departments = Department::select('id', 'name')->get();
         } else {
             $departments = Department::where('branch_id', $user->branch_id)->select('id', 'name')->get();
+        }
+
+        $logStats = null;
+        $retentionSettings = null;
+        if ($isSystemAdmin) {
+            $logStats = [
+                'activity_logs' => Schema::hasTable('activity_logs') ? DB::table('activity_logs')->count() : 0,
+                'user_login_logs' => Schema::hasTable('user_login_logs') ? DB::table('user_login_logs')->count() : 0,
+                'sync_logs' => Schema::hasTable('sync_logs') ? DB::table('sync_logs')->count() : 0,
+                'slow_queries' => Schema::hasTable('slow_queries') ? DB::table('slow_queries')->count() : 0,
+            ];
+            $retentionSettings = PruneSystemLogs::getRetentionSettings();
         }
 
         return Inertia::render('Admin/ActivityLogs/Index', [
@@ -79,7 +120,36 @@ class ActivityLogController extends Controller
             'tables' => $tables,
             'branches' => $branches,
             'departments' => $departments,
-            'isSystemAdmin' => $user->role->name === 'مدير النظام'
+            'isSystemAdmin' => $isSystemAdmin,
+            'logStats' => $logStats,
+            'retentionSettings' => $retentionSettings,
         ]);
+    }
+
+    public function updateRetentionSettings(Request $request)
+    {
+        $validated = $request->validate([
+            'log_retention_activity_days'   => ['required', 'integer', 'min:7', 'max:3650'],
+            'log_retention_login_days'      => ['required', 'integer', 'min:7', 'max:3650'],
+            'log_retention_sync_days'       => ['required', 'integer', 'min:7', 'max:3650'],
+            'log_retention_slow_query_days' => ['required', 'integer', 'min:7', 'max:3650'],
+            'log_archive_before_prune'      => ['required', 'boolean'],
+        ]);
+
+        Setting::set('log_retention_activity_days', (string) $validated['log_retention_activity_days'], 'integer');
+        Setting::set('log_retention_login_days', (string) $validated['log_retention_login_days'], 'integer');
+        Setting::set('log_retention_sync_days', (string) $validated['log_retention_sync_days'], 'integer');
+        Setting::set('log_retention_slow_query_days', (string) $validated['log_retention_slow_query_days'], 'integer');
+        Setting::set('log_archive_before_prune', $validated['log_archive_before_prune'] ? '1' : '0', 'boolean');
+
+        return back()->with('success', 'تم حفظ إعدادات الاحتفاظ بالسجلات بنجاح.');
+    }
+
+    public function pruneNow()
+    {
+        Artisan::call('logs:prune');
+        $output = trim(Artisan::output());
+
+        return back()->with('success', $output !== '' ? $output : 'تم تنظيف وأرشفة السجلات القديمة بنجاح.');
     }
 }

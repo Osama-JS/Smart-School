@@ -719,35 +719,6 @@ class AttendanceController extends Controller implements \Illuminate\Routing\Con
             }
 
             $pdf->withBrowsershot(function ($browsershot) {
-                if (PHP_OS_FAMILY === 'Windows') {
-                    $chromePaths = [
-                        'C:\Program Files\Google\Chrome\Application\chrome.exe',
-                        'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
-                        'C:\Users\\' . get_current_user() . '\AppData\Local\Google\Chrome\Application\chrome.exe',
-                    ];
-                    foreach ($chromePaths as $path) {
-                        if (file_exists($path)) {
-                            $browsershot->setChromePath($path);
-                            break;
-                        }
-                    }
-                } else {
-                    $linuxPaths = [
-                        '/usr/bin/google-chrome',
-                        '/usr/bin/google-chrome-stable',
-                        '/usr/bin/chromium',
-                        '/usr/bin/chromium-browser',
-                        '/snap/bin/chromium',
-                    ];
-                    foreach ($linuxPaths as $path) {
-                        if (file_exists($path)) {
-                            $browsershot->setChromePath($path);
-                            break;
-                        }
-                    }
-                    $browsershot->setIncludePath('$PATH:/usr/local/bin:/usr/bin:/bin:/opt/homebrew/bin:/usr/local/nvm/current/bin');
-                }
-
                 $browsershot->noSandbox()
                            ->showBackground()
                            ->waitUntilNetworkIdle()

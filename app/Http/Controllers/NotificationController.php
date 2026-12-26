@@ -235,7 +235,14 @@ class NotificationController extends Controller
 
         $user = auth()->user();
         if ($user) {
-            $user->fcm_token = $token;
+            $trimmedToken = trim($token);
+            \App\Models\UserDeviceToken::registerForUser((int) $user->id, $trimmedToken, [
+                'platform' => $request->input('platform'),
+                'device_id' => $request->input('device_id'),
+                'device_name' => $request->input('device_name'),
+            ]);
+
+            $user->fcm_token = $trimmedToken;
             $user->fcm_token_updated_at = now();
             $user->save();
         }

@@ -272,8 +272,7 @@ class JobGradeController extends Controller implements \Illuminate\Routing\Contr
         $filename = 'org_chart_' . now()->format('Y-m-d') . '.pdf';
 
         return $pdf->withBrowsershot(function ($browsershot) {
-            $browsershot->setChromePath('C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
-                ->noSandbox()
+            $browsershot->noSandbox()
                 ->showBackground()
                 ->waitUntilNetworkIdle()
                 ->delay(800);

@@ -3,149 +3,272 @@
 <head>
     <meta charset="UTF-8">
     <title>{{ $printSettings['title'] ?? 'السجل اليومي للعيادة المدرسية' }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400;1,700&display=swap');
-        
+        * { box-sizing: border-box; }
         body {
-            font-family: 'Amiri', serif;
-            background-color: white;
-            color: #334155;
+            font-family: 'Tajawal', 'Segoe UI', Tahoma, Arial, sans-serif;
+            direction: rtl;
+            margin: 0;
+            padding: 18px 22px;
+            background: #ffffff;
+            color: #0f1419;
+            font-size: 11px;
+            line-height: 1.45;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
         }
-
-        .brand-text {
-            color: {{ $brandColor }};
+        .report-header {
+            border: 1px solid #c9dbb9;
+            border-top: 4px solid #1e3a0e;
+            border-radius: 6px;
+            padding: 12px 16px;
+            background: #f7faf4;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
         }
-
-        .brand-bg {
-            background-color: {{ $brandColor }};
-            color: white;
+        .school-name { font-size: 15px; font-weight: 800; color: #1e3a0e; margin: 0 0 2px 0; }
+        .dept-name { font-size: 10.5px; color: #495057; margin: 0; }
+        .report-title-wrap { text-align: center; }
+        .report-title { font-size: 14px; font-weight: 800; color: #1e3a0e; margin: 0; }
+        .report-period { font-size: 10px; color: #495057; margin-top: 3px; }
+        .meta-box { text-align: left; font-size: 9.5px; color: #495057; }
+        .kpi-strip {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
         }
-
-        .brand-border {
-            border-color: {{ $brandColor }};
+        .kpi-item {
+            flex: 1;
+            border: 1px solid #c9dbb9;
+            border-radius: 6px;
+            padding: 7px 10px;
+            background: #f0f7eb;
+            text-align: center;
         }
-        
-        @if($watermark && $watermark !== 'none')
+        .kpi-item.warn { background: #fffbeb; border-color: #fde68a; }
+        .kpi-item.danger { background: #fef2f2; border-color: #fecaca; }
+        .kpi-label { font-size: 9.5px; color: #495057; font-weight: 600; }
+        .kpi-val { font-size: 15px; font-weight: 800; color: #1e3a0e; margin-top: 1px; }
+        .kpi-item.warn .kpi-val { color: #92400e; }
+        .kpi-item.danger .kpi-val { color: #991b1b; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            page-break-inside: auto;
+            font-size: 10px;
+        }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; page-break-after: auto; }
+        th {
+            background: #558a2a;
+            color: #ffffff;
+            font-weight: 700;
+            padding: 7px 6px;
+            border: 1px solid #325518;
+            text-align: right;
+        }
+        th.center, td.center { text-align: center; }
+        td {
+            padding: 6px;
+            border: 1px solid #c9dbb9;
+            vertical-align: top;
+        }
+        tbody tr:nth-child(even) { background: #f7faf4; }
+        .badge {
+            display: inline-block;
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 9.5px;
+            font-weight: 700;
+            border: 1px solid #c9dbb9;
+        }
+        .badge-returned { background: #f0f7eb; color: #325518; border-color: #b9dfa3; }
+        .badge-sent-home { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+        .badge-emergency { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+        .empty-state {
+            border: 1px dashed #c9dbb9;
+            background: #f7faf4;
+            padding: 28px;
+            text-align: center;
+            color: #495057;
+            border-radius: 6px;
+            margin-top: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .signatures {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 28px;
+            padding: 0 24px;
+            page-break-inside: avoid;
+        }
+        .sig-block { width: 190px; text-align: center; }
+        .sig-title { font-weight: 700; font-size: 11px; color: #1e3a0e; margin-bottom: 30px; }
+        .sig-line { border-bottom: 1px solid #343a40; margin-bottom: 4px; }
+        .sig-sub { font-size: 9.5px; color: #6c757d; }
+        @if(($watermark ?? 'none') !== 'none')
         .watermark {
             position: fixed;
-            top: 50%;
+            top: 48%;
             left: 50%;
-            transform: translate(-50%, -50%) rotate(-45deg);
-            font-size: 8rem;
-            color: rgba(150, 150, 150, 0.15);
+            transform: translate(-50%, -50%) rotate(-38deg);
+            font-size: 7rem;
+            color: rgba(30, 58, 14, 0.08);
             z-index: 9999;
             white-space: nowrap;
             pointer-events: none;
-            font-weight: bold;
+            font-weight: 800;
         }
         @endif
-        
-        table {
-            page-break-inside: auto;
-        }
-        tr {
-            page-break-inside: avoid;
-            page-break-after: auto;
-        }
     </style>
 </head>
-<body class="p-4 sm:p-8">
-    @if($watermark === 'confidential')
+<body>
+    @php
+        $statusMap = [
+            'returned_to_class' => ['label' => 'عاد للفصل', 'class' => 'badge-returned'],
+            'sent_home'         => ['label' => 'غادر للمنزل', 'class' => 'badge-sent-home'],
+            'emergency'         => ['label' => 'حالة طارئة', 'class' => 'badge-emergency'],
+        ];
+        $collection = collect($visits);
+        $computedStats = $stats ?? [
+            'total' => $collection->count(),
+            'returned_to_class' => $collection->where('status', 'returned_to_class')->count(),
+            'sent_home' => $collection->where('status', 'sent_home')->count(),
+            'emergency' => $collection->where('status', 'emergency')->count(),
+        ];
+        $startDate = $filters['start_date'] ?? null;
+        $endDate = $filters['end_date'] ?? null;
+        $periodLabel = ($startDate || $endDate)
+            ? 'الفترة: ' . ($startDate ?: 'البداية') . ' إلى ' . ($endDate ?: 'اليوم')
+            : 'جميع الزيارات المسجّلة';
+    @endphp
+
+    @if(($watermark ?? 'none') === 'confidential')
         <div class="watermark">ســـــري</div>
-    @elseif($watermark === 'draft')
+    @elseif(($watermark ?? 'none') === 'draft')
         <div class="watermark">مســــودة</div>
     @endif
 
-    <!-- الترويسة الموحدة القابلة للتخصيص من الإدارة -->
-    @include('pdf.components.header', [
-        'title' => $printSettings['title'] ?? 'السجل اليومي للعيادة المدرسية',
-        'departmentName' => 'الشؤون الطبية والصحية',
-        'startDate' => $filters['start_date'] ?? null,
-        'endDate' => $filters['end_date'] ?? null,
-    ])
+    <div class="report-header">
+        <div>
+            <p class="school-name">{{ $schoolName ?? 'مدارس القيم الأهلية' }}</p>
+            <p class="dept-name">إدارة الشؤون الطبية والصحية — العيادة المدرسية</p>
+        </div>
+        <div class="report-title-wrap">
+            <h1 class="report-title">{{ $printSettings['title'] ?? 'السجل اليومي للعيادة المدرسية' }}</h1>
+            <div class="report-period">{{ $periodLabel }}</div>
+        </div>
+        <div class="meta-box">
+            <div>تاريخ الإصدار: <span dir="ltr">{{ now()->format('Y-m-d') }}</span></div>
+            <div>الوقت: <span dir="ltr">{{ now()->format('H:i') }}</span></div>
+        </div>
+    </div>
 
-    @php
-        function getStatusInfo($status) {
-            if ($status === 'طارئ') return ['label' => 'طارئ', 'color' => 'text-rose-800 bg-rose-100'];
-            if ($status === 'محول للمستشفى') return ['label' => 'محول', 'color' => 'text-amber-800 bg-amber-100'];
-            if ($status === 'متابعة') return ['label' => 'متابعة', 'color' => 'text-blue-800 bg-blue-100'];
-            return ['label' => 'عادي', 'color' => 'text-emerald-800 bg-emerald-100'];
-        }
-    @endphp
+    <div class="kpi-strip">
+        <div class="kpi-item">
+            <div class="kpi-label">إجمالي الزيارات</div>
+            <div class="kpi-val">{{ $computedStats['total'] }}</div>
+        </div>
+        <div class="kpi-item">
+            <div class="kpi-label">عاد للفصل</div>
+            <div class="kpi-val">{{ $computedStats['returned_to_class'] }}</div>
+        </div>
+        <div class="kpi-item warn">
+            <div class="kpi-label">غادر للمنزل</div>
+            <div class="kpi-val">{{ $computedStats['sent_home'] }}</div>
+        </div>
+        <div class="kpi-item danger">
+            <div class="kpi-label">حالات طارئة</div>
+            <div class="kpi-val">{{ $computedStats['emergency'] }}</div>
+        </div>
+    </div>
 
     @if(count($visits) === 0)
-        <div class="text-center p-8 mt-10 border border-slate-300 rounded bg-slate-50">
-            <h2 class="text-xl font-bold text-slate-600">لا توجد زيارات مسجلة لهذه الفترة.</h2>
-        </div>
+        <div class="empty-state">لا توجد زيارات للعيادة مسجلة ضمن المعايير المحددة.</div>
     @else
-        <table class="w-full text-right border-collapse border border-slate-300 text-sm mt-2">
+        <table>
             <thead>
-                <tr class="brand-bg">
-                    <th class="border border-slate-300 p-2 font-bold text-center w-10">م</th>
-                    <th class="border border-slate-300 p-2 font-bold text-center w-32">التاريخ والوقت</th>
-                    <th class="border border-slate-300 p-2 font-bold w-48">الطالب / الصف</th>
-                    <th class="border border-slate-300 p-2 font-bold w-40">السجل المرضي</th>
-                    <th class="border border-slate-300 p-2 font-bold">الشكوى / الأعراض</th>
-                    <th class="border border-slate-300 p-2 font-bold">الإجراء المتخذ</th>
-                    <th class="border border-slate-300 p-2 font-bold text-center w-24">التصنيف</th>
-                    <th class="border border-slate-300 p-2 font-bold text-center w-24">التوقيع</th>
+                <tr>
+                    <th class="center" style="width: 32px;">م</th>
+                    <th class="center" style="width: 86px;">التاريخ والوقت</th>
+                    <th style="width: 155px;">الطالب / الصف</th>
+                    <th style="width: 130px;">الملف الطبي</th>
+                    <th>الشكوى / الأعراض</th>
+                    <th>الإجراء المتخذ</th>
+                    <th class="center" style="width: 78px;">الحالة</th>
+                    <th style="width: 90px;">الممرض</th>
+                    <th class="center" style="width: 70px;">التوقيع</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach($visits as $index => $visit)
-                    @php $statusInfo = getStatusInfo($visit['status']); @endphp
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="border border-slate-300 p-2 text-center font-bold">{{ $index + 1 }}</td>
-                        <td class="border border-slate-300 p-2 text-center" dir="ltr">
-                            <div class="font-bold text-slate-800">{{ \Carbon\Carbon::parse($visit['visited_at'])->format('Y-m-d') }}</div>
-                            <div class="text-xs text-slate-500">{{ \Carbon\Carbon::parse($visit['visited_at'])->format('H:i') }}</div>
-                        </td>
-                        <td class="border border-slate-300 p-2">
-                            <div class="font-bold text-slate-900">{{ $visit['student']['user']['name'] ?? 'غير معروف' }}</div>
-                            <div class="text-xs text-slate-600 mt-1">
-                                {{ $visit['student']['current_enrollment']['division']['grade']['name'] ?? '' }} - 
-                                {{ $visit['student']['current_enrollment']['division']['name'] ?? '' }}
-                            </div>
-                        </td>
-                        <td class="border border-slate-300 p-2 text-xs">
-                            @if(isset($visit['student']['medical_record']))
-                                @if(!empty($visit['student']['medical_record']['chronic_diseases']))
-                                    <div class="mb-1"><span class="font-bold">أمراض:</span> {{ $visit['student']['medical_record']['chronic_diseases'] }}</div>
-                                @endif
-                                @if(!empty($visit['student']['medical_record']['allergies']))
-                                    <div class="text-rose-600"><span class="font-bold">حساسية:</span> {{ $visit['student']['medical_record']['allergies'] }}</div>
-                                @endif
-                                @if(empty($visit['student']['medical_record']['chronic_diseases']) && empty($visit['student']['medical_record']['allergies']))
-                                    <span class="text-slate-400">سليم</span>
-                                @endif
+                    @php
+                        $statusKey = is_array($visit) ? ($visit['status'] ?? '') : ($visit->status ?? '');
+                        $statusInfo = $statusMap[$statusKey] ?? ['label' => $statusKey ?: 'غير محدد', 'class' => 'badge-returned'];
+                        $visitedAt = is_array($visit) ? ($visit['visited_at'] ?? null) : ($visit->visited_at ?? null);
+                        $student = is_array($visit) ? ($visit['student'] ?? null) : ($visit->student ?? null);
+                        $studentName = data_get($student, 'user.name', 'غير معروف');
+                        $gradeName = data_get($student, 'current_enrollment.division.grade.name') ?? data_get($student, 'currentEnrollment.division.grade.name');
+                        $divName = data_get($student, 'current_enrollment.division.name') ?? data_get($student, 'currentEnrollment.division.name');
+                        $record = data_get($student, 'medical_record') ?? data_get($student, 'medicalRecord');
+                        $nurseName = data_get($visit, 'nurse.name', '—');
+                    @endphp
+                    <tr>
+                        <td class="center"><strong>{{ $index + 1 }}</strong></td>
+                        <td class="center" dir="ltr">
+                            @if($visitedAt)
+                                <div><strong>{{ \Carbon\Carbon::parse($visitedAt)->format('Y-m-d') }}</strong></div>
+                                <div style="font-size:9px;color:#6c757d;">{{ \Carbon\Carbon::parse($visitedAt)->format('H:i') }}</div>
                             @else
-                                <span class="text-slate-400">لا يوجد سجل</span>
+                                —
                             @endif
                         </td>
-                        <td class="border border-slate-300 p-2">
-                            <div class="text-slate-800 whitespace-pre-line">{{ $visit['symptoms'] }}</div>
+                        <td>
+                            <div><strong>{{ $studentName }}</strong></div>
+                            @if($gradeName || $divName)
+                                <div style="font-size:9px;color:#495057;">{{ trim(($gradeName ?? '') . ' - ' . ($divName ?? ''), ' -') }}</div>
+                            @endif
                         </td>
-                        <td class="border border-slate-300 p-2">
-                            <div class="text-slate-800 whitespace-pre-line">{{ $visit['action_taken'] }}</div>
+                        <td style="font-size:9px;">
+                            @if($record)
+                                @if(!empty(data_get($record, 'chronic_diseases')))
+                                    <div><strong>أمراض:</strong> {{ data_get($record, 'chronic_diseases') }}</div>
+                                @endif
+                                @if(!empty(data_get($record, 'allergies')))
+                                    <div style="color:#991b1b;"><strong>حساسية:</strong> {{ data_get($record, 'allergies') }}</div>
+                                @endif
+                                @if(empty(data_get($record, 'chronic_diseases')) && empty(data_get($record, 'allergies')))
+                                    <span style="color:#6c757d;">سليم</span>
+                                @endif
+                            @else
+                                <span style="color:#6c757d;">لا يوجد سجل</span>
+                            @endif
                         </td>
-                        <td class="border border-slate-300 p-2 text-center">
-                            <span class="inline-block px-2 py-1 rounded text-xs font-bold {{ $statusInfo['color'] }}">
-                                {{ $statusInfo['label'] }}
-                            </span>
-                        </td>
-                        <td class="border border-slate-300 p-2 text-center"></td>
+                        <td>{{ data_get($visit, 'symptoms', '—') }}</td>
+                        <td>{{ data_get($visit, 'action_taken', '—') }}</td>
+                        <td class="center"><span class="badge {{ $statusInfo['class'] }}">{{ $statusInfo['label'] }}</span></td>
+                        <td>{{ $nurseName }}</td>
+                        <td></td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
-    @endif
 
-    <!-- التذييل والتواقيع والختم المعتمد -->
-    @include('pdf.components.footer', [
-        'branchId' => $branchId ?? null,
-    ])
+        <div class="signatures">
+            <div class="sig-block">
+                <div class="sig-title">الممرض / الطبيب المختص</div>
+                <div class="sig-line"></div>
+                <div class="sig-sub">الاسم والتوقيع</div>
+            </div>
+            <div class="sig-block">
+                <div class="sig-title">مدير المدرسة</div>
+                <div class="sig-line"></div>
+                <div class="sig-sub">الاسم والتوقيع</div>
+            </div>
+        </div>
+    @endif
 </body>
 </html>

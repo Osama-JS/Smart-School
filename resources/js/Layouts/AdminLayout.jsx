@@ -164,6 +164,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'سجل الإنجازات', icon: Trophy, url: route('parent.achievements'), role: 'ولي أمر' },
                                 { name: 'المالية والأقساط', icon: Wallet, url: route('parent.finance'), role: 'ولي أمر' },
                                 { name: 'النقل والمواصلات', icon: Bus, url: safeRoute('parent.transport', '/parent/transport'), role: 'ولي أمر' },
+                                { name: 'العيادة والملف الطبي', icon: HeartPulse, url: safeRoute('parent.clinic', '/parent/clinic'), role: 'ولي أمر' },
                                 { name: 'المكتبة الرقمية', icon: Library, url: route('parent.library'), role: 'ولي أمر' },
                                 { name: 'إشعاراتي', icon: Bell, url: route('notifications.my-notifications'), role: 'ولي أمر' },
                             ]

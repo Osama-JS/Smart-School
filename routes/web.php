@@ -207,11 +207,17 @@ Route::middleware('auth')->group(function () {
         // ── Backups ──
         Route::get('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'index'])->name('admin.backups');
         Route::post('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'store'])->name('admin.backups.store');
+        Route::post('/admin/backups/settings', [\App\Http\Controllers\Admin\BackupController::class, 'updateSettings'])->name('admin.backups.settings');
+        Route::post('/admin/backups/prune', [\App\Http\Controllers\Admin\BackupController::class, 'prune'])->name('admin.backups.prune');
         Route::post('/admin/backups/{filename}/restore', [\App\Http\Controllers\Admin\BackupController::class, 'restoreInternal'])->name('admin.backups.restore.internal');
         Route::post('/admin/backups/restore-external', [\App\Http\Controllers\Admin\BackupController::class, 'restoreExternal'])->name('admin.backups.restore.external');
         Route::get('/admin/backups/{filename}/download', [\App\Http\Controllers\Admin\BackupController::class, 'download'])->name('admin.backups.download');
         Route::delete('/admin/backups/{filename}', [\App\Http\Controllers\Admin\BackupController::class, 'destroy'])->name('admin.backups.destroy');
         Route::delete('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'destroyAll'])->name('admin.backups.destroy-all');
+
+        // ── Activity Logs Retention & Pruning ──
+        Route::post('/admin/activity-logs/settings', [\App\Http\Controllers\Admin\ActivityLogController::class, 'updateRetentionSettings'])->name('admin.activity-logs.settings');
+        Route::post('/admin/activity-logs/prune', [\App\Http\Controllers\Admin\ActivityLogController::class, 'pruneNow'])->name('admin.activity-logs.prune');
 
         // ── Performance Reports ──
         Route::get('/admin/performance-reports', [\App\Http\Controllers\Admin\PerformanceReportController::class, 'index'])->name('admin.performance.index');
@@ -462,6 +468,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/finance/receipts/{payment}/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'receiptPdf'])->name('finance.receipt.pdf');
         Route::get('/finance/statement/pdf', [\App\Http\Controllers\Student\MyFinanceController::class, 'statementPdf'])->name('finance.statement.pdf');
         Route::get('/transport', [\App\Http\Controllers\Student\MyTransportController::class, 'index'])->name('transport');
+        Route::get('/clinic', [\App\Http\Controllers\Student\MyClinicController::class, 'index'])->name('clinic');
+        Route::post('/clinic/medical-record', [\App\Http\Controllers\Student\MyClinicController::class, 'updateMedicalRecord'])->name('clinic.medical-record.update');
     });
 
     // ── Student Portal ──
@@ -750,10 +758,6 @@ Route::middleware('auth')->group(function () {
             'destroy' => 'academic.result-periods.destroy',
         ])->except(['create', 'edit', 'show']);
 
-        // Subject Grade Settings
-        Route::get('/academic/subject-grade-settings', [\App\Http\Controllers\Academic\SubjectGradeSettingController::class, 'index'])->name('academic.subject-grade-settings.index');
-        Route::post('/academic/subject-grade-settings', [\App\Http\Controllers\Academic\SubjectGradeSettingController::class, 'store'])->name('academic.subject-grade-settings.store');
-        
         // Monthly Grades for Teachers & Admin
         Route::get('/academic/monthly-grades', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'index'])->name('academic.monthly-grades.index');
         Route::get('/academic/monthly-grades-report', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'reportIndex'])->name('academic.monthly-grades.report.index');
@@ -1079,6 +1083,10 @@ Route::middleware('auth')->group(function () {
         // Visits
         Route::get('/visits/create', [\App\Http\Controllers\Clinic\VisitController::class, 'create'])->name('visits.create');
         Route::post('/visits', [\App\Http\Controllers\Clinic\VisitController::class, 'store'])->name('visits.store');
+        Route::get('/visits/{visit}', [\App\Http\Controllers\Clinic\VisitController::class, 'show'])->name('visits.show');
+        Route::get('/visits/{visit}/edit', [\App\Http\Controllers\Clinic\VisitController::class, 'edit'])->name('visits.edit');
+        Route::put('/visits/{visit}', [\App\Http\Controllers\Clinic\VisitController::class, 'update'])->name('visits.update');
+        Route::delete('/visits/{visit}', [\App\Http\Controllers\Clinic\VisitController::class, 'destroy'])->name('visits.destroy');
     });
 
     // ── Student Financial System Routes ──

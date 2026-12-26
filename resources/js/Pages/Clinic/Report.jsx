@@ -1,19 +1,21 @@
 import React, { useState, useEffect } from 'react';
-import { Head, router } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import ReportPrintLayout from "@/Components/Reports/ReportPrintLayout";
+import { exportClinicVisitsExcel, CLINIC_STATUS_LABELS } from '@/Utils/clinicExcel';
 import {
     Search,
     Stethoscope,
     AlertCircle,
-    Calendar,
     Filter,
-    Activity,
-    Printer,
     X,
-    ChevronDown
+    ChevronDown,
+    FileSpreadsheet,
+    Edit2,
+    Trash2
 } from 'lucide-react';
 import Select from 'react-select';
+import Swal from 'sweetalert2';
 
 const customSelectStyles = {
     control: (base, state) => ({
@@ -95,7 +97,7 @@ export default function Report({ visits, filters }) {
 
     const activeFilters = [];
     if (startDate || endDate) activeFilters.push({ id: 'date', label: `التاريخ: ${startDate || 'الكل'} إلى ${endDate || 'الكل'}` });
-    if (status) activeFilters.push({ id: 'status', label: `التصنيف: ${status}` });
+    if (status) activeFilters.push({ id: 'status', label: `التصنيف: ${CLINIC_STATUS_LABELS[status] || status}` });
 
     const setPresetDate = (preset) => {
         const today = new Date();
@@ -126,33 +128,24 @@ export default function Report({ visits, filters }) {
         setEndDate(fmt(end));
     };
 
-    const getStatusStyle = (status) => {
+    const getStatusStyle = (statusVal) => {
         const styles = {
-            'عادي': { 
-                label: 'عادي', 
-                badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-                row: 'hover:bg-slate-50'
+            returned_to_class: {
+                label: 'عاد للفصل',
+                badge: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:border-emerald-500/30',
             },
-            'طارئ': { 
-                label: 'طارئ', 
-                badge: 'bg-rose-100 text-rose-800 border-rose-200',
-                row: 'bg-rose-50/50 hover:bg-rose-50 print:bg-rose-50/50'
+            emergency: {
+                label: 'حالة طارئة',
+                badge: 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-500/10 dark:text-rose-300 dark:border-rose-500/30',
             },
-            'متابعة': { 
-                label: 'متابعة', 
-                badge: 'bg-blue-100 text-blue-800 border-blue-200',
-                row: 'hover:bg-slate-50'
+            sent_home: {
+                label: 'غادر للمنزل',
+                badge: 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/10 dark:text-amber-300 dark:border-amber-500/30',
             },
-            'محول للمستشفى': { 
-                label: 'محول للمستشفى', 
-                badge: 'bg-amber-100 text-amber-800 border-amber-200',
-                row: 'bg-amber-50/50 hover:bg-amber-50 print:bg-amber-50/50'
-            }
         };
-        return styles[status] || { 
-            label: status, 
-            badge: 'bg-gray-100 text-gray-800',
-            row: 'hover:bg-slate-50'
+        return styles[statusVal] || {
+            label: statusVal || 'غير محدد',
+            badge: 'bg-slate-100 text-slate-700 border-slate-200',
         };
     };
 
@@ -222,26 +215,68 @@ export default function Report({ visits, filters }) {
         }
     };
 
+    const [isExportingExcel, setIsExportingExcel] = useState(false);
+    const handleExportExcel = async () => {
+        setIsExportingExcel(true);
+        try {
+            await exportClinicVisitsExcel({
+                visits: processedVisits,
+                filters: { start_date: startDate, end_date: endDate, status },
+                title: printSettings.title,
+            });
+        } catch (error) {
+            console.error('Error exporting clinic Excel:', error);
+            Swal.fire({ icon: 'error', title: 'تعذر تصدير ملف Excel', confirmButtonText: 'حسناً' });
+        } finally {
+            setIsExportingExcel(false);
+        }
+    };
+
+    const handleDeleteVisit = (visit) => {
+        Swal.fire({
+            title: 'حذف سجل الزيارة',
+            text: `هل أنت متأكد من حذف زيارة الطالب (${visit.student?.user?.name || ''})؟`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#94a3b8',
+            confirmButtonText: 'نعم، احذف',
+            cancelButtonText: 'إلغاء',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.delete(route('clinic.visits.destroy', visit.id), { preserveScroll: true });
+            }
+        });
+    };
+
     const handlePrint = () => window.print();
 
     return (
         <AdminLayout activeMenu="السجل الطبي ومتابعة الزيارات اليومية">
             <Head title="إدارة السجلات الطبية والزيارات" />
 
-            <div className="space-y-6 animate-fade-in">
+            <div className="space-y-4">
                     {/* Unified Header */}
-                    <div className="erp-page-header">
-                        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="flex items-center gap-4">
-                                <div className="erp-page-header-icon">
-                                    <Stethoscope size={24} strokeWidth={1.8} />
-                                </div>
-                                <div>
-                                    <h1 className="text-2xl font-black text-slate-900 dark:text-white tracking-tight">سجل العيادة المدرسية</h1>
-                                    <p className="text-xs sm:text-sm font-semibold text-slate-500 dark:text-slate-400 mt-1">تقرير يومي للحالات الطبية والزيارات والإسعافات الأولية</p>
-                                </div>
+                    <div className="erp-page-header flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="erp-page-header-icon">
+                                <Stethoscope size={22} strokeWidth={1.8} />
+                            </div>
+                            <div>
+                                <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">سجل العيادة المدرسية</h1>
+                                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">تقرير يومي للحالات الطبية والزيارات والإسعافات الأولية</p>
                             </div>
                         </div>
+
+                        <button
+                            type="button"
+                            onClick={handleExportExcel}
+                            disabled={isExportingExcel || processedVisits.length === 0}
+                            className="print:hidden inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                        >
+                            <FileSpreadsheet size={15} />
+                            <span>{isExportingExcel ? 'جاري التصدير...' : 'تصدير Excel'}</span>
+                        </button>
                     </div>
 
                     {/* Filters */}
@@ -326,10 +361,9 @@ export default function Report({ visits, filters }) {
                                                 className="w-full border-slate-200 bg-slate-50/50 rounded-xl focus:bg-white focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-sm h-[42px]"
                                             >
                                                 <option value="">الكل</option>
-                                                <option value="عادي">عادي</option>
-                                                <option value="طارئ">طارئ</option>
-                                                <option value="متابعة">متابعة</option>
-                                                <option value="محول للمستشفى">محول للمستشفى</option>
+                                                <option value="returned_to_class">عاد للفصل</option>
+                                                <option value="sent_home">غادر للمنزل</option>
+                                                <option value="emergency">حالة طارئة</option>
                                             </select>
                                         </div>
                                         
@@ -350,28 +384,28 @@ export default function Report({ visits, filters }) {
 
                     {/* Secondary Frontend Filters */}
                     {visits.length > 0 && (
-                        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-4 md:p-5 print:hidden">
-                            <div className="flex flex-col xl:flex-row items-start xl:items-center gap-4 justify-between">
-                                <div className="flex flex-wrap items-center gap-3 w-full xl:w-auto">
-                                    <span className="text-sm font-bold text-slate-500 ml-1">فلاتر ذكية (فورية):</span>
+                        <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 p-4 print:hidden">
+                            <div className="flex flex-col xl:flex-row items-start xl:items-center gap-3 justify-between">
+                                <div className="flex flex-wrap items-center gap-2.5 w-full xl:w-auto">
+                                    <span className="text-xs font-bold text-slate-500 ml-1">فلاتر فورية:</span>
                                     
-                                    <div className="flex flex-wrap items-center rounded-xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm">
-                                        <button 
+                                    <div className="flex flex-wrap items-center rounded-md bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 overflow-hidden">
+                                        <button
                                             onClick={() => setStatusFilter('all')}
-                                            className={`px-3 py-2 text-sm font-bold transition-all ${statusFilter === 'all' ? 'bg-emerald-600 text-white' : 'hover:bg-slate-100 text-slate-600'}`}
+                                            className={`px-3 py-1.5 text-xs font-semibold transition-colors ${statusFilter === 'all' ? 'bg-emerald-600 text-white' : 'hover:bg-slate-100 text-slate-600 dark:text-slate-300'}`}
                                         >الكل</button>
-                                        <button 
-                                            onClick={() => setStatusFilter('طارئ')}
-                                            className={`px-3 py-2 text-sm font-bold transition-all border-r border-slate-200 ${statusFilter === 'طارئ' ? 'bg-rose-500 text-white' : 'hover:bg-rose-50 text-rose-600'}`}
-                                        >طارئ 🔴</button>
-                                        <button 
-                                            onClick={() => setStatusFilter('محول للمستشفى')}
-                                            className={`px-3 py-2 text-sm font-bold transition-all border-r border-slate-200 ${statusFilter === 'محول للمستشفى' ? 'bg-amber-500 text-white' : 'hover:bg-amber-50 text-amber-600'}`}
-                                        >محول للمستشفى 🚑</button>
-                                        <button 
-                                            onClick={() => setStatusFilter('متابعة')}
-                                            className={`px-3 py-2 text-sm font-bold transition-all border-r border-slate-200 ${statusFilter === 'متابعة' ? 'bg-blue-500 text-white' : 'hover:bg-blue-50 text-blue-600'}`}
-                                        >متابعة 🔄</button>
+                                        <button
+                                            onClick={() => setStatusFilter('returned_to_class')}
+                                            className={`px-3 py-1.5 text-xs font-semibold transition-colors border-r border-slate-200 dark:border-slate-700 ${statusFilter === 'returned_to_class' ? 'bg-emerald-600 text-white' : 'hover:bg-emerald-50 text-emerald-700'}`}
+                                        >عاد للفصل</button>
+                                        <button
+                                            onClick={() => setStatusFilter('sent_home')}
+                                            className={`px-3 py-1.5 text-xs font-semibold transition-colors border-r border-slate-200 dark:border-slate-700 ${statusFilter === 'sent_home' ? 'bg-amber-600 text-white' : 'hover:bg-amber-50 text-amber-700'}`}
+                                        >غادر للمنزل</button>
+                                        <button
+                                            onClick={() => setStatusFilter('emergency')}
+                                            className={`px-3 py-1.5 text-xs font-semibold transition-colors border-r border-slate-200 dark:border-slate-700 ${statusFilter === 'emergency' ? 'bg-rose-600 text-white' : 'hover:bg-rose-50 text-rose-700'}`}
+                                        >حالة طارئة</button>
                                     </div>
 
                                     <div className="flex flex-wrap items-center rounded-xl bg-slate-50 border border-slate-200 overflow-hidden shadow-sm">
@@ -431,7 +465,7 @@ export default function Report({ visits, filters }) {
                         isGeneratingPdf={isGeneratingPdf}
                         subtitle={startDate && endDate ? `الفترة: ${startDate} إلى ${endDate}` : 'إدارة الشؤون الطبية والصحية'}
                     >
-                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden shadow-sm relative z-10 print:border-none print:shadow-none print:rounded-none">
+                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden relative z-10 print:border-none print:shadow-none print:rounded-none">
                             {processedVisits.length === 0 ? (
                                 <div className="p-12 text-center">
                                     <AlertCircle className="w-16 h-16 text-slate-400 mx-auto mb-4" />
@@ -453,6 +487,7 @@ export default function Report({ visits, filters }) {
                                                     <th className="px-4 py-3 font-bold border-y border-slate-300">الشكوى / الأعراض</th>
                                                     <th className="px-4 py-3 font-bold border-y border-slate-300">الإجراء المتخذ</th>
                                                     <th className="px-4 py-3 font-bold border-y border-slate-300 text-center w-24">التصنيف</th>
+                                                    <th className="px-4 py-3 font-bold border-y border-slate-300 text-center w-24 print:hidden">الإجراءات</th>
                                                     <th className="px-4 py-3 font-bold border-y border-slate-300 text-center w-24 hidden print:table-cell">التوقيع</th>
                                                 </tr>
                                             </thead>
@@ -506,9 +541,28 @@ export default function Report({ visits, filters }) {
                                                                 <p className="line-clamp-2 print:line-clamp-none">{visit.action_taken}</p>
                                                             </td>
                                                             <td className="px-4 py-3 text-center border-y border-slate-200">
-                                                                <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${style.badge} print:bg-transparent print:p-0 print:border-none print:text-black`}>
+                                                                <span className={`px-2 py-0.5 rounded text-xs font-bold border ${style.badge} print:bg-transparent print:p-0 print:border-none print:text-black`}>
                                                                     {style.label}
                                                                 </span>
+                                                            </td>
+                                                            <td className="px-4 py-3 text-center border-y border-slate-200 print:hidden">
+                                                                <div className="inline-flex items-center gap-1">
+                                                                    <Link
+                                                                        href={route('clinic.visits.edit', visit.id)}
+                                                                        title="تعديل"
+                                                                        className="p-1.5 rounded border border-primary-200 text-primary-600 hover:bg-primary-50"
+                                                                    >
+                                                                        <Edit2 size={13} />
+                                                                    </Link>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleDeleteVisit(visit)}
+                                                                        title="حذف"
+                                                                        className="p-1.5 rounded border border-rose-200 text-rose-600 hover:bg-rose-50"
+                                                                    >
+                                                                        <Trash2 size={13} />
+                                                                    </button>
+                                                                </div>
                                                             </td>
                                                             <td className="px-4 py-3 text-center hidden print:table-cell border-y border-slate-200">
                                                                 {/* Empty cell for signature in print mode */}

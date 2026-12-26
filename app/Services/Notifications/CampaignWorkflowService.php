@@ -731,10 +731,11 @@ class CampaignWorkflowService
             $this->notificationService->sendInternalNotification($userId, $title, $message, $type, $senderId);
 
             $recipient = User::withoutGlobalScope('branch_isolation')
+                ->with('deviceTokens')
                 ->select('id', 'name', 'fcm_token')
                 ->find($userId);
 
-            if ($recipient && !empty($recipient->fcm_token)) {
+            if ($recipient && !empty($recipient->allFcmTokens())) {
                 $this->notificationService->sendFirebaseNotification(
                     $recipient,
                     $title,

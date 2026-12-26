@@ -263,7 +263,7 @@ class EscalateOverdueApprovals extends Command
                     $campaign->created_by
                 );
 
-                if (!empty($approver->fcm_token)) {
+                if (!empty($approver->allFcmTokens())) {
                     $notificationService->sendFirebaseNotification(
                         $approver,
                         $title,

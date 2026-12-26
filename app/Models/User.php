@@ -211,5 +211,38 @@ class User extends Authenticatable
             return null;
         }
     }
+
+    public function deviceTokens(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(UserDeviceToken::class);
+    }
+
+    /**
+     * جميع رموز أجهزة FCM الفريدة للمستخدم (من جدول الأجهزة المتعددة + العمود القديم للتوافق)
+     *
+     * @return string[]
+     */
+    public function allFcmTokens(): array
+    {
+        $tokens = $this->relationLoaded('deviceTokens')
+            ? $this->deviceTokens->pluck('token')->all()
+            : $this->deviceTokens()->pluck('token')->all();
+
+        if (!empty($this->fcm_token)) {
+            $tokens[] = $this->fcm_token;
+        }
+
+        $cleaned = [];
+        foreach ($tokens as $token) {
+            if (is_string($token)) {
+                $trimmed = trim($token);
+                if ($trimmed !== '') {
+                    $cleaned[] = $trimmed;
+                }
+            }
+        }
+
+        return array_values(array_unique($cleaned));
+    }
 }
 

@@ -91,10 +91,23 @@ class MobileAuthController extends Controller
     public function logout(Request $request)
     {
         $user = $request->user();
-        $fcmToken = $request->input('fcm_token');
-        if ($user && $fcmToken && $user->fcm_token === $fcmToken) {
-            $user->fcm_token = null;
-            $user->save();
+        $rawToken = $request->input('fcm_token') ?? $request->input('token');
+        if ($user && is_string($rawToken) && trim($rawToken) !== '') {
+            $trimmedToken = trim($rawToken);
+            \App\Models\UserDeviceToken::where('user_id', $user->id)
+                ->where('token_hash', \App\Models\UserDeviceToken::hashToken($trimmedToken))
+                ->delete();
+
+            if ($user->fcm_token === $trimmedToken) {
+                $nextToken = \App\Models\UserDeviceToken::where('user_id', $user->id)
+                    ->orderByDesc('last_used_at')
+                    ->orderByDesc('id')
+                    ->value('token');
+
+                $user->fcm_token = $nextToken ?: null;
+                $user->fcm_token_updated_at = now();
+                $user->save();
+            }
         }
         $user?->currentAccessToken()?->delete();
 

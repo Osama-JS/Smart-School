@@ -1,22 +1,60 @@
 import React, { useState, useEffect, useRef } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, router } from '@inertiajs/react';
 import {
     Search, Plus, HeartPulse, Activity, Clock, ShieldAlert,
-    FileText, AlertCircle, LogOut
+    FileText, AlertCircle, LogOut, Eye, Edit2, Trash2, X, User
 } from 'lucide-react';
+import Modal from '@/Components/Modal';
+import Swal from 'sweetalert2';
 import axios from 'axios';
 import debounce from 'lodash/debounce';
 
-export default function Index({ recentVisits = [], todayVisitsCount = 0 }) {
+export default function Index({
+    recentVisits = [],
+    todayVisitsCount = 0,
+    monthEmergenciesCount,
+    monthSentHomeCount,
+}) {
     const [searchQuery, setSearchQuery] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [isSearching, setIsSearching] = useState(false);
     const [showDropdown, setShowDropdown] = useState(false);
+    const [selectedVisit, setSelectedVisit] = useState(null);
     const searchRef = useRef(null);
 
-    const emergenciesCount = recentVisits.filter((v) => v.status === 'emergency').length;
-    const sentHomeCount = recentVisits.filter((v) => v.status === 'sent_home').length;
+    const handleDeleteVisit = (visit) => {
+        Swal.fire({
+            title: 'حذف سجل الزيارة',
+            text: `هل أنت متأكد من حذف زيارة الطالب (${visit.student?.name || ''})؟ لا يمكن التراجع عن هذا الإجراء.`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#ef4444',
+            cancelButtonColor: '#94a3b8',
+            confirmButtonText: 'نعم، احذف',
+            cancelButtonText: 'إلغاء',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                router.delete(route('clinic.visits.destroy', visit.id), {
+                    preserveScroll: true,
+                    onSuccess: () => {
+                        if (selectedVisit?.id === visit.id) setSelectedVisit(null);
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'تم حذف الزيارة بنجاح',
+                            toast: true,
+                            position: 'top-end',
+                            showConfirmButton: false,
+                            timer: 3000,
+                        });
+                    },
+                });
+            }
+        });
+    };
+
+    const emergenciesCount = monthEmergenciesCount ?? recentVisits.filter((v) => v.status === 'emergency').length;
+    const sentHomeCount = monthSentHomeCount ?? recentVisits.filter((v) => v.status === 'sent_home').length;
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -151,7 +189,7 @@ export default function Index({ recentVisits = [], todayVisitsCount = 0 }) {
 
                     <div className="stat-card danger flex items-center justify-between">
                         <div>
-                            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">حالات طارئة (حديثة)</p>
+                            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">حالات طارئة (هذا الشهر)</p>
                             <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
                                 {emergenciesCount}
                             </p>
@@ -163,7 +201,7 @@ export default function Index({ recentVisits = [], todayVisitsCount = 0 }) {
 
                     <div className="stat-card warning flex items-center justify-between">
                         <div>
-                            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">غادر للمنزل (حديثة)</p>
+                            <p className="text-xs font-bold text-slate-500 dark:text-slate-400">غادر للمنزل (هذا الشهر)</p>
                             <p className="text-2xl font-black text-slate-900 dark:text-white mt-1 tabular-nums">
                                 {sentHomeCount}
                             </p>
@@ -296,6 +334,7 @@ export default function Index({ recentVisits = [], todayVisitsCount = 0 }) {
                                     <th>الأعراض</th>
                                     <th>الإجراء المتخذ</th>
                                     <th>الحالة</th>
+                                    <th className="text-center">الإجراءات</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -333,11 +372,38 @@ export default function Index({ recentVisits = [], todayVisitsCount = 0 }) {
                                                 {visit.action_taken || '-'}
                                             </td>
                                             <td className="whitespace-nowrap">{getStatusBadge(visit.status)}</td>
+                                            <td className="whitespace-nowrap text-center">
+                                                <div className="inline-flex items-center gap-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setSelectedVisit(visit)}
+                                                        title="عرض تفاصيل الزيارة"
+                                                        className="p-1.5 rounded border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                                                    >
+                                                        <Eye size={14} />
+                                                    </button>
+                                                    <Link
+                                                        href={route('clinic.visits.edit', visit.id)}
+                                                        title="تعديل الزيارة"
+                                                        className="p-1.5 rounded border border-primary-200 dark:border-primary-500/30 text-primary-600 dark:text-primary-400 hover:bg-primary-50 dark:hover:bg-primary-500/10 transition-colors"
+                                                    >
+                                                        <Edit2 size={14} />
+                                                    </Link>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeleteVisit(visit)}
+                                                        title="حذف الزيارة"
+                                                        className="p-1.5 rounded border border-rose-200 dark:border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+                                                    >
+                                                        <Trash2 size={14} />
+                                                    </button>
+                                                </div>
+                                            </td>
                                         </tr>
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="5" className="text-center py-12 text-slate-500 dark:text-slate-400">
+                                        <td colSpan="6" className="text-center py-12 text-slate-500 dark:text-slate-400">
                                             <HeartPulse size={28} className="mx-auto text-slate-300 dark:text-slate-600 mb-2" />
                                             <p className="font-bold text-sm">لا توجد زيارات مسجّلة حتى الآن</p>
                                             <p className="text-xs mt-1">ابدأ بتسجيل أول زيارة عبر زر «تسجيل زيارة جديدة» بالأعلى.</p>
@@ -349,6 +415,87 @@ export default function Index({ recentVisits = [], todayVisitsCount = 0 }) {
                     </div>
                 </div>
             </div>
+
+            {/* Visit Details Modal */}
+            <Modal show={Boolean(selectedVisit)} onClose={() => setSelectedVisit(null)} maxWidth="md">
+                {selectedVisit && (
+                    <div className="p-5 space-y-4">
+                        <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-md bg-primary-50 dark:bg-primary-500/10 border border-primary-200 dark:border-primary-500/25 text-primary-600 flex items-center justify-center">
+                                    <HeartPulse size={18} />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                                        تفاصيل زيارة العيادة #{selectedVisit.id}
+                                    </h3>
+                                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                                        {selectedVisit.student?.name}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setSelectedVisit(null)}
+                                className="p-1.5 rounded border border-slate-200 dark:border-slate-700 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            >
+                                <X size={15} />
+                            </button>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 text-xs">
+                            <div className="p-3 rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                                <p className="text-slate-500 mb-1">التاريخ والوقت</p>
+                                <p className="font-bold text-slate-800 dark:text-slate-100 tabular-nums" dir="ltr">
+                                    {new Date(selectedVisit.visited_at).toLocaleString('en-CA', { hour12: false })}
+                                </p>
+                            </div>
+                            <div className="p-3 rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700">
+                                <p className="text-slate-500 mb-1">الحالة</p>
+                                <div>{getStatusBadge(selectedVisit.status)}</div>
+                            </div>
+                        </div>
+
+                        <div className="space-y-3 text-xs">
+                            <div className="p-3 rounded-md border border-slate-200 dark:border-slate-700">
+                                <p className="font-bold text-slate-600 dark:text-slate-400 mb-1">الشكوى / الأعراض</p>
+                                <p className="text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
+                                    {selectedVisit.symptoms || '—'}
+                                </p>
+                            </div>
+                            <div className="p-3 rounded-md border border-slate-200 dark:border-slate-700">
+                                <p className="font-bold text-slate-600 dark:text-slate-400 mb-1">الإجراء المتخذ</p>
+                                <p className="text-slate-800 dark:text-slate-100 leading-relaxed whitespace-pre-wrap">
+                                    {selectedVisit.action_taken || '—'}
+                                </p>
+                            </div>
+                            {selectedVisit.nurse_name && (
+                                <p className="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                    <User size={13} />
+                                    <span>الممرض / المسجّل: {selectedVisit.nurse_name}</span>
+                                </p>
+                            )}
+                        </div>
+
+                        <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                            <Link
+                                href={route('clinic.records.show', selectedVisit.student_id)}
+                                className="erp-btn erp-btn-secondary text-xs"
+                            >
+                                <FileText size={14} />
+                                <span>الملف الطبي</span>
+                            </Link>
+                            <Link
+                                href={route('clinic.visits.edit', selectedVisit.id)}
+                                className="erp-btn erp-btn-primary text-xs"
+                            >
+                                <Edit2 size={14} />
+                                <span>تعديل الزيارة</span>
+                            </Link>
+                        </div>
+                    </div>
+                )}
+            </Modal>
         </AdminLayout>
     );
 }

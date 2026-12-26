@@ -20,7 +20,6 @@ export default function StudentsCreate({ parents, academicYears, sections }) {
         transport_subscription: false,
         parent_id: '',
         relationship_type: 'أب',
-        relationship_type: 'أب',
         division_id: '',
         auto_generate_credentials: true,
     });

@@ -283,8 +283,7 @@ class StudentCertificateController extends Controller implements HasMiddleware
             ->margins(10, 10, 14, 10)
             ->footerHtml($footerHtml)
             ->withBrowsershot(function ($browsershot) {
-                $browsershot->setChromePath('C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
-                    ->noSandbox()
+                $browsershot->noSandbox()
                     ->showBackground()
                     ->waitUntilNetworkIdle()
                     ->delay(500);

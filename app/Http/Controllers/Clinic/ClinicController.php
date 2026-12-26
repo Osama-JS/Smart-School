@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\ClinicVisit;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 
 class ClinicController extends Controller
@@ -15,12 +16,11 @@ class ClinicController extends Controller
      */
     public function index(Request $request)
     {
-        $recentVisits = ClinicVisit::with(['student.user'])
+        $recentVisits = ClinicVisit::with(['student.user', 'nurse:id,name'])
             ->latest('visited_at')
             ->take(10)
             ->get()
             ->map(function ($visit) {
-                // Map to what frontend expects
                 return [
                     'id' => $visit->id,
                     'student_id' => $visit->student_id,
@@ -28,18 +28,28 @@ class ClinicController extends Controller
                     'symptoms' => $visit->symptoms,
                     'action_taken' => $visit->action_taken,
                     'status' => $visit->status,
+                    'nurse_name' => $visit->nurse?->name,
                     'student' => [
                         'name' => $visit->student->user->name ?? 'غير معروف',
                     ],
                 ];
             });
 
-        // Count of today's visits
         $todayVisitsCount = ClinicVisit::whereDate('visited_at', today())->count();
+        $monthEmergenciesCount = ClinicVisit::where('status', 'emergency')
+            ->whereMonth('visited_at', now()->month)
+            ->whereYear('visited_at', now()->year)
+            ->count();
+        $monthSentHomeCount = ClinicVisit::where('status', 'sent_home')
+            ->whereMonth('visited_at', now()->month)
+            ->whereYear('visited_at', now()->year)
+            ->count();
 
         return Inertia::render('Clinic/Index', [
             'recentVisits' => $recentVisits,
             'todayVisitsCount' => $todayVisitsCount,
+            'monthEmergenciesCount' => $monthEmergenciesCount,
+            'monthSentHomeCount' => $monthSentHomeCount,
         ]);
     }
     
@@ -49,24 +59,30 @@ class ClinicController extends Controller
     public function searchStudents(Request $request)
     {
         try {
-            $search = $request->query('query');
+            $search = trim((string) $request->query('query', ''));
             
             if (empty($search) || mb_strlen($search) < 2) {
                 return response()->json([]);
             }
 
-            // Test if "all" is typed
-            if ($search === 'all') {
-                $students = Student::with(['user', 'currentEnrollment.division.grade', 'medicalRecord'])->take(5)->get();
-            } else {
-                $students = Student::whereHas('user', function ($q) use ($search) {
-                        $q->where('name', 'like', "%{$search}%")
-                          ->orWhere('username', 'like', "%{$search}%");
-                    })
-                    ->with(['user', 'currentEnrollment.division.grade', 'medicalRecord'])
-                    ->take(10)
-                    ->get();
-            }
+            $user = auth()->user();
+            $isSystemAdmin = $user?->role?->name === 'مدير النظام';
+            $activeBranchId = ($isSystemAdmin && session()->has('active_branch_id'))
+                ? session('active_branch_id')
+                : ($isSystemAdmin ? null : $user?->branch_id);
+
+            $students = Student::whereHas('user', function ($q) use ($search, $activeBranchId) {
+                    if ($activeBranchId !== null) {
+                        $q->where('branch_id', $activeBranchId);
+                    }
+                    $q->where(function ($sq) use ($search) {
+                        $sq->where('name', 'like', "%{$search}%")
+                           ->orWhere('username', 'like', "%{$search}%");
+                    });
+                })
+                ->with(['user', 'currentEnrollment.division.grade', 'medicalRecord'])
+                ->take(10)
+                ->get();
 
             $formatted = $students->map(function ($student) {
                 $enrollment = $student->currentEnrollment;
@@ -82,16 +98,14 @@ class ClinicController extends Controller
 
             return response()->json($formatted);
         } catch (\Throwable $e) {
-            return response()->json([
-                [
-                    'id' => 999999,
-                    'name' => 'Error: ' . $e->getMessage() . ' line: ' . $e->getLine(),
-                    'national_id' => 'ERROR',
-                    'grade' => ['name' => 'Error'],
-                    'division' => null,
-                    'medical_record' => null
-                ]
+            Log::error('Clinic student search failed', [
+                'user_id' => auth()->id(),
+                'error' => $e->getMessage(),
             ]);
+
+            return response()->json([
+                'message' => 'تعذر البحث عن الطلاب حالياً.',
+            ], 500);
         }
     }
 
@@ -100,11 +114,16 @@ class ClinicController extends Controller
      */
     public function getClinicReportFilterData(Request $request)
     {
-        $query = ClinicVisit::with(['student.user', 'student.currentEnrollment.division.grade', 'student.medicalRecord']);
+        $query = ClinicVisit::with([
+            'student.user',
+            'student.currentEnrollment.division.grade',
+            'student.medicalRecord',
+            'nurse:id,name',
+        ]);
 
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
-        $status = $request->query('status'); // روتيني، طارئ، محول
+        $status = $request->query('status'); // returned_to_class | sent_home | emergency
 
         if ($startDate) {
             $query->whereDate('visited_at', '>=', $startDate);
@@ -118,13 +137,21 @@ class ClinicController extends Controller
 
         $visits = $query->orderBy('visited_at', 'desc')->get();
 
+        $stats = [
+            'total' => $visits->count(),
+            'returned_to_class' => $visits->where('status', 'returned_to_class')->count(),
+            'sent_home' => $visits->where('status', 'sent_home')->count(),
+            'emergency' => $visits->where('status', 'emergency')->count(),
+        ];
+
         return [
             'visits' => $visits,
+            'stats' => $stats,
             'filters' => [
                 'start_date' => $startDate,
                 'end_date' => $endDate,
                 'status' => $status,
-            ]
+            ],
         ];
     }
 
@@ -138,9 +165,9 @@ class ClinicController extends Controller
     {
         $data = $this->getClinicReportFilterData($request);
         
-        $printSettings = json_decode($request->input('printSettings', '{}'), true);
+        $printSettings = json_decode($request->input('printSettings', '{}'), true) ?: [];
         $paperSize = $printSettings['paperSize'] ?? 'A4';
-        $brandColor = $printSettings['brandColor'] ?? '#059669';
+        $brandColor = $printSettings['brandColor'] ?? '#558A2A';
         $orientation = $printSettings['orientation'] ?? 'landscape';
         $marginSetting = $printSettings['margins'] ?? 'normal';
         
@@ -148,30 +175,28 @@ class ClinicController extends Controller
             'none' => [0, 0, 0, 0],
             '1cm' => [10, 10, 10, 10],
             '2cm' => [20, 20, 20, 20],
-            default => [15, 15, 15, 15],
+            default => [12, 12, 12, 12],
         };
 
-        if ($orientation === 'landscape') {
-            $paperSize = \Spatie\LaravelPdf\Enums\Format::tryFrom(strtolower($paperSize)) ?? \Spatie\LaravelPdf\Enums\Format::A4;
-            $margins = [$margins[0], $margins[1], $margins[2], $margins[3]];
-        }
+        $paperSize = \Spatie\LaravelPdf\Enums\Format::tryFrom(strtolower($paperSize)) ?? \Spatie\LaravelPdf\Enums\Format::A4;
 
         $data['printSettings'] = $printSettings;
         $data['brandColor'] = $brandColor;
         $data['watermark'] = $printSettings['watermark'] ?? 'none';
         $data['orientation'] = $orientation;
+        $data['schoolName'] = \App\Models\Setting::get('school_name', 'مدارس القيم الأهلية');
 
         $footerHtml = '
-            <div style="width: 100%; padding: 0 40px 10px 40px; margin: 0; font-family: tahoma, arial, sans-serif; direction: rtl; box-sizing: border-box;">
-                <div style="border-top: 1px solid #e2e8f0; padding-top: 8px; display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: 9px; color: #64748b;">
+            <div style="width: 100%; padding: 0 32px 8px 32px; margin: 0; font-family: Tahoma, Arial, sans-serif; direction: rtl; box-sizing: border-box;">
+                <div style="border-top: 1px solid #c9dbb9; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; width: 100%; font-size: 9px; color: #495057;">
                     <div style="width: 33%; text-align: right;">
-                        <strong style="color: ' . $brandColor . ';">نظام الإدارة الذكية</strong> (Smart School)
+                        <strong style="color: #1e3a0e;">' . e($data['schoolName']) . '</strong> — العيادة المدرسية
                     </div>
-                    <div style="width: 33%; text-align: center; color: #94a3b8;">
+                    <div style="width: 33%; text-align: center; color: #6c757d;">
                         طُبع بتاريخ: ' . now()->format('Y-m-d H:i') . '
                     </div>
                     <div style="width: 33%; text-align: left;">
-                        <span style="background-color: #f1f5f9; padding: 4px 10px; border-radius: 12px; font-weight: bold; color: #475569; display: inline-block;">
+                        <span style="background-color: #f0f7eb; border: 1px solid #c9dbb9; padding: 2px 8px; border-radius: 4px; font-weight: bold; color: #325518; display: inline-block;">
                             صفحة <span class="pageNumber"></span> / <span class="totalPages"></span>
                         </span>
                     </div>
@@ -181,20 +206,13 @@ class ClinicController extends Controller
 
         $pdf = \Spatie\LaravelPdf\Facades\Pdf::view('pdf.clinic.visits-report', $data)
             ->format($paperSize)
-            ->margins($margins[0], $margins[1], $margins[2] + 12, $margins[3])
+            ->margins($margins[0], $margins[1], $margins[2] + 10, $margins[3])
             ->footerHtml($footerHtml);
 
         if ($orientation === 'landscape') {
             $pdf->landscape();
         }
 
-        return $pdf->withBrowsershot(function ($browsershot) {
-                $browsershot->setChromePath('C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
-                           ->noSandbox()
-                           ->showBackground()
-                           ->waitUntilNetworkIdle()
-                           ->delay(2000);
-            })
-            ->download('clinic_visits_report.pdf');
+        return $pdf->download('clinic_visits_report.pdf');
     }
 }

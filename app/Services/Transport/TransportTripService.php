@@ -8,12 +8,23 @@ use App\Models\TransportStaff;
 use App\Models\TransportTrip;
 use App\Models\TransportTripAttendance;
 use App\Models\TransportVehicle;
+use App\Services\AutomaticNotificationService;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 class TransportTripService
 {
+    public function __construct(
+        private ?AutomaticNotificationService $automaticNotifications = null
+    ) {
+    }
+
+    private function notifications(): AutomaticNotificationService
+    {
+        return $this->automaticNotifications ?? app(AutomaticNotificationService::class);
+    }
     public function generateDailyTrips(
         int $branchId,
         int $academicYearId,
@@ -124,7 +135,18 @@ class TransportTripService
             'started_at' => now(),
         ]);
 
-        return $trip->fresh();
+        $fresh = $trip->fresh();
+
+        try {
+            $this->notifications()->notifyTransportTripStarted($fresh);
+        } catch (\Throwable $e) {
+            Log::warning('TransportTripService::startTrip notification failed', [
+                'trip_id' => $fresh->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return $fresh;
     }
 
     public function recordAttendance(
@@ -162,6 +184,7 @@ class TransportTripService
             ]);
         }
 
+        $previousStatus = $attendance->status;
         $now = now();
         $attendance->status = $status;
         $attendance->recorded_by = $recorderId;
@@ -181,8 +204,29 @@ class TransportTripService
         }
 
         $attendance->save();
+        $freshAttendance = $attendance->fresh();
 
-        return $attendance->fresh();
+        if (
+            $previousStatus !== $status
+            && in_array($status, [
+                TransportTripAttendance::STATUS_BOARDED,
+                TransportTripAttendance::STATUS_DROPPED_OFF,
+                TransportTripAttendance::STATUS_ABSENT,
+            ], true)
+        ) {
+            try {
+                $this->notifications()->notifyTransportStudentStatus($freshAttendance, $trip);
+            } catch (\Throwable $e) {
+                Log::warning('TransportTripService::recordAttendance notification failed', [
+                    'trip_id' => $trip->id,
+                    'attendance_id' => $freshAttendance->id,
+                    'status' => $status,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        return $freshAttendance;
     }
 
     public function recordQrScan(
@@ -258,7 +302,18 @@ class TransportTripService
             'all_students_cleared' => true,
         ]);
 
-        return $trip->fresh();
+        $fresh = $trip->fresh();
+
+        try {
+            $this->notifications()->notifyTransportTripCompleted($fresh);
+        } catch (\Throwable $e) {
+            Log::warning('TransportTripService::completeTrip notification failed', [
+                'trip_id' => $fresh->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        return $fresh;
     }
 
     public function dropAllBoarded(TransportTrip $trip, int $recorderId): int
@@ -269,15 +324,42 @@ class TransportTripService
             ]);
         }
 
-        return DB::transaction(function () use ($trip, $recorderId) {
-            return TransportTripAttendance::where('trip_id', $trip->id)
+        $boardedIds = [];
+
+        $updatedCount = DB::transaction(function () use ($trip, $recorderId, &$boardedIds) {
+            $boardedIds = TransportTripAttendance::where('trip_id', $trip->id)
                 ->where('status', TransportTripAttendance::STATUS_BOARDED)
+                ->pluck('id')
+                ->all();
+
+            if (empty($boardedIds)) {
+                return 0;
+            }
+
+            return TransportTripAttendance::whereIn('id', $boardedIds)
                 ->update([
                     'status' => TransportTripAttendance::STATUS_DROPPED_OFF,
                     'dropped_at' => now(),
                     'recorded_by' => $recorderId,
                 ]);
         });
+
+        if ($updatedCount > 0 && !empty($boardedIds)) {
+            $updatedAttendances = TransportTripAttendance::whereIn('id', $boardedIds)->get();
+            foreach ($updatedAttendances as $attendance) {
+                try {
+                    $this->notifications()->notifyTransportStudentStatus($attendance, $trip);
+                } catch (\Throwable $e) {
+                    Log::warning('TransportTripService::dropAllBoarded notification failed', [
+                        'trip_id' => $trip->id,
+                        'attendance_id' => $attendance->id,
+                        'error' => $e->getMessage(),
+                    ]);
+                }
+            }
+        }
+
+        return $updatedCount;
     }
 
     public function reassignResources(TransportTrip $trip, array $data): TransportTrip

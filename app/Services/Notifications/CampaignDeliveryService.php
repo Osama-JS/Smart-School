@@ -181,6 +181,7 @@ class CampaignDeliveryService
         }
 
         $users = User::withoutGlobalScope('branch_isolation')
+            ->with('deviceTokens')
             ->whereIn('id', $userIds)
             ->get()
             ->keyBy('id');
@@ -212,7 +213,7 @@ class CampaignDeliveryService
 
             try {
                 if ($channel === 'firebase') {
-                    if (empty($user->fcm_token)) {
+                    if (empty($user->allFcmTokens())) {
                         $delivery->status = NotificationDelivery::STATUS_SKIPPED;
                         $delivery->error = 'لا يوجد رمز جهاز FCM';
                         $counts['skipped']++;

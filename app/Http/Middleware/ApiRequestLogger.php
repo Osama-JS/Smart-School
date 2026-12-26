@@ -19,8 +19,15 @@ class ApiRequestLogger
         Log::info(">>> [INCOMING API REQUEST] {$request->method()} {$request->path()}", [
             'ip' => $request->ip(),
             'has_auth_header' => $request->hasHeader('Authorization'),
-            'auth_header_preview' => substr($request->header('Authorization') ?? '', 0, 20) . '...',
-            'query' => $request->all(),
+            'input' => $request->except([
+                'password',
+                'current_password',
+                'new_password',
+                'password_confirmation',
+                'token',
+                'fcm_token',
+                'secret',
+            ]),
             'user' => $request->user() ? [
                 'id' => $request->user()->id,
                 'name' => $request->user()->name,

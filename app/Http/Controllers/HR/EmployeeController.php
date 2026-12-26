@@ -1589,15 +1589,6 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
         $appStoreUrl = \App\Models\Setting::get('app_store_url', '');
         $qrTargetUrl = $googlePlayUrl ?: ($appStoreUrl ?: url('/login'));
 
-        $browserCandidates = [
-            'C:\Program Files\Google\Chrome\Application\chrome.exe',
-            'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
-            'C:\Program Files\Microsoft\Edge\Application\msedge.exe',
-            'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe',
-        ];
-        $chromePath = collect($browserCandidates)->first(fn ($path) => file_exists($path))
-            ?? 'C:\Program Files (x86)\Google\Chrome\Application\chrome.exe';
-
         $fileName = 'employees_credentials.pdf';
         $tempPath = storage_path('app/temp-' . uniqid('employees-cred-', true) . '.pdf');
 
@@ -1609,9 +1600,8 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             ->format('A4')
             ->margins(10, 10, 18, 10)
             ->footerHtml($footerHtml)
-            ->withBrowsershot(function ($browsershot) use ($chromePath) {
-                $browsershot->setChromePath($chromePath)
-                           ->setOption('args', ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
+            ->withBrowsershot(function ($browsershot) {
+                $browsershot->setOption('args', ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage', '--disable-gpu'])
                            ->timeout(300)
                            ->protocolTimeout(300)
                            ->showBackground()

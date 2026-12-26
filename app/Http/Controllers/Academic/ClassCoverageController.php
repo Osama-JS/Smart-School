@@ -189,8 +189,7 @@ class ClassCoverageController extends Controller
         }
 
         return $pdf->withBrowsershot(function ($browsershot) {
-                $browsershot->setChromePath('C:\Program Files (x86)\Google\Chrome\Application\chrome.exe')
-                           ->noSandbox()
+                $browsershot->noSandbox()
                            ->showBackground()
                            ->waitUntilNetworkIdle()
                            ->delay(2000);
