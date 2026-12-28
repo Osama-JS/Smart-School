@@ -68,6 +68,7 @@ class NotificationPolicy
             'email' => $user->hasPermission(NP::CHANNEL_EMAIL),
             'firebase' => $user->hasPermission(NP::CHANNEL_FIREBASE),
             'whatsapp' => $user->hasPermission(NP::CHANNEL_WHATSAPP),
+            'sms' => $user->hasPermission(NP::CHANNEL_SMS) || $user->hasPermission(NP::CHANNEL_WHATSAPP),
             default => false,
         };
     }

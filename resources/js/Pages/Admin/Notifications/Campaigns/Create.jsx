@@ -70,6 +70,7 @@ const CHANNEL_META = [
     { key: 'firebase', label: 'إشعار فوري للجوال (Firebase)', desc: 'تنبيه Push مباشر لهواتف المستلمين', icon: Smartphone, accent: 'indigo' },
     { key: 'email', label: 'البريد الإلكتروني (Email)', desc: 'رسالة رسمية إلى البريد المسجل', icon: Mail, accent: 'emerald' },
     { key: 'whatsapp', label: 'رسائل واتساب', desc: 'إرسال تنبيه مباشر عبر قناة واتساب', icon: MessageSquare, accent: 'green' },
+    { key: 'sms', label: 'رسالة نصية SMS', desc: 'تصل للمستلم حتى بدون إنترنت عبر بوابة المدرسة', icon: Smartphone, accent: 'sky' },
 ];
 
 const TYPE_META = [
@@ -142,6 +143,7 @@ export default function CampaignCreate({
             firebase: allowedChannels.includes('firebase'),
             email: false,
             whatsapp: false,
+            sms: false,
         },
         is_emergency: Boolean(campaign?.is_emergency),
         emergency_reason: campaign?.emergency_reason || '',
@@ -743,6 +745,25 @@ export default function CampaignCreate({
                                         );
                                     })}
                                 </div>
+
+                                {Boolean(data.channels?.sms) && (() => {
+                                    const fullText = `${data.title || ''}\n${data.message || ''}`.trim();
+                                    const length = Array.from(fullText).length;
+                                    const isUnicode = /[^\x20-\x7E\r\n]/.test(fullText);
+                                    const maxSingle = isUnicode ? 70 : 160;
+                                    const maxMulti = isUnicode ? 67 : 153;
+                                    const segments = length === 0 ? 0 : (length <= maxSingle ? 1 : Math.ceil(length / maxMulti));
+                                    return (
+                                        <div className="rounded-md border border-sky-200 dark:border-sky-500/30 bg-sky-50/70 dark:bg-sky-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+                                            <span className="font-bold text-sky-900 dark:text-sky-200">
+                                                مؤشر تكلفة رسالة SMS ({isUnicode ? 'عربي UCS-2: 70/67 حرفاً' : 'إنجليزي GSM-7: 160/153 حرفاً'})
+                                            </span>
+                                            <span className="font-bold tabular-nums text-sky-700 dark:text-sky-300">
+                                                {length} حرف · {segments} {segments > 1 ? 'أجزاء لكل مستلم' : 'رسالة لكل مستلم'}
+                                            </span>
+                                        </div>
+                                    );
+                                })()}
 
                                 {capabilities.canSchedule && (
                                     <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 space-y-3">

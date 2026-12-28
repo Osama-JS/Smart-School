@@ -2,8 +2,8 @@
 
 namespace App\Channels;
 
+use App\Services\WhatsAppService;
 use Illuminate\Notifications\Notification;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class WhatsAppChannel
@@ -17,40 +17,51 @@ class WhatsAppChannel
      */
     public function send($notifiable, Notification $notification)
     {
-        // Check if the notification has a toWhatsApp method
-        if (! method_exists($notification, 'toWhatsApp')) {
+        $hasTemplate = method_exists($notification, 'toWhatsAppTemplate');
+        $hasText = method_exists($notification, 'toWhatsApp');
+
+        if (!$hasTemplate && !$hasText) {
             return;
         }
 
-        // Get the phone number from the notifiable model
-        if (! $to = $notifiable->routeNotificationFor('WhatsApp')) {
+        if (!$to = $notifiable->routeNotificationFor('WhatsApp')) {
             return;
         }
 
-        $message = $notification->toWhatsApp($notifiable);
-        
-        $instanceId = config('services.ultramsg.instance_id');
-        $token = config('services.ultramsg.token');
-
-        if (!$instanceId || !$token) {
-            Log::warning('WhatsApp notifications skipped: UltraMsg configuration is missing.');
+        $whatsApp = app(WhatsAppService::class);
+        if (!$whatsApp->isConfigured()) {
+            Log::warning("WhatsApp notifications skipped: driver [{$whatsApp->driver()}] configuration is missing.");
             return;
         }
 
-        $apiUrl = "https://api.ultramsg.com/{$instanceId}/messages/chat";
-        
-        try {
-            $response = Http::post($apiUrl, [
-                'token' => $token,
-                'to' => $to,
-                'body' => $message,
-            ]);
+        if ($hasTemplate) {
+            $templateData = $notification->toWhatsAppTemplate($notifiable);
+            if (is_array($templateData) && !empty($templateData['name'])) {
+                $result = $whatsApp->sendTemplate(
+                    $to,
+                    (string) $templateData['name'],
+                    (array) ($templateData['parameters'] ?? []),
+                    isset($templateData['language']) ? (string) $templateData['language'] : null
+                );
 
-            if (!$response->successful()) {
-                Log::error("Failed to send WhatsApp message to {$to}: " . $response->body());
+                if (!$result['success']) {
+                    Log::error("Failed to send WhatsApp template to {$to}: " . ($result['error'] ?? 'Unknown error'));
+                }
+
+                return;
             }
-        } catch (\Exception $e) {
-            Log::error("WhatsApp Notification Error: " . $e->getMessage());
+        }
+
+        if (!$hasText) {
+            return;
+        }
+
+        $message = (string) $notification->toWhatsApp($notifiable);
+        $recipientName = is_object($notifiable) ? ($notifiable->name ?? null) : null;
+
+        $result = $whatsApp->sendMessage($to, $message, $recipientName);
+        if (!$result['success']) {
+            Log::error("Failed to send WhatsApp message to {$to}: " . ($result['error'] ?? 'Unknown error'));
         }
     }
 }

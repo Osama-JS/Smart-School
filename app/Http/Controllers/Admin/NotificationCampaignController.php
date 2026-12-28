@@ -322,6 +322,7 @@ class NotificationCampaignController extends Controller
             'channels.firebase' => 'boolean',
             'channels.email' => 'boolean',
             'channels.whatsapp' => 'boolean',
+            'channels.sms' => 'boolean',
             'is_emergency' => 'nullable|boolean',
             'emergency_reason' => 'nullable|required_if:is_emergency,1|string|max:500',
             'scheduled_at' => 'nullable|date|after:now',
@@ -334,7 +335,7 @@ class NotificationCampaignController extends Controller
         $isExecutive = $this->isCrossBranchExecutive($user);
         $audienceScope = $this->audienceResolver->determineEffectiveScope($user);
 
-        $allChannels = ['in_app', 'firebase', 'email', 'whatsapp'];
+        $allChannels = ['in_app', 'firebase', 'email', 'whatsapp', 'sms'];
         $allowedChannels = array_values(array_filter($allChannels, function (string $ch) use ($user, $isExecutive, $policy) {
             if (!empty($policy?->allowed_channels) && !in_array($ch, $policy->allowed_channels, true) && !$isExecutive) {
                 return false;

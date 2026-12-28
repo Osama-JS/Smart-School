@@ -314,24 +314,70 @@ class NotificationService
     }
 
     /**
-     * إرسال رسالة واتساب (محاكاة)
+     * إرسال رسالة واتساب عبر الخدمة الموحدة (Meta Cloud API / UltraMsg / Log)
      */
-    public function sendWhatsappNotification(User $user, $message)
+    public function sendWhatsappNotification(User $user, $message, ?string $templateName = null): bool
     {
-        // Check if the user has a phone number
-        $phone = $user->phone ?? 'بدون رقم';
-        
-        // Here you would integrate with a real WhatsApp API (like Twilio, Infobip, Unifonic, etc.)
-        // Example: WhatsAppApi::send($phone, $message);
-        
-        // For now, we simulate the sending by logging it
-        Log::info("====================================");
-        Log::info("[WHATSAPP MESSAGE SIMULATION]");
-        Log::info("To: " . $user->name . " (" . $phone . ")");
-        Log::info("Message: " . $message);
-        Log::info("Status: Simulated sending successfully.");
-        Log::info("====================================");
+        return (bool) ($this->sendWhatsappDetailed($user, (string) $message, $templateName)['success'] ?? false);
+    }
 
-        return true;
+    /**
+     * إرسال رسالة واتساب مع إرجاع التفاصيل الكاملة (النجاح، معرف الرسالة، سبب الفشل الدقيق)
+     *
+     * @return array{success: bool, driver: string, to: ?string, message_id: ?string, error: ?string, error_code: ?int}
+     */
+    public function sendWhatsappDetailed(User $user, string $message, ?string $templateName = null): array
+    {
+        $whatsApp = app(WhatsAppService::class);
+        $phone = (string) ($user->phone ?? '');
+
+        if (trim($phone) === '') {
+            return [
+                'success' => false,
+                'driver' => $whatsApp->driver(),
+                'to' => null,
+                'message_id' => null,
+                'error' => 'لا يوجد رقم هاتف',
+                'error_code' => null,
+            ];
+        }
+
+        return $whatsApp->sendMessage($phone, $message, $user->name ?? null, $templateName);
+    }
+
+    /**
+     * إرسال رسالة نصية SMS عبر الخدمة الموحدة (Android Gateway / Traccar / Generic HTTP / Log)
+     */
+    public function sendSmsNotification(User $user, string $message): bool
+    {
+        return (bool) ($this->sendSmsDetailed($user, $message)['success'] ?? false);
+    }
+
+    /**
+     * إرسال رسالة SMS مع إرجاع التفاصيل الكاملة (النجاح، معرف الرسالة، الأجزاء، سبب الفشل الدقيق)
+     *
+     * @return array{success: bool, driver: string, to: ?string, message_id: ?string, segments: int, encoding: string, error: ?string, limit_reached: bool}
+     */
+    public function sendSmsDetailed(User $user, string $message): array
+    {
+        $sms = app(SmsService::class);
+        $phone = (string) ($user->phone ?? '');
+
+        if (trim($phone) === '') {
+            $stats = $sms->calculateSegments($message);
+
+            return [
+                'success' => false,
+                'driver' => $sms->driver(),
+                'to' => null,
+                'message_id' => null,
+                'segments' => $stats['segments'],
+                'encoding' => $stats['encoding'],
+                'error' => 'لا يوجد رقم هاتف',
+                'limit_reached' => false,
+            ];
+        }
+
+        return $sms->send($phone, $message);
     }
 }

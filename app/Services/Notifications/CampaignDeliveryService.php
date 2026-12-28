@@ -115,7 +115,7 @@ class CampaignDeliveryService
 
         // 2. تجهيز صفوف التسليم للقنوات الخارجية أولاً ثم جدولة الدفعات
         $externalDispatches = [];
-        foreach (['firebase', 'email', 'whatsapp'] as $channel) {
+        foreach (['firebase', 'email', 'whatsapp', 'sms'] as $channel) {
             if (empty($channels[$channel])) {
                 continue;
             }
@@ -136,7 +136,8 @@ class CampaignDeliveryService
                 DB::table('notification_deliveries')->insert($chunk);
             }
 
-            foreach (array_chunk($userIds, 100) as $batchIds) {
+            $chunkSize = $channel === 'sms' ? 25 : 100;
+            foreach (array_chunk($userIds, $chunkSize) as $batchIds) {
                 $externalDispatches[] = [$channel, $batchIds];
             }
         }
@@ -187,6 +188,10 @@ class CampaignDeliveryService
             ->keyBy('id');
 
         $counts = ['sent' => 0, 'failed' => 0, 'skipped' => 0];
+        $sentSmsPhones = [];
+        $smsService = $channel === 'sms' ? app(\App\Services\SmsService::class) : null;
+        $smsThrottleSeconds = ($smsService && $smsService->driver() !== 'log') ? $smsService->throttleSeconds() : 0;
+        $smsAttemptsSent = 0;
 
         foreach ($userIds as $uid) {
             $delivery = NotificationDelivery::firstOrNew([
@@ -263,18 +268,51 @@ class CampaignDeliveryService
                         $delivery->error = 'لا يوجد رقم هاتف';
                         $counts['skipped']++;
                     } else {
-                        $ok = $this->notificationService->sendWhatsappNotification(
+                        $result = $this->notificationService->sendWhatsappDetailed(
                             $user,
                             $campaign->title . "\n" . $campaign->message
                         );
-                        if ($ok) {
+                        if (!empty($result['success'])) {
                             $delivery->status = NotificationDelivery::STATUS_SENT;
                             $delivery->error = null;
                             $delivery->sent_at = now();
                             $counts['sent']++;
                         } else {
                             $delivery->status = NotificationDelivery::STATUS_FAILED;
-                            $delivery->error = 'فشل إرسال رسالة واتساب';
+                            $delivery->error = $result['error'] ?? 'فشل إرسال رسالة واتساب';
+                            $counts['failed']++;
+                        }
+                    }
+                } elseif ($channel === 'sms') {
+                    $normalizedSmsPhone = $smsService?->normalizePhone($user->phone);
+                    if (empty($user->phone) || $normalizedSmsPhone === null) {
+                        $delivery->status = NotificationDelivery::STATUS_SKIPPED;
+                        $delivery->error = empty($user->phone) ? 'لا يوجد رقم هاتف' : 'رقم الهاتف غير صالح';
+                        $counts['skipped']++;
+                    } elseif (isset($sentSmsPhones[$normalizedSmsPhone])) {
+                        $delivery->status = NotificationDelivery::STATUS_SKIPPED;
+                        $delivery->error = 'تم إرسال الرسالة مسبقاً لنفس الرقم في هذه الحملة';
+                        $counts['skipped']++;
+                    } else {
+                        if ($smsThrottleSeconds > 0 && $smsAttemptsSent > 0) {
+                            usleep($smsThrottleSeconds * 1_000_000);
+                        }
+
+                        $result = $this->notificationService->sendSmsDetailed(
+                            $user,
+                            $campaign->title . "\n" . $campaign->message
+                        );
+                        $smsAttemptsSent++;
+
+                        if (!empty($result['success'])) {
+                            $sentSmsPhones[$normalizedSmsPhone] = true;
+                            $delivery->status = NotificationDelivery::STATUS_SENT;
+                            $delivery->error = null;
+                            $delivery->sent_at = now();
+                            $counts['sent']++;
+                        } else {
+                            $delivery->status = NotificationDelivery::STATUS_FAILED;
+                            $delivery->error = $result['error'] ?? 'فشل إرسال رسالة SMS';
                             $counts['failed']++;
                         }
                     }

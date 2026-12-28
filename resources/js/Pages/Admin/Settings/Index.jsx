@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { Head, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Check, Save, Settings as SettingsIcon, Building, Clock, ShieldCheck, Upload, Calendar, Lock, Link, Mail, MessageSquare, Key, Server, Hash, User, Users, Network, RefreshCw, Smartphone } from 'lucide-react';
+import { Check, Save, Settings as SettingsIcon, Building, Clock, ShieldCheck, Upload, Calendar, Lock, Link, Mail, MessageSquare, MessageCircle, Key, Server, Hash, User, Users, Network, RefreshCw, Smartphone, Copy, Send, Globe } from 'lucide-react';
 
 export default function SettingsIndex({ settings }) {
     const { flash, logo_url, errors } = usePage().props;
@@ -21,9 +21,29 @@ export default function SettingsIndex({ settings }) {
         mail_password: settings.mail_password || '',
         mail_encryption: settings.mail_encryption || 'tls',
         mail_from_address: settings.mail_from_address || '',
+        sms_driver: settings.sms_driver || 'log',
+        sms_default_country_code: settings.sms_default_country_code || '967',
+        sms_daily_limit: settings.sms_daily_limit ?? 200,
+        sms_throttle_seconds: settings.sms_throttle_seconds ?? 4,
+        sms_android_gateway_url: settings.sms_android_gateway_url || '',
+        sms_android_gateway_username: settings.sms_android_gateway_username || '',
+        sms_android_gateway_password: '',
+        sms_traccar_url: settings.sms_traccar_url || '',
+        sms_traccar_token: '',
         sms_gateway_url: settings.sms_gateway_url || '',
-        sms_api_key: settings.sms_api_key || '',
-        sms_sender_id: settings.sms_sender_id || '',
+        sms_api_key: '',
+        sms_sender_id: settings.sms_sender_id || 'Alqiam',
+        whatsapp_driver: settings.whatsapp_driver || 'log',
+        whatsapp_default_country_code: settings.whatsapp_default_country_code || '967',
+        whatsapp_meta_phone_number_id: settings.whatsapp_meta_phone_number_id || '',
+        whatsapp_meta_access_token: '',
+        whatsapp_meta_api_version: settings.whatsapp_meta_api_version || 'v21.0',
+        whatsapp_meta_default_template: settings.whatsapp_meta_default_template || 'school_notification',
+        whatsapp_meta_default_lang: settings.whatsapp_meta_default_lang || 'ar',
+        whatsapp_meta_verify_token: settings.whatsapp_meta_verify_token || '',
+        whatsapp_meta_app_secret: '',
+        whatsapp_ultramsg_instance_id: settings.whatsapp_ultramsg_instance_id || '',
+        whatsapp_ultramsg_token: '',
         local_server_url: settings.local_server_url || '',
         local_server_api_key: settings.local_server_api_key || '',
         local_server_sync_enabled: settings.local_server_sync_enabled || false,
@@ -33,7 +53,106 @@ export default function SettingsIndex({ settings }) {
     const [saving, setSaving] = useState(false);
     const [testingConnection, setTestingConnection] = useState(false);
     const [testResult, setTestResult] = useState(null); // { success: true/false, message: '' }
+    const [waTestPhone, setWaTestPhone] = useState('');
+    const [waTestTemplate, setWaTestTemplate] = useState('hello_world');
+    const [waTestLang, setWaTestLang] = useState('en_US');
+    const [testingWa, setTestingWa] = useState(false);
+    const [waTestResult, setWaTestResult] = useState(null);
+    const [copiedWebhook, setCopiedWebhook] = useState(false);
+    const [smsTestPhone, setSmsTestPhone] = useState('');
+    const [smsTestMessage, setSmsTestMessage] = useState('رسالة SMS تجريبية من نظام مدارس القيم.');
+    const [smsDailyUsage, setSmsDailyUsage] = useState(settings.sms_daily_usage ?? 0);
+    const [testingSms, setTestingSms] = useState(false);
+    const [smsTestResult, setSmsTestResult] = useState(null);
     const [activeTab, setActiveTab] = useState('general'); // 'general' | 'security'
+
+    const calcSmsStats = (text) => {
+        const value = String(text || '');
+        const length = Array.from(value).length;
+        const isUnicode = /[^\x20-\x7E\r\n]/.test(value);
+        const maxSingle = isUnicode ? 70 : 160;
+        const maxMulti = isUnicode ? 67 : 153;
+        const segments = length === 0 ? 0 : (length <= maxSingle ? 1 : Math.ceil(length / maxMulti));
+        return { length, segments, encoding: isUnicode ? 'عربي / Unicode' : 'إنجليزي / GSM-7', maxSingle };
+    };
+
+    const smsTestStats = calcSmsStats(smsTestMessage);
+
+    const testSms = async () => {
+        if (!smsTestPhone.trim()) {
+            setSmsTestResult({ success: false, message: 'الرجاء إدخال رقم هاتف للاختبار أولاً.' });
+            return;
+        }
+
+        setTestingSms(true);
+        setSmsTestResult(null);
+
+        try {
+            const response = await axios.post(route('admin.settings.test-sms'), {
+                phone: smsTestPhone.trim(),
+                message: smsTestMessage.trim(),
+            });
+            if (typeof response.data.daily_usage === 'number') {
+                setSmsDailyUsage(response.data.daily_usage);
+            }
+            setSmsTestResult({
+                success: true,
+                message: `${response.data.message} — ${response.data.segments} جزء (${response.data.encoding})`,
+            });
+        } catch (error) {
+            if (typeof error.response?.data?.daily_usage === 'number') {
+                setSmsDailyUsage(error.response.data.daily_usage);
+            }
+            setSmsTestResult({
+                success: false,
+                message: error.response?.data?.message || 'حدث خطأ أثناء محاولة إرسال رسالة SMS التجريبية.',
+            });
+        } finally {
+            setTestingSms(false);
+        }
+    };
+
+    const testWhatsApp = async () => {
+        if (!waTestPhone.trim()) {
+            setWaTestResult({ success: false, message: 'الرجاء إدخال رقم هاتف للاختبار أولاً.' });
+            return;
+        }
+
+        setTestingWa(true);
+        setWaTestResult(null);
+
+        try {
+            const response = await axios.post(route('admin.settings.test-whatsapp'), {
+                phone: waTestPhone.trim(),
+                mode: form.whatsapp_driver === 'meta' ? 'template' : 'text',
+                template: waTestTemplate.trim() || 'hello_world',
+                language: waTestLang.trim() || 'en_US',
+            });
+            setWaTestResult({
+                success: true,
+                message: response.data.message + (response.data.message_id ? ` (${response.data.message_id})` : ''),
+            });
+        } catch (error) {
+            setWaTestResult({
+                success: false,
+                message: error.response?.data?.message || 'حدث خطأ أثناء محاولة إرسال رسالة الاختبار.',
+            });
+        } finally {
+            setTestingWa(false);
+        }
+    };
+
+    const copyWebhookUrl = async () => {
+        const url = settings.whatsapp_webhook_url || '';
+        if (!url) return;
+        try {
+            await navigator.clipboard.writeText(url);
+            setCopiedWebhook(true);
+            setTimeout(() => setCopiedWebhook(false), 2000);
+        } catch {
+            setCopiedWebhook(false);
+        }
+    };
 
     const testLocalServer = async () => {
         if (!form.local_server_url) {
@@ -405,43 +524,500 @@ export default function SettingsIndex({ settings }) {
                                     </div>
                                 </div>
 
-                                <div className="border-t border-slate-100 dark:border-slate-800/80 pt-8">
-                                    <h3 className="text-lg font-bold text-dark-900 dark:text-white mb-2 flex items-center gap-3">
-                                        <div className="p-2 bg-primary-50 dark:bg-primary-500/10 rounded-xl text-primary-500 dark:text-primary-400 shrink-0">
-                                            <MessageSquare size={20} />
-                                        </div>
-                                        <span>إعدادات الرسائل النصية (SMS Gateway)</span>
-                                    </h3>
-                                    <p className="text-slate-400 dark:text-slate-500 text-xs font-semibold mr-13">ربط النظام بمزود خدمة الرسائل النصية لإرسال تنبيهات للآباء والطلاب.</p>
+                                <div className="border-t border-slate-200 dark:border-slate-700/80 pt-8">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                                        <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+                                            <span className="p-2 bg-sky-50 dark:bg-sky-500/10 border border-sky-200/70 dark:border-sky-500/20 rounded-md text-sky-600 dark:text-sky-400 shrink-0">
+                                                <MessageSquare size={18} />
+                                            </span>
+                                            <span>بوابة الرسائل النصية (SMS Gateway)</span>
+                                        </h3>
+                                        <span className="text-[11px] font-bold tabular-nums px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                            استهلاك اليوم: {smsDailyUsage} / {Number(form.sms_daily_limit) === 0 ? '∞' : form.sms_daily_limit} رسالة
+                                        </span>
+                                    </div>
+                                    <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+                                        يدعم هاتف أندرويد + شريحة محلية (capcom6 أو Traccar) بتكلفة برمجية صفر، أو أي مزوّد SMS HTTP محلي. الأسرار تُحفظ مشفّرة.
+                                    </p>
                                 </div>
 
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                                    <div className="group/input flex flex-col md:col-span-2">
-                                        <label className="block text-sm font-bold text-dark-900 dark:text-slate-200 mb-2">رابط البوابة (Gateway URL)</label>
-                                        <div className="relative flex items-center">
-                                            <Link size={18} className="absolute right-4 text-slate-400 dark:text-slate-500 group-focus-within/input:text-primary-500 pointer-events-none transition-all duration-300" />
-                                            <input type="url" name="sms_gateway_url" placeholder="https://api.sms-provider.com/send"
-                                                className="w-full border border-slate-200 dark:border-slate-800 bg-transparent rounded-2xl pr-11 pl-4 py-3 text-sm outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-400 transition-all font-semibold text-slate-750 dark:text-slate-100 dir-ltr text-left"
-                                                value={form.sms_gateway_url} onChange={handleChange} />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                                    <div className="flex flex-col md:col-span-2">
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">المزوّد المفعّل (SMS Driver)</label>
+                                        <select
+                                            name="sms_driver"
+                                            value={form.sms_driver}
+                                            onChange={handleChange}
+                                            className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100"
+                                        >
+                                            <option value="log">وضع التطوير الآمن (Log فقط — بدون إرسال فعلي)</option>
+                                            <option value="android_gateway">هاتف أندرويد — SMS Gateway (capcom6) — موصى به</option>
+                                            <option value="traccar">هاتف أندرويد — Traccar SMS Gateway</option>
+                                            <option value="generic_http">مزوّد SMS محلي عبر HTTP API</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="flex flex-col">
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">السقف اليومي للرسائل (حماية الشريحة)</label>
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            max="50000"
+                                            name="sms_daily_limit"
+                                            className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold tabular-nums text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                            value={form.sms_daily_limit}
+                                            onChange={handleChange}
+                                        />
+                                        <span className="text-[11px] text-slate-500 mt-1">0 = بدون حد. يوصى بـ 150–250 للشريحة المحلية العادية.</span>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <div className="flex flex-col">
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">فاصل الإرسال (ثانية)</label>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                max="60"
+                                                name="sms_throttle_seconds"
+                                                className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold tabular-nums text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                value={form.sms_throttle_seconds}
+                                                onChange={handleChange}
+                                            />
+                                        </div>
+                                        <div className="flex flex-col">
+                                            <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">كود الدولة</label>
+                                            <input
+                                                type="text"
+                                                name="sms_default_country_code"
+                                                placeholder="967"
+                                                className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold tabular-nums text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                value={form.sms_default_country_code}
+                                                onChange={handleChange}
+                                            />
                                         </div>
                                     </div>
-                                    <div className="group/input flex flex-col">
-                                        <label className="block text-sm font-bold text-dark-900 dark:text-slate-200 mb-2">مفتاح الربط (API Key)</label>
+
+                                    {form.sms_driver === 'log' && (
+                                        <div className="md:col-span-2 rounded-md border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-300">
+                                            الوضع الحالي يسجّل رسائل SMS في ملف الـ Log فقط دون إرسال فعلي عبر الهاتف أو استهلاك رصيد الشريحة.
+                                        </div>
+                                    )}
+
+                                    {form.sms_driver === 'android_gateway' && (
+                                        <>
+                                            <div className="flex flex-col md:col-span-2">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">رابط بوابة الأندرويد (Local أو Cloud URL)</label>
+                                                <input
+                                                    type="url"
+                                                    name="sms_android_gateway_url"
+                                                    placeholder="http://192.168.1.50:8080 أو https://api.sms-gate.app/3rdparty/v1"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_android_gateway_url}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">اسم المستخدم (Username)</label>
+                                                <input
+                                                    type="text"
+                                                    name="sms_android_gateway_username"
+                                                    placeholder="sms"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_android_gateway_username}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <div className="flex items-center justify-between mb-1.5">
+                                                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">كلمة المرور (Password)</label>
+                                                    {settings.has_sms_android_password && (
+                                                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                                            محفوظ ومُشفّر
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="password"
+                                                    name="sms_android_gateway_password"
+                                                    placeholder={settings.has_sms_android_password ? 'اتركه فارغاً للإبقاء على كلمة المرور المحفوظة' : '••••••••'}
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_android_gateway_password}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {form.sms_driver === 'traccar' && (
+                                        <>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">رابط Traccar SMS Gateway</label>
+                                                <input
+                                                    type="url"
+                                                    name="sms_traccar_url"
+                                                    placeholder="http://192.168.1.50:8082"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_traccar_url}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <div className="flex items-center justify-between mb-1.5">
+                                                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">رمز التحقق (Token)</label>
+                                                    {settings.has_sms_traccar_token && (
+                                                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                                            محفوظ ومُشفّر
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="password"
+                                                    name="sms_traccar_token"
+                                                    placeholder={settings.has_sms_traccar_token ? 'اتركه فارغاً للإبقاء على التوكن المحفوظ' : 'Token'}
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_traccar_token}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {form.sms_driver === 'generic_http' && (
+                                        <>
+                                            <div className="flex flex-col md:col-span-2">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">رابط البوابة (Gateway URL)</label>
+                                                <input
+                                                    type="url"
+                                                    name="sms_gateway_url"
+                                                    placeholder="https://api.sms-provider.com/send"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_gateway_url}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <div className="flex items-center justify-between mb-1.5">
+                                                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">مفتاح الربط (API Key)</label>
+                                                    {settings.has_sms_api_key && (
+                                                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                                            محفوظ ومُشفّر
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="password"
+                                                    name="sms_api_key"
+                                                    placeholder={settings.has_sms_api_key ? 'اتركه فارغاً للإبقاء على المفتاح المحفوظ' : '••••••••••••••••'}
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_api_key}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">اسم المرسل (Sender ID)</label>
+                                                <input
+                                                    type="text"
+                                                    name="sms_sender_id"
+                                                    placeholder="Alqiam"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.sms_sender_id}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+
+                                    <div className="md:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/40 p-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">اختبار إرسال SMS</div>
+                                            <span className="text-[11px] font-medium tabular-nums text-slate-500 dark:text-slate-400">
+                                                {smsTestStats.length} حرف · {smsTestStats.segments} جزء ({smsTestStats.encoding})
+                                            </span>
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                            <input
+                                                type="text"
+                                                value={smsTestPhone}
+                                                onChange={(e) => setSmsTestPhone(e.target.value)}
+                                                placeholder="77XXXXXXX"
+                                                className="sm:col-span-1 border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100 dir-ltr text-left outline-none focus:border-primary-500"
+                                            />
+                                            <input
+                                                type="text"
+                                                value={smsTestMessage}
+                                                onChange={(e) => setSmsTestMessage(e.target.value)}
+                                                placeholder="نص رسالة الاختبار..."
+                                                className="sm:col-span-2 border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:border-primary-500"
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={testSms}
+                                                disabled={testingSms || !smsTestPhone.trim()}
+                                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-sky-600 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+                                            >
+                                                <Send size={13} />
+                                                <span>{testingSms ? 'جاري الإرسال...' : 'إرسال تجريبي'}</span>
+                                            </button>
+                                        </div>
+                                        {smsTestResult && (
+                                            <div className={`mt-3 text-xs font-semibold px-3 py-2 rounded border ${smsTestResult.success ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400' : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400'}`}>
+                                                {smsTestResult.message}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className="border-t border-slate-200 dark:border-slate-700/80 pt-8">
+                                    <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                                        <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+                                            <span className="p-2 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200/70 dark:border-emerald-500/20 rounded-md text-emerald-600 dark:text-emerald-400 shrink-0">
+                                                <MessageCircle size={18} />
+                                            </span>
+                                            <span>بوابة الواتساب (WhatsApp Cloud API)</span>
+                                        </h3>
+                                        <span className="text-[11px] font-bold px-2 py-1 rounded border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                                            {form.whatsapp_driver === 'meta'
+                                                ? 'المزوّد الرسمي (Meta)'
+                                                : form.whatsapp_driver === 'ultramsg'
+                                                    ? 'UltraMsg'
+                                                    : 'وضع التجربة (Log)'}
+                                        </span>
+                                    </div>
+                                    <p className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+                                        تُحفظ المفاتيح السرية مشفّرة في قاعدة البيانات وتتفوّق على قيم <code className="dir-ltr">.env</code> عند ضبطها هنا.
+                                    </p>
+                                </div>
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-2">
+                                    <div className="flex flex-col">
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">المزوّد المفعّل (Driver)</label>
+                                        <select
+                                            name="whatsapp_driver"
+                                            value={form.whatsapp_driver}
+                                            onChange={handleChange}
+                                            className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100"
+                                        >
+                                            <option value="log">وضع التطوير الآمن (Log فقط — بدون إرسال فعلي)</option>
+                                            <option value="meta">Meta WhatsApp Cloud API الرسمي (موصى به)</option>
+                                            <option value="ultramsg">UltraMsg (للتوافق الخلفي)</option>
+                                        </select>
+                                    </div>
+                                    <div className="flex flex-col">
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">كود الدولة الافتراضي</label>
                                         <div className="relative flex items-center">
-                                            <Key size={18} className="absolute right-4 text-slate-400 dark:text-slate-500 group-focus-within/input:text-primary-500 pointer-events-none transition-all duration-300" />
-                                            <input type="password" name="sms_api_key" placeholder="••••••••••••••••"
-                                                className="w-full border border-slate-200 dark:border-slate-800 bg-transparent rounded-2xl pr-11 pl-4 py-3 text-sm outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-400 transition-all font-semibold text-slate-750 dark:text-slate-100 dir-ltr text-left"
-                                                value={form.sms_api_key} onChange={handleChange} />
+                                            <Globe size={16} className="absolute right-3 text-slate-400 pointer-events-none" />
+                                            <input
+                                                type="text"
+                                                name="whatsapp_default_country_code"
+                                                placeholder="967"
+                                                className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md pr-9 pl-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold tabular-nums text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                value={form.whatsapp_default_country_code}
+                                                onChange={handleChange}
+                                            />
                                         </div>
                                     </div>
-                                    <div className="group/input flex flex-col">
-                                        <label className="block text-sm font-bold text-dark-900 dark:text-slate-200 mb-2">اسم المرسل (Sender ID)</label>
-                                        <div className="relative flex items-center">
-                                            <Hash size={18} className="absolute right-4 text-slate-400 dark:text-slate-500 group-focus-within/input:text-primary-500 pointer-events-none transition-all duration-300" />
-                                            <input type="text" name="sms_sender_id" placeholder="SmartSchool"
-                                                className="w-full border border-slate-200 dark:border-slate-800 bg-transparent rounded-2xl pr-11 pl-4 py-3 text-sm outline-none focus:ring-4 focus:ring-primary-500/10 focus:border-primary-400 transition-all font-semibold text-slate-750 dark:text-slate-100 dir-ltr text-left"
-                                                value={form.sms_sender_id} onChange={handleChange} />
+
+                                    {form.whatsapp_driver === 'log' && (
+                                        <div className="md:col-span-2 rounded-md border border-amber-200 dark:border-amber-500/30 bg-amber-50/70 dark:bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-300">
+                                            الوضع الحالي يسجّل جميع رسائل الواتساب في ملف الـ Log فقط ولا يرسل أي رسائل فعلية ولا يخصم أي رصيد.
                                         </div>
+                                    )}
+
+                                    {form.whatsapp_driver === 'meta' && (
+                                        <>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">معرّف رقم الهاتف (Phone Number ID)</label>
+                                                <input
+                                                    type="text"
+                                                    name="whatsapp_meta_phone_number_id"
+                                                    placeholder="123456789012345"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold tabular-nums text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_meta_phone_number_id}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">إصدار واجهة Meta (API Version)</label>
+                                                <input
+                                                    type="text"
+                                                    name="whatsapp_meta_api_version"
+                                                    placeholder="v21.0"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_meta_api_version}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col md:col-span-2">
+                                                <div className="flex items-center justify-between mb-1.5">
+                                                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">رمز الوصول الدائم (Permanent Access Token)</label>
+                                                    {settings.has_whatsapp_meta_access_token && (
+                                                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                                            محفوظ ومُشفّر
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="password"
+                                                    name="whatsapp_meta_access_token"
+                                                    placeholder={settings.has_whatsapp_meta_access_token ? 'اتركه فارغاً للإبقاء على التوكن المحفوظ' : 'EAAG...'}
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_meta_access_token}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">القالب الافتراضي المعتمد (Default Template)</label>
+                                                <input
+                                                    type="text"
+                                                    name="whatsapp_meta_default_template"
+                                                    placeholder="school_notification"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_meta_default_template}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">لغة القالب الافتراضية</label>
+                                                <input
+                                                    type="text"
+                                                    name="whatsapp_meta_default_lang"
+                                                    placeholder="ar"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_meta_default_lang}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">رمز التحقق من Webhook (Verify Token)</label>
+                                                <input
+                                                    type="text"
+                                                    name="whatsapp_meta_verify_token"
+                                                    placeholder="رمز عشوائي تكتبه في لوحة Meta"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_meta_verify_token}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <div className="flex items-center justify-between mb-1.5">
+                                                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">مفتاح التطبيق السري (App Secret)</label>
+                                                    {settings.has_whatsapp_meta_app_secret && (
+                                                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                                            محفوظ ومُشفّر
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="password"
+                                                    name="whatsapp_meta_app_secret"
+                                                    placeholder={settings.has_whatsapp_meta_app_secret ? 'اتركه فارغاً للإبقاء على المفتاح المحفوظ' : 'App Secret من Meta'}
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_meta_app_secret}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="md:col-span-2 rounded-md border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900/50 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">رابط Webhook لإلصاقه في لوحة Meta</div>
+                                                    <div className="text-xs font-mono text-slate-800 dark:text-slate-200 truncate dir-ltr text-left">
+                                                        {settings.whatsapp_webhook_url}
+                                                    </div>
+                                                </div>
+                                                <button
+                                                    type="button"
+                                                    onClick={copyWebhookUrl}
+                                                    className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors shrink-0 cursor-pointer"
+                                                >
+                                                    {copiedWebhook ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+                                                    <span>{copiedWebhook ? 'تم النسخ' : 'نسخ الرابط'}</span>
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
+
+                                    {form.whatsapp_driver === 'ultramsg' && (
+                                        <>
+                                            <div className="flex flex-col">
+                                                <label className="block text-xs font-bold text-slate-700 dark:text-slate-200 mb-1.5">معرّف الجلسة (Instance ID)</label>
+                                                <input
+                                                    type="text"
+                                                    name="whatsapp_ultramsg_instance_id"
+                                                    placeholder="instance12345"
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_ultramsg_instance_id}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                            <div className="flex flex-col">
+                                                <div className="flex items-center justify-between mb-1.5">
+                                                    <label className="text-xs font-bold text-slate-700 dark:text-slate-200">مفتاح الربط (Token)</label>
+                                                    {settings.has_whatsapp_ultramsg_token && (
+                                                        <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-400 dark:border-emerald-500/20">
+                                                            محفوظ ومُشفّر
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <input
+                                                    type="password"
+                                                    name="whatsapp_ultramsg_token"
+                                                    placeholder={settings.has_whatsapp_ultramsg_token ? 'اتركه فارغاً للإبقاء على التوكن المحفوظ' : 'Token'}
+                                                    className="w-full border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2.5 text-sm outline-none focus:border-primary-500 transition-colors font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left"
+                                                    value={form.whatsapp_ultramsg_token}
+                                                    onChange={handleChange}
+                                                />
+                                            </div>
+                                        </>
+                                    )}
+
+                                    <div className="md:col-span-2 rounded-lg border border-slate-200 dark:border-slate-700/80 bg-slate-50/70 dark:bg-slate-900/40 p-4">
+                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                                            <div className="text-xs font-bold text-slate-800 dark:text-slate-200">اختبار إرسال واتساب</div>
+                                            <span className="text-[11px] text-slate-500 dark:text-slate-400">احفظ الإعدادات أولاً قبل الضغط على الاختبار</span>
+                                        </div>
+                                        <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                                            <input
+                                                type="text"
+                                                value={waTestPhone}
+                                                onChange={(e) => setWaTestPhone(e.target.value)}
+                                                placeholder="77XXXXXXX"
+                                                className="sm:col-span-1 border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100 dir-ltr text-left outline-none focus:border-primary-500"
+                                            />
+                                            {form.whatsapp_driver === 'meta' ? (
+                                                <>
+                                                    <input
+                                                        type="text"
+                                                        value={waTestTemplate}
+                                                        onChange={(e) => setWaTestTemplate(e.target.value)}
+                                                        placeholder="hello_world"
+                                                        className="sm:col-span-1 border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left outline-none focus:border-primary-500"
+                                                    />
+                                                    <input
+                                                        type="text"
+                                                        value={waTestLang}
+                                                        onChange={(e) => setWaTestLang(e.target.value)}
+                                                        placeholder="en_US"
+                                                        className="sm:col-span-1 border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-slate-900 rounded-md px-3 py-2 text-xs font-semibold text-slate-800 dark:text-slate-100 dir-ltr text-left outline-none focus:border-primary-500"
+                                                    />
+                                                </>
+                                            ) : (
+                                                <div className="sm:col-span-2 flex items-center text-[11px] text-slate-500 dark:text-slate-400 px-2">
+                                                    سيتم إرسال رسالة نصية تجريبية عبر ({form.whatsapp_driver}).
+                                                </div>
+                                            )}
+                                            <button
+                                                type="button"
+                                                onClick={testWhatsApp}
+                                                disabled={testingWa || !waTestPhone.trim()}
+                                                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors disabled:opacity-50 cursor-pointer"
+                                            >
+                                                <Send size={13} />
+                                                <span>{testingWa ? 'جاري الإرسال...' : 'إرسال تجريبي'}</span>
+                                            </button>
+                                        </div>
+                                        {waTestResult && (
+                                            <div className={`mt-3 text-xs font-semibold px-3 py-2 rounded border ${waTestResult.success ? 'bg-emerald-50 border-emerald-200 text-emerald-700 dark:bg-emerald-500/10 dark:border-emerald-500/20 dark:text-emerald-400' : 'bg-red-50 border-red-200 text-red-700 dark:bg-red-500/10 dark:border-red-500/20 dark:text-red-400'}`}>
+                                                {waTestResult.message}
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
 

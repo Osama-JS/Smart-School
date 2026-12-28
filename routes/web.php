@@ -203,6 +203,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/settings', [\App\Http\Controllers\Admin\SettingsController::class, 'index'])->name('admin.settings');
         Route::post('/admin/settings', [\App\Http\Controllers\Admin\SettingsController::class, 'update'])->name('admin.settings.update');
         Route::post('/admin/settings/test-local-server', [\App\Http\Controllers\Admin\SettingsController::class, 'testLocalServerConnection'])->name('admin.settings.test-local-server');
+        Route::post('/admin/settings/test-whatsapp', [\App\Http\Controllers\Admin\SettingsController::class, 'testWhatsAppConnection'])->name('admin.settings.test-whatsapp');
+        Route::post('/admin/settings/test-sms', [\App\Http\Controllers\Admin\SettingsController::class, 'testSmsConnection'])->name('admin.settings.test-sms');
 
         // ── Backups ──
         Route::get('/admin/backups', [\App\Http\Controllers\Admin\BackupController::class, 'index'])->name('admin.backups');

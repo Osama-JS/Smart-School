@@ -86,7 +86,7 @@ class NotificationPolicyController extends Controller
             'allowed_target_roles.*' => 'string',
             'audience_scope' => 'required|string|in:branch,own_classes,own_department,own_subordinates,all_branches',
             'allowed_channels' => 'nullable|array',
-            'allowed_channels.*' => 'string|in:in_app,firebase,email,whatsapp',
+            'allowed_channels.*' => 'string|in:in_app,firebase,email,whatsapp,sms',
             'allowed_types' => 'nullable|array',
             'allowed_types.*' => 'string|in:general,important,warning',
             'max_recipients_without_approval' => 'nullable|integer|min:0',

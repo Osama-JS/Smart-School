@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\Route;
 // Public route to test API is working
 Route::get('/ping', fn() => response()->json(['status' => 'ok', 'message' => 'Smart School API']));
 
+// Meta WhatsApp Cloud API Webhook (public, secured via verify_token + X-Hub-Signature-256)
+Route::get('/webhooks/whatsapp', [\App\Http\Controllers\Api\WhatsAppWebhookController::class, 'verify'])->name('webhooks.whatsapp.verify');
+Route::post('/webhooks/whatsapp', [\App\Http\Controllers\Api\WhatsAppWebhookController::class, 'handle'])->name('webhooks.whatsapp.handle');
+
 // Users & Branch Managers API (wrapped in web middleware to access session, named with api. prefix to prevent conflicts)
 Route::middleware('web')->name('api.')->group(function () {
     // Branch Managers API

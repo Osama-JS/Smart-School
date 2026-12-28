@@ -1455,15 +1455,14 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
             'message.max'      => 'نص الرسالة يجب ألا يتجاوز 2000 حرف.',
         ]);
 
-        $instanceId = config('services.ultramsg.instance_id');
-        $token = config('services.ultramsg.token');
+        $whatsApp = app(\App\Services\WhatsAppService::class);
+        $driver = $whatsApp->driver();
 
-        if (!$instanceId || !$token) {
-            return redirect()->back()->with('error', 'إعدادات خدمة الواتساب (UltraMsg) غير مكتملة في النظام. يمكنك استخدام الإرسال اليدوي عبر روابط wa.me.');
+        if (!$whatsApp->isConfigured()) {
+            return redirect()->back()->with('error', "إعدادات مزوّد الواتساب ({$driver}) غير مكتملة في متغير WHATSAPP_DRIVER داخل .env. يمكنك استخدام الإرسال اليدوي عبر روابط wa.me.");
         }
 
         $employees = $this->resolveAuthorizedBulkEmployees($validated['employee_ids']);
-        $apiUrl = "https://api.ultramsg.com/{$instanceId}/messages/chat";
         $loginUrl = url('/login');
 
         $sent = 0;
@@ -1493,22 +1492,12 @@ class EmployeeController extends Controller implements \Illuminate\Routing\Contr
                 '{login_url}'  => $loginUrl,
             ]);
 
-            try {
-                $response = Http::timeout(10)->post($apiUrl, [
-                    'token' => $token,
-                    'to'    => $to,
-                    'body'  => $body,
-                ]);
-
-                if ($response->successful()) {
-                    $sent++;
-                } else {
-                    $failed++;
-                    Log::error("Bulk WhatsApp failed for {$to}: " . $response->body());
-                }
-            } catch (\Throwable $e) {
+            $result = $whatsApp->sendMessage($to, $body, $user->name ?? null);
+            if (!empty($result['success'])) {
+                $sent++;
+            } else {
                 $failed++;
-                Log::error('Bulk WhatsApp exception: ' . $e->getMessage());
+                Log::error("Bulk WhatsApp failed for {$to} ({$driver}): " . ($result['error'] ?? 'Unknown error'));
             }
         }
 

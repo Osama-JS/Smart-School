@@ -247,8 +247,9 @@ class AutomaticNotificationService
         
         $sendFirebase = $this->canSend('attendance', 'firebase');
         $sendInApp    = $this->canSend('attendance', 'in_app');
+        $sendSms      = $this->canSend('attendance', 'sms');
 
-        if (!$sendFirebase && !$sendInApp) {
+        if (!$sendFirebase && !$sendInApp && !$sendSms) {
             return;
         }
 
@@ -282,6 +283,10 @@ class AutomaticNotificationService
                         'attendance_alert',
                         auth()->id()
                     );
+                }
+
+                if ($sendSms && !empty($parent->phone)) {
+                    $this->notificationService->sendSmsNotification($parent, $body);
                 }
             }
         } catch (\Exception $e) {
@@ -914,7 +919,8 @@ class AutomaticNotificationService
         try {
             $sendFirebase = $this->canSend('finance_installment_overdue', 'firebase');
             $sendInApp = $this->canSend('finance_installment_overdue', 'in_app');
-            if (!$sendFirebase && !$sendInApp) {
+            $sendSms = $this->canSend('finance_installment_overdue', 'sms');
+            if (!$sendFirebase && !$sendInApp && !$sendSms) {
                 return;
             }
 
@@ -923,10 +929,20 @@ class AutomaticNotificationService
             $title = 'تنبيه بتأخر سداد قسط دراسي';
             $body = "تجاوز {$installment->title} للطالب {$studentName} موعد استحقاقه ({$installment->due_date?->format('Y-m-d')}). المتبقي: " . number_format((float) $installment->remaining_amount, 2) . '.';
 
-            $this->dispatchToStudentParents($installment->student, $title, $body, 'finance_overdue', [
-                'installment_id' => $installment->id,
-                'url' => '/parent/finance',
-            ], $sendFirebase, $sendInApp);
+            if ($sendFirebase || $sendInApp) {
+                $this->dispatchToStudentParents($installment->student, $title, $body, 'finance_overdue', [
+                    'installment_id' => $installment->id,
+                    'url' => '/parent/finance',
+                ], $sendFirebase, $sendInApp);
+            }
+
+            if ($sendSms && $installment->student) {
+                foreach ($installment->student->parents as $parent) {
+                    if (!empty($parent->phone)) {
+                        $this->notificationService->sendSmsNotification($parent, $body);
+                    }
+                }
+            }
         } catch (\Throwable $e) {
             Log::error('AutomaticNotificationService::notifyInstallmentOverdue failed: ' . $e->getMessage());
         }
@@ -1027,8 +1043,9 @@ class AutomaticNotificationService
             $sendFirebase = $this->canSend('clinic_visit', 'firebase');
             $sendInApp = $this->canSend('clinic_visit', 'in_app');
             $sendEmail = $this->canSend('clinic_visit', 'email');
+            $sendSms = $this->canSend('clinic_visit', 'sms');
 
-            if (!$sendFirebase && !$sendInApp && !$sendEmail) {
+            if (!$sendFirebase && !$sendInApp && !$sendEmail && !$sendSms) {
                 return;
             }
 
@@ -1073,6 +1090,9 @@ class AutomaticNotificationService
                     }
                     if ($sendEmail && !empty($parent->email)) {
                         $this->notificationService->sendEmailNotification($parent, $title, $message);
+                    }
+                    if ($sendSms && !empty($parent->phone)) {
+                        $this->notificationService->sendSmsNotification($parent, $message);
                     }
                 } catch (\Throwable $e) {
                     Log::warning('AutomaticNotificationService::notifyClinicVisit parent delivery failed', [

@@ -8,8 +8,14 @@ function normalizeWhatsAppPhone(rawPhone) {
     if (!rawPhone) return '';
     let digits = String(rawPhone).replace(/\D+/g, '');
     if (digits.startsWith('00')) digits = digits.slice(2);
-    if (/^05\d{8}$/.test(digits)) digits = '966' + digits.slice(1);
-    return digits.length >= 8 ? digits : '';
+    if (/^7[01378]\d{7}$/.test(digits)) {
+        digits = '967' + digits;
+    } else if (/^07[01378]\d{7}$/.test(digits)) {
+        digits = '967' + digits.slice(1);
+    } else if (/^05\d{8}$/.test(digits)) {
+        digits = '966' + digits.slice(1);
+    }
+    return digits.length >= 9 && digits.length <= 15 ? digits : '';
 }
 
 const PRESET_TEMPLATES = [

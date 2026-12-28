@@ -25,6 +25,7 @@ class NotificationPermissions
     public const CHANNEL_EMAIL = 'استخدام قناة البريد';
     public const CHANNEL_FIREBASE = 'استخدام قناة Firebase';
     public const CHANNEL_WHATSAPP = 'استخدام قناة واتساب';
+    public const CHANNEL_SMS = 'إرسال إشعارات SMS';
 
     // الأولوية
     public const PRIORITY_HIGH = 'إرسال إشعار هام أو تحذيري';
@@ -64,6 +65,7 @@ class NotificationPermissions
                 self::CHANNEL_EMAIL,
                 self::CHANNEL_FIREBASE,
                 self::CHANNEL_WHATSAPP,
+                self::CHANNEL_SMS,
                 self::PRIORITY_HIGH,
                 self::APPROVE,
                 self::FINAL_APPROVE,

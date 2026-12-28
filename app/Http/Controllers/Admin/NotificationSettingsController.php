@@ -31,7 +31,7 @@ class NotificationSettingsController extends Controller
                 'name' => 'إشعار غياب وتأخر الطلاب',
                 'description' => 'إرسال تنبيه فوري لهاتف ولي الأمر فور رصد غياب أو تأخر ابنه في كشف الحضور اليومي أو حضور الحصص.',
                 'category' => 'students',
-                'supported_channels' => ['firebase', 'in_app'],
+                'supported_channels' => ['firebase', 'in_app', 'sms'],
                 'default_channels' => ['firebase', 'in_app'],
             ],
             [
@@ -48,7 +48,7 @@ class NotificationSettingsController extends Controller
                 'name' => 'إشعار استدعاء ولي الأمر',
                 'description' => 'إرسال إشعار لولي الأمر عند إصدار طلب استدعاء رسمي لحضور المدرسة.',
                 'category' => 'students',
-                'supported_channels' => ['firebase', 'in_app'],
+                'supported_channels' => ['firebase', 'in_app', 'sms'],
                 'default_channels' => ['firebase', 'in_app'],
                 'supports_approval' => true,
             ],
@@ -90,7 +90,7 @@ class NotificationSettingsController extends Controller
                 'name' => 'تنبيه تأخر سداد قسط دراسي',
                 'description' => 'إرسال تنبيه لولي الأمر عند تجاوز تاريخ استحقاق قسط دراسي دون سداد.',
                 'category' => 'students',
-                'supported_channels' => ['firebase', 'in_app'],
+                'supported_channels' => ['firebase', 'in_app', 'sms'],
                 'default_channels' => ['firebase', 'in_app'],
             ],
             [
@@ -106,7 +106,7 @@ class NotificationSettingsController extends Controller
                 'name' => 'إشعار زيارات وطوارئ العيادة المدرسية',
                 'description' => 'إرسال تنبيه فوري لولي الأمر عند زيارة الطالب للعيادة المدرسية أو خروجه للمنزل أو في الحالات الطارئة.',
                 'category' => 'students',
-                'supported_channels' => ['firebase', 'in_app', 'email'],
+                'supported_channels' => ['firebase', 'in_app', 'email', 'sms'],
                 'default_channels' => ['firebase', 'in_app'],
             ],
             [
