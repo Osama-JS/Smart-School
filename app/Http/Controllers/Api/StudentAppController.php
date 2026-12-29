@@ -253,13 +253,15 @@ class StudentAppController extends Controller
                     });
 
                 // Get timetable to know total classes per day
-                $timetable = \App\Models\MasterTimetable::with(['subject', 'period', 'teacher'])
-                    ->where('division_id', $enrollment->division_id)
-                    ->when($activeSemester, function ($q) use ($activeSemester) {
-                        return $q->where('semester_id', $activeSemester->id);
-                    })
-                    ->get()
-                    ->groupBy('day_of_week');
+                $timetable = $enrollment?->division_id
+                    ? \App\Models\MasterTimetable::with(['subject', 'period', 'teacher'])
+                        ->where('division_id', $enrollment->division_id)
+                        ->when($activeSemester, function ($q) use ($activeSemester) {
+                            return $q->where('semester_id', $activeSemester->id);
+                        })
+                        ->get()
+                        ->groupBy('day_of_week')
+                    : collect();
 
                 $arabicDays = [
                     'Sunday' => 'الأحد',

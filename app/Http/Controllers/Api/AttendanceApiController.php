@@ -138,7 +138,7 @@ class AttendanceApiController extends Controller
         // ① التحقق أن وقت الشفت لم ينتهِ بعد — لا يمكن تسجيل حضور بعد انتهاء الشفت
         $shiftEnd = Carbon::parse($today . ' ' . $validAssignment->end_time);
         if ($now->gt($shiftEnd)) {
-            $diffMins = $now->diffInMinutes($shiftEnd);
+            $diffMins = (int) round($shiftEnd->diffInMinutes($now));
             return response()->json([
                 'success' => false,
                 'message' => "لا يمكن تسجيل الحضور. انتهى وقت الشفت منذ {$diffMins} دقيقة.",
@@ -160,7 +160,7 @@ class AttendanceApiController extends Controller
             $status = 'extra';
         } elseif ($now->gt($gracePeriodEnd)) {
             // تجاوز وقت السماح — متأخر
-            $lateMinutes = (int) $now->diffInMinutes($gracePeriodEnd);
+            $lateMinutes = (int) round($gracePeriodEnd->diffInMinutes($now));
             $status      = 'late';
         } else {
             // داخل وقت السماح — حاضر في الوقت

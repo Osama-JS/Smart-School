@@ -297,6 +297,7 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
     // Student Transportation API (access enforced inside controller for permission holders OR active transport_staff)
     Route::prefix('transport')
         ->group(function () {
+            Route::get('/monitoring', [\App\Http\Controllers\Api\MobileTransportController::class, 'monitoring']);
             Route::get('/trips', [\App\Http\Controllers\Api\MobileTransportController::class, 'myTrips']);
             Route::get('/trips/{trip}', [\App\Http\Controllers\Api\MobileTransportController::class, 'showTrip']);
             Route::post('/trips/{trip}/start', [\App\Http\Controllers\Api\MobileTransportController::class, 'startTrip']);

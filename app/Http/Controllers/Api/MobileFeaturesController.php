@@ -606,7 +606,7 @@ class MobileFeaturesController extends Controller
         $date = $request->input('date', now()->format('Y-m-d'));
 
         $employees = \App\Models\Employee::with(['attendances' => function ($query) use ($date) {
-            $query->whereDate('attendance_date', $date);
+            $query->whereDate('date', $date);
         }, 'user.role', 'department', 'jobGrade'])
         ->when($branchId, fn($q) => $q->whereHas('user', function($uq) use ($branchId) {
             $uq->where('branch_id', $branchId);

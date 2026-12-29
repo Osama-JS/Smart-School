@@ -453,7 +453,7 @@ class MobileAcademicController extends Controller
         $criteria = EvaluationCriteria::where('is_active', true)
             ->where(fn($q) => $q->where('target_type', 'student')->orWhereNull('target_type'))
             ->when($branchId, fn($q) => $q->where(fn($sub) => $sub->where('branch_id', $branchId)->orWhereNull('branch_id')))
-            ->orderBy('sort_order')->get(['id', 'name', 'max_score']);
+            ->orderBy('sort_order')->get(['id', 'name']);
 
         return response()->json([
             'success'  => true,
@@ -601,7 +601,7 @@ class MobileAcademicController extends Controller
         $criteria = EvaluationCriteria::where('is_active', true)
             ->where('target_type', 'teacher')
             ->when($branchId, fn($q) => $q->where(fn($sub) => $sub->where('branch_id', $branchId)->orWhereNull('branch_id')))
-            ->orderBy('sort_order')->get(['id', 'name', 'max_score']);
+            ->orderBy('sort_order')->get(['id', 'name']);
 
         $existing = $periodKey
             ? TeacherEvaluation::with('scores')

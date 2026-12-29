@@ -23,6 +23,58 @@ class MobileTransportController extends Controller
     ) {
     }
 
+    public function monitoring(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        if (!$user || !$user->is_active || !$user->hasPermission(TransportPermissions::VIEW_DASHBOARD)) {
+            abort(403, 'لا تملك صلاحية عرض لوحة ومراقبة النقل.');
+        }
+
+        $date = $request->query('date', Carbon::today()->toDateString());
+        $roleName = $user->role?->name;
+        $isGlobal = in_array($roleName, ['مدير النظام', 'رئيس مجلس الإدارة', 'رئيس مجلس الأدارة', 'مدير عام', 'المدير التنفيذي'], true);
+
+        $tripsQuery = TransportTrip::withoutGlobalScope('branch_isolation')
+            ->with([
+                'route:id,name,code',
+                'vehicle:id,bus_number,plate_number,capacity',
+                'driver.employee.user:id,name,phone',
+                'attendant.employee.user:id,name,phone',
+            ])
+            ->withCount([
+                'attendances',
+                'attendances as boarded_count' => fn ($q) => $q->where('status', 'boarded'),
+                'attendances as dropped_count' => fn ($q) => $q->where('status', 'dropped_off'),
+                'attendances as absent_count' => fn ($q) => $q->where('status', 'absent'),
+                'attendances as pending_count' => fn ($q) => $q->where('status', 'pending'),
+            ])
+            ->whereDate('trip_date', $date);
+
+        if (!$isGlobal && $user->branch_id) {
+            $tripsQuery->where('branch_id', $user->branch_id);
+        }
+
+        $trips = $tripsQuery->orderBy('period')->get();
+
+        $summary = [
+            'total_trips' => $trips->count(),
+            'scheduled_trips' => $trips->where('status', 'scheduled')->count(),
+            'in_progress_trips' => $trips->where('status', 'in_progress')->count(),
+            'completed_trips' => $trips->where('status', 'completed')->count(),
+            'total_students' => (int) $trips->sum('attendances_count'),
+            'boarded_students' => (int) $trips->sum('boarded_count'),
+            'dropped_students' => (int) $trips->sum('dropped_count'),
+            'absent_students' => (int) $trips->sum('absent_count'),
+            'pending_students' => (int) $trips->sum('pending_count'),
+        ];
+
+        return response()->json([
+            'date' => $date,
+            'summary' => $summary,
+            'trips' => $trips,
+        ]);
+    }
+
     public function myTrips(Request $request): JsonResponse
     {
         $this->authorizeTransportMobileAccess($request);
