@@ -19,6 +19,7 @@ use App\Models\News;
 use App\Models\Report;
 use App\Models\Role;
 use App\Models\StudentAchievement;
+use App\Models\StudentDiscount;
 use App\Models\StudentViolation;
 use App\Models\StudyPlan;
 use App\Models\User;
@@ -35,6 +36,7 @@ use Spatie\LaravelPdf\Facades\Pdf;
 class ChairmanDashboardController extends Controller
 {
     protected array $columnCache = [];
+    protected array $tableCache = [];
 
     public function index(Request $request)
     {
@@ -108,29 +110,55 @@ class ChairmanDashboardController extends Controller
         });
     }
 
-    public function showBranch(Branch $branch)
+    public function showBranch(Request $request, Branch $branch)
     {
-        $branch->load('manager');
+        $branch->load(['manager' => fn ($q) => $q->withoutGlobalScope('branch_isolation')]);
         $today = Carbon::today();
+        $todayStr = $today->toDateString();
         $monthStart = Carbon::now()->startOfMonth();
+        $monthStartStr = $monthStart->toDateString();
 
         $studentRoleIds = Role::studentIds();
         $teacherRoleIds = Role::teacherIds();
 
         $studentsCount = $this->activeEnrolledStudentUsersQuery($branch->id)->count();
-        $teachersCount = User::where('branch_id', $branch->id)
+        $teachersCount = User::withoutGlobalScope('branch_isolation')
+            ->where('branch_id', $branch->id)
             ->where('is_active', true)
             ->whereIn('role_id', $teacherRoleIds)
             ->count();
 
-        $employeesQuery = Employee::with(['user.role', 'department', 'jobGrade'])
-            ->whereHas('user', fn ($q) => $q->where('branch_id', $branch->id)->where('is_active', true));
-        $employeesCount = (clone $employeesQuery)->count();
-        $employees = (clone $employeesQuery)
+        $baseEmployeesQuery = Employee::with([
+            'user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('role'),
+            'department' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'jobGrade' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+        ])
+            ->whereHas('user', fn ($q) => $q->withoutGlobalScope('branch_isolation')->where('branch_id', $branch->id)->where('is_active', true));
+        $employeesCount = (clone $baseEmployeesQuery)->count();
+
+        $empSearch = trim((string) $request->query('emp_search', ''));
+        $employeesFilteredQuery = clone $baseEmployeesQuery;
+        if ($empSearch !== '') {
+            $like = "%{$empSearch}%";
+            $employeesFilteredQuery->where(function ($q) use ($like) {
+                $q->whereHas('user', function ($uq) use ($like) {
+                    $uq->withoutGlobalScope('branch_isolation')
+                        ->where(function ($sub) use ($like) {
+                            $sub->where('name', 'like', $like)
+                                ->orWhere('phone', 'like', $like)
+                                ->orWhereHas('role', fn ($rq) => $rq->where('name', 'like', $like));
+                        });
+                })
+                    ->orWhereHas('department', fn ($dq) => $dq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
+                    ->orWhereHas('jobGrade', fn ($jq) => $jq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like));
+            });
+        }
+
+        $employeesPaginator = $employeesFilteredQuery
             ->latest()
-            ->take(50)
-            ->get()
-            ->map(fn ($emp) => [
+            ->paginate(20, ['*'], 'emp_page')
+            ->withQueryString()
+            ->through(fn ($emp) => [
                 'id'         => $emp->id,
                 'name'       => $emp->user?->name ?? '—',
                 'phone'      => $emp->user?->phone ?? '—',
@@ -186,7 +214,7 @@ class ChairmanDashboardController extends Controller
             ->where('status', 'pending');
         $pendingRequestsCount = (clone $pendingRequestsQuery)->count();
         $pendingRequests = (clone $pendingRequestsQuery)
-            ->with(['employee.user'])
+            ->with(['employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')])
             ->latest()
             ->take(15)
             ->get()
@@ -199,7 +227,7 @@ class ChairmanDashboardController extends Controller
             ]);
 
         $pendingLeavesCount = Leave::where('status', 'pending')
-            ->whereHas('employee.user', fn ($q) => $q->where('branch_id', $branch->id))
+            ->whereHas('employee.user', fn ($q) => $q->withoutGlobalScope('branch_isolation')->where('branch_id', $branch->id))
             ->count();
 
         $recentReports = $this->safeQueryReports($branch->id, 12);
@@ -208,7 +236,8 @@ class ChairmanDashboardController extends Controller
         $violationsCount = $this->safeCountStudentViolations($branch->id, $monthStart);
         $achievementsCount = $this->safeCountStudentAchievements($branch->id, $monthStart);
 
-        $recentActivities = ActivityLog::with('user')
+        $recentActivities = ActivityLog::withoutGlobalScope('branch_isolation')
+            ->with(['user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')])
             ->where('branch_id', $branch->id)
             ->latest()
             ->take(15)
@@ -224,6 +253,67 @@ class ChairmanDashboardController extends Controller
             ->where('branch_id', $branch->id)
             ->where('is_active', true)
             ->first();
+
+        // Branch Finance Summary
+        $financeSummary = [
+            'total_billed'            => 0.0,
+            'total_collected'         => 0.0,
+            'total_remaining'         => 0.0,
+            'total_overdue'           => 0.0,
+            'collection_rate'         => 0.0,
+            'blocked_students_count'  => 0,
+            'pending_transfers_count' => 0,
+            'pending_discounts_count' => 0,
+        ];
+        try {
+            $finStats = app(\App\Services\Finance\FinanceReportService::class)
+                ->getBranchDashboardStats($branch->id, $activeAcademicYear?->id);
+            $financeSummary = [
+                'total_billed'            => (float) ($finStats['total_billed'] ?? 0),
+                'total_collected'         => (float) ($finStats['total_collected'] ?? 0),
+                'total_remaining'         => (float) ($finStats['total_remaining'] ?? 0),
+                'total_overdue'           => (float) ($finStats['total_overdue'] ?? 0),
+                'collection_rate'         => (float) ($finStats['collection_rate'] ?? 0),
+                'blocked_students_count'  => (int) ($finStats['blocked_students_count'] ?? 0),
+                'pending_transfers_count' => (int) ($finStats['pending_transfers_count'] ?? 0),
+                'pending_discounts_count' => (int) ($finStats['pending_discounts_count'] ?? 0),
+            ];
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        // Branch Transport Summary
+        $transportData = $this->queryTransportMetricsByBranch($todayStr);
+        $vRow = $transportData['vehicles']->get($branch->id);
+        $activeVehicles = (int) ($vRow->active_count ?? 0);
+        $totalCapacity = (int) ($vRow->total_capacity ?? 0);
+        $expiredVehicleDocs = (int) ($vRow->expired_docs_count ?? 0);
+        $expiredDriverLicenses = (int) ($transportData['drivers_expired'][$branch->id] ?? 0);
+        $subscribersCount = (int) ($transportData['subscribers'][$branch->id] ?? 0);
+        $tripRow = $transportData['today_trips']->get($branch->id);
+        $transportSummary = [
+            'active_vehicles'         => $activeVehicles,
+            'total_capacity'          => $totalCapacity,
+            'subscribers'             => $subscribersCount,
+            'occupancy_rate'          => $totalCapacity > 0 ? round(($subscribersCount / $totalCapacity) * 100, 1) : 0.0,
+            'today_trips'             => (int) ($tripRow->total ?? 0),
+            'today_in_progress'       => (int) ($tripRow->in_progress ?? 0),
+            'today_completed'         => (int) ($tripRow->completed ?? 0),
+            'expired_vehicle_docs'    => $expiredVehicleDocs,
+            'expired_driver_licenses' => $expiredDriverLicenses,
+            'expired_docs_total'      => $expiredVehicleDocs + $expiredDriverLicenses,
+        ];
+
+        // Branch Clinic Summary
+        $clinicMonth = $this->queryClinicMetricsByBranch($monthStartStr, $todayStr)->get($branch->id);
+        $clinicToday = $this->queryClinicMetricsByBranch($todayStr, $todayStr)->get($branch->id);
+        $clinicSummary = [
+            'today_visits'            => (int) ($clinicToday->total ?? 0),
+            'month_visits'            => (int) ($clinicMonth->total ?? 0),
+            'month_emergencies'       => (int) ($clinicMonth->emergencies ?? 0),
+            'month_sent_home'         => (int) ($clinicMonth->sent_home ?? 0),
+            'month_returned_to_class' => (int) ($clinicMonth->returned_to_class ?? 0),
+        ];
 
         return Inertia::render('Executive/BranchDetails', [
             'branch' => [
@@ -257,7 +347,19 @@ class ChairmanDashboardController extends Controller
                 'violations_month'         => $violationsCount,
                 'achievements_month'       => $achievementsCount,
             ],
-            'employees'        => $employees,
+            'finance'   => $financeSummary,
+            'transport' => $transportSummary,
+            'clinic'    => $clinicSummary,
+            'employees' => [
+                'data'         => $employeesPaginator->items(),
+                'current_page' => $employeesPaginator->currentPage(),
+                'last_page'    => $employeesPaginator->lastPage(),
+                'per_page'     => $employeesPaginator->perPage(),
+                'total'        => $employeesPaginator->total(),
+                'from'         => $employeesPaginator->firstItem() ?? 0,
+                'to'           => $employeesPaginator->lastItem() ?? 0,
+            ],
+            'empSearch'        => $empSearch,
             'divisions'        => $divisions,
             'pendingRequests'  => $pendingRequests,
             'recentReports'    => $recentReports,
@@ -315,7 +417,7 @@ class ChairmanDashboardController extends Controller
         $teacherRoleIds = Role::teacherIds();
         $managerRoleIds = Role::branchManagerIds();
 
-        $branches = Branch::with('manager')->orderBy('name')->get();
+        $branches = Branch::with(['manager' => fn ($q) => $q->withoutGlobalScope('branch_isolation')])->orderBy('name')->get();
         $totalBranches = $branches->count();
         $activeBranches = $branches->where('is_active', true)->count();
 
@@ -345,7 +447,7 @@ class ChairmanDashboardController extends Controller
         $totalEmployees = (int) $employeesByBranch->sum();
 
         $totalManagers = $managerRoleIds->isNotEmpty()
-            ? User::where('is_active', true)->whereIn('role_id', $managerRoleIds)->count()
+            ? User::withoutGlobalScope('branch_isolation')->where('is_active', true)->whereIn('role_id', $managerRoleIds)->count()
             : 0;
 
         $divisionsByBranch = $this->activeDivisionsQuery()
@@ -459,6 +561,16 @@ class ChairmanDashboardController extends Controller
 
         $pendingAppraisalsCount = EmployeeAppraisal::where('status', 'pending_hr')->count();
         $pendingStudyPlansCount = StudyPlan::where('status', 'pending')->count();
+        $pendingReportsCount = Report::whereIn('status', ['pending', 'submitted'])->count();
+        $pendingDiscountsCount = StudentDiscount::withoutGlobalScope('branch_isolation')
+            ->where('status', StudentDiscount::STATUS_PENDING)
+            ->count();
+        $pendingApprovalsTotal = $pendingRequestsCount
+            + $pendingLeavesCount
+            + $pendingAppraisalsCount
+            + $pendingStudyPlansCount
+            + $pendingReportsCount
+            + $pendingDiscountsCount;
         $unreviewedPrepsCount = LessonPreparation::where('status', 'published')->whereNull('reviewed_at')->count();
 
         // Batch period metrics by branch
@@ -466,6 +578,8 @@ class ChairmanDashboardController extends Controller
         $violationsByBranch = $this->safeCountStudentViolationsByBranch($sinceDate);
         $achievementsByBranch = $this->safeCountStudentAchievementsByBranch($sinceDate);
         $reportsByBranch = $this->safeCountReportsByBranch($sinceDate);
+        $transportByBranch = $this->queryTransportMetricsByBranch($todayStr);
+        $clinicByBranch = $this->queryClinicMetricsByBranch($sinceDateStr, $todayStr);
 
         // Branch-by-branch comparison matrix (zero SQL inside loop)
         $branchesMatrix = $branches->map(function (Branch $branch) use (
@@ -480,7 +594,9 @@ class ChairmanDashboardController extends Controller
             $visitsByBranch,
             $violationsByBranch,
             $achievementsByBranch,
-            $reportsByBranch
+            $reportsByBranch,
+            $transportByBranch,
+            $clinicByBranch
         ) {
             $studentsCount = (int) ($studentsByBranch[$branch->id] ?? 0);
             $teachersCount = (int) ($teachersByBranch[$branch->id] ?? 0);
@@ -505,6 +621,24 @@ class ChairmanDashboardController extends Controller
             $achievementsCount = (int) ($achievementsByBranch[$branch->id] ?? 0);
             $reportsCount = (int) ($reportsByBranch[$branch->id] ?? 0);
 
+            $vRow = $transportByBranch['vehicles']->get($branch->id);
+            $tActiveVehicles = (int) ($vRow->active_count ?? 0);
+            $tCapacity = (int) ($vRow->total_capacity ?? 0);
+            $tExpiredVehicleDocs = (int) ($vRow->expired_docs_count ?? 0);
+            $tExpiredDriverLicenses = (int) ($transportByBranch['drivers_expired'][$branch->id] ?? 0);
+            $tSubscribers = (int) ($transportByBranch['subscribers'][$branch->id] ?? 0);
+            $tTripRow = $transportByBranch['today_trips']->get($branch->id);
+            $tTodayTrips = (int) ($tTripRow->total ?? 0);
+            $tTodayInProgress = (int) ($tTripRow->in_progress ?? 0);
+            $tTodayCompleted = (int) ($tTripRow->completed ?? 0);
+            $tOccupancyRate = $tCapacity > 0 ? round(($tSubscribers / $tCapacity) * 100, 1) : 0.0;
+            $tExpiredDocs = $tExpiredVehicleDocs + $tExpiredDriverLicenses;
+
+            $cRow = $clinicByBranch->get($branch->id);
+            $cVisitsCount = (int) ($cRow->total ?? 0);
+            $cEmergenciesCount = (int) ($cRow->emergencies ?? 0);
+            $cSentHomeCount = (int) ($cRow->sent_home ?? 0);
+
             // Transparent Health Score (0-100):
             // 20 pts: active branch (15) + assigned manager (5)
             // 35 pts: employee attendance rate (0 if no records)
@@ -526,29 +660,40 @@ class ChairmanDashboardController extends Controller
             $healthBreakdown = "التفعيل والمدير: {$statusScore}/20 • حضور الموظفين: {$empLabel} • حضور الطلاب: {$stuLabel} • سرعة الإنجاز: {$opsScore}/10";
 
             return [
-                'id'                       => $branch->id,
-                'name'                     => $branch->name,
-                'address'                  => $branch->address,
-                'phone'                    => $branch->phone,
-                'is_active'                => (bool) $branch->is_active,
-                'manager_name'             => $branch->manager?->name ?? 'غير معيّن',
-                'manager_phone'            => $branch->manager?->phone,
-                'students_count'           => $studentsCount,
-                'teachers_count'           => $teachersCount,
-                'employees_count'          => $employeesCount,
-                'divisions_count'          => $divisionsCount,
-                'employee_attendance_rate' => $empRate,
-                'student_attendance_rate'  => $stuRate,
-                'has_employee_attendance'  => $empTotal > 0,
-                'has_student_attendance'   => $stuTotal > 0,
-                'pending_requests'         => $pendingReqs,
-                'pending_leaves'           => $pendingLeaves,
-                'classroom_visits_count'   => $visitsCount,
-                'violations_count'         => $violationsCount,
-                'achievements_count'       => $achievementsCount,
-                'reports_count'            => $reportsCount,
-                'health_score'             => $score,
-                'health_breakdown'         => $healthBreakdown,
+                'id'                        => $branch->id,
+                'name'                      => $branch->name,
+                'address'                   => $branch->address,
+                'phone'                     => $branch->phone,
+                'is_active'                 => (bool) $branch->is_active,
+                'manager_name'              => $branch->manager?->name ?? 'غير معيّن',
+                'manager_phone'             => $branch->manager?->phone,
+                'students_count'            => $studentsCount,
+                'teachers_count'            => $teachersCount,
+                'employees_count'           => $employeesCount,
+                'divisions_count'           => $divisionsCount,
+                'employee_attendance_rate'  => $empRate,
+                'student_attendance_rate'   => $stuRate,
+                'has_employee_attendance'   => $empTotal > 0,
+                'has_student_attendance'    => $stuTotal > 0,
+                'pending_requests'          => $pendingReqs,
+                'pending_leaves'            => $pendingLeaves,
+                'classroom_visits_count'    => $visitsCount,
+                'violations_count'          => $violationsCount,
+                'achievements_count'        => $achievementsCount,
+                'reports_count'             => $reportsCount,
+                'transport_active_vehicles' => $tActiveVehicles,
+                'transport_capacity'        => $tCapacity,
+                'transport_subscribers'     => $tSubscribers,
+                'transport_occupancy_rate'  => $tOccupancyRate,
+                'transport_today_trips'     => $tTodayTrips,
+                'transport_today_in_progress' => $tTodayInProgress,
+                'transport_today_completed' => $tTodayCompleted,
+                'transport_expired_docs'    => $tExpiredDocs,
+                'clinic_visits_count'       => $cVisitsCount,
+                'clinic_emergencies_count'  => $cEmergenciesCount,
+                'clinic_sent_home_count'    => $cSentHomeCount,
+                'health_score'              => $score,
+                'health_breakdown'          => $healthBreakdown,
             ];
         })->values();
 
@@ -609,7 +754,10 @@ class ChairmanDashboardController extends Controller
         }
 
         // Action Center
-        $pendingRequestsList = EmployeeRequest::with(['employee.user', 'branch'])
+        $pendingRequestsList = EmployeeRequest::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'branch',
+        ])
             ->where('status', 'pending')
             ->latest()
             ->take(10)
@@ -625,7 +773,10 @@ class ChairmanDashboardController extends Controller
 
         $recentReportsList = $this->safeQueryReports(null, 10);
 
-        $pendingAppraisalsList = EmployeeAppraisal::with(['employee.user.branch', 'cycle'])
+        $pendingAppraisalsList = EmployeeAppraisal::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('branch'),
+            'cycle' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+        ])
             ->where('status', 'pending_hr')
             ->latest()
             ->take(10)
@@ -639,7 +790,11 @@ class ChairmanDashboardController extends Controller
                 'status'        => $a->status,
             ]);
 
-        $recentActivities = ActivityLog::with(['user', 'branch'])
+        $recentActivities = ActivityLog::withoutGlobalScope('branch_isolation')
+            ->with([
+                'user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+                'branch',
+            ])
             ->latest()
             ->take(12)
             ->get()
@@ -723,6 +878,28 @@ class ChairmanDashboardController extends Controller
                     'action_url'   => route('executive.branches.show', $b['id']),
                 ];
             }
+
+            if ($b['transport_expired_docs'] > 0) {
+                $alerts[] = [
+                    'id'           => "transport-expired-docs-{$b['id']}",
+                    'severity'     => $b['transport_expired_docs'] >= 3 ? 'critical' : 'warning',
+                    'title'        => "وثائق نقل منتهية الصلاحية في ({$b['name']}): {$b['transport_expired_docs']}",
+                    'description'  => 'توجد حافلات أو رخص سائقين منتهية الصلاحية وتستدعي التجديد الفوري.',
+                    'action_label' => 'ملف الفرع',
+                    'action_url'   => route('executive.branches.show', $b['id']),
+                ];
+            }
+
+            if ($b['clinic_emergencies_count'] > 0) {
+                $alerts[] = [
+                    'id'           => "clinic-emergencies-{$b['id']}",
+                    'severity'     => $b['clinic_emergencies_count'] >= 3 ? 'critical' : 'warning',
+                    'title'        => "حالات عيادة طارئة في ({$b['name']}): {$b['clinic_emergencies_count']}",
+                    'description'  => 'تم تسجيل حالات طارئة في العيادة المدرسية خلال الفترة المختارة.',
+                    'action_label' => 'ملف الفرع',
+                    'action_url'   => route('executive.branches.show', $b['id']),
+                ];
+            }
         }
 
         if ($overdueTotal > 0) {
@@ -765,34 +942,76 @@ class ChairmanDashboardController extends Controller
             // Non-blocking fallback if finance tables are unavailable
         }
 
+        $transportActiveVehiclesTotal = (int) $branchesMatrix->sum('transport_active_vehicles');
+        $transportCapacityTotal = (int) $branchesMatrix->sum('transport_capacity');
+        $transportSubscribersTotal = (int) $branchesMatrix->sum('transport_subscribers');
+        $transportOccupancyRateTotal = $transportCapacityTotal > 0
+            ? round(($transportSubscribersTotal / $transportCapacityTotal) * 100, 1)
+            : 0.0;
+        $transportTodayTripsTotal = (int) $branchesMatrix->sum('transport_today_trips');
+        $transportTodayInProgressTotal = (int) $branchesMatrix->sum('transport_today_in_progress');
+        $transportTodayCompletedTotal = (int) $branchesMatrix->sum('transport_today_completed');
+        $transportExpiredDocsTotal = (int) $branchesMatrix->sum('transport_expired_docs');
+
+        $clinicVisitsTotal = (int) $branchesMatrix->sum('clinic_visits_count');
+        $clinicEmergenciesTotal = (int) $branchesMatrix->sum('clinic_emergencies_count');
+        $clinicSentHomeTotal = (int) $branchesMatrix->sum('clinic_sent_home_count');
+
         return [
             'period' => $period,
             'cached_at' => now()->format('H:i:s'),
             'finance_comparison' => $financeComparison,
+            'transport_summary' => [
+                'active_vehicles'   => $transportActiveVehiclesTotal,
+                'total_capacity'    => $transportCapacityTotal,
+                'subscribers'       => $transportSubscribersTotal,
+                'occupancy_rate'    => $transportOccupancyRateTotal,
+                'today_trips'       => $transportTodayTripsTotal,
+                'today_in_progress' => $transportTodayInProgressTotal,
+                'today_completed'   => $transportTodayCompletedTotal,
+                'expired_docs'      => $transportExpiredDocsTotal,
+            ],
+            'clinic_summary' => [
+                'visits_total'      => $clinicVisitsTotal,
+                'emergencies_total' => $clinicEmergenciesTotal,
+                'sent_home_total'   => $clinicSentHomeTotal,
+            ],
             'kpis' => [
-                'branches_total'           => $totalBranches,
-                'branches_active'          => $activeBranches,
-                'branches_inactive'        => max(0, $totalBranches - $activeBranches),
-                'students_total'           => $totalStudents,
-                'teachers_total'           => $totalTeachers,
-                'employees_total'          => $totalEmployees,
-                'managers_total'           => $totalManagers,
-                'divisions_total'          => $totalDivisions,
-                'employee_attendance_rate' => $globalEmpAttRate,
-                'student_attendance_rate'  => $globalStuAttRate,
-                'employee_attendance_delta'=> $empAttendanceDelta,
-                'student_attendance_delta' => $stuAttendanceDelta,
-                'has_employee_attendance'  => $empAttTotalAll > 0,
-                'has_student_attendance'   => $stuAttTotalAll > 0,
-                'pending_requests'         => $pendingRequestsCount,
-                'pending_leaves'           => $pendingLeavesCount,
-                'pending_appraisals'       => $pendingAppraisalsCount,
-                'pending_study_plans'      => $pendingStudyPlansCount,
-                'unreviewed_preparations'  => $unreviewedPrepsCount,
-                'violations_total'         => $branchesMatrix->sum('violations_count'),
-                'achievements_total'       => $branchesMatrix->sum('achievements_count'),
-                'classroom_visits_total'   => $branchesMatrix->sum('classroom_visits_count'),
-                'reports_total'            => $branchesMatrix->sum('reports_count'),
+                'branches_total'            => $totalBranches,
+                'branches_active'           => $activeBranches,
+                'branches_inactive'         => max(0, $totalBranches - $activeBranches),
+                'students_total'            => $totalStudents,
+                'teachers_total'            => $totalTeachers,
+                'employees_total'           => $totalEmployees,
+                'managers_total'            => $totalManagers,
+                'divisions_total'           => $totalDivisions,
+                'employee_attendance_rate'  => $globalEmpAttRate,
+                'student_attendance_rate'   => $globalStuAttRate,
+                'employee_attendance_delta' => $empAttendanceDelta,
+                'student_attendance_delta'  => $stuAttendanceDelta,
+                'has_employee_attendance'   => $empAttTotalAll > 0,
+                'has_student_attendance'    => $stuAttTotalAll > 0,
+                'pending_requests'          => $pendingRequestsCount,
+                'pending_leaves'            => $pendingLeavesCount,
+                'pending_appraisals'        => $pendingAppraisalsCount,
+                'pending_study_plans'       => $pendingStudyPlansCount,
+                'pending_reports'           => $pendingReportsCount,
+                'pending_discounts'         => $pendingDiscountsCount,
+                'pending_approvals_total'   => $pendingApprovalsTotal,
+                'unreviewed_preparations'   => $unreviewedPrepsCount,
+                'violations_total'          => $branchesMatrix->sum('violations_count'),
+                'achievements_total'        => $branchesMatrix->sum('achievements_count'),
+                'classroom_visits_total'    => $branchesMatrix->sum('classroom_visits_count'),
+                'reports_total'             => $branchesMatrix->sum('reports_count'),
+                'transport_active_vehicles' => $transportActiveVehiclesTotal,
+                'transport_capacity'        => $transportCapacityTotal,
+                'transport_subscribers'     => $transportSubscribersTotal,
+                'transport_occupancy_rate'  => $transportOccupancyRateTotal,
+                'transport_today_trips'     => $transportTodayTripsTotal,
+                'transport_expired_docs'    => $transportExpiredDocsTotal,
+                'clinic_visits_total'       => $clinicVisitsTotal,
+                'clinic_emergencies_total'  => $clinicEmergenciesTotal,
+                'clinic_sent_home_total'    => $clinicSentHomeTotal,
             ],
             'alerts'          => $alerts,
             'branchesMatrix'  => $branchesMatrix,
@@ -820,7 +1039,8 @@ class ChairmanDashboardController extends Controller
     {
         $studentRoleIds = Role::studentIds();
 
-        return User::where('is_active', true)
+        return User::withoutGlobalScope('branch_isolation')
+            ->where('is_active', true)
             ->whereIn('role_id', $studentRoleIds)
             ->when($branchId !== null, fn ($q) => $q->where('branch_id', $branchId))
             ->whereHas('student.enrollments', function ($eq) {
@@ -849,6 +1069,109 @@ class ChairmanDashboardController extends Controller
         }
 
         return $this->columnCache[$key];
+    }
+
+    protected function tableExists(string $table): bool
+    {
+        if (! array_key_exists($table, $this->tableCache)) {
+            $this->tableCache[$table] = Schema::hasTable($table);
+        }
+
+        return $this->tableCache[$table];
+    }
+
+    protected function queryTransportMetricsByBranch(string $todayStr): array
+    {
+        $result = [
+            'vehicles'        => collect(),
+            'drivers_expired' => collect(),
+            'subscribers'     => collect(),
+            'today_trips'     => collect(),
+        ];
+
+        try {
+            if ($this->tableExists('transport_vehicles')) {
+                $result['vehicles'] = DB::table('transport_vehicles')
+                    ->where('status', 'active')
+                    ->selectRaw(
+                        'branch_id, COUNT(*) as active_count, COALESCE(SUM(capacity), 0) as total_capacity, '
+                        . 'SUM(CASE WHEN '
+                        . '(card_expiry_date IS NOT NULL AND DATE(card_expiry_date) < ?) '
+                        . 'OR (license_expiry_date IS NOT NULL AND DATE(license_expiry_date) < ?) '
+                        . 'OR (insurance_expiry_date IS NOT NULL AND DATE(insurance_expiry_date) < ?) '
+                        . 'THEN 1 ELSE 0 END) as expired_docs_count',
+                        [$todayStr, $todayStr, $todayStr]
+                    )
+                    ->groupBy('branch_id')
+                    ->get()
+                    ->keyBy('branch_id');
+            }
+
+            if ($this->tableExists('transport_staff')) {
+                $result['drivers_expired'] = DB::table('transport_staff')
+                    ->where('is_active', true)
+                    ->where('role_type', 'driver')
+                    ->whereNotNull('license_expiry_date')
+                    ->whereDate('license_expiry_date', '<', $todayStr)
+                    ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+                    ->groupBy('branch_id')
+                    ->pluck('cnt', 'branch_id');
+            }
+
+            if ($this->tableExists('student_transport_subscriptions')) {
+                $result['subscribers'] = DB::table('student_transport_subscriptions')
+                    ->where('status', 'active')
+                    ->select('branch_id', DB::raw('COUNT(*) as cnt'))
+                    ->groupBy('branch_id')
+                    ->pluck('cnt', 'branch_id');
+            }
+
+            if ($this->tableExists('transport_trips')) {
+                $result['today_trips'] = DB::table('transport_trips')
+                    ->whereDate('trip_date', $todayStr)
+                    ->where('status', '!=', 'cancelled')
+                    ->select(
+                        'branch_id',
+                        DB::raw('COUNT(*) as total'),
+                        DB::raw("SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress"),
+                        DB::raw("SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed")
+                    )
+                    ->groupBy('branch_id')
+                    ->get()
+                    ->keyBy('branch_id');
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $result;
+    }
+
+    protected function queryClinicMetricsByBranch(string $sinceDateStr, string $todayStr): Collection
+    {
+        try {
+            if (! $this->tableExists('clinic_visits')) {
+                return collect();
+            }
+
+            return DB::table('clinic_visits')
+                ->whereDate('visited_at', '>=', $sinceDateStr)
+                ->whereDate('visited_at', '<=', $todayStr)
+                ->select(
+                    'branch_id',
+                    DB::raw('COUNT(*) as total'),
+                    DB::raw("SUM(CASE WHEN status = 'emergency' THEN 1 ELSE 0 END) as emergencies"),
+                    DB::raw("SUM(CASE WHEN status = 'sent_home' THEN 1 ELSE 0 END) as sent_home"),
+                    DB::raw("SUM(CASE WHEN status = 'returned_to_class' THEN 1 ELSE 0 END) as returned_to_class")
+                )
+                ->groupBy('branch_id')
+                ->get()
+                ->keyBy('branch_id');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return collect();
+        }
     }
 
     protected function applyActiveEnrollmentExists($query): void
@@ -1036,12 +1359,16 @@ class ChairmanDashboardController extends Controller
     protected function safeQueryReports(?int $branchId, int $limit)
     {
         try {
-            $query = Report::with(['template', 'submitter.branch', 'branch'])->latest()->take($limit);
+            $query = Report::with([
+                'template',
+                'submitter' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('branch'),
+                'branch',
+            ])->latest()->take($limit);
             if ($branchId !== null) {
                 if ($this->tableHasColumn('reports', 'branch_id')) {
                     $query->where('branch_id', $branchId);
                 } else {
-                    $query->whereHas('submitter', fn ($q) => $q->where('branch_id', $branchId));
+                    $query->whereHas('submitter', fn ($q) => $q->withoutGlobalScope('branch_isolation')->where('branch_id', $branchId));
                 }
             }
 

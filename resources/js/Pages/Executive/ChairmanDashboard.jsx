@@ -6,7 +6,7 @@ import {
     FileText, ShieldAlert, Trophy, Eye, ArrowLeft, Printer, Search,
     CheckCircle2, XCircle, Activity, Clock, LayoutGrid, List,
     TrendingUp, TrendingDown, Briefcase, Sparkles, Sliders, ExternalLink, RefreshCw,
-    AlertTriangle, Newspaper, BookOpen
+    AlertTriangle, Newspaper, BookOpen, Bus, Stethoscope
 } from 'lucide-react';
 
 export default function ChairmanDashboard({
@@ -19,8 +19,10 @@ export default function ChairmanDashboard({
     actionCenter = {},
     latestNews = [],
     finance_comparison = { branches: [], grand_totals: {} },
+    transport_summary = {},
+    clinic_summary = {},
 }) {
-    const { auth, chairmanActiveBranch } = usePage().props;
+    const { auth, chairmanActiveBranch, isChairman, canExportExecutive, canManageExecutive } = usePage().props;
     const [timeStr, setTimeStr] = useState('');
     const [branchSearch, setBranchSearch] = useState('');
     const [branchView, setBranchView] = useState('table'); // 'table' | 'cards'
@@ -136,8 +138,8 @@ export default function ChairmanDashboard({
         },
         {
             title: 'اعتمادات وطلبات معلقة',
-            value: (kpis.pending_requests ?? 0) + (kpis.pending_leaves ?? 0),
-            sub: `حالياً: ${kpis.pending_appraisals ?? 0} تقييم • ${kpis.pending_study_plans ?? 0} خطة دراسية`,
+            value: kpis.pending_approvals_total ?? ((kpis.pending_requests ?? 0) + (kpis.pending_leaves ?? 0)),
+            sub: `طلبات/إجازات: ${(kpis.pending_requests ?? 0) + (kpis.pending_leaves ?? 0)} • تقارير: ${kpis.pending_reports ?? 0} • خصومات: ${kpis.pending_discounts ?? 0} • تقييمات: ${kpis.pending_appraisals ?? 0} • خطط: ${kpis.pending_study_plans ?? 0}`,
             icon: ClipboardList,
             accent: 'from-rose-500 to-pink-600',
             bgSoft: 'bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300',
@@ -191,22 +193,26 @@ export default function ChairmanDashboard({
                                 <RefreshCw size={14} className={refreshing ? 'animate-spin text-emerald-300' : 'text-emerald-300'} />
                                 <span>تحديث</span>
                             </button>
-                            <Link
-                                href={route('hr.branches')}
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-black shadow-md transition-all"
-                            >
-                                <Store size={15} />
-                                إدارة الفروع والمدراء
-                            </Link>
-                            <a
-                                href={route('executive.report.pdf', { period })}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-md transition-all"
-                            >
-                                <Printer size={15} />
-                                التقرير التنفيذي (PDF)
-                            </a>
+                            {(isChairman || canManageExecutive) && (
+                                <Link
+                                    href={route('hr.branches')}
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-black shadow-md transition-all"
+                                >
+                                    <Store size={15} />
+                                    إدارة الفروع والمدراء
+                                </Link>
+                            )}
+                            {(isChairman || canExportExecutive) && (
+                                <a
+                                    href={route('executive.report.pdf', { period })}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-md transition-all"
+                                >
+                                    <Printer size={15} />
+                                    التقرير التنفيذي (PDF)
+                                </a>
+                            )}
                         </div>
                     </div>
 
@@ -414,6 +420,7 @@ export default function ChairmanDashboard({
                                         <th className="px-4 py-3.5 text-center">الموظفون / المعلمون</th>
                                         <th className="px-4 py-3.5 text-center">حضور الطلاب</th>
                                         <th className="px-4 py-3.5 text-center">حضور الموظفين</th>
+                                        <th className="px-4 py-3.5 text-center">النقل والعيادة</th>
                                         <th className="px-4 py-3.5 text-center">طلبات معلقة</th>
                                         <th className="px-4 py-3.5 text-center">المؤشر العام</th>
                                         <th className="px-5 py-3.5 text-center">إدارة الفرع</th>
@@ -486,6 +493,29 @@ export default function ChairmanDashboard({
                                                     )}
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
+                                                    <div className="space-y-1 text-[11px] font-bold">
+                                                        <div className="inline-flex items-center gap-1 text-sky-700 dark:text-sky-300 tabular-nums">
+                                                            <Bus size={12} />
+                                                            <span>{b.transport_subscribers ?? 0}</span>
+                                                            <span className="text-slate-400">({Number(b.transport_occupancy_rate ?? 0).toFixed(0)}%)</span>
+                                                        </div>
+                                                        {(b.transport_expired_docs ?? 0) > 0 && (
+                                                            <div className="text-[10px] font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                                                                وثائق منتهية: {b.transport_expired_docs}
+                                                            </div>
+                                                        )}
+                                                        <div className="flex items-center justify-center gap-1 text-emerald-700 dark:text-emerald-300 tabular-nums">
+                                                            <Stethoscope size={12} />
+                                                            <span>{b.clinic_visits_count ?? 0}</span>
+                                                            {(b.clinic_emergencies_count ?? 0) > 0 && (
+                                                                <span className="px-1.5 py-0 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[10px]">
+                                                                    {b.clinic_emergencies_count} طارئة
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td className="px-4 py-4 text-center">
                                                     <span className={`px-2.5 py-1 rounded-full font-black text-xs ${
                                                         (b.pending_requests + b.pending_leaves) > 0
                                                             ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
@@ -526,7 +556,7 @@ export default function ChairmanDashboard({
                                     })}
                                     {filteredBranches.length === 0 && (
                                         <tr>
-                                            <td colSpan={9} className="px-6 py-10 text-center text-slate-400 font-bold">
+                                            <td colSpan={10} className="px-6 py-10 text-center text-slate-400 font-bold">
                                                 لا توجد فروع مطابقة للبحث.
                                             </td>
                                         </tr>
@@ -567,6 +597,19 @@ export default function ChairmanDashboard({
                                             <div className="text-[10px] font-bold text-slate-400">طلب معلق</div>
                                         </div>
                                     </div>
+                                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold text-slate-600 dark:text-slate-300 pt-1">
+                                        <span className="inline-flex items-center gap-1 tabular-nums">
+                                            <Bus size={12} className="text-sky-600" />
+                                            {b.transport_subscribers ?? 0} مشترك ({Number(b.transport_occupancy_rate ?? 0).toFixed(0)}%)
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 tabular-nums">
+                                            <Stethoscope size={12} className="text-emerald-600" />
+                                            {b.clinic_visits_count ?? 0} زيارة
+                                            {(b.clinic_emergencies_count ?? 0) > 0 && (
+                                                <span className="text-rose-600">({b.clinic_emergencies_count} طارئة)</span>
+                                            )}
+                                        </span>
+                                    </div>
                                     <div className="flex items-center gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-700/70">
                                         <button
                                             type="button"
@@ -586,6 +629,97 @@ export default function ChairmanDashboard({
                             ))}
                         </div>
                     )}
+                </div>
+
+                {/* Transport & Clinic Executive Summary Row */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {/* Transport Summary Card */}
+                    <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 p-5 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-md bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 flex items-center justify-center text-sky-700 dark:text-sky-300">
+                                    <Bus size={18} />
+                                </div>
+                                <div>
+                                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">قطاع النقل والمواصلات المدرسية</h2>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">الأسطول، الإشغال، رحلات اليوم، والوثائق المنتهية</p>
+                                </div>
+                            </div>
+                            <Link
+                                href={route('transport.dashboard')}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                لوحة النقل <ArrowLeft size={13} />
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                            <div className="p-2.5 rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                <p className="text-[11px] text-slate-500 font-bold">الحافلات النشطة</p>
+                                <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">{transport_summary.active_vehicles ?? 0}</p>
+                            </div>
+                            <div className="p-2.5 rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                <p className="text-[11px] text-slate-500 font-bold">المشتركون</p>
+                                <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">{transport_summary.subscribers ?? 0}</p>
+                            </div>
+                            <div className="p-2.5 rounded-md bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/70">
+                                <p className="text-[11px] text-sky-700 dark:text-sky-300 font-bold">نسبة الإشغال</p>
+                                <p className="text-sm font-bold text-sky-800 dark:text-sky-200 tabular-nums mt-0.5">{Number(transport_summary.occupancy_rate ?? 0).toFixed(1)}%</p>
+                            </div>
+                            <div className="p-2.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/70">
+                                <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold">رحلات اليوم</p>
+                                <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200 tabular-nums mt-0.5">{transport_summary.today_trips ?? 0}</p>
+                            </div>
+                            <div className={`p-2.5 rounded-md border ${
+                                (transport_summary.expired_docs ?? 0) > 0
+                                    ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'
+                                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70'
+                            }`}>
+                                <p className={`text-[11px] font-bold ${(transport_summary.expired_docs ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500'}`}>وثائق منتهية</p>
+                                <p className={`text-sm font-bold tabular-nums mt-0.5 ${(transport_summary.expired_docs ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>{transport_summary.expired_docs ?? 0}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Clinic Summary Card */}
+                    <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 p-5 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+                                    <Stethoscope size={18} />
+                                </div>
+                                <div>
+                                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">قطاع العيادة المدرسية ({periodLabel})</h2>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">زيارات العيادة والحالات الطارئة والإحالات للمنزل</p>
+                                </div>
+                            </div>
+                            <Link
+                                href={route('clinic.index')}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                لوحة العيادة <ArrowLeft size={13} />
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2.5 text-center">
+                            <div className="p-3 rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                <p className="text-[11px] text-slate-500 font-bold">إجمالي الزيارات</p>
+                                <p className="text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">{clinic_summary.visits_total ?? 0}</p>
+                            </div>
+                            <div className={`p-3 rounded-md border ${
+                                (clinic_summary.emergencies_total ?? 0) > 0
+                                    ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'
+                                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70'
+                            }`}>
+                                <p className={`text-[11px] font-bold ${(clinic_summary.emergencies_total ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500'}`}>الحالات الطارئة</p>
+                                <p className={`text-base font-bold tabular-nums mt-0.5 ${(clinic_summary.emergencies_total ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>{clinic_summary.emergencies_total ?? 0}</p>
+                            </div>
+                            <div className="p-3 rounded-md bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/70">
+                                <p className="text-[11px] text-amber-700 dark:text-amber-300 font-bold">إرسال للمنزل</p>
+                                <p className="text-base font-bold text-amber-800 dark:text-amber-200 tabular-nums mt-0.5">{clinic_summary.sent_home_total ?? 0}</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 {/* Visual Analytics Row */}
@@ -886,6 +1020,97 @@ export default function ChairmanDashboard({
                             </table>
                         </div>
                     )}
+                </div>
+
+                {/* Transport & Clinic Executive Summary Row */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    {/* Transport Summary Card */}
+                    <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 p-5 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-md bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 flex items-center justify-center text-sky-700 dark:text-sky-300">
+                                    <Bus size={18} />
+                                </div>
+                                <div>
+                                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">قطاع النقل والمواصلات المدرسية</h2>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">الأسطول، الإشغال، رحلات اليوم، والوثائق المنتهية</p>
+                                </div>
+                            </div>
+                            <Link
+                                href={route('transport.dashboard')}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                لوحة النقل <ArrowLeft size={13} />
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 text-center">
+                            <div className="p-2.5 rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                <p className="text-[11px] text-slate-500 font-bold">الحافلات النشطة</p>
+                                <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">{transport_summary.active_vehicles ?? 0}</p>
+                            </div>
+                            <div className="p-2.5 rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                <p className="text-[11px] text-slate-500 font-bold">المشتركون</p>
+                                <p className="text-sm font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">{transport_summary.subscribers ?? 0}</p>
+                            </div>
+                            <div className="p-2.5 rounded-md bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200/70 dark:border-sky-800/70">
+                                <p className="text-[11px] text-sky-700 dark:text-sky-300 font-bold">نسبة الإشغال</p>
+                                <p className="text-sm font-bold text-sky-800 dark:text-sky-200 tabular-nums mt-0.5">{Number(transport_summary.occupancy_rate ?? 0).toFixed(1)}%</p>
+                            </div>
+                            <div className="p-2.5 rounded-md bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/70">
+                                <p className="text-[11px] text-emerald-700 dark:text-emerald-300 font-bold">رحلات اليوم</p>
+                                <p className="text-sm font-bold text-emerald-800 dark:text-emerald-200 tabular-nums mt-0.5">{transport_summary.today_trips ?? 0}</p>
+                            </div>
+                            <div className={`p-2.5 rounded-md border ${
+                                (transport_summary.expired_docs ?? 0) > 0
+                                    ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'
+                                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70'
+                            }`}>
+                                <p className={`text-[11px] font-bold ${(transport_summary.expired_docs ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500'}`}>وثائق منتهية</p>
+                                <p className={`text-sm font-bold tabular-nums mt-0.5 ${(transport_summary.expired_docs ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>{transport_summary.expired_docs ?? 0}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Clinic Summary Card */}
+                    <div className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 p-5 space-y-4">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-md bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center text-emerald-700 dark:text-emerald-300">
+                                    <Stethoscope size={18} />
+                                </div>
+                                <div>
+                                    <h2 className="text-sm font-bold text-slate-900 dark:text-white">قطاع العيادة المدرسية ({periodLabel})</h2>
+                                    <p className="text-[11px] text-slate-500 dark:text-slate-400">زيارات العيادة والحالات الطارئة والإحالات للمنزل</p>
+                                </div>
+                            </div>
+                            <Link
+                                href={route('clinic.index')}
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                            >
+                                لوحة العيادة <ArrowLeft size={13} />
+                            </Link>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2.5 text-center">
+                            <div className="p-3 rounded-md bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/70">
+                                <p className="text-[11px] text-slate-500 font-bold">إجمالي الزيارات</p>
+                                <p className="text-base font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">{clinic_summary.visits_total ?? 0}</p>
+                            </div>
+                            <div className={`p-3 rounded-md border ${
+                                (clinic_summary.emergencies_total ?? 0) > 0
+                                    ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'
+                                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/70'
+                            }`}>
+                                <p className={`text-[11px] font-bold ${(clinic_summary.emergencies_total ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-500'}`}>الحالات الطارئة</p>
+                                <p className={`text-base font-bold tabular-nums mt-0.5 ${(clinic_summary.emergencies_total ?? 0) > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-slate-900 dark:text-white'}`}>{clinic_summary.emergencies_total ?? 0}</p>
+                            </div>
+                            <div className="p-3 rounded-md bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/70">
+                                <p className="text-[11px] text-amber-700 dark:text-amber-300 font-bold">إرسال للمنزل</p>
+                                <p className="text-base font-bold text-amber-800 dark:text-amber-200 tabular-nums mt-0.5">{clinic_summary.sent_home_total ?? 0}</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </AdminLayout>

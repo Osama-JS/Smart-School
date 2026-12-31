@@ -11,15 +11,19 @@ use App\Models\Employee;
 use App\Models\EmployeeAppraisal;
 use App\Models\EmployeeRequest;
 use App\Models\Leave;
+use App\Models\LeaveType;
 use App\Models\Notification;
 use App\Models\Report;
 use App\Models\Role;
 use App\Models\StudentDiscount;
+use App\Models\StudentInvoice;
 use App\Models\StudyPlan;
 use App\Models\User;
+use App\Models\UserDeviceToken;
 use App\Services\Executive\ChairmanApprovalService;
 use App\Services\Executive\ExecutiveCache;
 use App\Services\NotificationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -33,10 +37,36 @@ class ExecutivePagesController extends Controller
     // =========================================================================
     public function approvals(Request $request)
     {
+        $validTabs = ['requests', 'leaves', 'appraisals', 'study_plans', 'reports', 'discounts', 'history'];
+        $activeTab = in_array($request->query('tab'), $validTabs, true)
+            ? (string) $request->query('tab')
+            : 'requests';
+
         $branchId = $request->query('branch_id');
         $branchId = ($branchId && $branchId !== 'all') ? (int) $branchId : null;
         $search = trim((string) $request->query('search', ''));
         $like = $search !== '' ? "%{$search}%" : null;
+
+        $validHistoryTables = [
+            'employee_requests',
+            'leaves',
+            'employee_appraisals',
+            'study_plans',
+            'reports',
+            'student_discounts',
+        ];
+        $historyType = in_array($request->query('history_type'), $validHistoryTables, true)
+            ? (string) $request->query('history_type')
+            : 'all';
+        $historyDecision = in_array($request->query('history_decision'), ['approve', 'reject'], true)
+            ? (string) $request->query('history_decision')
+            : 'all';
+        $dateFrom = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date_from', ''))
+            ? (string) $request->query('date_from')
+            : '';
+        $dateTo = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $request->query('date_to', ''))
+            ? (string) $request->query('date_to')
+            : '';
 
         $branches = Branch::select('id', 'name', 'is_active')->orderBy('name')->get();
 
@@ -47,119 +77,50 @@ class ExecutivePagesController extends Controller
                 $q->where(function ($sub) use ($like) {
                     $sub->where('type', 'like', $like)
                         ->orWhere('employee_notes', 'like', $like)
-                        ->orWhereHas('employee.user', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('employee.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
                         ->orWhereHas('branch', fn ($bq) => $bq->where('name', 'like', $like));
                 });
             });
         $employeeRequestsCount = (clone $employeeRequestsQuery)->count();
-        $employeeRequests = (clone $employeeRequestsQuery)
-            ->with(['employee.user', 'branch'])
-            ->latest()
-            ->take(100)
-            ->get()
-            ->map(fn ($r) => [
-                'id'          => $r->id,
-                'item_type'   => 'request',
-                'title'       => $r->type_label ?? $r->type ?? 'طلب إداري',
-                'person_name' => $r->employee?->user?->name ?? '—',
-                'branch_id'   => $r->branch_id,
-                'branch_name' => $r->branch?->name ?? 'غير محدد',
-                'summary'     => $r->employee_notes ?: 'طلب إداري بانتظار المراجعة والاعتماد',
-                'created_at'  => $r->created_at?->format('Y-m-d H:i'),
-                'human_time'  => $r->created_at?->diffForHumans(),
-            ]);
 
         // 2) Leaves
         $leavesQuery = Leave::where('status', 'pending')
-            ->when($branchId, fn ($q) => $q->whereHas('employee.user', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->when($branchId, fn ($q) => $q->whereHas('employee.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('branch_id', $branchId)))
             ->when($like, function ($q) use ($like) {
                 $q->where(function ($sub) use ($like) {
                     $sub->where('reason', 'like', $like)
-                        ->orWhereHas('employee.user', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('employee.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
                         ->orWhereHas('leaveType', fn ($ltq) => $ltq->where('name', 'like', $like))
-                        ->orWhereHas('employee.user.branch', fn ($bq) => $bq->where('name', 'like', $like));
+                        ->orWhereHas('employee.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->whereHas('branch', fn ($bq) => $bq->where('name', 'like', $like)));
                 });
             });
         $leavesCount = (clone $leavesQuery)->count();
-        $leaves = (clone $leavesQuery)
-            ->with(['employee.user.branch', 'leaveType'])
-            ->latest()
-            ->take(100)
-            ->get()
-            ->map(fn ($l) => [
-                'id'          => $l->id,
-                'item_type'   => 'leave',
-                'title'       => $l->leaveType?->name ?? 'طلب إجازة',
-                'person_name' => $l->employee?->user?->name ?? '—',
-                'branch_id'   => $l->employee?->user?->branch_id,
-                'branch_name' => $l->employee?->user?->branch?->name ?? 'غير محدد',
-                'summary'     => trim(
-                    ($l->start_date ? $l->start_date->format('Y-m-d') : '') .
-                    ($l->end_date ? ' ← ' . $l->end_date->format('Y-m-d') : '') .
-                    ($l->reason ? ' • ' . $l->reason : '')
-                ),
-                'created_at'  => $l->created_at?->format('Y-m-d H:i'),
-                'human_time'  => $l->created_at?->diffForHumans(),
-            ]);
 
         // 3) Employee Appraisals (only manager-evaluated appraisals ready for final approval)
         $appraisalsQuery = EmployeeAppraisal::where('status', 'pending_hr')
-            ->when($branchId, fn ($q) => $q->whereHas('employee.user', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->when($branchId, fn ($q) => $q->whereHas('employee.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('branch_id', $branchId)))
             ->when($like, function ($q) use ($like) {
                 $q->where(function ($sub) use ($like) {
-                    $sub->whereHas('employee.user', fn ($uq) => $uq->where('name', 'like', $like))
-                        ->orWhereHas('cycle', fn ($cq) => $cq->where('title', 'like', $like))
-                        ->orWhereHas('template', fn ($tq) => $tq->where('title', 'like', $like))
-                        ->orWhereHas('employee.user.branch', fn ($bq) => $bq->where('name', 'like', $like));
+                    $sub->whereHas('employee.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
+                        ->orWhereHas('cycle', fn ($cq) => $cq->withoutGlobalScope('branch_isolation')->where('title', 'like', $like))
+                        ->orWhereHas('template', fn ($tq) => $tq->withoutGlobalScope('branch_isolation')->where('title', 'like', $like))
+                        ->orWhereHas('employee.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->whereHas('branch', fn ($bq) => $bq->where('name', 'like', $like)));
                 });
             });
         $appraisalsCount = (clone $appraisalsQuery)->count();
-        $appraisals = (clone $appraisalsQuery)
-            ->with(['employee.user.branch', 'cycle', 'template'])
-            ->latest()
-            ->take(100)
-            ->get()
-            ->map(fn ($a) => [
-                'id'          => $a->id,
-                'item_type'   => 'appraisal',
-                'title'       => ($a->cycle?->title ?? $a->cycle?->name ?? 'تقييم أداء') . ($a->template ? ' — ' . ($a->template->title ?? $a->template->name) : ''),
-                'person_name' => $a->employee?->user?->name ?? '—',
-                'branch_id'   => $a->employee?->user?->branch_id,
-                'branch_name' => $a->employee?->user?->branch?->name ?? 'غير محدد',
-                'summary'     => 'الحالة: ' . ($a->status === 'pending_hr' ? 'بانتظار الاعتماد النهائي' : 'بانتظار تقييم المدير')
-                    . ($a->final_score !== null ? " • الدرجة: {$a->final_score}" : ($a->manager_score !== null ? " • تقييم المدير: {$a->manager_score}" : '')),
-                'created_at'  => $a->created_at?->format('Y-m-d H:i'),
-                'human_time'  => $a->created_at?->diffForHumans(),
-            ]);
 
         // 4) Study Plans
         $studyPlansQuery = StudyPlan::where('status', 'pending')
-            ->when($branchId, fn ($q) => $q->whereHas('teacher', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->when($branchId, fn ($q) => $q->whereHas('teacher', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('branch_id', $branchId)))
             ->when($like, function ($q) use ($like) {
                 $q->where(function ($sub) use ($like) {
                     $sub->where('title', 'like', $like)
-                        ->orWhereHas('teacher', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('teacher', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
                         ->orWhereHas('subject', fn ($sq) => $sq->where('name', 'like', $like))
-                        ->orWhereHas('teacher.branch', fn ($bq) => $bq->where('name', 'like', $like));
+                        ->orWhereHas('teacher', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->whereHas('branch', fn ($bq) => $bq->where('name', 'like', $like)));
                 });
             });
         $studyPlansCount = (clone $studyPlansQuery)->count();
-        $studyPlans = (clone $studyPlansQuery)
-            ->with(['teacher.branch', 'grade', 'subject'])
-            ->latest()
-            ->take(100)
-            ->get()
-            ->map(fn ($sp) => [
-                'id'          => $sp->id,
-                'item_type'   => 'study_plan',
-                'title'       => $sp->title ?: ('خطة دراسية — ' . ($sp->subject?->name ?? '')),
-                'person_name' => $sp->teacher?->name ?? '—',
-                'branch_id'   => $sp->teacher?->branch_id,
-                'branch_name' => $sp->teacher?->branch?->name ?? 'غير محدد',
-                'summary'     => trim(($sp->grade?->name ?? '') . ' • ' . ($sp->subject?->name ?? '') . ($sp->month ? ' • ' . $sp->month : ''), ' •'),
-                'created_at'  => $sp->created_at?->format('Y-m-d H:i'),
-                'human_time'  => $sp->created_at?->diffForHumans(),
-            ]);
 
         // 5) Reports (including Disciplinary Council & Official Reports)
         $reportsQuery = Report::whereIn('status', ['pending', 'submitted'])
@@ -168,28 +129,11 @@ class ExecutivePagesController extends Controller
                 $q->where(function ($sub) use ($like) {
                     $sub->where('period_label', 'like', $like)
                         ->orWhereHas('template', fn ($tq) => $tq->where('name', 'like', $like))
-                        ->orWhereHas('submitter', fn ($sq) => $sq->where('name', 'like', $like))
+                        ->orWhereHas('submitter', fn ($sq) => $sq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
                         ->orWhereHas('branch', fn ($bq) => $bq->where('name', 'like', $like));
                 });
             });
         $reportsCount = (clone $reportsQuery)->count();
-        $reports = (clone $reportsQuery)
-            ->with(['template', 'submitter.branch', 'branch'])
-            ->latest()
-            ->take(100)
-            ->get()
-            ->map(fn ($rep) => [
-                'id'          => $rep->id,
-                'item_type'   => 'report',
-                'title'       => $rep->template?->name ?? 'تقرير رسمي',
-                'person_name' => $rep->submitter?->name ?? '—',
-                'branch_id'   => $rep->branch_id ?? $rep->submitter?->branch_id,
-                'branch_name' => $rep->branch?->name ?? $rep->submitter?->branch?->name ?? 'غير محدد',
-                'summary'     => $rep->period_label ?: 'تقرير مرفوع للاعتماد والمراجعة',
-                'created_at'  => $rep->created_at?->format('Y-m-d H:i'),
-                'human_time'  => $rep->created_at?->diffForHumans(),
-                'view_url'    => route('reports.show', $rep->id),
-            ]);
 
         // 6) Student Discounts (Finance)
         $discountsQuery = StudentDiscount::withoutGlobalScope('branch_isolation')
@@ -199,50 +143,239 @@ class ExecutivePagesController extends Controller
                 $q->where(function ($sub) use ($like) {
                     $sub->where('title', 'like', $like)
                         ->orWhere('reason', 'like', $like)
-                        ->orWhereHas('student.user', fn ($uq) => $uq->where('name', 'like', $like))
+                        ->orWhereHas('student.user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
                         ->orWhereHas('invoice', fn ($iq) => $iq->withoutGlobalScope('branch_isolation')->where('invoice_number', 'like', $like))
                         ->orWhereHas('branch', fn ($bq) => $bq->where('name', 'like', $like));
                 });
             });
         $discountsCount = (clone $discountsQuery)->count();
-        $discounts = (clone $discountsQuery)
-            ->with([
-                'student.user:id,name',
-                'invoice' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'invoice_number'),
-                'branch:id,name',
-                'requestedBy:id,name',
-            ])
-            ->latest()
-            ->take(100)
-            ->get()
-            ->map(fn ($d) => [
-                'id'          => $d->id,
-                'item_type'   => 'student_discount',
-                'title'       => $d->title . ' (' . $d->value . ($d->type === 'percentage' ? '%' : '') . ')',
-                'person_name' => $d->student?->user?->name ?? '—',
-                'branch_id'   => $d->branch_id,
-                'branch_name' => $d->branch?->name ?? 'غير محدد',
-                'summary'     => trim(
-                    'فاتورة: ' . ($d->invoice?->invoice_number ?? '—') .
-                    ' • المبلغ: ' . number_format((float) $d->calculated_amount, 2) .
-                    ($d->reason ? ' • ' . $d->reason : '')
-                ),
-                'created_at'  => $d->created_at?->format('Y-m-d H:i'),
-                'human_time'  => $d->created_at?->diffForHumans(),
-                'view_url'    => route('finance.students.show', $d->student_id),
-            ]);
+
+        // 7) Chairman Decision History (from ActivityLog)
+        $historyQuery = ActivityLog::withoutGlobalScope('branch_isolation')
+            ->whereIn('table_name', $validHistoryTables)
+            ->where('action', 'like', 'قرار رئيس مجلس الإدارة%')
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($historyType !== 'all', fn ($q) => $q->where('table_name', $historyType))
+            ->when($historyDecision === 'approve', fn ($q) => $q->where('action', 'like', '%(اعتماد)%'))
+            ->when($historyDecision === 'reject', fn ($q) => $q->where('action', 'like', '%(رفض/إعادة)%'))
+            ->when($dateFrom !== '', fn ($q) => $q->whereDate('created_at', '>=', $dateFrom))
+            ->when($dateTo !== '', fn ($q) => $q->whereDate('created_at', '<=', $dateTo))
+            ->when($like, function ($q) use ($like) {
+                $q->where(function ($sub) use ($like) {
+                    $sub->where('action', 'like', $like)
+                        ->orWhere('new_values', 'like', $like)
+                        ->orWhereHas('user', fn ($uq) => $uq->withoutGlobalScope('branch_isolation')->where('name', 'like', $like))
+                        ->orWhereHas('branch', fn ($bq) => $bq->where('name', 'like', $like));
+                });
+            });
+        $historyCount = (clone $historyQuery)->count();
+
+        // Paginate ONLY the active tab (15 per page, true server-side pagination)
+        $perPage = 15;
+        $tableToItemType = [
+            'employee_requests'   => ['type' => 'request',          'label' => 'طلب موظف'],
+            'leaves'              => ['type' => 'leave',            'label' => 'إجازة'],
+            'employee_appraisals' => ['type' => 'appraisal',        'label' => 'تقييم أداء'],
+            'study_plans'         => ['type' => 'study_plan',       'label' => 'خطة دراسية'],
+            'reports'             => ['type' => 'report',           'label' => 'تقرير رسمي'],
+            'student_discounts'   => ['type' => 'student_discount', 'label' => 'خصم مالي'],
+        ];
+
+        $paginatorModel = match ($activeTab) {
+            'requests' => $employeeRequestsQuery
+                ->with([
+                    'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+                    'branch',
+                ])
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString()
+                ->through(fn ($r) => [
+                    'id'          => $r->id,
+                    'item_type'   => 'request',
+                    'title'       => $r->type_label ?? $r->type ?? 'طلب إداري',
+                    'person_name' => $r->employee?->user?->name ?? '—',
+                    'branch_id'   => $r->branch_id,
+                    'branch_name' => $r->branch?->name ?? 'غير محدد',
+                    'summary'     => $r->employee_notes ?: 'طلب إداري بانتظار المراجعة والاعتماد',
+                    'created_at'  => $r->created_at?->format('Y-m-d H:i'),
+                    'human_time'  => $r->created_at?->diffForHumans(),
+                ]),
+
+            'leaves' => $leavesQuery
+                ->with([
+                    'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('branch'),
+                    'leaveType',
+                ])
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString()
+                ->through(fn ($l) => [
+                    'id'          => $l->id,
+                    'item_type'   => 'leave',
+                    'title'       => $l->leaveType?->name ?? 'طلب إجازة',
+                    'person_name' => $l->employee?->user?->name ?? '—',
+                    'branch_id'   => $l->employee?->user?->branch_id,
+                    'branch_name' => $l->employee?->user?->branch?->name ?? 'غير محدد',
+                    'summary'     => trim(
+                        ($l->start_date ? $l->start_date->format('Y-m-d') : '') .
+                        ($l->end_date ? ' ← ' . $l->end_date->format('Y-m-d') : '') .
+                        ($l->reason ? ' • ' . $l->reason : '')
+                    ),
+                    'created_at'  => $l->created_at?->format('Y-m-d H:i'),
+                    'human_time'  => $l->created_at?->diffForHumans(),
+                ]),
+
+            'appraisals' => $appraisalsQuery
+                ->with([
+                    'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('branch'),
+                    'cycle' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+                    'template' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+                ])
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString()
+                ->through(fn ($a) => [
+                    'id'          => $a->id,
+                    'item_type'   => 'appraisal',
+                    'title'       => ($a->cycle?->title ?? $a->cycle?->name ?? 'تقييم أداء') . ($a->template ? ' — ' . ($a->template->title ?? $a->template->name) : ''),
+                    'person_name' => $a->employee?->user?->name ?? '—',
+                    'branch_id'   => $a->employee?->user?->branch_id,
+                    'branch_name' => $a->employee?->user?->branch?->name ?? 'غير محدد',
+                    'summary'     => 'الحالة: ' . ($a->status === 'pending_hr' ? 'بانتظار الاعتماد النهائي' : 'بانتظار تقييم المدير')
+                        . ($a->final_score !== null ? " • الدرجة: {$a->final_score}" : ($a->manager_score !== null ? " • تقييم المدير: {$a->manager_score}" : '')),
+                    'created_at'  => $a->created_at?->format('Y-m-d H:i'),
+                    'human_time'  => $a->created_at?->diffForHumans(),
+                    'view_url'    => route('hr.appraisals.show', $a->id),
+                ]),
+
+            'study_plans' => $studyPlansQuery
+                ->with([
+                    'teacher' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('branch'),
+                    'grade',
+                    'subject',
+                ])
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString()
+                ->through(fn ($sp) => [
+                    'id'          => $sp->id,
+                    'item_type'   => 'study_plan',
+                    'title'       => $sp->title ?: ('خطة دراسية — ' . ($sp->subject?->name ?? '')),
+                    'person_name' => $sp->teacher?->name ?? '—',
+                    'branch_id'   => $sp->teacher?->branch_id,
+                    'branch_name' => $sp->teacher?->branch?->name ?? 'غير محدد',
+                    'summary'     => trim(($sp->grade?->name ?? '') . ' • ' . ($sp->subject?->name ?? '') . ($sp->month ? ' • ' . $sp->month : ''), ' •'),
+                    'created_at'  => $sp->created_at?->format('Y-m-d H:i'),
+                    'human_time'  => $sp->created_at?->diffForHumans(),
+                    'view_url'    => route('academic.study-plans.show', $sp->id),
+                ]),
+
+            'reports' => $reportsQuery
+                ->with([
+                    'template',
+                    'submitter' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('branch'),
+                    'branch',
+                ])
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString()
+                ->through(fn ($rep) => [
+                    'id'          => $rep->id,
+                    'item_type'   => 'report',
+                    'title'       => $rep->template?->name ?? 'تقرير رسمي',
+                    'person_name' => $rep->submitter?->name ?? '—',
+                    'branch_id'   => $rep->branch_id ?? $rep->submitter?->branch_id,
+                    'branch_name' => $rep->branch?->name ?? $rep->submitter?->branch?->name ?? 'غير محدد',
+                    'summary'     => $rep->period_label ?: 'تقرير مرفوع للاعتماد والمراجعة',
+                    'created_at'  => $rep->created_at?->format('Y-m-d H:i'),
+                    'human_time'  => $rep->created_at?->diffForHumans(),
+                    'view_url'    => route('reports.show', $rep->id),
+                ]),
+
+            'discounts' => $discountsQuery
+                ->with([
+                    'student.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+                    'invoice' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'invoice_number'),
+                    'branch:id,name',
+                    'requestedBy' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+                ])
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString()
+                ->through(fn ($d) => [
+                    'id'          => $d->id,
+                    'item_type'   => 'student_discount',
+                    'title'       => $d->title . ' (' . $d->value . ($d->type === 'percentage' ? '%' : '') . ')',
+                    'person_name' => $d->student?->user?->name ?? '—',
+                    'branch_id'   => $d->branch_id,
+                    'branch_name' => $d->branch?->name ?? 'غير محدد',
+                    'summary'     => trim(
+                        'فاتورة: ' . ($d->invoice?->invoice_number ?? '—') .
+                        ' • المبلغ: ' . number_format((float) $d->calculated_amount, 2) .
+                        ($d->reason ? ' • ' . $d->reason : '')
+                    ),
+                    'created_at'  => $d->created_at?->format('Y-m-d H:i'),
+                    'human_time'  => $d->created_at?->diffForHumans(),
+                    'view_url'    => route('finance.students.show', $d->student_id),
+                ]),
+
+            'history' => $historyQuery
+                ->with([
+                    'user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+                    'branch:id,name',
+                ])
+                ->latest()
+                ->paginate($perPage)
+                ->withQueryString()
+                ->through(function (ActivityLog $log) use ($tableToItemType) {
+                    $meta = $tableToItemType[$log->table_name] ?? ['type' => null, 'label' => $log->table_name];
+                    $newValues = is_array($log->new_values) ? $log->new_values : [];
+                    $oldValues = is_array($log->old_values) ? $log->old_values : [];
+                    $itemId = isset($newValues['item_id']) && is_numeric($newValues['item_id'])
+                        ? (int) $newValues['item_id']
+                        : (preg_match('/#(\d+)/', (string) $log->action, $m) ? (int) $m[1] : null);
+                    $decision = $newValues['decision']
+                        ?? (str_contains((string) $log->action, '(اعتماد)') ? 'approve' : 'reject');
+
+                    return [
+                        'id'              => $log->id,
+                        'item_type'       => $meta['type'],
+                        'item_type_label' => $meta['label'],
+                        'item_id'         => $itemId,
+                        'title'           => $newValues['item_label'] ?? $log->action,
+                        'action'          => $log->action,
+                        'decision'        => $decision,
+                        'old_status'      => $oldValues['status'] ?? null,
+                        'new_status'      => $newValues['status'] ?? null,
+                        'notes'           => $newValues['notes'] ?? null,
+                        'decider_name'    => $log->user?->name ?? 'رئيس مجلس الإدارة',
+                        'branch_name'     => $log->branch?->name ?? 'عام',
+                        'created_at'      => $log->created_at?->format('Y-m-d H:i'),
+                        'human_time'      => $log->created_at?->diffForHumans(),
+                    ];
+                }),
+        };
 
         return Inertia::render('Executive/Approvals', [
-            'branches'        => $branches,
-            'selectedBranch'  => $branchId ? (string) $branchId : 'all',
-            'search'          => $search,
-            'items' => [
-                'requests'    => $employeeRequests,
-                'leaves'      => $leaves,
-                'appraisals'  => $appraisals,
-                'study_plans' => $studyPlans,
-                'reports'     => $reports,
-                'discounts'   => $discounts,
+            'branches'       => $branches,
+            'selectedBranch' => $branchId ? (string) $branchId : 'all',
+            'search'         => $search,
+            'activeTab'      => $activeTab,
+            'filters'        => [
+                'history_type'     => $historyType,
+                'history_decision' => $historyDecision,
+                'date_from'        => $dateFrom,
+                'date_to'          => $dateTo,
+            ],
+            'paginator' => [
+                'data'         => $paginatorModel->items(),
+                'current_page' => $paginatorModel->currentPage(),
+                'last_page'    => $paginatorModel->lastPage(),
+                'per_page'     => $paginatorModel->perPage(),
+                'total'        => $paginatorModel->total(),
+                'from'         => $paginatorModel->firstItem() ?? 0,
+                'to'           => $paginatorModel->lastItem() ?? 0,
             ],
             'counts' => [
                 'requests'    => $employeeRequestsCount,
@@ -251,9 +384,481 @@ class ExecutivePagesController extends Controller
                 'study_plans' => $studyPlansCount,
                 'reports'     => $reportsCount,
                 'discounts'   => $discountsCount,
+                'history'     => $historyCount,
                 'total'       => $employeeRequestsCount + $leavesCount + $appraisalsCount + $studyPlansCount + $reportsCount + $discountsCount,
             ],
         ]);
+    }
+
+    public function approvalDetails(string $itemType, int $itemId): JsonResponse
+    {
+        $validTypes = ['request', 'leave', 'appraisal', 'study_plan', 'report', 'student_discount'];
+        if (! in_array($itemType, $validTypes, true)) {
+            abort(404, 'نوع المعاملة غير صالح.');
+        }
+
+        $payload = match ($itemType) {
+            'request'          => $this->buildRequestDetails($itemId),
+            'leave'            => $this->buildLeaveDetails($itemId),
+            'appraisal'        => $this->buildAppraisalDetails($itemId),
+            'study_plan'       => $this->buildStudyPlanDetails($itemId),
+            'report'           => $this->buildReportDetails($itemId),
+            'student_discount' => $this->buildStudentDiscountDetails($itemId),
+        };
+
+        return response()->json($payload);
+    }
+
+    private function buildRequestDetails(int $id): array
+    {
+        $item = EmployeeRequest::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with('role'),
+            'employee.department' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'employee.jobGrade' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'branch',
+            'steps.actor' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+        ])->findOrFail($id);
+
+        $details = is_array($item->details) ? $item->details : [];
+        $keyLabels = [
+            'start_date'      => 'تاريخ البداية',
+            'end_date'        => 'تاريخ النهاية',
+            'days'            => 'عدد الأيام',
+            'counted_days'    => 'الأيام المحتسبة',
+            'amount'          => 'المبلغ',
+            'reason'          => 'السبب',
+            'permission_date' => 'تاريخ الاستئذان',
+            'date'            => 'التاريخ',
+            'from_time'       => 'من الساعة',
+            'to_time'         => 'إلى الساعة',
+            'location'        => 'الموقع',
+            'description'     => 'الوصف',
+            'items'           => 'البنود المطلوبة',
+            'purpose'         => 'الغرض',
+            'installments'    => 'عدد الأقساط',
+            'is_paid'         => 'مدفوعة الأجر',
+        ];
+        $fileKeys = ['attachment_path', 'attachment', 'file', 'document_path'];
+
+        $metaRows = [];
+        $attachments = [];
+
+        if (! empty($details['leave_type_id'])) {
+            $ltName = LeaveType::find($details['leave_type_id'])?->name;
+            if ($ltName) {
+                $metaRows[] = ['label' => 'نوع الإجازة', 'value' => $ltName];
+            }
+        }
+
+        foreach ($details as $key => $val) {
+            if ($key === 'leave_type_id' || $val === null || $val === '') {
+                continue;
+            }
+            if (in_array($key, $fileKeys, true) && is_string($val)) {
+                $attachments[] = [
+                    'label' => 'مرفق الطلب',
+                    'url'   => str_starts_with($val, 'http') ? $val : asset('storage/' . ltrim($val, '/')),
+                ];
+                continue;
+            }
+            if (is_bool($val)) {
+                $formatted = $val ? 'نعم' : 'لا';
+            } elseif (is_array($val)) {
+                $formatted = collect($val)->map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE))->implode('، ');
+            } else {
+                $formatted = (string) $val;
+            }
+            if ($formatted !== '') {
+                $metaRows[] = [
+                    'label' => $keyLabels[$key] ?? $key,
+                    'value' => $formatted,
+                ];
+            }
+        }
+
+        if ($item->employee_signature_url) {
+            $attachments[] = [
+                'label' => 'توقيع الموظف',
+                'url'   => $item->employee_signature_url,
+            ];
+        }
+
+        $workflowSteps = $item->steps->map(fn ($step) => [
+            'stage_label' => $step->stage_label,
+            'actor_name'  => $step->actor?->name ?? 'النظام',
+            'decision'    => $step->decision,
+            'decision_label' => $step->decision_label,
+            'notes'       => $step->notes,
+            'decided_at'  => $step->decided_at?->format('Y-m-d H:i'),
+        ])->values()->all();
+
+        $personMeta = collect([
+            $item->employee?->user?->role?->name,
+            $item->employee?->department?->name,
+            $item->employee?->jobGrade?->name,
+        ])->filter()->implode(' • ');
+
+        return [
+            'item_type'    => 'request',
+            'id'           => $item->id,
+            'title'        => $item->type_label ?? $item->type ?? 'طلب إداري',
+            'status'       => $item->status,
+            'status_label' => $item->status_label ?? $item->status,
+            'person_name'  => $item->employee?->user?->name ?? '—',
+            'person_meta'  => $personMeta,
+            'branch_name'  => $item->branch?->name ?? 'غير محدد',
+            'created_at'   => $item->created_at?->format('Y-m-d H:i'),
+            'human_time'   => $item->created_at?->diffForHumans(),
+            'external_url' => null,
+            'notes'        => $item->employee_notes,
+            'meta_rows'    => $metaRows,
+            'attachments'  => $attachments,
+            'sections'     => [
+                'workflow_steps' => $workflowSteps,
+            ],
+        ];
+    }
+
+    private function buildLeaveDetails(int $id): array
+    {
+        $item = Leave::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with(['role', 'branch']),
+            'employee.department' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'leaveType',
+            'academicYear',
+            'employeeRequest',
+        ])->findOrFail($id);
+
+        $statusLabels = [
+            'pending'  => 'بانتظار الاعتماد',
+            'approved' => 'معتمد',
+            'rejected' => 'مرفوض',
+        ];
+
+        $metaRows = array_values(array_filter([
+            ['label' => 'نوع الإجازة', 'value' => $item->leaveType?->name ?? 'إجازة'],
+            $item->start_date ? ['label' => 'تاريخ البداية', 'value' => $item->start_date->format('Y-m-d')] : null,
+            $item->end_date ? ['label' => 'تاريخ النهاية', 'value' => $item->end_date->format('Y-m-d')] : null,
+            $item->counted_days !== null ? ['label' => 'الأيام المحتسبة', 'value' => (string) $item->counted_days] : null,
+            $item->paid_days !== null ? ['label' => 'الأيام المدفوعة', 'value' => (string) $item->paid_days] : null,
+            $item->unpaid_days !== null ? ['label' => 'الأيام غير المدفوعة', 'value' => (string) $item->unpaid_days] : null,
+            $item->is_paid !== null ? ['label' => 'مدفوعة الأجر', 'value' => $item->is_paid ? 'نعم' : 'لا'] : null,
+            $item->academicYear?->name ? ['label' => 'العام الدراسي', 'value' => $item->academicYear->name] : null,
+        ]));
+
+        $attachments = [];
+        if ($item->attachment_url) {
+            $attachments[] = [
+                'label' => 'مرفق الإجازة',
+                'url'   => $item->attachment_url,
+            ];
+        }
+
+        $personMeta = collect([
+            $item->employee?->user?->role?->name,
+            $item->employee?->department?->name,
+        ])->filter()->implode(' • ');
+
+        return [
+            'item_type'    => 'leave',
+            'id'           => $item->id,
+            'title'        => $item->leaveType?->name ?? 'طلب إجازة',
+            'status'       => $item->status,
+            'status_label' => $statusLabels[$item->status] ?? $item->status,
+            'person_name'  => $item->employee?->user?->name ?? '—',
+            'person_meta'  => $personMeta,
+            'branch_name'  => $item->employee?->user?->branch?->name ?? 'غير محدد',
+            'created_at'   => $item->created_at?->format('Y-m-d H:i'),
+            'human_time'   => $item->created_at?->diffForHumans(),
+            'external_url' => null,
+            'notes'        => $item->reason,
+            'meta_rows'    => $metaRows,
+            'attachments'  => $attachments,
+            'sections'     => [],
+        ];
+    }
+
+    private function buildAppraisalDetails(int $id): array
+    {
+        $item = EmployeeAppraisal::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with(['role', 'branch']),
+            'employee.department' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'cycle' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'template' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'manager.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+            'scores.kpi',
+        ])->findOrFail($id);
+
+        $statusLabels = [
+            'pending_self'    => 'بانتظار التقييم الذاتي',
+            'pending_manager' => 'بانتظار تقييم المدير',
+            'pending_hr'      => 'بانتظار الاعتماد النهائي',
+            'completed'       => 'معتمد نهائياً',
+            'returned'        => 'معاد للمراجعة',
+        ];
+
+        $metaRows = array_values(array_filter([
+            ['label' => 'دورة التقييم', 'value' => $item->cycle?->title ?? '—'],
+            $item->template?->title ? ['label' => 'نموذج التقييم', 'value' => $item->template->title] : null,
+            $item->manager?->user?->name ? ['label' => 'المدير المباشر', 'value' => $item->manager->user->name] : null,
+            $item->self_score !== null ? ['label' => 'التقييم الذاتي', 'value' => (string) $item->self_score] : null,
+            $item->manager_score !== null ? ['label' => 'تقييم المدير', 'value' => (string) $item->manager_score] : null,
+            $item->final_score !== null ? ['label' => 'الدرجة النهائية', 'value' => (string) $item->final_score] : null,
+            $item->final_recommendation ? ['label' => 'التوصية النهائية', 'value' => EmployeeAppraisal::recommendationLabel($item->final_recommendation)] : null,
+        ]));
+
+        $kpiScores = $item->scores->map(fn ($s) => [
+            'kpi_name'      => $s->kpi?->name ?? 'معيار تقييم',
+            'category'      => $s->kpi?->category,
+            'weight'        => $s->kpi?->weight,
+            'self_score'    => $s->self_score,
+            'self_note'     => $s->self_note,
+            'manager_score' => $s->manager_score,
+            'manager_note'  => $s->manager_note,
+        ])->values()->all();
+
+        $narrativeMap = [
+            'self_comments'        => 'ملاحظات الموظف',
+            'manager_comments'     => 'ملاحظات المدير المباشر',
+            'strengths'            => 'نقاط القوة',
+            'improvement_areas'    => 'مجالات التحسين',
+            'recommended_training' => 'التدريب المقترح',
+            'hr_comments'          => 'ملاحظات الاعتماد النهائي',
+            'return_reason'        => 'سبب الإعادة للمراجعة',
+        ];
+        $narrative = [];
+        foreach ($narrativeMap as $field => $label) {
+            if (! empty($item->{$field})) {
+                $narrative[] = ['label' => $label, 'value' => (string) $item->{$field}];
+            }
+        }
+
+        $personMeta = collect([
+            $item->employee?->user?->role?->name,
+            $item->employee?->department?->name,
+        ])->filter()->implode(' • ');
+
+        return [
+            'item_type'    => 'appraisal',
+            'id'           => $item->id,
+            'title'        => ($item->cycle?->title ?? 'تقييم أداء') . ($item->template?->title ? ' — ' . $item->template->title : ''),
+            'status'       => $item->status,
+            'status_label' => $statusLabels[$item->status] ?? $item->status,
+            'person_name'  => $item->employee?->user?->name ?? '—',
+            'person_meta'  => $personMeta,
+            'branch_name'  => $item->employee?->user?->branch?->name ?? 'غير محدد',
+            'created_at'   => $item->created_at?->format('Y-m-d H:i'),
+            'human_time'   => $item->created_at?->diffForHumans(),
+            'external_url' => route('hr.appraisals.show', $item->id),
+            'notes'        => null,
+            'meta_rows'    => $metaRows,
+            'attachments'  => [],
+            'sections'     => [
+                'kpi_scores' => $kpiScores,
+                'narrative'  => $narrative,
+            ],
+        ];
+    }
+
+    private function buildStudyPlanDetails(int $id): array
+    {
+        $item = StudyPlan::with([
+            'teacher' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with(['role', 'branch']),
+            'grade',
+            'subject',
+            'template',
+            'rows' => fn ($q) => $q->limit(12),
+        ])
+            ->withCount(['rows', 'comments'])
+            ->findOrFail($id);
+
+        $statusLabels = [
+            'pending'  => 'بانتظار الاعتماد',
+            'approved' => 'معتمدة',
+            'rejected' => 'مرفوضة',
+            'draft'    => 'مسودة',
+        ];
+
+        $metaRows = array_values(array_filter([
+            ['label' => 'المعلم', 'value' => $item->teacher?->name ?? '—'],
+            $item->grade?->name ? ['label' => 'الصف الدراسي', 'value' => $item->grade->name] : null,
+            $item->subject?->name ? ['label' => 'المادة الدراسية', 'value' => $item->subject->name] : null,
+            $item->month ? ['label' => 'الشهر', 'value' => (string) $item->month] : null,
+            $item->template?->name ? ['label' => 'القالب', 'value' => $item->template->name] : null,
+            ['label' => 'عدد البنود / الأسابيع', 'value' => (string) ($item->rows_count ?? 0)],
+            ['label' => 'عدد التعليقات', 'value' => (string) ($item->comments_count ?? 0)],
+        ]));
+
+        $attachments = [];
+        if (! empty($item->attachment_path)) {
+            $attachments[] = [
+                'label' => 'تحميل ملف الخطة الدراسية',
+                'url'   => route('academic.study-plans.download', $item->id),
+            ];
+            $attachments[] = [
+                'label' => 'عرض المرفق مباشرة',
+                'url'   => asset('storage/' . ltrim($item->attachment_path, '/')),
+            ];
+        }
+        if (! empty($item->verification_url)) {
+            $attachments[] = [
+                'label' => 'رابط التحقق العام للخطة',
+                'url'   => $item->verification_url,
+            ];
+        }
+
+        $notesParts = array_filter([
+            $item->notes,
+            $item->admin_feedback ? "ملاحظات المراجعة: {$item->admin_feedback}" : null,
+        ]);
+
+        return [
+            'item_type'    => 'study_plan',
+            'id'           => $item->id,
+            'title'        => $item->title ?: ('خطة دراسية — ' . ($item->subject?->name ?? '')),
+            'status'       => $item->status,
+            'status_label' => $statusLabels[$item->status] ?? $item->status,
+            'person_name'  => $item->teacher?->name ?? '—',
+            'person_meta'  => $item->teacher?->role?->name ?? '',
+            'branch_name'  => $item->teacher?->branch?->name ?? 'غير محدد',
+            'created_at'   => $item->created_at?->format('Y-m-d H:i'),
+            'human_time'   => $item->created_at?->diffForHumans(),
+            'external_url' => route('academic.study-plans.show', $item->id),
+            'notes'        => ! empty($notesParts) ? implode("\n", $notesParts) : null,
+            'meta_rows'    => $metaRows,
+            'attachments'  => $attachments,
+            'sections'     => [],
+        ];
+    }
+
+    private function buildReportDetails(int $id): array
+    {
+        $item = Report::with([
+            'template.fields',
+            'submitter' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->with(['role', 'branch']),
+            'branch',
+            'academicYear',
+            'semester',
+        ])->findOrFail($id);
+
+        $statusLabels = [
+            'pending'   => 'بانتظار الاعتماد',
+            'submitted' => 'مرفوع للمراجعة',
+            'approved'  => 'معتمد',
+            'rejected'  => 'مرفوض',
+        ];
+
+        $metaRows = array_values(array_filter([
+            ['label' => 'قالب التقرير', 'value' => $item->template?->name ?? 'تقرير رسمي'],
+            $item->period_label ? ['label' => 'الفترة', 'value' => $item->period_label] : null,
+            $item->period_start_date ? ['label' => 'من تاريخ', 'value' => (string) $item->period_start_date] : null,
+            $item->period_end_date ? ['label' => 'إلى تاريخ', 'value' => (string) $item->period_end_date] : null,
+            $item->academicYear?->name ? ['label' => 'العام الدراسي', 'value' => $item->academicYear->name] : null,
+            $item->semester?->name ? ['label' => 'الفصل الدراسي', 'value' => $item->semester->name] : null,
+        ]));
+
+        $rawData = is_array($item->data) ? $item->data : [];
+        $reportFields = [];
+        $attachments = [];
+
+        if ($item->template && $item->template->fields->isNotEmpty()) {
+            foreach ($item->template->fields as $field) {
+                $val = $rawData[$field->id] ?? $rawData[(string) $field->id] ?? $rawData[$field->name] ?? null;
+                if ($val === null || $val === '') {
+                    continue;
+                }
+                if ($field->type === 'file' && is_string($val)) {
+                    $attachments[] = [
+                        'label' => $field->name,
+                        'url'   => str_starts_with($val, 'http') ? $val : asset('storage/' . ltrim($val, '/')),
+                    ];
+                    continue;
+                }
+                $formatted = is_array($val)
+                    ? collect($val)->map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE))->implode('، ')
+                    : (is_bool($val) ? ($val ? 'نعم' : 'لا') : (string) $val);
+                $reportFields[] = ['label' => $field->name, 'value' => $formatted];
+            }
+        } elseif (! empty($rawData)) {
+            foreach ($rawData as $k => $val) {
+                if ($val === null || $val === '') {
+                    continue;
+                }
+                $formatted = is_array($val)
+                    ? collect($val)->map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v, JSON_UNESCAPED_UNICODE))->implode('، ')
+                    : (is_bool($val) ? ($val ? 'نعم' : 'لا') : (string) $val);
+                $reportFields[] = ['label' => (string) $k, 'value' => $formatted];
+            }
+        }
+
+        return [
+            'item_type'    => 'report',
+            'id'           => $item->id,
+            'title'        => $item->template?->name ?? 'تقرير رسمي',
+            'status'       => $item->status,
+            'status_label' => $statusLabels[$item->status] ?? $item->status,
+            'person_name'  => $item->submitter?->name ?? '—',
+            'person_meta'  => $item->submitter?->role?->name ?? '',
+            'branch_name'  => $item->branch?->name ?? $item->submitter?->branch?->name ?? 'غير محدد',
+            'created_at'   => $item->created_at?->format('Y-m-d H:i'),
+            'human_time'   => $item->created_at?->diffForHumans(),
+            'external_url' => route('reports.show', $item->id),
+            'notes'        => $item->manager_notes,
+            'meta_rows'    => $metaRows,
+            'attachments'  => $attachments,
+            'sections'     => [
+                'report_fields' => $reportFields,
+            ],
+        ];
+    }
+
+    private function buildStudentDiscountDetails(int $id): array
+    {
+        $item = StudentDiscount::withoutGlobalScope('branch_isolation')
+            ->with([
+                'student.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+                'invoice' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+                'branch:id,name',
+                'requestedBy' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+            ])
+            ->findOrFail($id);
+
+        $statusLabels = [
+            StudentDiscount::STATUS_PENDING  => 'بانتظار الاعتماد',
+            StudentDiscount::STATUS_APPROVED => 'معتمد',
+            StudentDiscount::STATUS_REJECTED => 'مرفوض',
+        ];
+
+        $invoice = $item->invoice;
+        $metaRows = array_values(array_filter([
+            ['label' => 'الطالب', 'value' => $item->student?->user?->name ?? '—'],
+            ['label' => 'رقم الفاتورة', 'value' => $invoice?->invoice_number ?? '—'],
+            $invoice ? ['label' => 'إجمالي الفاتورة', 'value' => number_format((float) $invoice->net_total, 2)] : null,
+            $invoice ? ['label' => 'المدفوع', 'value' => number_format((float) $invoice->paid_total, 2)] : null,
+            $invoice ? ['label' => 'المتبقي', 'value' => number_format((float) $invoice->remaining_balance, 2)] : null,
+            ['label' => 'نوع الخصم', 'value' => $item->type === 'percentage' ? 'نسبة مئوية' : 'مبلغ ثابت'],
+            ['label' => 'قيمة الخصم', 'value' => $item->value . ($item->type === 'percentage' ? '%' : '')],
+            ['label' => 'المبلغ المحسوب', 'value' => number_format((float) $item->calculated_amount, 2)],
+            $item->requestedBy?->name ? ['label' => 'مقدم الطلب', 'value' => $item->requestedBy->name] : null,
+        ]));
+
+        return [
+            'item_type'    => 'student_discount',
+            'id'           => $item->id,
+            'title'        => $item->title,
+            'status'       => $item->status,
+            'status_label' => $statusLabels[$item->status] ?? $item->status,
+            'person_name'  => $item->student?->user?->name ?? '—',
+            'person_meta'  => 'خصم مالي على فاتورة ' . ($invoice?->invoice_number ?? '—'),
+            'branch_name'  => $item->branch?->name ?? 'غير محدد',
+            'created_at'   => $item->created_at?->format('Y-m-d H:i'),
+            'human_time'   => $item->created_at?->diffForHumans(),
+            'external_url' => route('finance.students.show', $item->student_id),
+            'notes'        => $item->reason,
+            'meta_rows'    => $metaRows,
+            'attachments'  => [],
+            'sections'     => [],
+        ];
     }
 
     public function decideApproval(
@@ -675,7 +1280,11 @@ class ExecutivePagesController extends Controller
     {
         $branches = Branch::select('id', 'name', 'is_active')->orderBy('name')->get();
 
-        $circulars = Notification::with(['sender:id,name', 'branch:id,name', 'reads.user:id,name'])
+        $circulars = Notification::with([
+            'sender' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+            'branch:id,name',
+            'reads.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'name'),
+        ])
             ->where('type', 'chairman_directive')
             ->latest()
             ->take(40)
@@ -751,7 +1360,7 @@ class ExecutivePagesController extends Controller
             ? (int) $validated['branch_id']
             : null;
 
-        $usersQuery = User::where('is_active', true);
+        $usersQuery = User::withoutGlobalScope('branch_isolation')->where('is_active', true);
         if ($branchId) {
             $usersQuery->where('branch_id', $branchId);
         }
@@ -790,7 +1399,16 @@ class ExecutivePagesController extends Controller
         );
 
         if ($request->boolean('send_push', true)) {
-            $fcmTokens = $recipients->pluck('fcm_token')->filter()->unique()->values()->all();
+            $deviceTokens = UserDeviceToken::whereIn('user_id', $recipientIds)
+                ->pluck('token')
+                ->all();
+            $legacyTokens = $recipients->pluck('fcm_token')->all();
+            $fcmTokens = collect(array_merge($deviceTokens, $legacyTokens))
+                ->filter(fn ($t) => is_string($t) && trim($t) !== '')
+                ->map(fn ($t) => trim($t))
+                ->unique()
+                ->values()
+                ->all();
             if (! empty($fcmTokens)) {
                 $pushTitle = 'تعميم إداري: ' . $validated['title'];
                 $pushBody = mb_substr($validated['message'], 0, 180);

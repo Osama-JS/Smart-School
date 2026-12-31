@@ -93,5 +93,47 @@ class AppServiceProvider extends ServiceProvider
         } catch (\Throwable $e) {
             Log::error('Slow Query Logging failed: ' . $e->getMessage());
         }
+
+        $this->registerExecutiveCacheInvalidation();
+    }
+
+    /**
+     * Automatically invalidate Executive dashboard & academic comparison caches
+     * whenever underlying domain records change from outside /executive/*.
+     */
+    private function registerExecutiveCacheInvalidation(): void
+    {
+        $dashboardModels = [
+            \App\Models\EmployeeRequest::class,
+            \App\Models\Leave::class,
+            \App\Models\EmployeeAppraisal::class,
+            \App\Models\StudyPlan::class,
+            \App\Models\Report::class,
+            \App\Models\StudentDiscount::class,
+            \App\Models\ClinicVisit::class,
+            \App\Models\TransportTrip::class,
+            \App\Models\StudentTransportSubscription::class,
+            \App\Models\TransportVehicle::class,
+            \App\Models\TransportStaff::class,
+        ];
+
+        foreach ($dashboardModels as $modelClass) {
+            if (class_exists($modelClass)) {
+                $modelClass::saved(fn () => \App\Services\Executive\ExecutiveCache::forgetDashboard());
+                $modelClass::deleted(fn () => \App\Services\Executive\ExecutiveCache::forgetDashboard());
+            }
+        }
+
+        $academicModels = [
+            \App\Models\SemesterResult::class,
+            \App\Models\MonthlyGrade::class,
+        ];
+
+        foreach ($academicModels as $modelClass) {
+            if (class_exists($modelClass)) {
+                $modelClass::saved(fn () => \App\Services\Executive\ExecutiveCache::forgetAcademicComparison());
+                $modelClass::deleted(fn () => \App\Services\Executive\ExecutiveCache::forgetAcademicComparison());
+            }
+        }
     }
 }

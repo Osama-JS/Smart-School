@@ -29,6 +29,10 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token', 'visible_password'];
 
+    protected ?bool $cachedCanManageExecutive = null;
+    protected ?bool $cachedCanViewExecutive = null;
+    protected ?bool $cachedCanExportExecutive = null;
+
     // العلاقات الأساسية
     public function branch(): BelongsTo { return $this->belongsTo(Branch::class); }
     public function role(): BelongsTo { return $this->belongsTo(Role::class); }
@@ -100,6 +104,101 @@ class User extends Authenticatable
         $roleName = trim((string) ($this->role?->name ?? ''));
 
         return in_array($roleName, Role::CHAIRMAN_NAMES, true);
+    }
+
+    /**
+     * التحقق من أن المستخدم يحمل دور مدير النظام
+     */
+    public function isSystemAdmin(): bool
+    {
+        $roleName = trim((string) ($this->role?->name ?? ''));
+
+        return in_array($roleName, Role::SYSTEM_ADMIN_NAMES, true);
+    }
+
+    /**
+     * التحقق من امتلاك الدور لإحدى الصلاحيات دون تكرار استعلامات إذا كانت العلاقة محمّلة
+     */
+    private function roleHasAnyPermission(array $permissionNames): bool
+    {
+        if (! $this->role) {
+            return false;
+        }
+
+        if ($this->role->relationLoaded('permissions')) {
+            return $this->role->permissions->whereIn('name', $permissionNames)->isNotEmpty();
+        }
+
+        return $this->role->permissions()->whereIn('name', $permissionNames)->exists();
+    }
+
+    /**
+     * التحقق من صلاحية إدارة لوحة القيادة التنفيذية (رئيس مجلس الإدارة أو دور مفوّض صراحةً، باستثناء مدير النظام)
+     */
+    public function canManageExecutive(): bool
+    {
+        if ($this->cachedCanManageExecutive !== null) {
+            return $this->cachedCanManageExecutive;
+        }
+
+        $this->loadMissing('role');
+
+        if ($this->isChairman()) {
+            return $this->cachedCanManageExecutive = true;
+        }
+
+        if (! $this->role || $this->isSystemAdmin()) {
+            return $this->cachedCanManageExecutive = false;
+        }
+
+        return $this->cachedCanManageExecutive = $this->roleHasAnyPermission([
+            'إدارة لوحة القيادة التنفيذية',
+            'executive.access',
+        ]);
+    }
+
+    /**
+     * التحقق من صلاحية عرض لوحة القيادة التنفيذية
+     */
+    public function canViewExecutive(): bool
+    {
+        if ($this->cachedCanViewExecutive !== null) {
+            return $this->cachedCanViewExecutive;
+        }
+
+        if ($this->canManageExecutive()) {
+            return $this->cachedCanViewExecutive = true;
+        }
+
+        if (! $this->role || $this->isSystemAdmin()) {
+            return $this->cachedCanViewExecutive = false;
+        }
+
+        return $this->cachedCanViewExecutive = $this->roleHasAnyPermission([
+            'عرض لوحة القيادة التنفيذية',
+        ]);
+    }
+
+    /**
+     * التحقق من صلاحية تصدير تقارير لوحة القيادة التنفيذية
+     */
+    public function canExportExecutive(): bool
+    {
+        if ($this->cachedCanExportExecutive !== null) {
+            return $this->cachedCanExportExecutive;
+        }
+
+        if ($this->canManageExecutive()) {
+            return $this->cachedCanExportExecutive = true;
+        }
+
+        if (! $this->role || $this->isSystemAdmin()) {
+            return $this->cachedCanExportExecutive = false;
+        }
+
+        return $this->cachedCanExportExecutive = $this->roleHasAnyPermission([
+            'تصدير تقارير لوحة القيادة',
+        ]);
     }
 
     /**

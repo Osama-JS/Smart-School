@@ -21,7 +21,7 @@ class ApplyChairmanBranchContext
         if ($user) {
             $user->loadMissing('role');
 
-            if ($user->isChairman()) {
+            if ($user->canManageExecutive()) {
                 $selected = $request->session()->get('chairman_active_branch_id', 'all');
 
                 if ($selected && $selected !== 'all') {

@@ -49,7 +49,9 @@ class ChairmanApprovalService
 
     private function decideEmployeeRequest(User $chairman, int $itemId, bool $isApprove, ?string $notes): array
     {
-        $item = EmployeeRequest::with('employee.user')->lockForUpdate()->findOrFail($itemId);
+        $item = EmployeeRequest::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+        ])->lockForUpdate()->findOrFail($itemId);
 
         if ($item->status !== 'pending') {
             return $this->fail('تم البتّ في هذا الطلب مسبقاً ولا يمكن تعديل قراره.');
@@ -100,7 +102,9 @@ class ChairmanApprovalService
 
     private function decideLeave(User $chairman, int $itemId, bool $isApprove, ?string $notes): array
     {
-        $item = Leave::with('employee.user')->lockForUpdate()->findOrFail($itemId);
+        $item = Leave::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+        ])->lockForUpdate()->findOrFail($itemId);
 
         if ($item->status !== 'pending') {
             return $this->fail('تم البتّ في طلب الإجازة هذا مسبقاً ولا يمكن تعديل قراره.');
@@ -114,7 +118,10 @@ class ChairmanApprovalService
         ]);
 
         if ($isApprove && $item->start_date && $item->end_date) {
-            $employee = $item->employee ?? Employee::with(['user', 'shifts'])->find($item->employee_id);
+            $employee = $item->employee ?? Employee::with([
+                'user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+                'shifts',
+            ])->find($item->employee_id);
             $workingDates = null;
             if ($employee) {
                 $policyService = app(LeavePolicyService::class);
@@ -161,7 +168,9 @@ class ChairmanApprovalService
 
     private function decideAppraisal(User $chairman, int $itemId, bool $isApprove, ?string $notes): array
     {
-        $item = EmployeeAppraisal::with('employee.user')->lockForUpdate()->findOrFail($itemId);
+        $item = EmployeeAppraisal::with([
+            'employee.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+        ])->lockForUpdate()->findOrFail($itemId);
 
         if (in_array($item->status, ['pending_manager', 'pending_self'], true)) {
             return $this->fail('لا يمكن اعتماد أو البتّ في هذا التقييم قبل إتمام تقييم المدير المباشر.');
@@ -210,7 +219,9 @@ class ChairmanApprovalService
 
     private function decideStudyPlan(User $chairman, int $itemId, bool $isApprove, ?string $notes): array
     {
-        $item = StudyPlan::with('teacher:id,branch_id')->lockForUpdate()->findOrFail($itemId);
+        $item = StudyPlan::with([
+            'teacher' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'branch_id'),
+        ])->lockForUpdate()->findOrFail($itemId);
 
         if ($item->status !== 'pending') {
             return $this->fail('تم البتّ في هذه الخطة الدراسية مسبقاً.');
@@ -245,7 +256,9 @@ class ChairmanApprovalService
 
     private function decideReport(User $chairman, int $itemId, bool $isApprove, ?string $notes): array
     {
-        $item = Report::with('submitter:id,branch_id')->lockForUpdate()->findOrFail($itemId);
+        $item = Report::with([
+            'submitter' => fn ($q) => $q->withoutGlobalScope('branch_isolation')->select('id', 'branch_id'),
+        ])->lockForUpdate()->findOrFail($itemId);
 
         if (! in_array($item->status, ['pending', 'submitted'], true)) {
             return $this->fail('تم البتّ في هذا التقرير مسبقاً.');
@@ -282,7 +295,10 @@ class ChairmanApprovalService
     private function decideStudentDiscount(User $chairman, int $itemId, bool $isApprove, ?string $notes): array
     {
         $item = StudentDiscount::withoutGlobalScope('branch_isolation')
-            ->with(['student.user', 'invoice' => fn ($q) => $q->withoutGlobalScope('branch_isolation')])
+            ->with([
+                'student.user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+                'invoice' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            ])
             ->lockForUpdate()
             ->findOrFail($itemId);
 
@@ -356,9 +372,11 @@ class ChairmanApprovalService
                 'table_name' => $tableName,
                 'old_values' => ['status' => $oldStatus],
                 'new_values' => [
-                    'status'   => $newStatus,
-                    'decision' => $isApprove ? 'approve' : 'reject',
-                    'notes'    => $notes,
+                    'item_id'    => $itemId,
+                    'item_label' => $itemLabel,
+                    'status'     => $newStatus,
+                    'decision'   => $isApprove ? 'approve' : 'reject',
+                    'notes'      => $notes,
                 ],
             ]);
         });
@@ -375,7 +393,10 @@ class ChairmanApprovalService
             return;
         }
 
-        $employee = $employeeRequest->employee ?? Employee::with(['user', 'shifts'])->find($employeeRequest->employee_id);
+        $employee = $employeeRequest->employee ?? Employee::with([
+            'user' => fn ($q) => $q->withoutGlobalScope('branch_isolation'),
+            'shifts',
+        ])->find($employeeRequest->employee_id);
         if (! $employee) {
             return;
         }
@@ -440,7 +461,8 @@ class ChairmanApprovalService
             if (empty($workingDates)) {
                 return;
             }
-            Attendance::where('employee_id', $employeeId)
+            Attendance::withoutGlobalScope('branch_isolation')
+                ->where('employee_id', $employeeId)
                 ->whereIn('date', $workingDates)
                 ->whereIn('status', ['absent', 'excused'])
                 ->update(['status' => 'leave']);
@@ -451,7 +473,8 @@ class ChairmanApprovalService
         $start = Carbon::parse($startDate)->format('Y-m-d');
         $end = Carbon::parse($endDate)->format('Y-m-d');
 
-        Attendance::where('employee_id', $employeeId)
+        Attendance::withoutGlobalScope('branch_isolation')
+            ->where('employee_id', $employeeId)
             ->whereBetween('date', [$start, $end])
             ->whereIn('status', ['absent', 'excused'])
             ->update(['status' => 'leave']);

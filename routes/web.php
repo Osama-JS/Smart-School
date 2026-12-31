@@ -250,32 +250,44 @@ Route::middleware('auth')->group(function () {
     });
 
     // ── Board Chairman Executive Dashboard & Multi-Branch Control ──
-    Route::middleware([\App\Http\Middleware\ChairmanOnly::class])->prefix('executive')->name('executive.')->group(function () {
-        Route::get('/dashboard', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'index'])->name('dashboard');
-        Route::post('/switch-branch', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'switchBranch'])
-            ->middleware('throttle:30,1')
-            ->name('switch-branch');
-        Route::get('/branches/{branch}', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'showBranch'])->name('branches.show');
-        Route::get('/report/pdf', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'exportPdf'])->name('report.pdf');
+    Route::prefix('executive')->name('executive.')->group(function () {
+        // View routes (Chairman, Manage Executive, or View Executive)
+        Route::middleware([\App\Http\Middleware\ChairmanOnly::class . ':view'])->group(function () {
+            Route::get('/dashboard', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'index'])->name('dashboard');
+            Route::get('/branches/{branch}', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'showBranch'])->name('branches.show');
+            Route::get('/academic-comparison', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'academicComparison'])->name('academic-comparison');
+        });
 
-        // Unified Approvals Center
-        Route::get('/approvals', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'approvals'])->name('approvals');
-        Route::post('/approvals/decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'decideApproval'])
-            ->middleware('throttle:60,1')
-            ->name('approvals.decide');
-        Route::post('/approvals/bulk-decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'bulkDecideApproval'])
-            ->middleware('throttle:20,1')
-            ->name('approvals.bulk-decide');
+        // Export routes (Chairman, Manage Executive, or Export Executive Reports)
+        Route::middleware([\App\Http\Middleware\ChairmanOnly::class . ':export'])->group(function () {
+            Route::get('/report/pdf', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'exportPdf'])->name('report.pdf');
+            Route::get('/academic-comparison/pdf', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'exportAcademicComparisonPdf'])->name('academic-comparison.pdf');
+        });
 
-        // Academic Performance Comparison across Branches
-        Route::get('/academic-comparison', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'academicComparison'])->name('academic-comparison');
-        Route::get('/academic-comparison/pdf', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'exportAcademicComparisonPdf'])->name('academic-comparison.pdf');
+        // Manage routes (Chairman or Manage Executive)
+        Route::middleware([\App\Http\Middleware\ChairmanOnly::class . ':manage'])->group(function () {
+            Route::post('/switch-branch', [\App\Http\Controllers\Executive\ChairmanDashboardController::class, 'switchBranch'])
+                ->middleware('throttle:30,1')
+                ->name('switch-branch');
 
-        // Official Chairman Circulars & Announcements
-        Route::get('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'announcements'])->name('announcements');
-        Route::post('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'storeAnnouncement'])
-            ->middleware('throttle:10,1')
-            ->name('announcements.store');
+            // Unified Approvals Center
+            Route::get('/approvals', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'approvals'])->name('approvals');
+            Route::get('/approvals/{itemType}/{itemId}/details', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'approvalDetails'])
+                ->whereNumber('itemId')
+                ->name('approvals.details');
+            Route::post('/approvals/decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'decideApproval'])
+                ->middleware('throttle:60,1')
+                ->name('approvals.decide');
+            Route::post('/approvals/bulk-decide', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'bulkDecideApproval'])
+                ->middleware('throttle:20,1')
+                ->name('approvals.bulk-decide');
+
+            // Official Chairman Circulars & Announcements
+            Route::get('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'announcements'])->name('announcements');
+            Route::post('/announcements', [\App\Http\Controllers\Executive\ExecutivePagesController::class, 'storeAnnouncement'])
+                ->middleware('throttle:10,1')
+                ->name('announcements.store');
+        });
     });
 
     // ── Academic Routes ──

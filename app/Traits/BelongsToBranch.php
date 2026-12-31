@@ -31,11 +31,25 @@ trait BelongsToBranch
                         $table = is_string($from) ? $from : $builder->getModel()->getTable();
                     }
 
+                    $user->loadMissing('role');
+
                     // إذا كان مدير نظام وقام باختيار محاكاة فرع معين عبر الجلسة (Session)
-                    if ($user->role && $user->role->name === 'مدير النظام' && request()->hasSession() && session()->has('active_branch_id')) {
-                        $builder->where($table . '.branch_id', session('active_branch_id'));
-                    } 
-                    // إذا لم يكن مديراً نظاماً، نقصر البيانات على فرعه الخاص به فقط
+                    if ($user->role && $user->role->name === 'مدير النظام') {
+                        if (request()->hasSession() && session()->has('active_branch_id')) {
+                            $builder->where($table . '.branch_id', session('active_branch_id'));
+                        }
+                    }
+                    // إذا كان رئيس مجلس الإدارة أو يملك صلاحية إدارة لوحة القيادة التنفيذية
+                    elseif ($user->canManageExecutive()) {
+                        if (request()->is('executive', 'executive/*')) {
+                            // مسارات القيادة التنفيذية عابرة للفروع وتدير الفلترة صراحةً
+                        } elseif (request()->hasSession() && ($selected = session('chairman_active_branch_id', 'all')) && $selected !== 'all') {
+                            $builder->where($table . '.branch_id', (int) $selected);
+                        } elseif ($user->branch_id !== null) {
+                            $builder->where($table . '.branch_id', $user->branch_id);
+                        }
+                    }
+                    // إذا لم يكن مديراً نظاماً أو تنفيذياً، نقصر البيانات على فرعه الخاص به فقط
                     elseif ($user->role && $user->role->name !== 'مدير النظام') {
                         $builder->where($table . '.branch_id', $user->branch_id);
                     }

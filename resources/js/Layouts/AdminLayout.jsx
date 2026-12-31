@@ -20,6 +20,8 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         isAdmin,
         isSystemAdmin,
         isChairman,
+        canManageExecutive = false,
+        canViewExecutive = false,
         chairmanActiveBranchId,
         chairmanActiveBranch,
         chairmanBranches = [],
@@ -80,6 +82,9 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
         return list.some((perm) => auth?.permissions?.includes(perm));
     }, [isAdmin, isChairman, auth?.permissions]);
 
+    const hasExecView = isChairman || canViewExecutive;
+    const hasExecManage = isChairman || canManageExecutive;
+
     // Build departmental navigation hierarchy
     const departments = useMemo(() => {
         const safeRoute = (name, fallback = '#') => {
@@ -128,19 +133,25 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
             : [
                 {
                     id: 'overview',
-                    name: isChairman ? 'التنفيذية' : 'الرئيسية',
+                    name: hasExecView ? 'التنفيذية' : 'الرئيسية',
                     icon: LayoutDashboard,
                     groups: [
                         {
-                            title: isChairman ? 'مكتب رئيس مجلس الإدارة' : 'القائمة الرئيسية',
+                            title: hasExecView ? 'مكتب رئيس مجلس الإدارة' : 'القائمة الرئيسية',
                             items: [
                                 { name: 'الرئيسية', icon: Home, url: route('dashboard'), role: '!طالب', allowParent: true },
-                                ...(isChairman ? [
+                                ...(hasExecView ? [
                                     { name: 'لوحة القيادة التنفيذية', icon: LayoutDashboard, url: route('executive.dashboard') },
-                                    { name: 'مركز الاعتمادات الموحد', icon: ShieldCheck, url: route('executive.approvals') },
+                                    ...(hasExecManage ? [
+                                        { name: 'مركز الاعتمادات الموحد', icon: ShieldCheck, url: route('executive.approvals') },
+                                    ] : []),
                                     { name: 'مقارنة الأداء الأكاديمي', icon: BarChart, url: route('executive.academic-comparison') },
-                                    { name: 'التعميمات والقرارات', icon: Megaphone, url: route('executive.announcements') },
-                                    { name: 'سجل التفاعل والنشاط', icon: Users, url: route('admin.engagement.index') },
+                                    ...(hasExecManage ? [
+                                        { name: 'التعميمات والقرارات', icon: Megaphone, url: route('executive.announcements') },
+                                    ] : []),
+                                    ...(isChairman ? [
+                                        { name: 'سجل التفاعل والنشاط', icon: Users, url: route('admin.engagement.index') },
+                                    ] : []),
                                 ] : []),
                             ]
                         }
@@ -518,6 +529,8 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
     }, [
         isSystemAdmin,
         isChairman,
+        hasExecView,
+        hasExecManage,
         isAdmin,
         auth?.user?.role?.name,
         can_review_employee_requests,
@@ -1132,7 +1145,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
 
                     {/* Left side: Chairman Branch Switcher + Theme + Notifications + Profile */}
                     <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-                        {isChairman && (
+                        {hasExecManage && (
                             <div className="relative">
                                 <button
                                     type="button"
@@ -1371,7 +1384,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                 {/* Main Content */}
                 <main className="flex-1 overflow-y-auto p-3 sm:p-4 md:p-6 lg:p-8 bg-[var(--surface-bg)]">
                     <div className="max-w-7xl mx-auto page-enter">
-                        {isChairman && chairmanActiveBranch && (
+                        {hasExecManage && chairmanActiveBranch && (
                             <div className="mb-5 px-4 py-3 rounded-2xl bg-gradient-to-l from-emerald-50 via-white to-emerald-50/40 dark:from-emerald-950/30 dark:via-slate-900 dark:to-slate-900 border border-emerald-200/80 dark:border-emerald-800/50 flex flex-wrap items-center justify-between gap-3 shadow-sm">
                                 <div className="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-emerald-900 dark:text-emerald-200">
                                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />

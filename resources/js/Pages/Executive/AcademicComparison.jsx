@@ -1,6 +1,6 @@
 import React from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Head, router } from '@inertiajs/react';
+import { Head, router, usePage } from '@inertiajs/react';
 import {
     BarChart3, Printer, Trophy, TrendingUp, TrendingDown,
     GraduationCap, CheckCircle2, AlertTriangle, Award, Building2
@@ -20,6 +20,8 @@ export default function AcademicComparison({
     lowestSubjects = [],
     monthlyTrend = [],
 }) {
+    const { isChairman, canExportExecutive } = usePage().props;
+
     const handleTermChange = (newTerm) => {
         router.get(
             route('executive.academic-comparison'),
@@ -129,15 +131,17 @@ export default function AcademicComparison({
                                     </button>
                                 ))}
                             </div>
-                            <a
-                                href={route('executive.academic-comparison.pdf', { term, year })}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-md transition-colors"
-                            >
-                                <Printer size={15} />
-                                تصدير التقرير (PDF)
-                            </a>
+                            {(isChairman || canExportExecutive) && (
+                                <a
+                                    href={route('executive.academic-comparison.pdf', { term, year })}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-black shadow-md transition-colors"
+                                >
+                                    <Printer size={15} />
+                                    تصدير التقرير (PDF)
+                                </a>
+                            )}
                         </div>
                     </div>
                 </div>

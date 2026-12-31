@@ -35,6 +35,9 @@ class HandleInertiaRequests extends Middleware
         $isAdmin = false;
         $isSystemAdmin = false;
         $isChairman = false;
+        $canManageExecutive = false;
+        $canViewExecutive = false;
+        $canExportExecutive = false;
         $userPermissions = [];
         $chairmanActiveBranchId = null;
         $chairmanActiveBranch = null;
@@ -45,11 +48,14 @@ class HandleInertiaRequests extends Middleware
             $isAdmin = $user->role && $user->role->name === 'مدير الفرع';
             $isSystemAdmin = $user->role && $user->role->name === 'مدير النظام';
             $isChairman = $user->isChairman();
+            $canManageExecutive = $user->canManageExecutive();
+            $canViewExecutive = $user->canViewExecutive();
+            $canExportExecutive = $user->canExportExecutive();
             if ($user->role) {
                 $userPermissions = $user->role->permissions->pluck('name')->toArray();
             }
 
-            if ($isChairman) {
+            if ($isChairman || $canManageExecutive) {
                 $chairmanBranches = Cache::remember(
                     ExecutiveCache::BRANCHES_KEY,
                     ExecutiveCache::BRANCHES_TTL_SECONDS,
@@ -80,6 +86,9 @@ class HandleInertiaRequests extends Middleware
             'isAdmin' => $isAdmin,
             'isSystemAdmin' => $isSystemAdmin,
             'isChairman' => $isChairman,
+            'canManageExecutive' => $canManageExecutive,
+            'canViewExecutive' => $canViewExecutive,
+            'canExportExecutive' => $canExportExecutive,
             'chairmanActiveBranchId' => $chairmanActiveBranchId,
             'chairmanActiveBranch' => $chairmanActiveBranch,
             'chairmanBranches' => $chairmanBranches,

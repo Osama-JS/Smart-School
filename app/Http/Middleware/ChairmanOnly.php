@@ -2,30 +2,26 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Role;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class ChairmanOnly
 {
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $ability = 'manage'): Response
     {
         $user = auth()->user();
         if (! $user) {
             abort(403, 'غير مصرح لك بالوصول لهذه الصفحة. هذه اللوحة مخصصة لرئيس مجلس الإدارة فقط.');
         }
 
-        $user->loadMissing('role');
+        $allowed = match ($ability) {
+            'view'   => $user->canViewExecutive(),
+            'export' => $user->canExportExecutive(),
+            default  => $user->canManageExecutive(),
+        };
 
-        if ($user->isChairman()) {
-            return $next($request);
-        }
-
-        $role = $user->role;
-        $isSystemAdmin = $role && in_array(trim((string) $role->name), Role::SYSTEM_ADMIN_NAMES, true);
-
-        if ($role && ! $isSystemAdmin && $role->permissions()->whereIn('name', ['إدارة لوحة القيادة التنفيذية', 'executive.access'])->exists()) {
+        if ($allowed) {
             return $next($request);
         }
 
