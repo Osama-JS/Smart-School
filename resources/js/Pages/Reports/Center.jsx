@@ -13,13 +13,20 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsive
 
 export default function ReportsCenter({
     auth,
-    stats,
+    isAdmin = false,
+    isSystemAdmin = false,
+    isChairman = false,
+    stats = null,
     chartData: initialChartData = [],
+    capabilities = {},
     filters = {},
     academicYears = [],
     semesters = [],
     userBranch
 }) {
+    const canViewKpis = Boolean(capabilities?.canViewKpis);
+    const canUseCustomBuilder = Boolean(capabilities?.canUseCustomBuilder);
+    const canManageDesign = Boolean(capabilities?.canManageDesign);
     const [searchQuery, setSearchQuery] = useState('');
     const [pinnedReports, setPinnedReports] = useState([]);
     const [recentReports, setRecentReports] = useState([]);
@@ -134,6 +141,7 @@ export default function ReportsCenter({
 
     // Generate dynamic insights based on real server data
     const generateInsights = () => {
+        if (!canViewKpis || !stats) return [];
         let insights = [];
 
         if (chartData && chartData.length >= 2) {
@@ -268,101 +276,99 @@ export default function ReportsCenter({
     const expectedVisits = stats?.expected_visits_per_week || 1;
     const visitRate = Math.min(100, Math.round((classroomVisitsCount / expectedVisits) * 100));
 
-    // Full Complete Categorized Report Registry (including newly added reports)
+    // Full Complete Categorized Report Registry — gated strictly by specialty permission
     const reportCategories = [
         {
-            title: 'تقارير المعلمين والموظفين',
+            title: 'تقارير شؤون الموظفين والـ HR',
+            permission: 'تقارير شؤون الموظفين والـ HR',
             icon: Users,
-            color: 'from-primary-500 to-primary-700',
+            color: 'from-primary-600 to-primary-800',
             reports: [
                 {
                     name: 'تقرير غياب المعلمين',
                     description: 'متابعة سجلات الحضور والانصراف والغياب اليومي والتراكمي للمعلمين',
                     icon: Clock,
                     url: route('hr.reports.teacher-absences'),
-                    permission: 'إدارة الحضور والانصراف',
-                },
-                {
-                    name: 'تقرير رفع دفاتر المتابعة',
-                    description: 'متابعة التزام المعلمين برفع دفاتر المتابعة اليومية ومصدر الرفع (التطبيق/لوحة التحكم) والتأخر والتقصير',
-                    icon: ClipboardList,
-                    url: route('hr.reports.followup-books'),
-                    permission: 'إدارة دفاتر المتابعة',
-                },
-                {
-                    name: 'تقرير انضباط دفاتر التحضير',
-                    description: 'متابعة إعداد ونشر دفاتر التحضير الأسبوعية للمعلمين والمسودات والتأخر والتقصير',
-                    icon: BookOpen,
-                    url: route('hr.reports.lesson-preparations'),
-                    permission: 'إدارة دفاتر المتابعة',
-                },
-                {
-                    name: 'تقارير الخطط الدراسية',
-                    description: 'متابعة الخطط الفصلية والأسبوعية المرفوعة من قبل المعلمين واعتمادها',
-                    icon: Map,
-                    url: route('hr.reports.study-plans'),
-                    permission: 'إدارة الخطط الدراسية',
-                },
-                {
-                    name: 'الزيارات الصفية الأكاديمية',
-                    description: 'تقارير وسجلات الزيارات الصفية للموجهين وتقييم الأداء',
-                    icon: Eye,
-                    url: route('hr.reports.classroom-visits'),
-                    permission: 'إدارة الزيارات الصفية',
-                },
-                {
-                    name: 'ملخص الزيارات الصفية التبادلية',
-                    description: 'تقرير ملخص الزيارات الصفية التبادلية بين المعلم المستضاف والزائر والموجه مع التصدير PDF و Excel',
-                    icon: ArrowLeftRight,
-                    url: route('academic.classroom-visits', { tab: 'peer_summary' }),
-                    permission: 'إدارة الزيارات الصفية',
-                },
-                {
-                    name: 'تقرير رفع تقييم المعلمين',
-                    description: 'متابعة التزام المشرفين برصد ورفع تقييمات المعلمين ونسبة الإنجاز لكل مشرف',
-                    icon: CheckSquare,
-                    url: route('academic.evaluations.index', { tab: 'teacher_upload_report' }),
-                    permission: 'طباعة تقارير التقييم|عرض التقارير',
                 },
                 {
                     name: 'كشف تقييمات الموظفين (Appraisals)',
                     description: 'استعراض تفصيلي لدرجات التقييم لجميع الموظفين بشكل جدولي ورسومي',
                     icon: FileText,
                     url: route('hr.appraisals.report'),
-                    permission: 'عرض التقييمات الإدارية',
                 },
                 {
                     name: 'تقارير إجازات الموظفين',
                     description: 'تقارير الإجازات المعتمدة (مرضي، اعتيادي، اضطراري) والرصيد المتبقي',
                     icon: CalendarDays,
                     url: route('hr.reports.employee-leaves'),
-                    permission: 'عرض الإجازات والعطلات|إدارة الإجازات والعطلات',
                 },
                 {
                     name: 'تقرير الطلبات الإدارية',
                     description: 'سجل طلبات الاستئذان، السلف، وشهادات التعريف وحالات الموافقة',
                     icon: ClipboardList,
                     url: route('hr.reports.administrative-requests'),
-                    permission: 'عرض الطلبات الإدارية|إدارة الطلبات الإدارية',
                 },
                 {
                     name: 'سجل مخالفات الموظفين',
                     description: 'حالات لفت النظر، التنبيهات، والإنذارات الموجهة للكادر الوظيفي',
                     icon: AlertOctagon,
                     url: route('hr.reports.employee-violations'),
-                    permission: 'عرض المخالفات|إدارة المخالفات|إدارة الموظفين',
                 },
                 {
                     name: 'سجل إنجازات وتكريم الموظفين',
                     description: 'سجلات الدورات التدريبية، شهادات الشكر والتميز في الأداء المهني',
                     icon: Trophy,
                     url: route('hr.reports.employee-achievements'),
-                    permission: 'عرض الإنجازات|إدارة إنجازات الموظفين',
+                }
+            ]
+        },
+        {
+            title: 'تقارير الإشراف الأكاديمي على المعلمين',
+            permission: 'تقارير الإشراف الأكاديمي',
+            icon: BookOpen,
+            color: 'from-blue-600 to-indigo-800',
+            reports: [
+                {
+                    name: 'تقرير رفع دفاتر المتابعة',
+                    description: 'متابعة التزام المعلمين برفع دفاتر المتابعة اليومية ومصدر الرفع (التطبيق/لوحة التحكم) والتأخر والتقصير',
+                    icon: ClipboardList,
+                    url: route('hr.reports.followup-books'),
+                },
+                {
+                    name: 'تقرير انضباط دفاتر التحضير',
+                    description: 'متابعة إعداد ونشر دفاتر التحضير الأسبوعية للمعلمين والمسودات والتأخر والتقصير',
+                    icon: BookOpen,
+                    url: route('hr.reports.lesson-preparations'),
+                },
+                {
+                    name: 'تقارير الخطط الدراسية',
+                    description: 'متابعة الخطط الفصلية والأسبوعية المرفوعة من قبل المعلمين واعتمادها',
+                    icon: Map,
+                    url: route('hr.reports.study-plans'),
+                },
+                {
+                    name: 'الزيارات الصفية الأكاديمية',
+                    description: 'تقارير وسجلات الزيارات الصفية للموجهين وتقييم الأداء',
+                    icon: Eye,
+                    url: route('hr.reports.classroom-visits'),
+                },
+                {
+                    name: 'ملخص الزيارات الصفية التبادلية',
+                    description: 'تقرير ملخص الزيارات الصفية التبادلية بين المعلم المستضاف والزائر والموجه مع التصدير PDF و Excel',
+                    icon: ArrowLeftRight,
+                    url: route('academic.classroom-visits', { tab: 'peer_summary' }),
+                },
+                {
+                    name: 'تقرير رفع تقييم المعلمين',
+                    description: 'متابعة التزام المشرفين برصد ورفع تقييمات المعلمين ونسبة الإنجاز لكل مشرف',
+                    icon: CheckSquare,
+                    url: route('academic.evaluations.index', { tab: 'teacher_upload_report' }),
                 }
             ]
         },
         {
             title: 'تقارير الطلاب والحضور المدرسي',
+            permission: 'تقارير الطلاب والحضور',
             icon: GraduationCap,
             color: 'from-emerald-600 to-teal-800',
             reports: [
@@ -371,33 +377,30 @@ export default function ReportsCenter({
                     description: 'سجلات الحضور والغياب اليومي للطلاب حسب الشعب والصفوف',
                     icon: AlertTriangle,
                     url: route('academic.attendances.report'),
-                    permission: 'إدارة الطلاب|إدارة غياب الطلاب',
                 },
                 {
                     name: 'تقرير الغياب بالحصص (Class Attendance)',
                     description: 'تقرير تفصيلي لغياب الطلاب لكل حصة دراسية مع اسم المعلم المسجل',
                     icon: FileText,
                     url: route('academic.attendances.class-report'),
-                    permission: 'إدارة الطلاب|إدارة غياب الطلاب',
                 },
                 {
                     name: 'كشف الغياب الأسبوعي للطلاب',
                     description: 'كشف تفصيلي لحضور الطلاب يطبع نهاية كل أسبوع للمتابعة الدورية',
                     icon: Calendar,
                     url: route('academic.attendances.weekly-report'),
-                    permission: 'إدارة الطلاب|إدارة غياب الطلاب',
                 },
                 {
                     name: 'تقرير رفع تقييم الطلاب',
                     description: 'متابعة التزام المعلمين برفع تقييمات الطلاب حسب الصف والشعبة والمادة ونسبة الإنجاز',
                     icon: Star,
                     url: route('academic.evaluations.index', { tab: 'student_upload_report' }),
-                    permission: 'طباعة تقارير التقييم|عرض التقارير',
                 }
             ]
         },
         {
             title: 'تقارير الشؤون الطبية والعيادة المدرسية',
+            permission: 'تقارير العيادة المدرسية',
             icon: Stethoscope,
             color: 'from-rose-500 to-rose-700',
             reports: [
@@ -406,12 +409,12 @@ export default function ReportsCenter({
                     description: 'كشف شامل للحالات المرضية، الإسعافات الأولية، ومتابعة الأمراض المزمنة للطلاب',
                     icon: Activity,
                     url: route('clinic.report'),
-                    permission: 'إدارة العيادة',
                 }
             ]
         },
         {
             title: 'تقارير التوجيه والإرشاد الطلابي والانتظام',
+            permission: 'تقارير التوجيه والإرشاد',
             icon: Scale,
             color: 'from-amber-600 to-orange-800',
             reports: [
@@ -420,26 +423,24 @@ export default function ReportsCenter({
                     description: 'كشف مخصص لطباعة ومتابعة الاستدعاءات الرسمية لأولياء الأمور مع أسبابها',
                     icon: Megaphone,
                     url: route('academic.parent-summons.report'),
-                    permission: 'عرض الاستدعاءات|إدارة الاستدعاءات',
                 },
                 {
                     name: 'سجل زيارات أولياء الأمور',
                     description: 'سجل توثيق أولياء الأمور الذين حضروا للمدرسة لمتابعة أبنائهم وتوصيات اللقاء',
                     icon: UserCheck,
                     url: route('academic.parent-visits.report'),
-                    permission: 'عرض زيارات أولياء الأمور|إدارة زيارات أولياء الأمور',
                 },
                 {
                     name: 'كشف تعهدات الطلاب السلوكية',
                     description: 'كشف موحد لتوثيق التعهدات السلوكية وحالة توقيع الطلاب وأولياء الأمور إلكترونياً',
                     icon: ShieldAlert,
                     url: route('academic.student-pledges.report'),
-                    permission: 'عرض التعهدات|إدارة التعهدات',
                 }
             ]
         },
         {
             title: 'تقارير الاختبارات والنتائج والدرجات',
+            permission: 'تقارير الاختبارات والنتائج',
             icon: Award,
             color: 'from-indigo-600 to-blue-800',
             reports: [
@@ -448,33 +449,30 @@ export default function ReportsCenter({
                     description: 'تقارير تفصيلية لدرجات الطلاب خلال الفترات والشهور الدراسية',
                     icon: BarChart3,
                     url: route('academic.monthly-grades.report.index'),
-                    permission: 'إدارة الدرجات|عرض درجات الطلاب',
                 },
                 {
                     name: 'كشف العلامات المجمع الفصلي',
                     description: 'كشف درجات ونتائج الطلاب الشامل لكافة المواد والنسب المئوية والترتيب',
                     icon: FileText,
                     url: route('academic.semester-results.report'),
-                    permission: 'إدارة الدرجات|عرض درجات الطلاب',
                 },
                 {
                     name: 'إصدار الشهادات وتحليل النتائج',
                     description: 'طباعة الشهادات الشهرية والفصلية وتقارير تحليل نتائج الشعب',
                     icon: Award,
                     url: route('academic.certificates.index'),
-                    permission: 'عرض درجات الطلاب|إدارة الدرجات',
                 },
                 {
                     name: 'جداول الاختبارات وتوزيع اللجان',
                     description: 'طباعة جداول الاختبارات وبطاقات أرقام الجلوس وكشوف مناداة القاعات',
                     icon: ClipboardList,
                     url: route('academic.exam-schedules.index'),
-                    permission: 'إدارة الجداول الدراسية|عرض الجداول الدراسية',
                 }
             ]
         },
         {
             title: 'تقارير الجدول المدرسي وحصص الاحتياط',
+            permission: 'تقارير الجداول والاحتياط',
             icon: Table,
             color: 'from-slate-700 to-slate-900',
             reports: [
@@ -483,19 +481,18 @@ export default function ReportsCenter({
                     description: 'تقرير شامل يعرض نصاب كل معلم من الحصص وجداول الفصول الدراسية',
                     icon: Table,
                     url: route('academic.timetable.report'),
-                    permission: 'عرض الجداول الدراسية|إدارة الجداول الدراسية',
                 },
                 {
                     name: 'حصص الانتظار والاحتياط (Coverage)',
                     description: 'تقرير يوضح المعلمين الذين غطوا الحصص الاحتياطية ونصاب التغطية الإضافي',
                     icon: RefreshCcw,
                     url: route('academic.coverage.report'),
-                    permission: 'عرض حصص الاحتياط|إدارة الجداول الدراسية',
                 }
             ]
         },
         {
             title: 'تقارير الاجتماعات والمجالس المدرسية',
+            permission: 'تقارير الاجتماعات والمجالس',
             icon: Users,
             color: 'from-cyan-600 to-blue-800',
             reports: [
@@ -504,12 +501,12 @@ export default function ReportsCenter({
                     description: 'تقرير يوثق المجالس المدرسية، حضورها وغيابها، والقرارات والتوصيات المعتمدة',
                     icon: Users,
                     url: route('meetings.report'),
-                    permission: 'عرض الاجتماعات|إدارة الاجتماعات',
                 }
             ]
         },
         {
             title: 'التقارير المالية والمحاسبية',
+            permission: 'عرض التقارير المالية',
             icon: Wallet,
             color: 'from-emerald-700 to-slate-800',
             reports: [
@@ -518,12 +515,12 @@ export default function ReportsCenter({
                     description: 'التحصيل، أعمار الديون، غير المسددين، الصندوق والبنوك، الخصومات، الموازنات، والكفلاء (+40 تقريراً)',
                     icon: Wallet,
                     url: '/finance/reports',
-                    permission: 'عرض التقارير المالية',
                 }
             ]
         },
         {
             title: 'تقارير النقل والمواصلات',
+            permission: 'عرض تقارير النقل',
             icon: Bus,
             color: 'from-sky-700 to-slate-800',
             reports: [
@@ -532,7 +529,6 @@ export default function ReportsCenter({
                     description: 'حضور الرحلات، كشوف الخطوط، نسب الإشغال، وثائق الحافلات، وبطاقات الصعود (13 تقريراً)',
                     icon: Bus,
                     url: '/transport/reports',
-                    permission: 'عرض تقارير النقل',
                 }
             ]
         }
@@ -540,10 +536,21 @@ export default function ReportsCenter({
 
     const hasPermission = (permissionName) => {
         if (!permissionName) return true;
-        if (auth?.user?.is_admin || auth?.user?.is_system_admin) return true;
+        if (isSystemAdmin || isChairman) return true;
         const required = String(permissionName).split('|').map((p) => p.trim()).filter(Boolean);
         return required.some((p) => auth?.permissions?.includes(p));
     };
+
+    const allowedCategories = reportCategories.filter((cat) => hasPermission(cat.permission));
+    const allowedReportNames = new Set(allowedCategories.flatMap((cat) => cat.reports.map((r) => r.name)));
+    const visiblePinnedReports = pinnedReports.filter((r) => allowedReportNames.has(r.name));
+    const visibleRecentReports = recentReports.filter((r) => allowedReportNames.has(r.name));
+    const visibleCategoryCount = allowedCategories.filter((cat) =>
+        cat.reports.some((report) =>
+            report.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            report.description.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+    ).length;
 
     return (
         <AdminLayout activeMenu="التقارير">
@@ -618,23 +625,27 @@ export default function ReportsCenter({
                             </div>
 
                             {/* Report Design Settings Link */}
-                            <Link
-                                href={route('reports.design-settings')}
-                                className="erp-btn bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-                                title="تخصيص هوية وترويسة وتواقيع ملفات الـ PDF"
-                            >
-                                <Palette size={15} className="text-primary-600 dark:text-primary-400" />
-                                <span className="hidden md:inline">هوية التقارير</span>
-                            </Link>
+                            {canManageDesign && (
+                                <Link
+                                    href={route('reports.design-settings')}
+                                    className="erp-btn bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                                    title="تخصيص هوية وترويسة وتواقيع ملفات الـ PDF"
+                                >
+                                    <Palette size={15} className="text-primary-600 dark:text-primary-400" />
+                                    <span className="hidden md:inline">هوية التقارير</span>
+                                </Link>
+                            )}
 
                             {/* Report Builder Link */}
-                            <Link
-                                href={route('reports.custom')}
-                                className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
-                            >
-                                <Settings size={15} />
-                                <span>مُنشئ التقارير</span>
-                            </Link>
+                            {canUseCustomBuilder && (
+                                <Link
+                                    href={route('reports.custom')}
+                                    className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                                >
+                                    <Settings size={15} />
+                                    <span>مُنشئ التقارير</span>
+                                </Link>
+                            )}
 
                             {/* Guide Tour Button */}
                             <button
@@ -650,7 +661,7 @@ export default function ReportsCenter({
                 </div>
 
                 {/* AI Smart Insights Banner */}
-                {insights.length > 0 && (
+                {canViewKpis && insights.length > 0 && (
                     <div className={`relative overflow-hidden rounded-2xl border ${insights[currentInsightIdx % insights.length].border} ${insights[currentInsightIdx % insights.length].bg} transition-all duration-500 shadow-sm flex items-center justify-between p-4 group`}>
                         <div className="flex items-center gap-3.5 relative z-10 w-full">
                             <div className={`w-10 h-10 rounded-xl bg-white dark:bg-slate-800 flex items-center justify-center ${insights[currentInsightIdx % insights.length].color} shadow-sm flex-shrink-0`}>
@@ -692,6 +703,7 @@ export default function ReportsCenter({
                 )}
 
                 {/* 2. Collapsible KPIs & Analytics Section (Hidden by default as requested by user) */}
+                {canViewKpis && (
                 <div className="bg-white/80 dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800/80 rounded-3xl overflow-hidden shadow-sm transition-all duration-300">
                     {/* Toggle Header Button */}
                     <button
@@ -914,12 +926,13 @@ export default function ReportsCenter({
                         </div>
                     )}
                 </div>
+                )}
 
                 {/* Quick Access Section (Pinned & Recent Reports) */}
-                {(pinnedReports.length > 0 || recentReports.length > 0) && (
+                {(visiblePinnedReports.length > 0 || visibleRecentReports.length > 0) && (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                         {/* Pinned Reports */}
-                        {pinnedReports.length > 0 && (
+                        {visiblePinnedReports.length > 0 && (
                             <div className="bg-white/80 dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
                                 <div className="flex items-center gap-3 mb-4">
                                     <div className="w-8 h-8 rounded-lg bg-yellow-50 dark:bg-yellow-500/10 flex items-center justify-center text-yellow-500">
@@ -928,7 +941,7 @@ export default function ReportsCenter({
                                     <h2 className="text-base font-black text-slate-800 dark:text-white">التقارير المثبتة المفضلة</h2>
                                 </div>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {pinnedReports.map((report, idx) => {
+                                    {visiblePinnedReports.map((report, idx) => {
                                         const originalCategory = reportCategories.find(c => c.reports.some(r => r.name === report.name));
                                         const originalReport = originalCategory?.reports.find(r => r.name === report.name);
                                         const ReportIcon = originalReport?.icon || FileText;
@@ -960,7 +973,7 @@ export default function ReportsCenter({
                         )}
 
                         {/* Recent Reports */}
-                        {recentReports.length > 0 && (
+                        {visibleRecentReports.length > 0 && (
                             <div className="bg-white/80 dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 shadow-sm">
                                 <div className="flex items-center gap-3 mb-4">
                                     <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-500/10 flex items-center justify-center text-blue-500">
@@ -969,7 +982,7 @@ export default function ReportsCenter({
                                     <h2 className="text-base font-black text-slate-800 dark:text-white">تم استعراضها مؤخراً</h2>
                                 </div>
                                 <div className="flex flex-col gap-2.5">
-                                    {recentReports.map((report, idx) => {
+                                    {visibleRecentReports.map((report, idx) => {
                                         const originalCategory = reportCategories.find(c => c.reports.some(r => r.name === report.name));
                                         const originalReport = originalCategory?.reports.find(r => r.name === report.name);
                                         const ReportIcon = originalReport?.icon || FileText;
@@ -1000,13 +1013,24 @@ export default function ReportsCenter({
 
                 {/* 3. Comprehensive Categorized Reports Grid */}
                 <div className="space-y-10 mt-6">
-                    {reportCategories.map((category, catIdx) => {
-                        const filteredReports = category.reports.filter(report => {
-                            const matchesPermission = hasPermission(report.permission);
-                            const matchesSearch = report.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-                                report.description.toLowerCase().includes(searchQuery.toLowerCase());
-                            return matchesPermission && matchesSearch;
-                        });
+                    {allowedCategories.length === 0 ? (
+                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg p-10 text-center">
+                            <FileText size={32} className="mx-auto text-slate-400 mb-3" />
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">لا توجد مجموعات تقارير مفعّلة لحسابك حالياً</h3>
+                            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                                يرجى التواصل مع مدير النظام لإسناد صلاحية مجموعات التقارير المناسبة لاختصاصك.
+                            </p>
+                        </div>
+                    ) : visibleCategoryCount === 0 ? (
+                        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700/80 rounded-lg p-10 text-center">
+                            <Search size={28} className="mx-auto text-slate-400 mb-2" />
+                            <p className="text-sm font-bold text-slate-700 dark:text-slate-200">لا توجد تقارير مطابقة لعبارة البحث "{searchQuery}"</p>
+                        </div>
+                    ) : allowedCategories.map((category, catIdx) => {
+                        const filteredReports = category.reports.filter(report =>
+                            report.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                            report.description.toLowerCase().includes(searchQuery.toLowerCase())
+                        );
 
                         if (filteredReports.length === 0) return null;
 

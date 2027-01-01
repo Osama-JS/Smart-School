@@ -339,6 +339,36 @@ const TRANSPORT_PERMISSION_GROUPS = [
     },
 ];
 
+// ── Report Center Permission Sub-Groups (12 new granular permissions) ──
+const REPORT_CENTER_PERMISSION_GROUPS = [
+    {
+        key: 'core_tools',
+        title: 'الأدوات المركزية والدخول',
+        dotClass: 'bg-primary-600',
+        permissions: [
+            'عرض مركز التقارير',
+            'عرض مؤشرات الأداء في مركز التقارير',
+            'استخدام منشئ التقارير المخصصة',
+            'إدارة تصميم التقارير الرسمية',
+        ],
+    },
+    {
+        key: 'specialty_categories',
+        title: 'مجموعات التقارير حسب الاختصاص',
+        dotClass: 'bg-emerald-600',
+        permissions: [
+            'تقارير شؤون الموظفين والـ HR',
+            'تقارير الإشراف الأكاديمي',
+            'تقارير الطلاب والحضور',
+            'تقارير العيادة المدرسية',
+            'تقارير التوجيه والإرشاد',
+            'تقارير الاختبارات والنتائج',
+            'تقارير الجداول والاحتياط',
+            'تقارير الاجتماعات والمجالس',
+        ],
+    },
+];
+
 const FALLBACK_MODULE_LABELS = {
     mobile_app: 'صلاحيات تطبيق الجوال',
     admin: 'الإدارة العامة',
@@ -347,6 +377,7 @@ const FALLBACK_MODULE_LABELS = {
     students: 'شؤون الطلاب',
     supervision: 'التوجيه والمتابعة',
     reports: 'التقارير والاجتماعات',
+    report_center: 'مركز التقارير',
     communications: 'الأخبار والتواصل',
     notifications: 'الإشعارات والاعتمادات',
     finance: 'النظام المالي للطلاب',
@@ -755,6 +786,7 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                     const isMobileModule = module === 'mobile_app';
                                     const isFinanceModule = module === 'finance';
                                     const isTransportModule = module === 'transport';
+                                    const isReportCenterModule = module === 'report_center';
 
                                     const renderPermissionRow = (perm) => (
                                         <div key={perm.name}
@@ -849,6 +881,31 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                                 sections.push({
                                                     key: 'other_transport',
                                                     title: 'صلاحيات نقل أخرى',
+                                                    dotClass: 'bg-slate-400',
+                                                    items: uncategorized,
+                                                });
+                                            }
+                                            return sections;
+                                        })()
+                                        : [];
+
+                                    const reportCenterSubSections = isReportCenterModule
+                                        ? (() => {
+                                            const itemByName = new Map(items.map(i => [i.name, i]));
+                                            const assigned = new Set();
+                                            const sections = REPORT_CENTER_PERMISSION_GROUPS.map(sg => {
+                                                const sgItems = sg.permissions
+                                                    .map(name => itemByName.get(name))
+                                                    .filter(Boolean);
+                                                sgItems.forEach(i => assigned.add(i.name));
+                                                return { ...sg, items: sgItems };
+                                            }).filter(sg => sg.items.length > 0);
+
+                                            const uncategorized = items.filter(i => !assigned.has(i.name));
+                                            if (uncategorized.length > 0) {
+                                                sections.push({
+                                                    key: 'other_report_center',
+                                                    title: 'صلاحيات مركز تقارير أخرى',
                                                     dotClass: 'bg-slate-400',
                                                     items: uncategorized,
                                                 });
@@ -967,6 +1024,52 @@ export default function PermissionsIndex({ roles = [], permissions = [], modules
                                                             </div>
                                                         ) : (
                                                             financeSubSections.map(sg => {
+                                                                const sgNames = sg.items.map(i => i.name);
+                                                                const sgEnabled = sgNames.filter(n => rolePerms.has(n)).length;
+                                                                const sgAllSelected = sgNames.length > 0 && sgEnabled === sgNames.length;
+                                                                return (
+                                                                    <div
+                                                                        key={sg.key}
+                                                                        className="bg-white dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700/80 overflow-hidden"
+                                                                    >
+                                                                        <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 dark:bg-slate-800/60 border-b border-slate-200 dark:border-slate-700/80">
+                                                                            <div className="flex items-center gap-2">
+                                                                                <span className={`w-2 h-2 rounded-full shrink-0 ${sg.dotClass}`} />
+                                                                                <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                                                                                    {sg.title}
+                                                                                </span>
+                                                                                <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 tabular-nums">
+                                                                                    ({sgEnabled}/{sg.items.length})
+                                                                                </span>
+                                                                            </div>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => toggleSubGroupPerms(sgNames)}
+                                                                                className={`text-[11px] font-bold px-2.5 py-0.5 rounded transition-colors border ${
+                                                                                    sgAllSelected
+                                                                                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/70'
+                                                                                        : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-slate-400'
+                                                                                }`}
+                                                                            >
+                                                                                {sgAllSelected ? 'إلغاء المجموعة' : 'تحديد المجموعة'}
+                                                                            </button>
+                                                                        </div>
+                                                                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 divide-slate-100 dark:divide-slate-800/60">
+                                                                            {sg.items.map(renderPermissionRow)}
+                                                                        </div>
+                                                                    </div>
+                                                                );
+                                                            })
+                                                        )}
+                                                    </div>
+                                                ) : isReportCenterModule ? (
+                                                    <div className="p-3.5 space-y-3 bg-slate-50/50 dark:bg-slate-900/40">
+                                                        {reportCenterSubSections.length === 0 ? (
+                                                            <div className="py-6 text-center text-sm text-slate-400 dark:text-slate-500">
+                                                                لا توجد صلاحيات مركز تقارير مطابقة للبحث
+                                                            </div>
+                                                        ) : (
+                                                            reportCenterSubSections.map(sg => {
                                                                 const sgNames = sg.items.map(i => i.name);
                                                                 const sgEnabled = sgNames.filter(n => rolePerms.has(n)).length;
                                                                 const sgAllSelected = sgNames.length > 0 && sgEnabled === sgNames.length;

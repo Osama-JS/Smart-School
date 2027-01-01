@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use App\Models\Setting;
 use App\Services\ReportDesignService;
+use App\Support\ReportCenterPermissions;
 use Illuminate\Support\Facades\Storage;
 
 class ReportDesignSettingsController extends Controller implements \Illuminate\Routing\Controllers\HasMiddleware
@@ -15,9 +16,15 @@ class ReportDesignSettingsController extends Controller implements \Illuminate\R
     {
         return [
             new \Illuminate\Routing\Controllers\Middleware(function ($request, $next) {
-                // Restricted to School Admin, Branch Manager, General Director, or Board Chairman
                 $user = auth()->user();
-                if (!$user || (!in_array($user->role?->name, ['مدير الفرع', 'المدير العام', 'مدير النظام']) && !$user->isChairman())) {
+                if (
+                    !$user
+                    || (
+                        !$user->isChairman()
+                        && !$user->isSystemAdmin()
+                        && !$user->hasPermission(ReportCenterPermissions::MANAGE_DESIGN)
+                    )
+                ) {
                     abort(403, 'غير مصرح بالوصول إلى إعدادات وتصميم تقارير المنظومة.');
                 }
                 return $next($request);

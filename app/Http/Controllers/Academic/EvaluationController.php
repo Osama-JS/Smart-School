@@ -47,6 +47,8 @@ class EvaluationController extends Controller
             && !$user?->hasPermission('طباعة تقارير التقييم')
             && !$user?->hasPermission('إدارة معايير التقييم')
             && !$user?->hasPermission('إدارة إعدادات التقييم')
+            && !$user?->hasPermission('تقارير الإشراف الأكاديمي')
+            && !$user?->hasPermission('تقارير الطلاب والحضور')
         ) {
             abort(403, 'غير مصرح لك بعرض صفحة التقييمات.');
         }

@@ -8,6 +8,7 @@ use App\Models\PermissionModule;
 use App\Models\Role;
 use App\Support\FinancePermissions;
 use App\Support\NotificationPermissions;
+use App\Support\ReportCenterPermissions;
 use App\Support\TransportPermissions;
 use Illuminate\Support\Facades\Schema;
 
@@ -284,6 +285,7 @@ class MasterPermissionsSeeder extends Seeder
             ['name' => 'إدخال الدرجات', 'module' => 'students'],
 
             // ── 5. وحدة التقارير والاجتماعات (reports) ──
+            ...ReportCenterPermissions::all(),
             ['name' => 'إدارة التقارير', 'module' => 'reports'],
             ['name' => 'إدارة قوالب التقارير', 'module' => 'reports'],
             ['name' => 'إدارة الاجتماعات', 'module' => 'reports'],
@@ -428,8 +430,8 @@ class MasterPermissionsSeeder extends Seeder
                 ],
             ],
 
-            'مدير الفرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults(), ...FinancePermissions::branchManagerDefaults(), ...TransportPermissions::branchManagerDefaults()]],
-            'مدير فرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults(), ...FinancePermissions::branchManagerDefaults(), ...TransportPermissions::branchManagerDefaults()]],
+            'مدير الفرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults(), ...FinancePermissions::branchManagerDefaults(), ...TransportPermissions::branchManagerDefaults(), ...ReportCenterPermissions::branchManagerDefaults()]],
+            'مدير فرع' => ['modules' => ['hr', 'academic', 'students', 'reports', 'supervision', 'communications', 'clinic'], 'permissions' => ['إدارة المستخدمين', 'عرض المستخدمين', 'إضافة مستخدم', 'تعديل مستخدم', 'حذف مستخدم', 'إدارة الفروع', 'عرض الفروع', 'إعدادات النظام', ...NotificationPermissions::branchManagerDefaults(), ...FinancePermissions::branchManagerDefaults(), ...TransportPermissions::branchManagerDefaults(), ...ReportCenterPermissions::branchManagerDefaults()]],
             'وكيل' => ['permissions' => [
                 'إدارة الطلاب', 'عرض الطلاب', 'إضافة طالب', 'تعديل طالب',
                 'إدارة التسجيلات', 'عرض التسجيلات', 'إضافة تسجيل', 'تعديل تسجيل',
@@ -449,6 +451,7 @@ class MasterPermissionsSeeder extends Seeder
                 'عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'عرض أرصدة الإجازات',
                 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إضافة اجتماع', 'تعديل اجتماع', 'تحضير الاجتماع',
                 'إدارة التقارير', 'عرض التقارير',
+                ...ReportCenterPermissions::vicePrincipalDefaults(),
                 ...NotificationPermissions::branchManagerDefaults(),
             ]],
             'مشرف عام' => ['permissions' => [
@@ -466,6 +469,7 @@ class MasterPermissionsSeeder extends Seeder
                 'عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات',
                 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إضافة اجتماع', 'تعديل اجتماع', 'تحضير الاجتماع',
                 'إدارة التقارير', 'عرض التقارير',
+                ...ReportCenterPermissions::supervisorDefaults(),
                 ...NotificationPermissions::supervisorDefaults(),
             ]],
             'مشرف إداري' => ['permissions' => [
@@ -482,6 +486,7 @@ class MasterPermissionsSeeder extends Seeder
                 'عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات',
                 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إضافة اجتماع', 'تعديل اجتماع', 'تحضير الاجتماع',
                 'إدارة التقارير', 'عرض التقارير',
+                ...ReportCenterPermissions::supervisorDefaults(),
                 ...NotificationPermissions::supervisorDefaults(),
             ]],
             'رئيس قسم التوجيه' => ['permissions' => [
@@ -494,24 +499,25 @@ class MasterPermissionsSeeder extends Seeder
                 'عرض نتائج الطلاب', 'عرض درجات الطلاب', 'إدارة غياب الطلاب',
                 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إضافة اجتماع', 'تعديل اجتماع', 'حذف اجتماع', 'تحضير الاجتماع',
                 'إدارة التقارير', 'عرض التقارير', 'عرض أرصدة الإجازات',
+                ...ReportCenterPermissions::supervisorDefaults(),
                 ...NotificationPermissions::supervisorDefaults(),
             ]],
-            'موجه' => ['permissions' => ['إدارة المهام السريعة', 'إدارة الزيارات الصفية', 'عرض الزيارات الصفية', 'إضافة زيارة صفية', 'تعديل زيارة صفية', 'حذف زيارة صفية', 'اعتماد زيارة صفية', 'عرض زياراتي الصفية', 'إدارة دفاتر التحضير', 'عرض دفاتر التحضير', 'إدارة دفاتر المتابعة', 'عرض دفاتر المتابعة', 'إدارة خطط الدراسة', 'عرض الخطط الدراسية', 'عرض نتائج الطلاب', 'عرض درجات الطلاب', 'إدارة غياب الطلاب', 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إضافة اجتماع', 'تعديل اجتماع', 'حذف اجتماع', 'تحضير الاجتماع', 'إدارة التقارير', 'عرض التقارير', 'عرض أرصدة الإجازات', ...NotificationPermissions::supervisorDefaults()]],
+            'موجه' => ['permissions' => ['إدارة المهام السريعة', 'إدارة الزيارات الصفية', 'عرض الزيارات الصفية', 'إضافة زيارة صفية', 'تعديل زيارة صفية', 'حذف زيارة صفية', 'اعتماد زيارة صفية', 'عرض زياراتي الصفية', 'إدارة دفاتر التحضير', 'عرض دفاتر التحضير', 'إدارة دفاتر المتابعة', 'عرض دفاتر المتابعة', 'إدارة خطط الدراسة', 'عرض الخطط الدراسية', 'عرض نتائج الطلاب', 'عرض درجات الطلاب', 'إدارة غياب الطلاب', 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إضافة اجتماع', 'تعديل اجتماع', 'حذف اجتماع', 'تحضير الاجتماع', 'إدارة التقارير', 'عرض التقارير', 'عرض أرصدة الإجازات', ...ReportCenterPermissions::supervisorDefaults(), ...NotificationPermissions::supervisorDefaults()]],
             'معلم' => ['permissions' => ['إدارة المهام السريعة', 'إدخال تقييم الطلاب', 'إدارة دفاتر التحضير', 'عرض دفاتر التحضير', 'إضافة دفتر تحضير', 'تعديل دفتر تحضير', 'نشر دفتر التحضير', 'إدارة تحضيري للدروس', 'إدارة خطط الدراسة', 'عرض الخطط الدراسية', 'إدارة الدرجات', 'عرض درجات الطلاب', 'إدخال الدرجات', 'إدخال درجات الطلاب', 'عرض نتائج الطلاب', 'إدارة غياب الطلاب', 'إدارة التقارير', 'عرض التقارير', 'إدارة الاجتماعات', 'عرض الاجتماعات', 'عرض المكتبة الرقمية', 'إضافة للمكتبة الرقمية', 'عرض أرصدة الإجازات', ...NotificationPermissions::teacherDefaults()]],
-            'إداري' => ['permissions' => ['إدارة المهام السريعة', 'عرض التقييمات', 'إدخال تقييم المعلمين', 'إدخال تقييم الطلاب', 'طباعة تقارير التقييم', 'إدارة الطلاب', 'عرض الطلاب', 'إضافة طالب', 'تعديل طالب', 'إدارة التسجيلات', 'عرض التسجيلات', 'إضافة تسجيل', 'تعديل تسجيل', 'إدارة التقارير', 'عرض التقارير', 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إدارة الطلبات الإدارية', 'عرض طلبات الموظفين', 'عرض أرصدة الإجازات', ...NotificationPermissions::adminStaffDefaults()]],
-            'اداري' => ['permissions' => ['إدارة المهام السريعة', 'عرض التقييمات', 'إدخال تقييم المعلمين', 'إدخال تقييم الطلاب', 'طباعة تقارير التقييم', 'إدارة الطلاب', 'عرض الطلاب', 'إضافة طالب', 'تعديل طالب', 'إدارة التسجيلات', 'عرض التسجيلات', 'إضافة تسجيل', 'تعديل تسجيل', 'إدارة التقارير', 'عرض التقارير', 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إدارة الطلبات الإدارية', 'عرض طلبات الموظفين', 'عرض أرصدة الإجازات', ...NotificationPermissions::adminStaffDefaults()]],
+            'إداري' => ['permissions' => ['إدارة المهام السريعة', 'عرض التقييمات', 'إدخال تقييم المعلمين', 'إدخال تقييم الطلاب', 'طباعة تقارير التقييم', 'إدارة الطلاب', 'عرض الطلاب', 'إضافة طالب', 'تعديل طالب', 'إدارة التسجيلات', 'عرض التسجيلات', 'إضافة تسجيل', 'تعديل تسجيل', 'إدارة التقارير', 'عرض التقارير', 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إدارة الطلبات الإدارية', 'عرض طلبات الموظفين', 'عرض أرصدة الإجازات', ...ReportCenterPermissions::adminStaffDefaults(), ...NotificationPermissions::adminStaffDefaults()]],
+            'اداري' => ['permissions' => ['إدارة المهام السريعة', 'عرض التقييمات', 'إدخال تقييم المعلمين', 'إدخال تقييم الطلاب', 'طباعة تقارير التقييم', 'إدارة الطلاب', 'عرض الطلاب', 'إضافة طالب', 'تعديل طالب', 'إدارة التسجيلات', 'عرض التسجيلات', 'إضافة تسجيل', 'تعديل تسجيل', 'إدارة التقارير', 'عرض التقارير', 'إدارة الاجتماعات', 'عرض الاجتماعات', 'إدارة الطلبات الإدارية', 'عرض طلبات الموظفين', 'عرض أرصدة الإجازات', ...ReportCenterPermissions::adminStaffDefaults(), ...NotificationPermissions::adminStaffDefaults()]],
             'طالب' => ['modules' => ['student_portal'], 'permissions' => ['عرض نتائج الطلاب', 'عرض المكتبة الرقمية', ...TransportPermissions::portalDefaults()]],
             'ولي أمر' => ['modules' => ['parent_portal'], 'permissions' => ['عرض نتائج الطلاب', 'عرض المكتبة الرقمية', ...TransportPermissions::portalDefaults()]],
 
             // الأدوار التخصصية لاعتماد الطلبات الإدارية
-            'شؤون الموظفين' => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات شؤون الموظفين', 'عرض أرصدة الإجازات', 'إدارة الإجازات والعطلات', 'عرض الإجازات والعطلات']],
+            'شؤون الموظفين' => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات شؤون الموظفين', 'عرض أرصدة الإجازات', 'إدارة الإجازات والعطلات', 'عرض الإجازات والعطلات', ...ReportCenterPermissions::hrStaffDefaults()]],
             'مسؤول الصيانة' => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات الصيانة', 'عرض الأصول', 'تتبع حالة الأصول']],
             'المشتريات'     => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات المشتريات']],
-            'الحسابات'      => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات الحسابات', ...FinancePermissions::accountantDefaults()]],
-            'محاسب'         => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات', ...FinancePermissions::accountantDefaults()]],
+            'الحسابات'      => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض طلبات الموظفين', 'اعتماد طلبات الحسابات', ...FinancePermissions::accountantDefaults(), ...ReportCenterPermissions::financeDefaults()]],
+            'محاسب'         => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات', ...FinancePermissions::accountantDefaults(), ...ReportCenterPermissions::financeDefaults()]],
 
             // أدوار نظام النقل والمواصلات
-            'مشرف نقل'      => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات', ...TransportPermissions::transportSupervisorDefaults()]],
+            'مشرف نقل'      => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات', ...TransportPermissions::transportSupervisorDefaults(), ...ReportCenterPermissions::transportSupervisorDefaults()]],
             'سائق'          => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات', ...TransportPermissions::driverOrAttendantDefaults()]],
             'مشرف حافلة'    => ['permissions' => ['عرض الطلبات الإدارية', 'إضافة طلب إداري', 'عرض أرصدة الإجازات', ...TransportPermissions::driverOrAttendantDefaults()]],
         ];
@@ -546,6 +552,10 @@ class MasterPermissionsSeeder extends Seeder
             PermissionModule::updateOrCreate(
                 ['key' => TransportPermissions::MODULE],
                 ['label' => TransportPermissions::MODULE_LABEL, 'is_system' => true]
+            );
+            PermissionModule::updateOrCreate(
+                ['key' => ReportCenterPermissions::MODULE],
+                ['label' => ReportCenterPermissions::MODULE_LABEL, 'is_system' => true]
             );
         }
 
@@ -635,6 +645,9 @@ class MasterPermissionsSeeder extends Seeder
         $transportPermIds = Permission::where('module', TransportPermissions::MODULE)
             ->pluck('id')
             ->toArray();
+        $reportCenterPermIds = Permission::where('module', ReportCenterPermissions::MODULE)
+            ->pluck('id')
+            ->toArray();
 
         foreach (['مدير عام', 'المدير التنفيذي'] as $execRoleName) {
             $execRole = Role::where('name', $execRoleName)->first();
@@ -649,6 +662,10 @@ class MasterPermissionsSeeder extends Seeder
             if ($execRole && !empty($transportPermIds)) {
                 $execRole->permissions()->syncWithoutDetaching($transportPermIds);
                 $this->command->line("   [OK] {$execRoleName}: " . count($transportPermIds) . ' صلاحية نقل ومواصلات');
+            }
+            if ($execRole && !empty($reportCenterPermIds)) {
+                $execRole->permissions()->syncWithoutDetaching($reportCenterPermIds);
+                $this->command->line("   [OK] {$execRoleName}: " . count($reportCenterPermIds) . ' صلاحية مركز التقارير');
             }
         }
 

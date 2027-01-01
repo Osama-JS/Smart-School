@@ -345,8 +345,6 @@ Route::middleware('auth')->group(function () {
         Route::delete('/academic/timetable-groups/{group}', [\App\Http\Controllers\Academic\TimetableGroupController::class, 'destroy'])->name('academic.timetable-groups.destroy');
 
         Route::get('/academic/timetable', [\App\Http\Controllers\Academic\TimetableController::class, 'index'])->name('academic.timetable');
-        Route::get('/academic/timetable-report', [\App\Http\Controllers\Academic\TimetableController::class, 'reportIndex'])->name('academic.timetable.report');
-        Route::get('/academic/timetable-report/pdf', [\App\Http\Controllers\Academic\TimetableController::class, 'reportPdf'])->name('academic.timetable.report.pdf');
         Route::post('/academic/timetable/assign', [\App\Http\Controllers\Academic\TimetableController::class, 'assign'])->name('academic.timetable.assign');
         Route::post('/academic/timetable/unassign', [\App\Http\Controllers\Academic\TimetableController::class, 'unassign'])->name('academic.timetable.unassign');
         Route::get('/academic/timetable/import/context', [\App\Http\Controllers\Academic\TimetableImportController::class, 'context'])->name('academic.timetable.import.context');
@@ -356,26 +354,22 @@ Route::middleware('auth')->group(function () {
         
         // Class Coverage (Absence & Substitution)
         Route::get('/academic/coverage', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'index'])->name('academic.coverage.index');
-        Route::get('/academic/coverage-report', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'reportIndex'])->name('academic.coverage.report');
-        Route::get('/academic/coverage-report/pdf', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'reportPdf'])->name('academic.coverage.report.pdf');
         Route::get('/academic/coverage/create', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'create'])->name('academic.coverage.create');
         Route::get('/academic/coverage/teacher-periods', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'getTeacherPeriods'])->name('academic.coverage.teacher-periods');
         Route::post('/academic/coverage', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'store'])->name('academic.coverage.store');
         Route::delete('/academic/coverage/{coverage}', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'destroy'])->name('academic.coverage.destroy');
         
-        // Exam Schedules
+        // Exam Schedules (management; index & print also accessible via Report Center exams permission)
         Route::resource('/academic/exam-schedules', \App\Http\Controllers\Academic\ExamScheduleController::class)->names([
-            'index'   => 'academic.exam-schedules.index',
             'store'   => 'academic.exam-schedules.store',
             'update'  => 'academic.exam-schedules.update',
             'show'    => 'academic.exam-schedules.show',
             'destroy' => 'academic.exam-schedules.destroy',
-        ])->except(['create', 'edit']);
+        ])->except(['create', 'edit', 'index']);
         Route::post('/academic/exam-schedules/{examSchedule}/items', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'updateItems'])->name('academic.exam-schedules.items.update');
         Route::post('/academic/exam-schedules/{examSchedule}/import', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'importItems'])->name('academic.exam-schedules.import');
         Route::post('/academic/exam-schedules/{examSchedule}/publish', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'publish'])->name('academic.exam-schedules.publish');
         Route::patch('/academic/exam-schedules/{examSchedule}/status', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'updateStatus'])->name('academic.exam-schedules.status');
-        Route::get('/academic/exam-schedules/{examSchedule}/print', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'printSchedule'])->name('academic.exam-schedules.print');
 
         // Exam Halls Management (supports shared/mixed-grade halls)
         Route::resource('/academic/exam-halls', \App\Http\Controllers\Academic\ExamHallController::class)->names([
@@ -395,9 +389,26 @@ Route::middleware('auth')->group(function () {
         Route::get('/academic/exam-schedules/{examSchedule}/print-hall-roster', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'printHallRoster'])->name('academic.exam-schedules.print-hall-roster');
     });
 
-    Route::middleware('permission:إدارة الزيارات الصفية')->group(function () {
+    // Timetable & Coverage Reports (also accessible via Report Center specialty permission)
+    Route::middleware('permission:إدارة الجداول الدراسية|عرض الجداول الدراسية|عرض حصص الاحتياط|تقارير الجداول والاحتياط')->group(function () {
+        Route::get('/academic/timetable-report', [\App\Http\Controllers\Academic\TimetableController::class, 'reportIndex'])->name('academic.timetable.report');
+        Route::get('/academic/timetable-report/pdf', [\App\Http\Controllers\Academic\TimetableController::class, 'reportPdf'])->name('academic.timetable.report.pdf');
+        Route::get('/academic/coverage-report', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'reportIndex'])->name('academic.coverage.report');
+        Route::get('/academic/coverage-report/pdf', [\App\Http\Controllers\Academic\ClassCoverageController::class, 'reportPdf'])->name('academic.coverage.report.pdf');
+    });
+
+    // Exam Schedule Listing & Print (also accessible via Report Center exams permission)
+    Route::middleware('permission:إدارة الجداول الدراسية|عرض جداول الاختبارات|تقارير الاختبارات والنتائج')->group(function () {
+        Route::get('/academic/exam-schedules', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'index'])->name('academic.exam-schedules.index');
+        Route::get('/academic/exam-schedules/{examSchedule}/print', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'printSchedule'])->name('academic.exam-schedules.print');
+    });
+
+    Route::middleware('permission:إدارة الزيارات الصفية|تقارير الإشراف الأكاديمي')->group(function () {
         Route::get('/hr/reports/classroom-visits', [\App\Http\Controllers\Academic\ClassroomVisitReportController::class, 'report'])->name('hr.reports.classroom-visits');
         Route::get('/hr/reports/classroom-visits/pdf', [\App\Http\Controllers\Academic\ClassroomVisitReportController::class, 'downloadPdf'])->name('hr.reports.classroom-visits.pdf');
+    });
+
+    Route::middleware('permission:إدارة الزيارات الصفية')->group(function () {
         Route::get('/academic/classroom-visits/export-pdf', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'exportPdf'])->name('academic.classroom-visits.export-pdf');
         Route::get('/academic/classroom-visits/{classroomVisit}/pdf', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'exportSinglePdf'])->name('academic.classroom-visits.single-pdf');
         Route::resource('/academic/classroom-visits', \App\Http\Controllers\Academic\ClassroomVisitController::class)->names([
@@ -420,9 +431,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/academic/lesson-preparations/{lessonPreparation}/review', [\App\Http\Controllers\Academic\LessonPreparationController::class, 'review'])->name('academic.lesson-preparations.review');
     });
 
-    Route::middleware('permission:إدارة الخطط الدراسية|عرض الخطط الدراسية')->group(function () {
+    Route::middleware('permission:إدارة الخطط الدراسية|عرض الخطط الدراسية|تقارير الإشراف الأكاديمي')->group(function () {
         Route::get('/hr/reports/study-plans', [\App\Http\Controllers\Academic\StudyPlanReportController::class, 'report'])->name('hr.reports.study-plans');
         Route::get('/hr/reports/study-plans/pdf', [\App\Http\Controllers\Academic\StudyPlanReportController::class, 'downloadPdf'])->name('hr.reports.study-plans.pdf');
+    });
+
+    Route::middleware('permission:إدارة الخطط الدراسية|عرض الخطط الدراسية')->group(function () {
         Route::get('/academic/study-plans/analytics', [\App\Http\Controllers\Academic\StudyPlanAnalyticsController::class, 'index'])->name('academic.study-plans.analytics');
         Route::get('/academic/study-plans', [\App\Http\Controllers\Academic\StudyPlanController::class, 'index'])->name('academic.study-plans.index');
         Route::get('/academic/study-plans/{studyPlan}', [\App\Http\Controllers\Academic\StudyPlanController::class, 'show'])->name('academic.study-plans.show');
@@ -629,12 +643,15 @@ Route::middleware('auth')->group(function () {
     });
 
     // Admin's Lesson Preparations Discipline & Reports (Separated from Follow-up Books)
-    Route::middleware('permission:إدارة دفاتر المتابعة')->group(function () {
-        Route::get('/admin/followup-books/export', [\App\Http\Controllers\Admin\FollowupBookController::class, 'export'])->name('admin.followup-books.export');
-        Route::get('/admin/followup-books', [\App\Http\Controllers\Admin\FollowupBookController::class, 'index'])->name('admin.followup-books.index');
+    Route::middleware('permission:إدارة دفاتر المتابعة|تقارير الإشراف الأكاديمي')->group(function () {
         Route::get('/hr/reports/lesson-preparations', [\App\Http\Controllers\Admin\FollowupBookController::class, 'report'])->name('hr.reports.lesson-preparations');
         Route::get('/hr/reports/lesson-preparations/pdf', [\App\Http\Controllers\Admin\FollowupBookController::class, 'downloadPdf'])->name('hr.reports.lesson-preparations.pdf');
         Route::get('/hr/reports/lesson-preparations/export', [\App\Http\Controllers\Admin\FollowupBookController::class, 'export'])->name('hr.reports.lesson-preparations.export');
+    });
+
+    Route::middleware('permission:إدارة دفاتر المتابعة')->group(function () {
+        Route::get('/admin/followup-books/export', [\App\Http\Controllers\Admin\FollowupBookController::class, 'export'])->name('admin.followup-books.export');
+        Route::get('/admin/followup-books', [\App\Http\Controllers\Admin\FollowupBookController::class, 'index'])->name('admin.followup-books.index');
         Route::get('/admin/followup-books/{teacher}/print', [\App\Http\Controllers\Admin\FollowupBookController::class, 'printPreparations'])->name('admin.followup-books.print');
         Route::get('/admin/followup-books/{teacher}', [\App\Http\Controllers\Admin\FollowupBookController::class, 'show'])->name('admin.followup-books.show');
         Route::post('/admin/followup-books/settings', [\App\Http\Controllers\Admin\FollowupBookController::class, 'updateSettings'])->name('admin.followup-books.settings');
@@ -727,20 +744,53 @@ Route::middleware('auth')->group(function () {
         Route::delete('/academic/gamification-settings/badges/{badge}', [\App\Http\Controllers\Academic\GamificationSettingsController::class, 'destroyBadge'])->name('academic.gamification.badges.destroy');
     });
 
-    Route::middleware('permission:إدارة الطلاب')->group(function () {
+    // Student Attendance Reports (also accessible via Report Center specialty permission)
+    Route::middleware('permission:إدارة الطلاب|إدارة غياب الطلاب|تقارير الطلاب والحضور')->group(function () {
         Route::get('/academic/weekly-attendances-report/pdf', [\App\Http\Controllers\StudentAttendanceController::class, 'downloadWeeklyAttendanceReportPdf'])->name('academic.attendances.weekly-report.pdf');
-        // Class Attendances (Admins only)
         Route::get('/academic/attendances-report', [\App\Http\Controllers\StudentAttendanceController::class, 'attendanceReport'])->name('academic.attendances.report');
         Route::get('/academic/attendances-report/pdf', [\App\Http\Controllers\StudentAttendanceController::class, 'downloadAttendanceReportPdf'])->name('academic.attendances.report.pdf');
         Route::get('/academic/class-attendances-report', [\App\Http\Controllers\StudentAttendanceController::class, 'classAttendanceReport'])->name('academic.attendances.class-report');
         Route::get('/academic/class-attendances-report/pdf', [\App\Http\Controllers\StudentAttendanceController::class, 'downloadClassAttendanceReportPdf'])->name('academic.attendances.class-report.pdf');
+        Route::get('/academic/attendances/weekly-report', [\App\Http\Controllers\StudentAttendanceController::class, 'weeklyReport'])->name('academic.attendances.weekly-report');
+    });
+
+    // Guidance & Discipline Reports (also accessible via Report Center specialty permission)
+    Route::middleware('permission:إدارة الطلاب|عرض الاستدعاءات|إدارة الاستدعاءات|تقارير التوجيه والإرشاد')->group(function () {
+        Route::get('/academic/parent-summons/report', [\App\Http\Controllers\Academic\ParentSummonController::class, 'report'])->name('academic.parent-summons.report');
+        Route::get('/academic/parent-summons/report/pdf', [\App\Http\Controllers\Academic\ParentSummonController::class, 'downloadParentSummonsReportPdf'])->name('academic.parent-summons.report.pdf');
+    });
+    Route::middleware('permission:إدارة الطلاب|عرض زيارات أولياء الأمور|إدارة زيارات أولياء الأمور|تقارير التوجيه والإرشاد')->group(function () {
+        Route::get('/academic/parent-visits/report', [\App\Http\Controllers\Academic\ParentVisitController::class, 'report'])->name('academic.parent-visits.report');
+        Route::get('/academic/parent-visits/report/pdf', [\App\Http\Controllers\Academic\ParentVisitController::class, 'downloadParentVisitsReportPdf'])->name('academic.parent-visits.report.pdf');
+    });
+    Route::middleware('permission:إدارة الطلاب|عرض التعهدات|إدارة التعهدات|تقارير التوجيه والإرشاد')->group(function () {
+        Route::get('/academic/student-pledges/report', [\App\Http\Controllers\Academic\StudentPledgeController::class, 'report'])->name('academic.student-pledges.report');
+        Route::get('/academic/student-pledges/report/pdf', [\App\Http\Controllers\Academic\StudentPledgeController::class, 'downloadStudentPledgesReportPdf'])->name('academic.student-pledges.report.pdf');
+    });
+
+    // Exams, Grades & Certificates Reports (also accessible via Report Center specialty permission)
+    Route::middleware('permission:إدارة الطلاب|إدارة الدرجات|عرض درجات الطلاب|تقارير الاختبارات والنتائج')->group(function () {
+        Route::get('/academic/monthly-grades-report', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'reportIndex'])->name('academic.monthly-grades.report.index');
+        Route::get('/academic/monthly-grades-report/division/{division}/subject/{subject_id}/period/{period}', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'reportView'])->name('academic.monthly-grades.report.view');
+        Route::get('/academic/monthly-grades-report/division/{division}/subject/{subject_id}/period/{period}/pdf', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'downloadMonthlyGradesReportPdf'])->name('academic.monthly-grades.report.pdf');
+        Route::get('/academic/semester-results/report', [\App\Http\Controllers\Academic\SemesterResultController::class, 'classReport'])->name('academic.semester-results.report');
+        Route::get('/academic/semester-results/report/pdf', [\App\Http\Controllers\Academic\SemesterResultController::class, 'downloadClassReportPdf'])->name('academic.semester-results.report.pdf');
+        Route::get('/academic/certificates', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'index'])->name('academic.certificates.index');
+        Route::get('/academic/students/{student}/certificate/monthly/{period}', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'monthly'])->name('academic.certificates.monthly');
+        Route::get('/academic/students/{student}/certificate/monthly/{period}/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'monthlyPdf'])->name('academic.certificates.monthly.pdf');
+        Route::get('/academic/students/{student}/certificate/semester/{semester}', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'semester'])->name('academic.certificates.semester');
+        Route::get('/academic/students/{student}/certificate/semester/{semester}/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'semesterPdf'])->name('academic.certificates.semester.pdf');
+        Route::get('/academic/divisions/{division}/certificates/batch', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'divisionBatch'])->name('academic.certificates.batch');
+        Route::get('/academic/divisions/{division}/results-analysis/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'analyticsPdf'])->name('academic.certificates.analytics.pdf');
+    });
+
+    Route::middleware('permission:إدارة الطلاب')->group(function () {
+        // Class Attendances (Admins only)
         Route::get('/academic/class-attendances', [\App\Http\Controllers\StudentAttendanceController::class, 'classReports'])->name('academic.attendances.classes');
         Route::post('/academic/class-attendances', [\App\Http\Controllers\StudentAttendanceController::class, 'storeClassAttendance'])->name('academic.attendances.classes.store');
         Route::post('/academic/class-attendances/bulk', [\App\Http\Controllers\StudentAttendanceController::class, 'storeBulkClassAttendance'])->name('academic.attendances.classes.storeBulk');
 
         // Parent Summons
-        Route::get('/academic/parent-summons/report', [\App\Http\Controllers\Academic\ParentSummonController::class, 'report'])->name('academic.parent-summons.report');
-        Route::get('/academic/parent-summons/report/pdf', [\App\Http\Controllers\Academic\ParentSummonController::class, 'downloadParentSummonsReportPdf'])->name('academic.parent-summons.report.pdf');
         Route::resource('/academic/parent-summons', \App\Http\Controllers\Academic\ParentSummonController::class)->names([
             'index'   => 'academic.parent-summons.index',
             'store'   => 'academic.parent-summons.store',
@@ -748,8 +798,6 @@ Route::middleware('auth')->group(function () {
             'destroy' => 'academic.parent-summons.destroy',
         ])->except(['create', 'show', 'edit']);
 
-        Route::get('/academic/parent-visits/report', [\App\Http\Controllers\Academic\ParentVisitController::class, 'report'])->name('academic.parent-visits.report');
-        Route::get('/academic/parent-visits/report/pdf', [\App\Http\Controllers\Academic\ParentVisitController::class, 'downloadParentVisitsReportPdf'])->name('academic.parent-visits.report.pdf');
         Route::get('/academic/parent-visits/analytics', [\App\Http\Controllers\Academic\ParentVisitController::class, 'analytics'])->name('academic.parent-visits.analytics');
         Route::post('/academic/parent-visits/{parentVisit}/achievement', [\App\Http\Controllers\Academic\ParentVisitController::class, 'convertToAchievement'])->name('academic.parent-visits.achievement');
         Route::post('/academic/parent-visits/{parentVisit}/violation', [\App\Http\Controllers\Academic\ParentVisitController::class, 'convertToViolation'])->name('academic.parent-visits.violation');
@@ -760,8 +808,6 @@ Route::middleware('auth')->group(function () {
             'destroy' => 'academic.parent-visits.destroy',
         ])->except(['create', 'show', 'edit']);
 
-        Route::get('/academic/student-pledges/report', [\App\Http\Controllers\Academic\StudentPledgeController::class, 'report'])->name('academic.student-pledges.report');
-        Route::get('/academic/student-pledges/report/pdf', [\App\Http\Controllers\Academic\StudentPledgeController::class, 'downloadStudentPledgesReportPdf'])->name('academic.student-pledges.report.pdf');
         Route::post('/academic/student-pledges/{student_pledge}/sign', [\App\Http\Controllers\Academic\StudentPledgeController::class, 'sign'])->name('academic.student-pledges.sign');
         Route::resource('/academic/student-pledges', \App\Http\Controllers\Academic\StudentPledgeController::class)->names([
             'index'   => 'academic.student-pledges.index',
@@ -780,7 +826,6 @@ Route::middleware('auth')->group(function () {
         Route::get('/academic/attendances', [\App\Http\Controllers\StudentAttendanceController::class, 'index'])->name('academic.attendances.index');
         Route::get('/academic/attendances/create', [\App\Http\Controllers\StudentAttendanceController::class, 'create'])->name('academic.attendances.create');
         Route::post('/academic/attendances', [\App\Http\Controllers\StudentAttendanceController::class, 'store'])->name('academic.attendances.store');
-        Route::get('/academic/attendances/weekly-report', [\App\Http\Controllers\StudentAttendanceController::class, 'weeklyReport'])->name('academic.attendances.weekly-report');
         // Result Periods
         Route::resource('/academic/result-periods', \App\Http\Controllers\Academic\ResultPeriodController::class)->names([
             'index'   => 'academic.result-periods.index',
@@ -791,9 +836,6 @@ Route::middleware('auth')->group(function () {
 
         // Monthly Grades for Teachers & Admin
         Route::get('/academic/monthly-grades', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'index'])->name('academic.monthly-grades.index');
-        Route::get('/academic/monthly-grades-report', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'reportIndex'])->name('academic.monthly-grades.report.index');
-        Route::get('/academic/monthly-grades-report/division/{division}/subject/{subject_id}/period/{period}', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'reportView'])->name('academic.monthly-grades.report.view');
-        Route::get('/academic/monthly-grades-report/division/{division}/subject/{subject_id}/period/{period}/pdf', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'downloadMonthlyGradesReportPdf'])->name('academic.monthly-grades.report.pdf');
         Route::get('/academic/monthly-grades/division/{division}/subject/{subject_id}/period/{period}', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'gradeEntry'])->name('academic.monthly-grades.entry');
         Route::post('/academic/monthly-grades/division/{division}/subject/{subject_id}/period/{period}/save-weekly', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'saveWeeklyScores'])->name('academic.monthly-grades.save-weekly');
         Route::post('/academic/monthly-grades/division/{division}/subject/{subject_id}/period/{period}/submit-month', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'submitMonth'])->name('academic.monthly-grades.submit-month');
@@ -805,23 +847,12 @@ Route::middleware('auth')->group(function () {
 
         // Semester Results
         Route::get('/academic/semester-results', [\App\Http\Controllers\Academic\SemesterResultController::class, 'index'])->name('academic.semester-results.index');
-        Route::get('/academic/semester-results/report', [\App\Http\Controllers\Academic\SemesterResultController::class, 'classReport'])->name('academic.semester-results.report');
-        Route::get('/academic/semester-results/report/pdf', [\App\Http\Controllers\Academic\SemesterResultController::class, 'downloadClassReportPdf'])->name('academic.semester-results.report.pdf');
         Route::post('/academic/semester-results', [\App\Http\Controllers\Academic\SemesterResultController::class, 'store'])->name('academic.semester-results.store');
         Route::post('/academic/semester-results/lock', [\App\Http\Controllers\Academic\SemesterResultController::class, 'lock'])->name('academic.semester-results.lock');
         Route::post('/academic/semester-results/unlock', [\App\Http\Controllers\Academic\SemesterResultController::class, 'unlock'])->name('academic.semester-results.unlock');
 
         // Student Grade Report
         Route::get('/academic/students/{student}/grade-report', [\App\Http\Controllers\Academic\StudentGradeReportController::class, 'show'])->name('academic.students.grade-report');
-
-        // Student Certificates (Monthly & Semester)
-        Route::get('/academic/certificates', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'index'])->name('academic.certificates.index');
-        Route::get('/academic/students/{student}/certificate/monthly/{period}', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'monthly'])->name('academic.certificates.monthly');
-        Route::get('/academic/students/{student}/certificate/monthly/{period}/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'monthlyPdf'])->name('academic.certificates.monthly.pdf');
-        Route::get('/academic/students/{student}/certificate/semester/{semester}', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'semester'])->name('academic.certificates.semester');
-        Route::get('/academic/students/{student}/certificate/semester/{semester}/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'semesterPdf'])->name('academic.certificates.semester.pdf');
-        Route::get('/academic/divisions/{division}/certificates/batch', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'divisionBatch'])->name('academic.certificates.batch');
-        Route::get('/academic/divisions/{division}/results-analysis/pdf', [\App\Http\Controllers\Academic\StudentCertificateController::class, 'analyticsPdf'])->name('academic.certificates.analytics.pdf');
     });
 
     // ── HR Routes ──
@@ -896,9 +927,12 @@ Route::middleware('auth')->group(function () {
         ])->except(['create', 'edit', 'show']);
     });
 
-    Route::middleware('permission:إدارة المخالفات')->group(function () {
+    Route::middleware('permission:إدارة المخالفات|عرض المخالفات|تقارير شؤون الموظفين والـ HR')->group(function () {
         Route::get('/hr/reports/employee-violations', [\App\Http\Controllers\HR\EmployeeViolationReportController::class, 'report'])->name('hr.reports.employee-violations');
         Route::get('/hr/reports/employee-violations/pdf', [\App\Http\Controllers\HR\EmployeeViolationReportController::class, 'downloadPdf'])->name('hr.reports.employee-violations.pdf');
+    });
+
+    Route::middleware('permission:إدارة المخالفات')->group(function () {
         Route::resource('/hr/employee-violations', \App\Http\Controllers\HR\EmployeeViolationController::class)->names([
             'index'   => 'hr.employee-violations',
             'store'   => 'hr.employee-violations.store',
@@ -926,13 +960,21 @@ Route::middleware('auth')->group(function () {
         ])->except(['create', 'edit', 'show']);
     });
 
-    Route::middleware('permission:عرض الإنجازات')->group(function () {
+    // HR Reports (also accessible via Report Center HR specialty permission)
+    Route::middleware('permission:عرض الإنجازات|إدارة إنجازات الموظفين|تقارير شؤون الموظفين والـ HR')->group(function () {
         Route::get('/hr/reports/employee-achievements', [\App\Http\Controllers\HR\EmployeeAchievementReportController::class, 'report'])->name('hr.reports.employee-achievements');
         Route::get('/hr/reports/employee-achievements/pdf', [\App\Http\Controllers\HR\EmployeeAchievementReportController::class, 'downloadPdf'])->name('hr.reports.employee-achievements.pdf');
+    });
+    Route::middleware('permission:عرض الإجازات والعطلات|إدارة الإجازات والعطلات|عرض الإنجازات|تقارير شؤون الموظفين والـ HR')->group(function () {
         Route::get('/hr/reports/employee-leaves', [\App\Http\Controllers\HR\EmployeeLeavesReportController::class, 'report'])->name('hr.reports.employee-leaves');
         Route::get('/hr/reports/employee-leaves/pdf', [\App\Http\Controllers\HR\EmployeeLeavesReportController::class, 'downloadPdf'])->name('hr.reports.employee-leaves.pdf');
+    });
+    Route::middleware('permission:عرض الطلبات الإدارية|إدارة الطلبات الإدارية|عرض الإنجازات|تقارير شؤون الموظفين والـ HR')->group(function () {
         Route::get('/hr/reports/administrative-requests', [\App\Http\Controllers\HR\AdministrativeRequestsReportController::class, 'report'])->name('hr.reports.administrative-requests');
         Route::get('/hr/reports/administrative-requests/pdf', [\App\Http\Controllers\HR\AdministrativeRequestsReportController::class, 'downloadPdf'])->name('hr.reports.administrative-requests.pdf');
+    });
+
+    Route::middleware('permission:عرض الإنجازات')->group(function () {
         Route::resource('/hr/employee-achievements', \App\Http\Controllers\HR\EmployeeAchievementController::class)->names([
             'index'   => 'hr.employee-achievements',
             'store'   => 'hr.employee-achievements.store',
@@ -990,11 +1032,14 @@ Route::middleware('auth')->group(function () {
     });
 
     // ── Attendance ──
+    Route::middleware('permission:إدارة الحضور والانصراف|تقارير شؤون الموظفين والـ HR')->group(function () {
+        Route::get('/hr/reports/teacher-absences', [\App\Http\Controllers\HR\AttendanceController::class, 'teacherAbsencesReport'])->name('hr.reports.teacher-absences');
+        Route::get('/hr/reports/teacher-absences/pdf', [\App\Http\Controllers\HR\AttendanceController::class, 'downloadTeacherAbsencesPdf'])->name('hr.reports.teacher-absences.pdf');
+    });
+
     Route::middleware('permission:إدارة الحضور والانصراف')->group(function () {
         Route::get('/hr/attendance', [\App\Http\Controllers\HR\AttendanceController::class, 'index'])->name('hr.attendance');
         Route::get('/hr/attendance/report', [\App\Http\Controllers\HR\AttendanceController::class, 'report'])->name('hr.attendance.report');
-        Route::get('/hr/reports/teacher-absences', [\App\Http\Controllers\HR\AttendanceController::class, 'teacherAbsencesReport'])->name('hr.reports.teacher-absences');
-        Route::get('/hr/reports/teacher-absences/pdf', [\App\Http\Controllers\HR\AttendanceController::class, 'downloadTeacherAbsencesPdf'])->name('hr.reports.teacher-absences.pdf');
         Route::get('/hr/attendance/employee-report/{employeeId}', [\App\Http\Controllers\Api\AttendanceApiController::class, 'employeeReport'])->name('hr.attendance.employee-report');
         Route::post('/hr/attendance', [\App\Http\Controllers\HR\AttendanceController::class, 'store'])->name('hr.attendance.store');
         Route::post('/hr/attendance/bulk-update', [\App\Http\Controllers\HR\AttendanceController::class, 'bulkUpdate'])->name('hr.attendance.bulk-update');
@@ -1070,9 +1115,11 @@ Route::middleware('auth')->group(function () {
     });
 
     // ── Meetings ──
+    Route::middleware('permission:عرض الاجتماعات|إدارة الاجتماعات|تقارير الاجتماعات والمجالس')->group(function () {
         Route::get('/meetings/report', [\App\Http\Controllers\HR\MeetingController::class, 'reportIndex'])->name('meetings.report');
         Route::get('/meetings/report/pdf', [\App\Http\Controllers\HR\MeetingController::class, 'reportPdf'])->name('meetings.report.pdf');
         Route::get('/meetings/report/{meeting}/pdf', [\App\Http\Controllers\HR\MeetingController::class, 'singleReportPdf'])->name('meetings.single-report.pdf');
+    });
     Route::middleware('permission:إدارة الاجتماعات')->group(function () {
         Route::resource('/meetings', \App\Http\Controllers\HR\MeetingController::class)->names([
             'index'   => 'meetings.index',
@@ -1097,23 +1144,32 @@ Route::middleware('auth')->group(function () {
     Route::get('/hr/my-requests', [\App\Http\Controllers\HR\EmployeeRequestController::class, 'myRequests'])->name('hr.my-requests.index');
     Route::post('/hr/my-requests', [\App\Http\Controllers\HR\EmployeeRequestController::class, 'store'])->name('hr.my-requests.store');
     
-    // ── Reports Center ──
-    Route::middleware('permission:إدارة التقارير')->group(function () {
+    // ── Reports Center (Granular Specialty-Based Permissions) ──
+    Route::middleware(\App\Support\ReportCenterPermissions::anyCenterAccessMiddleware())->group(function () {
         Route::get('/reports-center', [\App\Http\Controllers\Admin\ReportCenterController::class, 'index'])->name('reports.center');
+    });
+
+    Route::middleware('permission:' . \App\Support\ReportCenterPermissions::USE_CUSTOM_BUILDER)->group(function () {
         Route::get('/reports-center/custom', [\App\Http\Controllers\Admin\ReportCenterController::class, 'customBuilder'])->name('reports.custom');
         Route::post('/reports-center/custom/generate', [\App\Http\Controllers\Admin\ReportCenterController::class, 'generateCustomReport'])->name('reports.custom.generate');
         Route::post('/reports-center/custom/pdf', [\App\Http\Controllers\Admin\ReportCenterController::class, 'downloadCustomReportPdf'])->name('reports.custom.pdf');
         Route::post('/reports-center/templates', [\App\Http\Controllers\Admin\ReportCenterController::class, 'storeSavedTemplate'])->name('reports.templates.store');
         Route::delete('/reports-center/templates/{template}', [\App\Http\Controllers\Admin\ReportCenterController::class, 'deleteSavedTemplate'])->name('reports.templates.destroy');
+    });
+
+    Route::middleware('permission:' . \App\Support\ReportCenterPermissions::MANAGE_DESIGN)->group(function () {
         Route::get('/reports-center/design-settings', [\App\Http\Controllers\Admin\ReportDesignSettingsController::class, 'index'])->name('reports.design-settings');
         Route::post('/reports-center/design-settings', [\App\Http\Controllers\Admin\ReportDesignSettingsController::class, 'update'])->name('reports.design-settings.update');
     });
 
     // ── Clinic Routes ──
-    Route::middleware('permission:إدارة العيادة')->prefix('clinic')->name('clinic.')->group(function () {
-        Route::get('/', [\App\Http\Controllers\Clinic\ClinicController::class, 'index'])->name('index');
+    Route::middleware('permission:إدارة العيادة|تقارير العيادة المدرسية')->prefix('clinic')->name('clinic.')->group(function () {
         Route::get('/report', [\App\Http\Controllers\Clinic\ClinicController::class, 'report'])->name('report');
         Route::get('/report/pdf', [\App\Http\Controllers\Clinic\ClinicController::class, 'downloadClinicReportPdf'])->name('report.pdf');
+    });
+
+    Route::middleware('permission:إدارة العيادة')->prefix('clinic')->name('clinic.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Clinic\ClinicController::class, 'index'])->name('index');
         Route::get('/search-students', [\App\Http\Controllers\Clinic\ClinicController::class, 'searchStudents'])->name('search-students');
         
         // Medical Records

@@ -406,13 +406,11 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                         {
                             title: 'منظومة التقارير',
                             items: [
-                                { name: 'مركز التقارير', icon: FileText, url: route('reports.center'), permission: 'إدارة التقارير' },
+                                { name: 'مركز التقارير', icon: FileText, url: route('reports.center'), permission: 'عرض مركز التقارير|تقارير شؤون الموظفين والـ HR|تقارير الإشراف الأكاديمي|تقارير الطلاب والحضور|تقارير العيادة المدرسية|تقارير التوجيه والإرشاد|تقارير الاختبارات والنتائج|تقارير الجداول والاحتياط|تقارير الاجتماعات والمجالس|عرض التقارير المالية|عرض تقارير النقل|عرض مؤشرات الأداء في مركز التقارير|استخدام منشئ التقارير المخصصة|إدارة تصميم التقارير الرسمية' },
                                 { name: 'التقارير', icon: FileText, url: route('reports.index'), permission: 'إدارة التقارير' },
                                 { name: 'تقاريري', icon: FileText, url: route('hr.reports.my-reports.index'), permission: null },
                                 { name: 'إدارة القوالب', icon: Settings, url: route('reports.templates'), permission: 'إدارة قوالب التقارير' },
-                                ...(isChairman ? [
-                                    { name: 'تصميم التقارير الرسمية', icon: Palette, url: route('reports.design-settings') },
-                                ] : []),
+                                { name: 'تصميم التقارير الرسمية', icon: Palette, url: route('reports.design-settings'), permission: 'إدارة تصميم التقارير الرسمية' },
                             ]
                         },
                         ...(isChairman ? [{

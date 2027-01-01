@@ -303,7 +303,7 @@ class EmployeeAppraisalController extends Controller
         $isSystemAdmin = $user && $user->role && $user->role->name === 'مدير النظام';
         $branchId = $user->branch_id ?? session('branch_id');
 
-        if (!$user->hasPermission('عرض التقييمات الإدارية')) {
+        if (!$user->hasPermission('عرض التقييمات الإدارية') && !$user->hasPermission('تقارير شؤون الموظفين والـ HR')) {
             abort(403, 'ليس لديك صلاحية الوصول لكشف التقييمات.');
         }
 

@@ -26,6 +26,7 @@ class FollowupBookReportController extends Controller
             && !$user?->hasPermission('عرض دفاتر المتابعة')
             && !$user?->hasPermission('إدارة دفاتر المتابعة')
             && !$user?->hasPermission('إدارة التقارير')
+            && !$user?->hasPermission('تقارير الإشراف الأكاديمي')
         ) {
             abort(403, 'غير مصرح لك بعرض تقرير دفاتر المتابعة.');
         }

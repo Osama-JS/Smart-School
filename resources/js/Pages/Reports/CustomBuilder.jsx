@@ -14,12 +14,26 @@ import toast from 'react-hot-toast';
 import Select from 'react-select';
 import ReportPrintLayout from '@/Components/Reports/ReportPrintLayout';
 
-export default function CustomBuilder({ auth, teachersList = [], studentsList = [], employeesList = [], supervisorsList = [], gradesList = [], savedTemplates = [] }) {
+export default function CustomBuilder({
+    auth,
+    teachersList = [],
+    studentsList = [],
+    employeesList = [],
+    supervisorsList = [],
+    gradesList = [],
+    savedTemplates = [],
+    allowedEntities = ['teachers', 'students', 'supervisors', 'employees'],
+}) {
     const { logo_url, app_name, reportDesign } = usePage().props;
-    const [entity, setEntity] = useState('teachers');
+    const defaultEntity = allowedEntities.includes('teachers')
+        ? 'teachers'
+        : (allowedEntities[0] || '');
+    const [entity, setEntity] = useState(defaultEntity);
     const [selectedGrade, setSelectedGrade] = useState([]);
     const [selectedDivision, setSelectedDivision] = useState([]);
-    const [fields, setFields] = useState(['name', 'department', 'absences']);
+    const [fields, setFields] = useState(
+        defaultEntity === 'students' ? ['name', 'grade', 'absences'] : ['name', 'department', 'absences']
+    );
     const [startDate, setStartDate] = useState('');
     const [endDate, setEndDate] = useState('');
 
@@ -82,18 +96,21 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
 
     useEffect(() => {
         const localSaved = JSON.parse(localStorage.getItem('report_templates') || '[]');
-        const serverNormalized = (savedTemplates || []).map((t) => ({
-            id: `db_${t.id}`,
-            dbId: t.id,
-            name: t.name,
-            entity: t.entity,
-            fields: t.config?.fields || [],
-            startDate: t.config?.startDate || '',
-            endDate: t.config?.endDate || '',
-            filters: t.config?.filters || [],
-        }));
-        setTemplates([...serverNormalized, ...localSaved]);
-    }, [savedTemplates]);
+        const serverNormalized = (savedTemplates || [])
+            .filter((t) => allowedEntities.includes(t.entity))
+            .map((t) => ({
+                id: `db_${t.id}`,
+                dbId: t.id,
+                name: t.name,
+                entity: t.entity,
+                fields: t.config?.fields || [],
+                startDate: t.config?.startDate || '',
+                endDate: t.config?.endDate || '',
+                filters: t.config?.filters || [],
+            }));
+        const filteredLocal = localSaved.filter((t) => allowedEntities.includes(t.entity));
+        setTemplates([...serverNormalized, ...filteredLocal]);
+    }, [savedTemplates, allowedEntities]);
 
     const teacherFields = [
         { id: 'name', label: 'الاسم' },
@@ -129,7 +146,9 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
         { id: 'created_at', label: 'تاريخ التسجيل' },
     ];
 
-    const [availableFields, setAvailableFields] = useState(teacherFields);
+    const [availableFields, setAvailableFields] = useState(
+        defaultEntity === 'students' ? studentFields : teacherFields
+    );
 
     const customSelectClassNames = {
         control: (state) => `
@@ -214,8 +233,9 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
     };
 
     const handleEntitySelect = (newEntity, selectedName) => {
+        if (!allowedEntities.includes(newEntity)) return;
         setEntity(newEntity);
-        if (['teachers', 'supervisors'].includes(newEntity)) {
+        if (['teachers', 'supervisors', 'employees'].includes(newEntity)) {
             setAvailableFields(teacherFields);
             setFields(['name', 'department', 'absences']);
         } else {
@@ -992,6 +1012,12 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
                             <span>مصدر البيانات</span>
                         </h3>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            {allowedEntities.length === 0 && (
+                                <div className="col-span-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/80 rounded-lg p-6 text-center text-sm text-slate-600 dark:text-slate-300">
+                                    لا توجد مجموعات تقارير مصرح لك بها لبناء تقارير مخصصة حالياً.
+                                </div>
+                            )}
+                            {allowedEntities.includes('teachers') && (
                             <div className={`p-4 rounded-xl border transition-all ${entity === 'teachers' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 shadow-md shadow-primary-500/10' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-primary-300'}`}>
                                 <div className="flex items-center gap-2 mb-3 text-slate-700 dark:text-slate-300">
                                     <div className={`p-2 rounded-lg ${entity === 'teachers' ? 'bg-primary-100 text-primary-600 dark:bg-primary-900/50 dark:text-primary-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
@@ -1031,7 +1057,9 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
                                     </button>
                                 )}
                             </div>
+                            )}
 
+                            {allowedEntities.includes('students') && (
                             <div className={`p-4 rounded-xl border transition-all ${entity === 'students' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 shadow-md shadow-primary-500/10' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-primary-300'}`}>
                                 <div className="flex items-center gap-2 mb-3 text-slate-700 dark:text-slate-300">
                                     <div className={`p-2 rounded-lg ${entity === 'students' ? 'bg-primary-100 text-primary-600 dark:bg-primary-900/50 dark:text-primary-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
@@ -1129,7 +1157,9 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
                                     </button>
                                 )}
                             </div>
+                            )}
 
+                            {allowedEntities.includes('supervisors') && (
                             <div className={`p-4 rounded-xl border transition-all ${entity === 'supervisors' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 shadow-md shadow-primary-500/10' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-primary-300'}`}>
                                 <div className="flex items-center gap-2 mb-3 text-slate-700 dark:text-slate-300">
                                     <div className={`p-2 rounded-lg ${entity === 'supervisors' ? 'bg-primary-100 text-primary-600 dark:bg-primary-900/50 dark:text-primary-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
@@ -1169,6 +1199,49 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
                                     </button>
                                 )}
                             </div>
+                            )}
+
+                            {allowedEntities.includes('employees') && (
+                            <div className={`p-4 rounded-xl border transition-all ${entity === 'employees' ? 'border-primary-500 bg-primary-50 dark:bg-primary-900/20 shadow-md shadow-primary-500/10' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-primary-300'}`}>
+                                <div className="flex items-center gap-2 mb-3 text-slate-700 dark:text-slate-300">
+                                    <div className={`p-2 rounded-lg ${entity === 'employees' ? 'bg-primary-100 text-primary-600 dark:bg-primary-900/50 dark:text-primary-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400'}`}>
+                                        <Briefcase size={18} />
+                                    </div>
+                                    <span className="font-bold text-sm">جميع الموظفين</span>
+                                </div>
+                                {entity === 'employees' ? (
+                                    <Select
+                                        isMulti
+                                        placeholder="ابحث عن موظف..."
+                                        noOptionsMessage={() => "لا يوجد موظفين"}
+                                        options={employeesList.map(u => ({ value: u.name, label: u.name }))}
+                                        value={
+                                            filters.find(f => f.field === 'name')
+                                            ? (Array.isArray(filters.find(f => f.field === 'name').value)
+                                                ? filters.find(f => f.field === 'name').value.map(name => ({ value: name, label: name }))
+                                                : [{ value: filters.find(f => f.field === 'name').value, label: filters.find(f => f.field === 'name').value }])
+                                            : []
+                                        }
+                                        onChange={(selected) => {
+                                            const names = selected ? selected.map(s => s.value) : [];
+                                            handleEntitySelect('employees', names.length > 0 ? names : 'all');
+                                        }}
+                                        className="text-sm"
+                                        unstyled={true}
+                                        classNames={customSelectClassNames}
+                                        menuPortalTarget={typeof document !== 'undefined' ? document.body : null}
+                                        styles={{ menuPortal: base => ({ ...base, zIndex: 60 }) }}
+                                    />
+                                ) : (
+                                    <button
+                                        onClick={() => handleEntitySelect('employees', 'all')}
+                                        className="w-full text-sm font-medium text-center py-2 bg-slate-100 dark:bg-slate-800 rounded-lg hover:bg-primary-50 dark:hover:bg-primary-900/30 text-slate-600 dark:text-slate-300 transition-colors"
+                                    >
+                                        اختر الموظفين
+                                    </button>
+                                )}
+                            </div>
+                            )}
                         </div>
                     </div>
 

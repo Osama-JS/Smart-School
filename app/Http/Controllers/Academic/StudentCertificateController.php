@@ -26,7 +26,7 @@ class StudentCertificateController extends Controller implements HasMiddleware
     public static function middleware(): array
     {
         return [
-            new Middleware('permission:عرض درجات الطلاب'),
+            new Middleware('permission:عرض درجات الطلاب|إدارة الدرجات|تقارير الاختبارات والنتائج'),
         ];
     }
 
