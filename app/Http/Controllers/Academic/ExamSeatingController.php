@@ -71,8 +71,19 @@ class ExamSeatingController extends Controller implements HasMiddleware
 
         $divisionIds = $examSchedule->items->pluck('division_id')->unique()->values()->all();
         $divisions = Division::with('grade:id,name')
+            ->withCount(['enrollments as students_count' => function ($q) use ($yearId) {
+                $q->where('status', 'active');
+                if ($yearId) {
+                    $q->where('academic_year_id', $yearId);
+                }
+            }])
             ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when($yearId, fn ($q) => $q->where('academic_year_id', $yearId))
+            ->orderBy('grade_id')
+            ->orderBy('name')
             ->get(['id', 'name', 'grade_id']);
+
+        $design = ReportDesignService::getDesignConfig($branchId);
 
         return Inertia::render('Academic/ExamSchedules/Seating', [
             'examSchedule'         => $examSchedule,
@@ -83,6 +94,10 @@ class ExamSeatingController extends Controller implements HasMiddleware
             'divisions'            => $divisions,
             'scheduleDivIds'       => $divisionIds,
             'suggestedStartNumber' => $this->seatingService->getNextAvailableStartNumber($examSchedule),
+            'schoolMeta'           => [
+                'school_name' => $design['school_name'] ?? 'مدارس القيم الأهلية',
+                'branch_name' => $design['branch_name'] ?? '',
+            ],
         ]);
     }
 
@@ -224,6 +239,19 @@ class ExamSeatingController extends Controller implements HasMiddleware
         return '';
     }
 
+    private function resolveCardTheme(ExamSchedule $examSchedule): array
+    {
+        return array_merge([
+            'primary_color'  => '#1e5e3a',
+            'accent_color'   => '#0f766e',
+            'color_by'       => 'fixed',
+            'cards_per_page' => 6,
+            'show_timetable' => true,
+            'show_photo'     => false,
+            'instructions'   => 'يرجى إحضار بطاقة الجلوس والحضور قبل بدء الاختبار بـ 15 دقيقة.',
+        ], is_array($examSchedule->card_theme) ? $examSchedule->card_theme : []);
+    }
+
     public function printSeatCards(Request $request, ExamSchedule $examSchedule)
     {
         $this->authorizeScheduleAccess($examSchedule);
@@ -248,15 +276,7 @@ class ExamSeatingController extends Controller implements HasMiddleware
 
         $assignments = $query->get();
 
-        $cardTheme = array_merge([
-            'primary_color'  => '#1e5e3a',
-            'accent_color'   => '#0f766e',
-            'color_by'       => 'fixed',
-            'cards_per_page' => 6,
-            'show_timetable' => true,
-            'show_photo'     => false,
-            'instructions'   => 'يرجى إحضار بطاقة الجلوس والحضور قبل بدء الاختبار بـ 15 دقيقة.',
-        ], is_array($examSchedule->card_theme) ? $examSchedule->card_theme : []);
+        $cardTheme = $this->resolveCardTheme($examSchedule);
 
         $timetableByDivision = $examSchedule->items
             ->sortBy(['exam_date', 'start_time'])
@@ -264,6 +284,7 @@ class ExamSeatingController extends Controller implements HasMiddleware
             ->map(fn ($items) => $items->map(fn ($i) => [
                 'subject'    => $i->subject?->name,
                 'exam_date'  => $i->exam_date?->format('Y-m-d'),
+                'day_name'   => $i->exam_date ? $i->exam_date->copy()->locale('ar')->translatedFormat('l') : null,
                 'start_time' => $i->start_time ? substr($i->start_time, 0, 5) : null,
                 'end_time'   => $i->end_time ? substr($i->end_time, 0, 5) : null,
             ])->values()->all())
@@ -310,8 +331,14 @@ class ExamSeatingController extends Controller implements HasMiddleware
     public function printHallRoster(Request $request, ExamSchedule $examSchedule)
     {
         $this->authorizeScheduleAccess($examSchedule);
-        $examSchedule->load(['period.semester.academicYear', 'period.branch', 'items.subject:id,name']);
+        $examSchedule->load([
+            'period.semester.academicYear',
+            'period.branch',
+            'items.subject:id,name',
+            'items.division.grade:id,name',
+        ]);
         $branchId = $examSchedule->period?->branch_id ?? auth()->user()?->branch_id;
+        $cardTheme = $this->resolveCardTheme($examSchedule);
 
         $query = StudentSeatAssignment::with([
             'hall',
@@ -324,6 +351,9 @@ class ExamSeatingController extends Controller implements HasMiddleware
 
         if ($request->filled('hall_id')) {
             $query->where('hall_id', $request->hall_id);
+        }
+        if ($request->filled('division_id')) {
+            $query->whereHas('enrollment', fn ($q) => $q->where('division_id', $request->division_id));
         }
 
         $assignments = $query->get();
@@ -342,8 +372,15 @@ class ExamSeatingController extends Controller implements HasMiddleware
             ->map(fn ($items) => $items->pluck('subject.name')->filter()->unique()->implode('، '))
             ->all();
 
+        $gradeSubjectsSummary = $examSchedule->items
+            ->filter(fn ($item) => $item->division?->grade?->name && $item->subject?->name)
+            ->groupBy(fn ($item) => $item->division->grade->name)
+            ->map(fn ($items) => $items->pluck('subject.name')->filter()->unique()->implode('، '))
+            ->all();
+
         $mode = $request->query('mode', 'roster');
         $hallSuffix = $request->filled('hall_id') ? '_hall_' . $request->hall_id : '';
+        $safeBrandColor = $cardTheme['primary_color'] ?? '#1e5e3a';
 
         if ($mode === 'door') {
             return UnifiedReportPdfService::download(
@@ -352,25 +389,55 @@ class ExamSeatingController extends Controller implements HasMiddleware
                     'branchId'     => $branchId,
                     'examSchedule' => $examSchedule,
                     'hallSummary'  => $hallSummary,
+                    'cardTheme'    => $cardTheme,
                     'logoSrc'      => $this->resolveLogoDataUri($branchId),
                 ],
                 'exam_door_stickers_' . $examSchedule->id . $hallSuffix . '.pdf',
                 $request,
-                ['margins' => '1cm']
+                [
+                    'margins'    => '1cm',
+                    'brandColor' => $safeBrandColor,
+                ]
+            );
+        }
+
+        if ($mode === 'desk') {
+            return UnifiedReportPdfService::download(
+                'pdf.academic.exam-desk-labels',
+                [
+                    'branchId'     => $branchId,
+                    'examSchedule' => $examSchedule,
+                    'assignments'  => $assignments,
+                    'cardTheme'    => $cardTheme,
+                    'logoSrc'      => $this->resolveLogoDataUri($branchId),
+                ],
+                'exam_desk_labels_' . $examSchedule->id . $hallSuffix . '.pdf',
+                $request,
+                [
+                    'margins'    => '1cm',
+                    'brandColor' => $safeBrandColor,
+                ]
             );
         }
 
         return UnifiedReportPdfService::download(
             'pdf.academic.exam-hall-roster',
             [
-                'branchId'           => $branchId,
-                'examSchedule'       => $examSchedule,
-                'hallSummary'        => $hallSummary,
-                'assignmentsByHall'  => $assignments->groupBy('hall_id'),
-                'subjectsByDivision' => $subjectsByDivision,
+                'branchId'             => $branchId,
+                'examSchedule'         => $examSchedule,
+                'hallSummary'          => $hallSummary,
+                'assignmentsByHall'    => $assignments->groupBy('hall_id'),
+                'subjectsByDivision'   => $subjectsByDivision,
+                'gradeSubjectsSummary' => $gradeSubjectsSummary,
+                'cardTheme'            => $cardTheme,
+                'logoSrc'              => $this->resolveLogoDataUri($branchId),
             ],
             'exam_hall_roster_' . $examSchedule->id . $hallSuffix . '.pdf',
-            $request
+            $request,
+            [
+                'margins'    => '1cm',
+                'brandColor' => $safeBrandColor,
+            ]
         );
     }
 }

@@ -64,8 +64,15 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
             ->paginate(15)
             ->withQueryString();
 
-        $semesters = Semester::with('academicYear')->orderBy('start_date', 'desc')->get();
-        $academicYears = \App\Models\AcademicYear::when(!$isAdmin && $user?->branch_id, fn ($q) => $q->where('branch_id', $user->branch_id))
+        $semesters = Semester::with(['academicYear:id,name,branch_id', 'academicYear.branch:id,name'])
+            ->when(!$isAdmin && $user?->branch_id, function ($q) use ($user) {
+                $q->whereHas('academicYear', fn ($yq) => $yq->where('branch_id', $user->branch_id));
+            })
+            ->orderBy('start_date', 'desc')
+            ->get();
+        $academicYears = \App\Models\AcademicYear::with('branch:id,name')
+            ->when(!$isAdmin && $user?->branch_id, fn ($q) => $q->where('branch_id', $user->branch_id))
+            ->when($isAdmin && $request->filled('branch_id'), fn ($q) => $q->where('branch_id', $request->branch_id))
             ->orderBy('start_date', 'desc')
             ->get(['id', 'name', 'branch_id']);
         $branches = $isAdmin ? Branch::select('id', 'name')->get() : [];
@@ -110,6 +117,13 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
             $validated['branch_id'] = $user->branch_id;
         }
 
+        $semester = Semester::with('academicYear:id,branch_id')->find($validated['semester_id']);
+        if ($semester?->academicYear?->branch_id && (int) $semester->academicYear->branch_id !== (int) $validated['branch_id']) {
+            return redirect()->back()
+                ->withErrors(['semester_id' => 'الفصل الدراسي المختار لا ينتمي إلى هذا الفرع.'])
+                ->withInput();
+        }
+
         ResultPeriod::create($validated);
 
         return redirect()->back()->with('success', 'تم إنشاء فترة الرصد بنجاح');
@@ -147,6 +161,13 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
 
         if (!$isAdmin) {
             $validated['branch_id'] = $user->branch_id;
+        }
+
+        $semester = Semester::with('academicYear:id,branch_id')->find($validated['semester_id']);
+        if ($semester?->academicYear?->branch_id && (int) $semester->academicYear->branch_id !== (int) $validated['branch_id']) {
+            return redirect()->back()
+                ->withErrors(['semester_id' => 'الفصل الدراسي المختار لا ينتمي إلى هذا الفرع.'])
+                ->withInput();
         }
 
         $resultPeriod->update($validated);

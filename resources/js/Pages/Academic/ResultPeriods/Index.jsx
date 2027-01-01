@@ -107,6 +107,16 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
 
     const normalizeDateStr = (val) => (val ? String(val).slice(0, 10) : '');
 
+    const formatSemesterLabel = (s, includeBranch = false) => {
+        const yName = s.academic_year?.name || s.academic_year?.year_name;
+        const bName = s.academic_year?.branch?.name;
+        return `${s.name}${yName ? ` — ${yName}` : ''}${includeBranch && bName ? ` (${bName})` : ''}`;
+    };
+
+    const filterSemesters = isAdmin && branchId
+        ? semesters.filter((s) => String(s.academic_year?.branch_id) === String(branchId))
+        : semesters;
+
     const openModal = (period = null) => {
         setEditingPeriod(period);
         if (period) {
@@ -121,6 +131,9 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
             });
         } else {
             reset();
+            if (isAdmin && branchId) {
+                setData((prev) => ({ ...prev, branch_id: branchId, semester_id: '' }));
+            }
         }
         setShowModal(true);
     };
@@ -240,13 +253,10 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
                                 }}
                                 options={[
                                     { value: '', label: 'جميع الفصول' },
-                                    ...semesters.map((s) => {
-                                        const yName = s.academic_year?.name || s.academic_year?.year_name;
-                                        return {
-                                            value: s.id,
-                                            label: `${s.name}${yName ? ` (${yName})` : ''}`,
-                                        };
-                                    }),
+                                    ...filterSemesters.map((s) => ({
+                                        value: s.id,
+                                        label: formatSemesterLabel(s, isAdmin && !branchId),
+                                    })),
                                 ]}
                                 placeholder="جميع الفصول"
                             />
@@ -277,7 +287,8 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
                                     value={branchId}
                                     onChange={(val) => {
                                         setBranchId(val ?? '');
-                                        applyFilters({ branch_id: val ?? '' });
+                                        setSemesterId('');
+                                        applyFilters({ branch_id: val ?? '', semester_id: '' });
                                     }}
                                     options={[
                                         { value: '', label: 'جميع الفروع' },
@@ -507,7 +518,18 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
                                 <label className="erp-label">الفرع</label>
                                 <SelectInput
                                     value={data.branch_id}
-                                    onChange={(val) => setData('branch_id', val)}
+                                    onChange={(val) => {
+                                        const nextBranchId = val ?? '';
+                                        setData((prev) => {
+                                            const currentSem = semesters.find((s) => String(s.id) === String(prev.semester_id));
+                                            const keepSem = currentSem && String(currentSem.academic_year?.branch_id) === String(nextBranchId);
+                                            return {
+                                                ...prev,
+                                                branch_id: nextBranchId,
+                                                semester_id: keepSem ? prev.semester_id : '',
+                                            };
+                                        });
+                                    }}
                                     options={branches.map((b) => ({ value: b.id, label: b.name }))}
                                     placeholder="اختر الفرع..."
                                 />
@@ -520,11 +542,13 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
                             <SelectInput
                                 value={data.semester_id}
                                 onChange={(val) => setData('semester_id', val)}
-                                options={semesters.map((s) => {
-                                    const yName = s.academic_year?.name || s.academic_year?.year_name;
-                                    return { value: s.id, label: `${s.name}${yName ? ` (${yName})` : ''}` };
-                                })}
-                                placeholder="اختر الفصل الدراسي..."
+                                options={(isAdmin
+                                    ? (data.branch_id
+                                        ? semesters.filter((s) => String(s.academic_year?.branch_id) === String(data.branch_id))
+                                        : [])
+                                    : semesters
+                                ).map((s) => ({ value: s.id, label: formatSemesterLabel(s, false) }))}
+                                placeholder={isAdmin && !data.branch_id ? 'اختر الفرع أولاً...' : 'اختر الفصل الدراسي...'}
                             />
                             {errors.semester_id && <p className="mt-1 text-xs font-bold text-rose-500">{errors.semester_id}</p>}
                         </div>
