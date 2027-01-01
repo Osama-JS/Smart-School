@@ -15,6 +15,76 @@ use Illuminate\Validation\ValidationException;
 class ExamSeatingService
 {
     /**
+     * Suggest the next free numeric seat number across the entire branch & semester.
+     */
+    public function getNextAvailableStartNumber(ExamSchedule $schedule): int
+    {
+        $schedule->loadMissing('period.semester');
+        $semesterId = $schedule->period?->semester_id;
+        $branchId = $schedule->period?->branch_id;
+        if (!$semesterId) {
+            return 101;
+        }
+
+        $usedInSemesterDefaults = SemesterSeatNumber::where('semester_id', $semesterId)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->pluck('seat_number');
+
+        $usedInOtherSchedules = StudentSeatAssignment::where('exam_schedule_id', '!=', $schedule->id)
+            ->whereHas('schedule.period', function ($q) use ($semesterId, $branchId) {
+                $q->where('semester_id', $semesterId);
+                if ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            })
+            ->pluck('seat_number');
+
+        $maxNum = 0;
+        foreach ($usedInSemesterDefaults->merge($usedInOtherSchedules) as $raw) {
+            if (preg_match('/(\d+)$/', (string) $raw, $m)) {
+                $val = (int) $m[1];
+                if ($val > $maxNum) {
+                    $maxNum = $val;
+                }
+            }
+        }
+
+        return $maxNum > 0 ? ($maxNum + 1) : 101;
+    }
+
+    /**
+     * Return a lookup map of seat numbers already reserved by OTHER students in the same branch & semester.
+     */
+    public function getReservedSeatNumbersMap(ExamSchedule $schedule, array $excludingEnrollmentIds = []): array
+    {
+        $schedule->loadMissing('period.semester');
+        $semesterId = $schedule->period?->semester_id;
+        $branchId = $schedule->period?->branch_id;
+        if (!$semesterId) {
+            return [];
+        }
+
+        $fromDefaults = SemesterSeatNumber::where('semester_id', $semesterId)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->when(!empty($excludingEnrollmentIds), fn ($q) => $q->whereNotIn('enrollment_id', $excludingEnrollmentIds))
+            ->pluck('seat_number')
+            ->all();
+
+        $fromOtherSchedules = StudentSeatAssignment::where('exam_schedule_id', '!=', $schedule->id)
+            ->when(!empty($excludingEnrollmentIds), fn ($q) => $q->whereNotIn('enrollment_id', $excludingEnrollmentIds))
+            ->whereHas('schedule.period', function ($q) use ($semesterId, $branchId) {
+                $q->where('semester_id', $semesterId);
+                if ($branchId) {
+                    $q->where('branch_id', $branchId);
+                }
+            })
+            ->pluck('seat_number')
+            ->all();
+
+        return array_fill_keys(array_merge($fromDefaults, $fromOtherSchedules), true);
+    }
+
+    /**
      * Generate fresh seat numbers & hall assignments for an exam schedule.
      * Supports shared/mixed-grade halls via round-robin interleaving.
      *
@@ -79,10 +149,12 @@ class ExamSeatingService
         $strategy = $options['strategy'] ?? 'interleaved_grades';
         $orderedStudents = $this->orderStudents($enrollments, $strategy);
 
-        $startNumber = max(1, (int) ($options['start_number'] ?? 1));
+        $startNumber = max(1, (int) ($options['start_number'] ?? $this->getNextAvailableStartNumber($schedule)));
         $prefix = trim((string) ($options['prefix'] ?? ''));
         $padding = max(0, min(6, (int) ($options['padding'] ?? 0)));
         $saveAsDefault = (bool) ($options['save_as_semester_default'] ?? false);
+        $enrollmentIdsBeingAssigned = $orderedStudents->pluck('id')->all();
+        $reservedMap = $this->getReservedSeatNumbersMap($schedule, $enrollmentIdsBeingAssigned);
 
         return DB::transaction(function () use (
             $schedule,
@@ -93,7 +165,8 @@ class ExamSeatingService
             $startNumber,
             $prefix,
             $padding,
-            $saveAsDefault
+            $saveAsDefault,
+            $reservedMap
         ) {
             // Reset previous assignments for this schedule
             StudentSeatAssignment::where('exam_schedule_id', $schedule->id)->delete();
@@ -115,10 +188,17 @@ class ExamSeatingService
 
                 $currentHall = $halls[$hallIndex];
                 $seatInHall++;
-                $formattedNum = $padding > 0
-                    ? str_pad((string) $counter, $padding, '0', STR_PAD_LEFT)
-                    : (string) $counter;
-                $seatNumber = $prefix !== '' ? "{$prefix}{$formattedNum}" : $formattedNum;
+
+                // Advance counter past any seat number already used by another student in this branch & semester
+                do {
+                    $formattedNum = $padding > 0
+                        ? str_pad((string) $counter, $padding, '0', STR_PAD_LEFT)
+                        : (string) $counter;
+                    $seatNumber = $prefix !== '' ? "{$prefix}{$formattedNum}" : $formattedNum;
+                    $counter++;
+                } while (isset($reservedMap[$seatNumber]));
+
+                $reservedMap[$seatNumber] = true;
 
                 $assigned[] = StudentSeatAssignment::create([
                     'exam_schedule_id'   => $schedule->id,
@@ -140,12 +220,10 @@ class ExamSeatingService
                             'academic_year_id' => $semester->academic_year_id,
                             'hall_id'          => $currentHall->id,
                             'seat_number'      => $seatNumber,
-                            'seat_order'       => $counter,
+                            'seat_order'       => $counter - 1,
                         ]
                     );
                 }
-
-                $counter++;
             }
 
             $schedule->update(['seat_mode' => $saveAsDefault ? 'reuse_semester' : 'per_schedule']);

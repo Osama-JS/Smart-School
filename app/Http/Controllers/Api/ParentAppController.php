@@ -647,6 +647,22 @@ class ParentAppController extends Controller
             ->orderBy('start_time', 'asc')
             ->get();
 
+        if ($schedules->isNotEmpty() && \Illuminate\Support\Facades\Schema::hasTable('student_seat_assignments')) {
+            $seats = \App\Models\StudentSeatAssignment::with('hall:id,name,building,floor')
+                ->where('enrollment_id', $enrollment->id)
+                ->whereIn('exam_schedule_id', $schedules->pluck('schedule_id')->unique())
+                ->get()
+                ->keyBy('exam_schedule_id');
+
+            $schedules->each(function ($item) use ($seats) {
+                $seat = $seats->get($item->schedule_id);
+                $item->setAttribute('seat_number', $seat?->seat_number);
+                $item->setAttribute('hall_name', $seat?->hall?->name ?? $item->room);
+                $item->setAttribute('hall_building', $seat?->hall?->building);
+                $item->setAttribute('hall_floor', $seat?->hall?->floor);
+            });
+        }
+
         return response()->json([
             'status' => 'success',
             'data' => $schedules

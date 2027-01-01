@@ -21,12 +21,13 @@ class ExamScheduleController extends Controller
         [$student, $children] = $this->resolveStudent($request);
         
         $divisionIds = [];
-        
+        $enrollmentIds = [];
+
         if ($student) {
-            // Get active enrollments for this student
-            $divisionIds = Enrollment::where('student_id', $student->id)
-                ->pluck('division_id')
-                ->toArray();
+            // Get enrollments for this student
+            $enrollments = Enrollment::where('student_id', $student->id)->get(['id', 'division_id']);
+            $divisionIds = $enrollments->pluck('division_id')->unique()->toArray();
+            $enrollmentIds = $enrollments->pluck('id')->toArray();
         }
 
         if (empty($divisionIds)) {
@@ -43,6 +44,26 @@ class ExamScheduleController extends Controller
             })
             ->latest()
             ->get();
+
+            // Attach the student's seat assignment & hall for each schedule if generated
+            if (!empty($enrollmentIds) && \Illuminate\Support\Facades\Schema::hasTable('student_seat_assignments')) {
+                $seats = \App\Models\StudentSeatAssignment::with('hall:id,name,building,floor')
+                    ->whereIn('exam_schedule_id', $schedules->pluck('id'))
+                    ->whereIn('enrollment_id', $enrollmentIds)
+                    ->get()
+                    ->keyBy('exam_schedule_id');
+
+                $schedules->each(function ($schedule) use ($seats) {
+                    $seat = $seats->get($schedule->id);
+                    $schedule->setAttribute('seat_assignment', $seat ? [
+                        'seat_number' => $seat->seat_number,
+                        'seat_index'  => $seat->seat_index,
+                        'hall_name'   => $seat->hall?->name,
+                        'building'    => $seat->hall?->building,
+                        'floor'       => $seat->hall?->floor,
+                    ] : null);
+                });
+            }
         }
 
         return Inertia::render('Student/MyExamSchedule', [

@@ -492,6 +492,16 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
                     </div>
 
                     <div className="p-6 overflow-y-auto space-y-4 grow">
+                        {Object.keys(errors).length > 0 && (
+                            <div className="rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/60 p-3 text-xs font-bold text-red-800 dark:text-red-200 space-y-1">
+                                <div>يرجى مراجعة الأخطاء التالية:</div>
+                                <ul className="list-disc pr-4 space-y-0.5 font-semibold">
+                                    {Object.values(errors).map((err, idx) => (
+                                        <li key={idx}>{Array.isArray(err) ? err[0] : String(err)}</li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
                         {isAdmin && (
                             <div>
                                 <label className="erp-label">الفرع</label>

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Head, Link, useForm } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
 import SelectInput from '@/Components/SelectInput';
-import { Users, Shuffle, Copy, Printer, FileText, DoorOpen, Palette, ArrowRight, Check } from 'lucide-react';
+import { Users, Shuffle, Copy, Printer, FileText, DoorOpen, Palette, ArrowRight, Check, Edit3, X } from 'lucide-react';
 
 const PRESET_COLORS = ['#1e5e3a', '#1d4ed8', '#7c2d12', '#6d28d9', '#0f766e', '#334155'];
 
@@ -12,17 +12,50 @@ export default function ExamSeating({
     assignments = [],
     hallSummary = [],
     yearSemesters = [],
+    divisions = [],
+    scheduleDivIds = [],
+    suggestedStartNumber = 101,
 }) {
     const [selectedHallFilter, setSelectedHallFilter] = useState('all');
+    const [editingSeat, setEditingSeat] = useState(null);
 
     const genForm = useForm({
         hall_ids: halls.map((h) => h.id),
+        division_ids: scheduleDivIds,
         strategy: 'interleaved_grades',
-        start_number: 101,
+        start_number: suggestedStartNumber,
         prefix: '',
         padding: 0,
         save_as_semester_default: false,
     });
+
+    const editSeatForm = useForm({
+        hall_id: '',
+        seat_number: '',
+    });
+
+    const openEditSeat = (a) => {
+        setEditingSeat(a);
+        editSeatForm.setData({
+            hall_id: a.hall_id,
+            seat_number: a.seat_number,
+        });
+    };
+
+    const submitEditSeat = (e) => {
+        e.preventDefault();
+        if (!editingSeat) return;
+        editSeatForm.patch(
+            route('academic.exam-schedules.seating.update', {
+                examSchedule: examSchedule.id,
+                assignment: editingSeat.id,
+            }),
+            {
+                preserveScroll: true,
+                onSuccess: () => setEditingSeat(null),
+            }
+        );
+    };
 
     const copyForm = useForm({
         source_semester_id: examSchedule.period?.semester_id || '',
@@ -77,17 +110,43 @@ export default function ExamSeating({
                         <ArrowRight className="w-3.5 h-3.5" />
                         العودة للجدول
                     </Link>
-                    <a href={route('academic.exam-schedules.print-seat-cards', examSchedule.id)} target="_blank" rel="noreferrer" className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 text-xs font-bold flex items-center gap-1.5">
+                    <a
+                        href={route('academic.exam-schedules.print-seat-cards', {
+                            examSchedule: examSchedule.id,
+                            ...(selectedHallFilter !== 'all' ? { hall_id: selectedHallFilter } : {}),
+                        })}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 text-xs font-bold flex items-center gap-1.5"
+                    >
                         <Printer className="w-3.5 h-3.5" />
-                        طباعة البطاقات
+                        طباعة البطاقات (PDF)
                     </a>
-                    <a href={route('academic.exam-schedules.print-hall-roster', { examSchedule: examSchedule.id, mode: 'roster' })} target="_blank" rel="noreferrer" className="erp-btn border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <a
+                        href={route('academic.exam-schedules.print-hall-roster', {
+                            examSchedule: examSchedule.id,
+                            mode: 'roster',
+                            ...(selectedHallFilter !== 'all' ? { hall_id: selectedHallFilter } : {}),
+                        })}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="erp-btn border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs flex items-center gap-1.5"
+                    >
                         <FileText className="w-3.5 h-3.5" />
-                        كشف المناداة
+                        كشف المناداة (PDF)
                     </a>
-                    <a href={route('academic.exam-schedules.print-hall-roster', { examSchedule: examSchedule.id, mode: 'door' })} target="_blank" rel="noreferrer" className="erp-btn border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs flex items-center gap-1.5">
+                    <a
+                        href={route('academic.exam-schedules.print-hall-roster', {
+                            examSchedule: examSchedule.id,
+                            mode: 'door',
+                            ...(selectedHallFilter !== 'all' ? { hall_id: selectedHallFilter } : {}),
+                        })}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="erp-btn border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs flex items-center gap-1.5"
+                    >
                         <DoorOpen className="w-3.5 h-3.5" />
-                        ملصقات الأبواب
+                        ملصقات الأبواب (PDF)
                     </a>
                 </div>
             </div>
@@ -136,6 +195,21 @@ export default function ExamSeating({
                         {genForm.errors.hall_ids && <p className="text-xs text-red-600 mt-1">{genForm.errors.hall_ids}</p>}
                     </div>
 
+                    <div>
+                        <label className="block text-xs font-semibold mb-1">الشعب المستهدفة بالتوزيع (اختياري — افتراضياً شعب الجدول):</label>
+                        <SelectInput
+                            isMulti={true}
+                            value={genForm.data.division_ids}
+                            onChange={(vals) => genForm.setData('division_ids', Array.isArray(vals) ? vals : [])}
+                            options={divisions.map((d) => ({
+                                value: d.id,
+                                label: `${d.grade?.name || ''} - ${d.name}`,
+                            }))}
+                            placeholder="اختر الشعب المستهدفة..."
+                        />
+                        {genForm.errors.division_ids && <p className="text-xs text-red-600 mt-1">{genForm.errors.division_ids}</p>}
+                    </div>
+
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         <div className="col-span-2">
                             <label className="block text-xs font-semibold mb-1">آلية التوزيع</label>
@@ -151,7 +225,7 @@ export default function ExamSeating({
                             />
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold mb-1">يبدأ من رقم</label>
+                            <label className="block text-xs font-semibold mb-1">يبدأ من رقم (المتاح: {suggestedStartNumber})</label>
                             <input type="number" min="1" className="erp-input w-full tabular-nums" value={genForm.data.start_number} onChange={(e) => genForm.setData('start_number', e.target.value)} />
                         </div>
                         <div>
@@ -195,6 +269,8 @@ export default function ExamSeating({
                             options={yearSemesters.map((s) => ({ value: s.id, label: s.name }))}
                             placeholder="اختر الفصل الدراسي..."
                         />
+                        {copyForm.errors.semester && <p className="text-xs text-red-600">{copyForm.errors.semester}</p>}
+                        {copyForm.errors.schedule && <p className="text-xs text-red-600">{copyForm.errors.schedule}</p>}
                         <button type="submit" disabled={copyForm.processing} className="erp-btn w-full border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 py-2 text-xs font-bold">
                             نسخ الأرقام الأساسية إلى هذا الاختبار
                         </button>
@@ -325,6 +401,7 @@ export default function ExamSeating({
                                 <th className="px-4 py-2.5 font-semibold">الصف والشعبة</th>
                                 <th className="px-4 py-2.5 font-semibold">القاعة</th>
                                 <th className="px-4 py-2.5 font-semibold text-center">المقعد</th>
+                                <th className="px-4 py-2.5 font-semibold text-center">تعديل</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60 bg-white dark:bg-slate-900">
@@ -337,11 +414,21 @@ export default function ExamSeating({
                                     </td>
                                     <td className="px-4 py-2.5 text-xs text-slate-700 dark:text-slate-200">{a.hall?.name}</td>
                                     <td className="px-4 py-2.5 text-center text-xs tabular-nums text-slate-500">#{a.seat_index}</td>
+                                    <td className="px-4 py-2.5 text-center">
+                                        <button
+                                            type="button"
+                                            onClick={() => openEditSeat(a)}
+                                            className="p-1.5 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300"
+                                            title="نقل قاعة أو تعديل رقم الجلوس"
+                                        >
+                                            <Edit3 className="w-3.5 h-3.5" />
+                                        </button>
+                                    </td>
                                 </tr>
                             ))}
                             {visibleAssignments.length === 0 && (
                                 <tr>
-                                    <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500">
+                                    <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-500">
                                         لم يتم توزيع الطلاب بعد. اختر القاعات واضغط «تنفيذ التوزيع وتوليد الأرقام».
                                     </td>
                                 </tr>
@@ -350,6 +437,48 @@ export default function ExamSeating({
                     </table>
                 </div>
             </div>
+
+            {editingSeat && (
+                <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
+                    <div className="erp-modal w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-[10px]">
+                        <div className="flex items-center justify-between px-5 py-3.5 border-b border-slate-200 dark:border-slate-700">
+                            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                                تعديل مقعد: {editingSeat.enrollment?.student?.user?.name}
+                            </h3>
+                            <button type="button" onClick={() => setEditingSeat(null)} className="text-slate-400 hover:text-slate-600">
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <form onSubmit={submitEditSeat} className="p-5 space-y-3">
+                            <div>
+                                <label className="block text-xs font-semibold mb-1">القاعة</label>
+                                <SelectInput
+                                    value={editSeatForm.data.hall_id}
+                                    onChange={(val) => editSeatForm.setData('hall_id', val)}
+                                    options={halls.map((h) => ({ value: h.id, label: h.name }))}
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-semibold mb-1">رقم الجلوس</label>
+                                <input
+                                    type="text"
+                                    className="erp-input w-full tabular-nums"
+                                    value={editSeatForm.data.seat_number}
+                                    onChange={(e) => editSeatForm.setData('seat_number', e.target.value)}
+                                    required
+                                />
+                                {editSeatForm.errors.seat_number && <p className="text-xs text-red-600 mt-1">{editSeatForm.errors.seat_number}</p>}
+                            </div>
+                            <div className="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-700">
+                                <button type="button" onClick={() => setEditingSeat(null)} className="erp-btn border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs">إلغاء</button>
+                                <button type="submit" disabled={editSeatForm.processing} className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 text-xs font-bold">
+                                    {editSeatForm.processing ? 'جاري الحفظ...' : 'حفظ التعديل'}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
         </AdminLayout>
     );
 }

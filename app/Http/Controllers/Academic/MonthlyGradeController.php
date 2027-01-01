@@ -185,7 +185,18 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
         }
 
         $subject = \App\Models\Subject::find($subject_id);
-        $gradeSetting = $subject;
+        $policy = \App\Models\GradingPolicy::forBranch($division->branch_id ?? $period->branch_id);
+        $gradeSetting = (object) [
+            'id'                     => $subject?->id,
+            'name'                   => $subject?->name,
+            'weekly_oral_max'        => $policy->weekly_oral_max,
+            'weekly_homework_max'    => $policy->weekly_homework_max,
+            'monthly_behavior_max'   => $policy->monthly_behavior_max,
+            'monthly_exam_max'       => $policy->monthly_exam_max,
+            'weeks_per_month'        => $policy->weeks_per_month,
+            'semester_aggregate_max' => $policy->semester_aggregate_max,
+            'final_exam_max'         => $policy->final_exam_max,
+        ];
 
         $enrollments = Enrollment::with('student.user')
             ->where('division_id', $division->id)
@@ -296,7 +307,18 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
 
         // Get Grade Settings for this subject from the subject itself
         $subject = \App\Models\Subject::find($subject_id);
-        $gradeSetting = $subject;
+        $policy = \App\Models\GradingPolicy::forBranch($division->branch_id ?? $period->branch_id);
+        $gradeSetting = (object) [
+            'id'                     => $subject?->id,
+            'name'                   => $subject?->name,
+            'weekly_oral_max'        => $policy->weekly_oral_max,
+            'weekly_homework_max'    => $policy->weekly_homework_max,
+            'monthly_behavior_max'   => $policy->monthly_behavior_max,
+            'monthly_exam_max'       => $policy->monthly_exam_max,
+            'weeks_per_month'        => $policy->weeks_per_month,
+            'semester_aggregate_max' => $policy->semester_aggregate_max,
+            'final_exam_max'         => $policy->final_exam_max,
+        ];
 
         // Get Enrolled Students in this Division
         $enrollments = Enrollment::with('student.user')

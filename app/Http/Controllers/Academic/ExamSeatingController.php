@@ -9,21 +9,39 @@ use App\Models\ExamSchedule;
 use App\Models\Semester;
 use App\Models\StudentSeatAssignment;
 use App\Services\ExamSeatingService;
+use App\Services\Pdf\UnifiedReportPdfService;
+use App\Services\ReportDesignService;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
 use Inertia\Inertia;
 
-class ExamSeatingController extends Controller
+class ExamSeatingController extends Controller implements HasMiddleware
 {
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:إدارة الجداول الدراسية|إدارة الدرجات|إدارة النظام'),
+        ];
+    }
+
     public function __construct(private ExamSeatingService $seatingService)
     {
     }
 
+    private function authorizeScheduleAccess(ExamSchedule $examSchedule): void
+    {
+        $user = auth()->user();
+        $isGlobal = $user && ($user->role?->name === 'مدير النظام' || $user->isChairman());
+        if (!$isGlobal && $user?->branch_id && $examSchedule->period && (int) $examSchedule->period->branch_id !== (int) $user->branch_id) {
+            abort(403, 'غير مصرح لك بالوصول إلى توزيع طلاب فرع آخر.');
+        }
+    }
+
     public function index(ExamSchedule $examSchedule)
     {
-        $branchId = auth()->user()?->branch_id;
-        if ($branchId && $examSchedule->period && $examSchedule->period->branch_id !== $branchId) {
-            abort(403);
-        }
+        $this->authorizeScheduleAccess($examSchedule);
+        $branchId = $examSchedule->period?->branch_id ?? auth()->user()?->branch_id;
 
         $examSchedule->load([
             'period.semester.academicYear',
@@ -57,18 +75,20 @@ class ExamSeatingController extends Controller
             ->get(['id', 'name', 'grade_id']);
 
         return Inertia::render('Academic/ExamSchedules/Seating', [
-            'examSchedule'     => $examSchedule,
-            'halls'            => $halls,
-            'assignments'      => $assignments,
-            'hallSummary'      => $this->seatingService->buildHallSummary($examSchedule),
-            'yearSemesters'    => $yearSemesters,
-            'divisions'        => $divisions,
-            'scheduleDivIds'   => $divisionIds,
+            'examSchedule'         => $examSchedule,
+            'halls'                => $halls,
+            'assignments'          => $assignments,
+            'hallSummary'          => $this->seatingService->buildHallSummary($examSchedule),
+            'yearSemesters'        => $yearSemesters,
+            'divisions'            => $divisions,
+            'scheduleDivIds'       => $divisionIds,
+            'suggestedStartNumber' => $this->seatingService->getNextAvailableStartNumber($examSchedule),
         ]);
     }
 
     public function generate(Request $request, ExamSchedule $examSchedule)
     {
+        $this->authorizeScheduleAccess($examSchedule);
         $validated = $request->validate([
             'hall_ids'                 => 'required|array|min:1',
             'hall_ids.*'               => 'exists:exam_halls,id',
@@ -91,6 +111,7 @@ class ExamSeatingController extends Controller
 
     public function copyFromSemester(Request $request, ExamSchedule $examSchedule)
     {
+        $this->authorizeScheduleAccess($examSchedule);
         $validated = $request->validate([
             'source_semester_id' => 'nullable|exists:semesters,id',
         ]);
@@ -105,6 +126,7 @@ class ExamSeatingController extends Controller
 
     public function updateSeat(Request $request, ExamSchedule $examSchedule, StudentSeatAssignment $assignment)
     {
+        $this->authorizeScheduleAccess($examSchedule);
         if ($assignment->exam_schedule_id !== $examSchedule->id) {
             abort(404);
         }
@@ -114,13 +136,18 @@ class ExamSeatingController extends Controller
             'seat_number' => 'required|string|max:40',
         ]);
 
-        $duplicate = StudentSeatAssignment::where('exam_schedule_id', $examSchedule->id)
+        $duplicateInSchedule = StudentSeatAssignment::where('exam_schedule_id', $examSchedule->id)
             ->where('seat_number', $validated['seat_number'])
             ->where('id', '!=', $assignment->id)
             ->exists();
 
-        if ($duplicate) {
+        if ($duplicateInSchedule) {
             return redirect()->back()->with('error', 'رقم الجلوس مستخدم بالفعل لطالب آخر في هذا الجدول.');
+        }
+
+        $reservedInBranch = $this->seatingService->getReservedSeatNumbersMap($examSchedule, [$assignment->enrollment_id]);
+        if (isset($reservedInBranch[$validated['seat_number']])) {
+            return redirect()->back()->with('error', 'رقم الجلوس مستخدم بالفعل لطالب آخر في نفس الفرع والفصل الدراسي.');
         }
 
         $assignment->update([
@@ -134,6 +161,7 @@ class ExamSeatingController extends Controller
 
     public function saveCardTheme(Request $request, ExamSchedule $examSchedule)
     {
+        $this->authorizeScheduleAccess($examSchedule);
         $validated = $request->validate([
             'primary_color'   => 'required|string|max:20',
             'accent_color'    => 'nullable|string|max:20',
@@ -149,9 +177,58 @@ class ExamSeatingController extends Controller
         return redirect()->back()->with('success', 'تم حفظ إعدادات تصميم بطاقات الجلوس بنجاح.');
     }
 
+    private function encodeImageFile(string $path): ?string
+    {
+        if (!@is_file($path) || !@is_readable($path)) {
+            return null;
+        }
+        $size = @filesize($path);
+        if ($size === false || $size <= 0 || $size > 5 * 1024 * 1024) {
+            return null;
+        }
+        $raw = @file_get_contents($path);
+        if ($raw === false) {
+            return null;
+        }
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        $mime = match ($ext) {
+            'jpg', 'jpeg' => 'image/jpeg',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'svg' => 'image/svg+xml',
+            default => 'image/png',
+        };
+
+        return 'data:' . $mime . ';base64,' . base64_encode($raw);
+    }
+
+    private function resolveLogoDataUri(?int $branchId): string
+    {
+        $design = ReportDesignService::getDesignConfig($branchId);
+        $customLogo = $design['logo'] ?? null;
+
+        $candidates = array_filter([
+            $customLogo ? public_path('storage/' . ltrim((string) $customLogo, '/')) : null,
+            $customLogo ? storage_path('app/public/' . ltrim((string) $customLogo, '/')) : null,
+            public_path('images/logo.png'),
+            public_path('images/school_logo.png'),
+        ]);
+
+        foreach ($candidates as $path) {
+            $encoded = $this->encodeImageFile($path);
+            if ($encoded !== null) {
+                return $encoded;
+            }
+        }
+
+        return '';
+    }
+
     public function printSeatCards(Request $request, ExamSchedule $examSchedule)
     {
+        $this->authorizeScheduleAccess($examSchedule);
         $examSchedule->load(['period.semester.academicYear', 'period.branch', 'items.subject:id,name']);
+        $branchId = $examSchedule->period?->branch_id ?? auth()->user()?->branch_id;
 
         $query = StudentSeatAssignment::with([
             'hall',
@@ -171,7 +248,16 @@ class ExamSeatingController extends Controller
 
         $assignments = $query->get();
 
-        // Map division_id => ordered exam items for optional mini timetable inside each card
+        $cardTheme = array_merge([
+            'primary_color'  => '#1e5e3a',
+            'accent_color'   => '#0f766e',
+            'color_by'       => 'fixed',
+            'cards_per_page' => 6,
+            'show_timetable' => true,
+            'show_photo'     => false,
+            'instructions'   => 'يرجى إحضار بطاقة الجلوس والحضور قبل بدء الاختبار بـ 15 دقيقة.',
+        ], is_array($examSchedule->card_theme) ? $examSchedule->card_theme : []);
+
         $timetableByDivision = $examSchedule->items
             ->sortBy(['exam_date', 'start_time'])
             ->groupBy('division_id')
@@ -180,28 +266,52 @@ class ExamSeatingController extends Controller
                 'exam_date'  => $i->exam_date?->format('Y-m-d'),
                 'start_time' => $i->start_time ? substr($i->start_time, 0, 5) : null,
                 'end_time'   => $i->end_time ? substr($i->end_time, 0, 5) : null,
-            ])->values());
+            ])->values()->all())
+            ->all();
 
-        return Inertia::render('Academic/ExamSchedules/PrintSeatCards', [
-            'examSchedule'        => $examSchedule,
-            'assignments'         => $assignments,
-            'timetableByDivision' => $timetableByDivision,
-            'schoolName'          => $examSchedule->period?->branch?->name ?? 'مدارس القيم',
-            'cardTheme'           => $examSchedule->card_theme ?? [
-                'primary_color'  => '#1e5e3a',
-                'accent_color'   => '#0f766e',
-                'color_by'       => 'fixed',
-                'cards_per_page' => 6,
-                'show_timetable' => true,
-                'show_photo'     => false,
-                'instructions'   => 'يرجى إحضار بطاقة الجلوس والحضور قبل بدء الاختبار بـ 15 دقيقة.',
+        $avatarMap = [];
+        if (!empty($cardTheme['show_photo'])) {
+            foreach ($assignments as $a) {
+                $avatar = $a->enrollment?->student?->user?->avatar;
+                if (!$avatar) {
+                    continue;
+                }
+                $rel = ltrim((string) $avatar, '/');
+                $encoded = $this->encodeImageFile(public_path('storage/' . $rel))
+                    ?? $this->encodeImageFile(storage_path('app/public/' . $rel));
+                if ($encoded !== null) {
+                    $avatarMap[$a->id] = $encoded;
+                }
+            }
+        }
+
+        $filename = 'exam_seat_cards_' . $examSchedule->id . ($request->filled('hall_id') ? '_hall_' . $request->hall_id : '') . '.pdf';
+
+        return UnifiedReportPdfService::download(
+            'pdf.academic.exam-seat-cards',
+            [
+                'branchId'            => $branchId,
+                'examSchedule'        => $examSchedule,
+                'assignments'         => $assignments,
+                'timetableByDivision' => $timetableByDivision,
+                'avatarMap'           => $avatarMap,
+                'logoSrc'             => $this->resolveLogoDataUri($branchId),
+                'cardTheme'           => $cardTheme,
             ],
-        ]);
+            $filename,
+            $request,
+            [
+                'margins'    => '1cm',
+                'brandColor' => $cardTheme['primary_color'] ?? '#1e5e3a',
+            ]
+        );
     }
 
     public function printHallRoster(Request $request, ExamSchedule $examSchedule)
     {
+        $this->authorizeScheduleAccess($examSchedule);
         $examSchedule->load(['period.semester.academicYear', 'period.branch', 'items.subject:id,name']);
+        $branchId = $examSchedule->period?->branch_id ?? auth()->user()?->branch_id;
 
         $query = StudentSeatAssignment::with([
             'hall',
@@ -218,18 +328,49 @@ class ExamSeatingController extends Controller
 
         $assignments = $query->get();
 
-        // Map division_id => subject names for mixed-hall clarity
+        $hallSummary = $this->seatingService->buildHallSummary($examSchedule);
+        if ($request->filled('hall_id')) {
+            $targetHallId = (int) $request->hall_id;
+            $hallSummary = array_values(array_filter(
+                $hallSummary,
+                fn ($hs) => (int) ($hs['hall_id'] ?? 0) === $targetHallId
+            ));
+        }
+
         $subjectsByDivision = $examSchedule->items
             ->groupBy('division_id')
-            ->map(fn ($items) => $items->pluck('subject.name')->filter()->unique()->implode('، '));
+            ->map(fn ($items) => $items->pluck('subject.name')->filter()->unique()->implode('، '))
+            ->all();
 
-        return Inertia::render('Academic/ExamSchedules/PrintHallRoster', [
-            'examSchedule'       => $examSchedule,
-            'hallSummary'        => $this->seatingService->buildHallSummary($examSchedule),
-            'assignmentsByHall'  => $assignments->groupBy('hall_id'),
-            'subjectsByDivision' => $subjectsByDivision,
-            'mode'               => $request->query('mode', 'roster'), // roster | door | labels
-            'schoolName'         => $examSchedule->period?->branch?->name ?? 'مدارس القيم',
-        ]);
+        $mode = $request->query('mode', 'roster');
+        $hallSuffix = $request->filled('hall_id') ? '_hall_' . $request->hall_id : '';
+
+        if ($mode === 'door') {
+            return UnifiedReportPdfService::download(
+                'pdf.academic.exam-door-stickers',
+                [
+                    'branchId'     => $branchId,
+                    'examSchedule' => $examSchedule,
+                    'hallSummary'  => $hallSummary,
+                    'logoSrc'      => $this->resolveLogoDataUri($branchId),
+                ],
+                'exam_door_stickers_' . $examSchedule->id . $hallSuffix . '.pdf',
+                $request,
+                ['margins' => '1cm']
+            );
+        }
+
+        return UnifiedReportPdfService::download(
+            'pdf.academic.exam-hall-roster',
+            [
+                'branchId'           => $branchId,
+                'examSchedule'       => $examSchedule,
+                'hallSummary'        => $hallSummary,
+                'assignmentsByHall'  => $assignments->groupBy('hall_id'),
+                'subjectsByDivision' => $subjectsByDivision,
+            ],
+            'exam_hall_roster_' . $examSchedule->id . $hallSuffix . '.pdf',
+            $request
+        );
     }
 }

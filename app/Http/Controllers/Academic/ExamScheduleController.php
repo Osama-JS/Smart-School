@@ -100,7 +100,20 @@ class ExamScheduleController extends Controller
         }
         $halls = $hallsQuery->orderBy('building')->orderBy('floor')->orderBy('name')->get();
 
-        $gradesQuery = Grade::with(['divisions', 'subjects', 'section']);
+        $academicYearId = $examSchedule->period?->semester?->academic_year_id;
+
+        $gradesQuery = Grade::with([
+            'divisions' => function ($q) use ($academicYearId) {
+                $q->withCount(['enrollments as students_count' => function ($eq) use ($academicYearId) {
+                    $eq->where('status', 'active');
+                    if ($academicYearId) {
+                        $eq->where('academic_year_id', $academicYearId);
+                    }
+                }]);
+            },
+            'subjects',
+            'section',
+        ]);
         if ($branchId) {
             $gradesQuery->where('branch_id', $branchId);
         }
@@ -110,7 +123,7 @@ class ExamScheduleController extends Controller
         if ($branchId) {
             $subjectsQuery->where('branch_id', $branchId);
         }
-        $subjects = $subjectsQuery->get(['id', 'name']);
+        $subjects = $subjectsQuery->get(['id', 'name', 'icon']);
 
         $holidaysQuery = Holiday::query();
         if ($branchId) {
@@ -363,6 +376,141 @@ class ExamScheduleController extends Controller
 
     private function checkForConflicts(array $items, $branchId, $examScheduleId)
     {
+        // 0. Check hall capacity & mixed-grade rules across overlapping items (including other schedules in the same branch)
+        $datesForExternal = array_unique(array_filter(array_column($items, 'exam_date')));
+        $otherBranchItems = !empty($datesForExternal)
+            ? ExamScheduleItem::whereIn('exam_date', $datesForExternal)
+                ->where('schedule_id', '!=', $examScheduleId)
+                ->whereHas('schedule.period', function ($q) use ($branchId) {
+                    if ($branchId) {
+                        $q->where('branch_id', $branchId);
+                    }
+                })
+                ->with(['proctors', 'halls', 'division:id,name', 'subject:id,name'])
+                ->get()
+            : collect();
+
+        $allHallIds = collect($items)
+            ->flatMap(fn ($it) => $it['hall_ids'] ?? [])
+            ->merge($otherBranchItems->flatMap(fn ($ex) => $ex->halls->pluck('id')))
+            ->unique()->filter()->values()->all();
+
+        if (!empty($allHallIds)) {
+            $hallsMap = \App\Models\ExamHall::whereIn('id', $allHallIds)->get()->keyBy('id');
+            $schedule = ExamSchedule::with('period.semester')->find($examScheduleId);
+            $yearId = $schedule?->period?->semester?->academic_year_id;
+
+            $divisionIds = collect($items)->pluck('division_id')
+                ->merge($otherBranchItems->pluck('division_id'))
+                ->unique()->filter()->values()->all();
+
+            $divStudentCounts = \App\Models\Enrollment::whereIn('division_id', $divisionIds)
+                ->where('status', 'active')
+                ->when($yearId, fn ($q) => $q->where('academic_year_id', $yearId))
+                ->selectRaw('division_id, COUNT(*) as total')
+                ->groupBy('division_id')
+                ->pluck('total', 'division_id');
+
+            // Group incoming items by (exam_date, subject_id, start_time, end_time, hall_ids)
+            $examGroups = [];
+            foreach ($items as $it) {
+                $hIds = array_values(array_unique($it['hall_ids'] ?? []));
+                if (empty($hIds)) continue;
+                sort($hIds);
+                $gKey = 'in|' . ($it['exam_date'] ?? '') . '|' . ($it['subject_id'] ?? '') . '|' . ($it['start_time'] ?? '') . '|' . ($it['end_time'] ?? '') . '|' . implode(',', $hIds);
+                if (!isset($examGroups[$gKey])) {
+                    $examGroups[$gKey] = [
+                        'is_external' => false,
+                        'date' => $it['exam_date'] ?? '',
+                        'start' => $it['start_time'] ?? null,
+                        'end' => $it['end_time'] ?? null,
+                        'hall_ids' => $hIds,
+                        'division_ids' => [],
+                    ];
+                }
+                $examGroups[$gKey]['division_ids'][] = $it['division_id'];
+            }
+
+            foreach ($examGroups as $grp) {
+                $uniqueDivs = array_values(array_unique($grp['division_ids']));
+                $studentsNeeded = collect($uniqueDivs)->sum(fn ($dId) => (int) ($divStudentCounts[$dId] ?? 0));
+                $combinedCapacity = collect($grp['hall_ids'])->sum(fn ($hId) => (int) ($hallsMap[$hId]?->usable_capacity ?? 0));
+                if ($studentsNeeded > 0 && $combinedCapacity > 0 && $studentsNeeded > $combinedCapacity) {
+                    $hallNames = collect($grp['hall_ids'])->map(fn ($hId) => $hallsMap[$hId]?->name)->filter()->implode('، ');
+                    throw \Illuminate\Validation\ValidationException::withMessages([
+                        'items' => ["سعة القاعات المحددة ({$hallNames} = {$combinedCapacity} مقعد) لا تكفي لعدد طلاب الشعب المختارة ({$studentsNeeded} طالب) يوم {$grp['date']}. يرجى إضافة قاعة أخرى."],
+                    ]);
+                }
+            }
+
+            // Also include external schedules' hall bookings in the same branch
+            $externalGroups = [];
+            foreach ($otherBranchItems as $ex) {
+                $hIds = $ex->halls->pluck('id')->unique()->sort()->values()->all();
+                if (empty($hIds) || !$ex->start_time || !$ex->end_time) continue;
+                $dStr = $ex->exam_date ? $ex->exam_date->format('Y-m-d') : '';
+                $st = substr($ex->start_time, 0, 5);
+                $et = substr($ex->end_time, 0, 5);
+                $gKey = "ex|{$ex->schedule_id}|{$dStr}|{$ex->subject_id}|{$st}|{$et}|" . implode(',', $hIds);
+                if (!isset($externalGroups[$gKey])) {
+                    $externalGroups[$gKey] = [
+                        'is_external' => true,
+                        'date' => $dStr,
+                        'start' => $st,
+                        'end' => $et,
+                        'hall_ids' => $hIds,
+                        'division_ids' => [],
+                    ];
+                }
+                $externalGroups[$gKey]['division_ids'][] = $ex->division_id;
+            }
+
+            // Check mixed-grade restriction & cumulative overlapping hall load across incoming + external schedules
+            $hallSlots = [];
+            foreach (array_merge($examGroups, $externalGroups) as $grp) {
+                if (!$grp['start'] || !$grp['end']) continue;
+                $uniqueDivs = array_values(array_unique($grp['division_ids']));
+                $studentsNeeded = collect($uniqueDivs)->sum(fn ($dId) => (int) ($divStudentCounts[$dId] ?? 0));
+                $perHallShare = count($grp['hall_ids']) > 0 ? (int) ceil($studentsNeeded / count($grp['hall_ids'])) : $studentsNeeded;
+                foreach ($grp['hall_ids'] as $hId) {
+                    $hallSlots[$hId][] = [
+                        'is_external' => $grp['is_external'],
+                        'date' => $grp['date'],
+                        'start' => $grp['start'],
+                        'end' => $grp['end'],
+                        'students' => $perHallShare,
+                    ];
+                }
+            }
+
+            foreach ($hallSlots as $hId => $slots) {
+                $hall = $hallsMap->get($hId);
+                if (!$hall) continue;
+                foreach ($slots as $idx1 => $s1) {
+                    if ($s1['is_external']) continue; // validate only against incoming schedule items
+                    $overlappingTotal = $s1['students'];
+                    $overlapCount = 1;
+                    foreach ($slots as $idx2 => $s2) {
+                        if ($idx1 === $idx2 || $s1['date'] !== $s2['date']) continue;
+                        if ($s1['start'] < $s2['end'] && $s2['start'] < $s1['end']) {
+                            $overlappingTotal += $s2['students'];
+                            $overlapCount++;
+                        }
+                    }
+                    if ($overlapCount > 1 && !$hall->allow_mixed_grades) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => ["القاعة ({$hall->name}) مضبوطة لصف واحد فقط ولا تسمح بالدمج في نفس التوقيت يوم {$s1['date']}."],
+                        ]);
+                    }
+                    if ($overlappingTotal > $hall->usable_capacity) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => ["إجمالي الطلاب المتداخلين في القاعة ({$hall->name}) يوم {$s1['date']} هو ({$overlappingTotal} طالب) ويتجاوز سعتها الفعلية ({$hall->usable_capacity} مقعد)."],
+                        ]);
+                    }
+                }
+            }
+        }
+
         // 1. Check internally within the incoming items
         foreach ($items as $i => $item1) {
             $start1 = $item1['start_time'] ?? null;
@@ -383,6 +531,14 @@ class ExamScheduleController extends Controller
                 if (!$start2 || !$end2 || $date1 !== $date2) continue;
 
                 if ($start1 < $end2 && $start2 < $end1) {
+                    // Prevent same division from having two overlapping exams on the same day
+                    if (($item1['division_id'] ?? null) && ($item1['division_id'] == ($item2['division_id'] ?? null))) {
+                        $divName = \App\Models\Division::find($item1['division_id'])?->name ?? 'الشعبة';
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'items' => ["لا يمكن جدولة اختبارين في وقت متداخل لنفس الشعبة ({$divName}) يوم {$date1}."],
+                        ]);
+                    }
+
                     $room2 = $item2['room'] ?? null;
                     
                     // We removed the strict 'same room' validation here 

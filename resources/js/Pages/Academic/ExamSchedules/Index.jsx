@@ -38,6 +38,7 @@ export default function Index({ schedules, periods }) {
     const { data, setData, post, put, processing, errors, reset, clearErrors } = useForm({
         title: '',
         period_id: '',
+        exam_kind: 'semester_final',
         details: ''
     });
 
@@ -64,6 +65,7 @@ export default function Index({ schedules, periods }) {
         setData({
             title: schedule.title,
             period_id: schedule.period_id,
+            exam_kind: schedule.exam_kind || 'semester_final',
             details: schedule.details || ''
         });
         clearErrors();
@@ -399,43 +401,43 @@ export default function Index({ schedules, periods }) {
                 {/* Create/Edit Modal */}
                 {isModalOpen && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-                        <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity" onClick={() => setIsModalOpen(false)}></div>
-                        <div className="relative bg-white dark:bg-slate-800 rounded-3xl w-full max-w-2xl shadow-2xl animate-scale-in overflow-hidden ring-1 ring-slate-100 dark:ring-slate-700">
+                        <div className="absolute inset-0 bg-slate-900/45 transition-opacity" onClick={() => setIsModalOpen(false)}></div>
+                        <div className="relative bg-white dark:bg-slate-900 rounded-[10px] w-full max-w-2xl shadow-lg overflow-hidden border border-slate-200 dark:border-slate-700">
                             {/* Modal Header */}
-                            <div className="bg-slate-50 dark:bg-slate-800/80 p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center relative overflow-hidden">
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/10 rounded-full blur-2xl -translate-y-1/2 translate-x-1/2"></div>
-                                <h3 className="text-xl font-bold text-slate-800 dark:text-white flex items-center gap-3 relative z-10">
-                                    <div className="bg-primary-100 dark:bg-primary-900/50 text-primary-600 p-2 rounded-lg">
+                            <div className="bg-slate-50 dark:bg-slate-800/80 px-5 py-3.5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center">
+                                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2.5">
+                                    <div className="bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400 border border-emerald-200/70 dark:border-emerald-700/50 p-1.5 rounded-md">
                                         {editingSchedule ? (
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"></path></svg>
                                         ) : (
-                                            <Plus size={20} />
+                                            <Plus size={16} />
                                         )}
                                     </div>
-                                    {editingSchedule ? 'تعديل جدول الاختبارات' : 'بناء جدول جديد'}
+                                    {editingSchedule ? 'تعديل بيانات جدول الاختبارات' : 'بناء جدول اختبار جديد'}
                                 </h3>
-                                <button onClick={() => setIsModalOpen(false)} className="relative z-10 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 bg-white dark:bg-slate-700 rounded-full p-1.5 shadow-sm hover:shadow-md transition-all">
-                                    <X size={18} />
+                                <button onClick={() => setIsModalOpen(false)} className="text-slate-500 hover:text-red-600 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md p-1.5 transition-colors">
+                                    <X size={16} />
                                 </button>
                             </div>
 
                             {/* Modal Body */}
-                            <form onSubmit={submitModal} className="p-6 space-y-6">
-                                <div className="space-y-1">
-                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-1">عنوان الجدول</label>
-                                    <input 
-                                        type="text" 
-                                        className="erp-input w-full bg-slate-50 focus:bg-white dark:bg-slate-900 dark:focus:bg-slate-800 transition-colors" 
+                            <form onSubmit={submitModal} className="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">عنوان الجدول *</label>
+                                    <input
+                                        type="text"
+                                        className="erp-input w-full text-xs"
                                         placeholder="مثال: اختبارات نهاية الفصل الأول"
                                         value={data.title}
                                         onChange={e => setData('title', e.target.value)}
-                                        required 
+                                        required
                                     />
-                                    {errors.title && <p className="text-red-500 text-xs mt-1 font-medium">{errors.title}</p>}
+                                    {errors.title && <p className="text-red-600 text-xs mt-1">{errors.title}</p>}
                                 </div>
-                                <div className="space-y-1">
-                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-1">الفترة الزمنية للنتائج</label>
-                                    <div className="relative">
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">الفترة الزمنية للنتائج *</label>
                                         <SelectInput
                                             value={data.period_id}
                                             onChange={val => setData('period_id', val)}
@@ -446,32 +448,45 @@ export default function Index({ schedules, periods }) {
                                             placeholder="اختر الفترة المستهدفة..."
                                             required
                                         />
+                                        {errors.period_id && <p className="text-red-600 text-xs mt-1">{errors.period_id}</p>}
                                     </div>
-                                    <p className="text-xs text-slate-500 mt-2">ملاحظة: درجات هذا الاختبار سترصد تحت الفترة المحددة.</p>
-                                    {errors.period_id && <p className="text-red-500 text-xs mt-1 font-medium">{errors.period_id}</p>}
+
+                                    <div>
+                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">نوع الاختبار</label>
+                                        <SelectInput
+                                            value={data.exam_kind}
+                                            onChange={val => setData('exam_kind', val || 'semester_final')}
+                                            options={[
+                                                { value: 'monthly', label: 'اختبار شهري' },
+                                                { value: 'midterm', label: 'اختبار نصفي' },
+                                                { value: 'semester_final', label: 'اختبار نهاية الفصل الدراسي' },
+                                            ]}
+                                            placeholder="اختر نوع الاختبار..."
+                                        />
+                                    </div>
                                 </div>
 
-                                <div className="space-y-1">
-                                    <label className="text-sm font-bold text-slate-700 dark:text-slate-300 ml-1">تفاصيل وتعليمات الاختبار (اختياري)</label>
-                                    <RichTextEditor 
-                                        value={data.details} 
-                                        onChange={(content) => setData('details', content)} 
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">تفاصيل وتعليمات الاختبار (اختياري)</label>
+                                    <RichTextEditor
+                                        value={data.details}
+                                        onChange={(content) => setData('details', content)}
                                         placeholder="اكتب هنا تعليمات الاختبارات، مثل: يمنع استخدام الجوال، إحضار الأدوات المدرسية..."
                                     />
-                                    {errors.details && <p className="text-red-500 text-xs mt-1 font-medium">{errors.details}</p>}
+                                    {errors.details && <p className="text-red-600 text-xs mt-1">{errors.details}</p>}
                                 </div>
-                                
-                                <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-slate-100 dark:border-slate-700/50">
-                                    <button 
-                                        type="button" 
+
+                                <div className="flex justify-end gap-2 pt-3.5 border-t border-slate-200 dark:border-slate-700">
+                                    <button
+                                        type="button"
                                         onClick={() => setIsModalOpen(false)}
-                                        className="px-6 py-2.5 text-sm font-bold text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 rounded-xl transition-colors"
+                                        className="erp-btn border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-4 py-2 text-xs font-bold"
                                     >
                                         إلغاء
                                     </button>
-                                    <button 
-                                        type="submit" 
-                                        className="erp-btn-primary px-8 py-2.5 text-sm rounded-xl flex items-center justify-center"
+                                    <button
+                                        type="submit"
+                                        className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 text-xs font-bold flex items-center justify-center"
                                         disabled={processing}
                                     >
                                         {processing ? (

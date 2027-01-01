@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Save, Plus, X, Calendar as CalendarIcon, ChevronRight, Trash2, Edit3, BookOpen, Clock, AlertCircle, MapPin, Users, Download, Wand, FileText, Printer, ToggleLeft, ToggleRight, Search, Layers, GraduationCap, School, Send, Archive, CheckCircle2, FileEdit, RotateCcw, Upload, FileSpreadsheet } from 'lucide-react';
+import { Save, Plus, X, Calendar as CalendarIcon, ChevronRight, Trash2, Edit3, BookOpen, Clock, AlertCircle, MapPin, Users, Download, Wand, FileText, Printer, ToggleLeft, ToggleRight, Search, Layers, GraduationCap, School, Send, Archive, CheckCircle2, FileEdit, RotateCcw, Upload, FileSpreadsheet, Calculator, FlaskConical, Globe, Laptop, Music, Palette, Microscope, Languages, Feather } from 'lucide-react';
 import ToastNotification from '@/Components/ToastNotification';
 import { Transition, Dialog } from '@headlessui/react';
 import dayjs from 'dayjs';
@@ -12,6 +12,24 @@ import ImportModal from './ImportModal';
 import SelectInput from '@/Components/SelectInput';
 import FlatpickrInput from '@/Components/FlatpickrInput';
 import { downloadExamScheduleTemplate } from '@/Utils/examScheduleExcel';
+
+const SUBJECT_ICON_MAP = {
+    BookOpen,
+    Calculator,
+    FlaskConical,
+    Globe,
+    Laptop,
+    Music,
+    Palette,
+    Microscope,
+    Languages,
+    Feather,
+};
+
+const renderSubjectIcon = (iconName, size = 15, className = '') => {
+    const IconComp = SUBJECT_ICON_MAP[iconName] || BookOpen;
+    return <IconComp size={size} className={className} />;
+};
 
 // Dynamic color generator based on subject ID for a premium, brand-aligned look
 const getSubjectColor = (id) => {
@@ -44,7 +62,7 @@ const getSubjectLightColor = (id) => {
     return colors[id % colors.length];
 };
 
-export default function Builder({ examSchedule, grades, subjects, holidays = [], teachers = [], previousSchedules = [] }) {
+export default function Builder({ examSchedule, grades, subjects, holidays = [], teachers = [], halls = [], previousSchedules = [] }) {
     const { auth } = usePage().props;
     const schoolName = auth?.user?.branch?.name || 'المدارس الذكية';
 
@@ -89,6 +107,7 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
         start_time: '',
         end_time: '',
         room: '',
+        hall_ids: [],
         proctor_ids: [],
         syllabus: '',
         division_ids: []
@@ -96,6 +115,9 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
 
     const [newDateValue, setNewDateValue] = useState('');
     const [autoSave, setAutoSave] = useState(false);
+    const [subjectSearch, setSubjectSearch] = useState('');
+    const [hallSearch, setHallSearch] = useState('');
+    const [drawerError, setDrawerError] = useState('');
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -116,10 +138,12 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                 start_time: item.start_time ? item.start_time.substring(0, 5) : '',
                 end_time: item.end_time ? item.end_time.substring(0, 5) : '',
                 room: item.room || '',
+                hall_ids: Array.isArray(item.halls) ? item.halls.map(h => h.id) : [],
                 syllabus: item.syllabus || '',
                 proctor_ids: item.proctors ? item.proctors.map(p => p.id) : [],
                 proctors: item.proctors || [],
                 subject_name: item.subject?.name,
+                subject_icon: item.subject?.icon || 'BookOpen',
                 division_name: item.division?.name,
                 grade_id: item.division?.grade_id
             }));
@@ -345,6 +369,7 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                 start_time: existingGroup.start_time || '',
                 end_time: existingGroup.end_time || '',
                 room: existingGroup.room || '',
+                hall_ids: existingGroup.hall_ids || [],
                 proctor_ids: existingGroup.proctor_ids || [],
                 syllabus: existingGroup.syllabus,
                 division_ids: existingGroup.items.map(i => i.division_id)
@@ -353,7 +378,10 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
             const groups = getGroupedItemsForCell(date, grade.id);
             const scheduledDivisions = new Set();
             groups.forEach(g => g.items.forEach(i => scheduledDivisions.add(i.division_id)));
-            const availableDivisions = grade.divisions.filter(d => !scheduledDivisions.has(d.id)).map(d => d.id);
+            const unscheduledDivisions = grade.divisions.filter(d => !scheduledDivisions.has(d.id)).map(d => d.id);
+            const defaultDivisions = unscheduledDivisions.length > 0
+                ? unscheduledDivisions
+                : grade.divisions.map(d => d.id);
 
             setEditingItemGroup(null);
             setFormData({
@@ -361,18 +389,134 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                 start_time: '',
                 end_time: '',
                 room: '',
+                hall_ids: [],
                 proctor_ids: [],
                 syllabus: '',
-                division_ids: availableDivisions
+                division_ids: defaultDivisions
             });
         }
+        setDrawerError('');
         setIsSlideOverOpen(true);
+    };
+
+    // Compute active student counts & real-time hall seat availability for the active drawer slot
+    const divisionCountMap = React.useMemo(() => {
+        const map = {};
+        grades.forEach(g => {
+            (g.divisions || []).forEach(d => {
+                map[d.id] = Number(d.students_count || 0);
+            });
+        });
+        return map;
+    }, [grades]);
+
+    const selectedStudentsCount = React.useMemo(() => {
+        return (formData.division_ids || []).reduce((sum, dId) => sum + (divisionCountMap[dId] || 0), 0);
+    }, [formData.division_ids, divisionCountMap]);
+
+    // Calculate seats already booked in each hall by OTHER overlapping exam items on the same date/time
+    const hallSlotOccupancy = React.useMemo(() => {
+        const booked = {};
+        const lockedSingleGrade = {};
+        if (!activeCell?.date) return { booked, lockedSingleGrade };
+
+        const editingIds = new Set((editingItemGroup?.items || []).map(i => i.id));
+        const otherItems = localItems.filter(i => i.exam_date === activeCell.date && !editingIds.has(i.id));
+
+        // Group overlapping other items by (subject_id, start, end, hall_ids)
+        const groups = {};
+        otherItems.forEach(item => {
+            const overlaps = (!formData.start_time || !formData.end_time || !item.start_time || !item.end_time)
+                ? true
+                : (formData.start_time < item.end_time && item.start_time < formData.end_time);
+            if (!overlaps) return;
+
+            const hIds = Array.isArray(item.hall_ids) ? [...item.hall_ids].sort() : [];
+            if (hIds.length === 0) return;
+
+            const gKey = `${item.subject_id}_${item.start_time}_${item.end_time}_${hIds.join(',')}`;
+            if (!groups[gKey]) {
+                groups[gKey] = { hall_ids: hIds, division_ids: new Set(), grade_id: item.grade_id };
+            }
+            groups[gKey].division_ids.add(item.division_id);
+        });
+
+        Object.values(groups).forEach(grp => {
+            let groupStudents = 0;
+            grp.division_ids.forEach(dId => { groupStudents += (divisionCountMap[dId] || 0); });
+            const share = grp.hall_ids.length > 0 ? Math.ceil(groupStudents / grp.hall_ids.length) : groupStudents;
+            grp.hall_ids.forEach(hId => {
+                booked[hId] = (booked[hId] || 0) + share;
+                if (grp.grade_id !== activeCell.grade?.id) {
+                    lockedSingleGrade[hId] = true;
+                }
+            });
+        });
+
+        return { booked, lockedSingleGrade };
+    }, [activeCell, editingItemGroup, localItems, formData.start_time, formData.end_time, divisionCountMap]);
+
+    const selectedHallsCapacity = React.useMemo(() => {
+        return (formData.hall_ids || []).reduce((sum, hId) => {
+            const hall = halls.find(h => h.id === hId);
+            if (!hall) return sum;
+            const usable = Number(hall.effective_capacity || hall.capacity || 0);
+            const already = hallSlotOccupancy.booked[hId] || 0;
+            return sum + Math.max(0, usable - already);
+        }, 0);
+    }, [formData.hall_ids, halls, hallSlotOccupancy]);
+
+    const toggleHallSelection = (hallId) => {
+        setFormData(prev => {
+            const current = prev.hall_ids || [];
+            const nextIds = current.includes(hallId)
+                ? current.filter(id => id !== hallId)
+                : [...current, hallId];
+            const summary = halls.filter(h => nextIds.includes(h.id)).map(h => h.name).join('، ');
+            return { ...prev, hall_ids: nextIds, room: summary };
+        });
     };
 
     const saveCellData = (e) => {
         e.preventDefault();
+        setDrawerError('');
         if (!formData.subject_id || formData.division_ids.length === 0) {
-            setToast({ message: 'يرجى تحديد المادة والشعب.', type: 'error' });
+            const msg = 'يرجى تحديد المادة الدراسية وشعبة واحدة على الأقل.';
+            setDrawerError(msg);
+            setToast({ message: msg, type: 'error' });
+            return;
+        }
+        if (formData.start_time && formData.end_time && formData.start_time >= formData.end_time) {
+            const msg = 'وقت الانتهاء يجب أن يكون بعد وقت البدء.';
+            setDrawerError(msg);
+            setToast({ message: msg, type: 'error' });
+            return;
+        }
+
+        // Prevent same division from having two overlapping exams on the same day
+        if (activeCell?.date && formData.start_time && formData.end_time) {
+            const editingIds = new Set((editingItemGroup?.items || []).map(i => i.id));
+            const overlapping = localItems.find(item =>
+                item.exam_date === activeCell.date &&
+                !editingIds.has(item.id) &&
+                formData.division_ids.includes(item.division_id) &&
+                item.start_time &&
+                item.end_time &&
+                formData.start_time < item.end_time &&
+                item.start_time < formData.end_time
+            );
+            if (overlapping) {
+                const msg = `تعارض توقيت للشعبة (${overlapping.division_name || ''}): لديها اختبار (${overlapping.subject_name || ''}) من ${overlapping.start_time} إلى ${overlapping.end_time}. اختر وقتاً منفصلاً.`;
+                setDrawerError(msg);
+                setToast({ message: msg, type: 'error' });
+                return;
+            }
+        }
+
+        if ((formData.hall_ids || []).length > 0 && selectedStudentsCount > 0 && selectedHallsCapacity < selectedStudentsCount) {
+            const msg = `السعة المتاحة في القاعات المختارة (${selectedHallsCapacity} مقعد) لا تكفي لطلاب الشعب المحددة (${selectedStudentsCount} طالب). يرجى إضافة قاعة أخرى.`;
+            setDrawerError(msg);
+            setToast({ message: msg, type: 'error' });
             return;
         }
 
@@ -388,6 +532,10 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
             newItems = newItems.filter(i => !idsToRemove.includes(i.id));
         }
 
+        const selectedHallNames = formData.hall_ids?.length > 0
+            ? halls.filter(h => formData.hall_ids.includes(h.id)).map(h => h.name).join('، ')
+            : formData.room;
+
         const itemsToAdd = formData.division_ids.map(divId => {
             const division = activeCell.grade.divisions.find(d => d.id == divId);
             return {
@@ -397,11 +545,13 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                 exam_date: activeCell.date,
                 start_time: formData.start_time,
                 end_time: formData.end_time,
-                room: formData.room,
+                room: selectedHallNames,
+                hall_ids: formData.hall_ids || [],
                 proctor_ids: formData.proctor_ids,
                 proctors: teachers.filter(t => formData.proctor_ids.includes(t.id)),
                 syllabus: formData.syllabus,
                 subject_name: subject?.name,
+                subject_icon: subject?.icon || 'BookOpen',
                 division_name: division?.name,
                 grade_id: activeCell.grade.id
             };
@@ -409,10 +559,18 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
 
         const newlyUpdatedItems = [...newItems, ...itemsToAdd];
         setLocalItems(newlyUpdatedItems);
+        setDrawerError('');
         setIsSlideOverOpen(false);
 
         if (autoSave) {
             saveScheduleToDatabase(newlyUpdatedItems);
+        } else {
+            setToast({
+                message: editingItemGroup
+                    ? `تم تحديث اختبار (${subject?.name || ''}) في الجدول. لا تنسَ الضغط على «حفظ» لاعتماد التعديلات.`
+                    : `تمت إضافة اختبار (${subject?.name || ''}) بنجاح. لا تنسَ الضغط على «حفظ» لاعتماد الجدول.`,
+                type: 'success',
+            });
         }
     };
 
@@ -440,6 +598,7 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                 start_time: i.start_time,
                 end_time: i.end_time,
                 room: i.room,
+                hall_ids: i.hall_ids || [],
                 proctor_ids: i.proctor_ids,
                 syllabus: i.syllabus
             }))
@@ -519,9 +678,11 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                 groups[key] = {
                     subject_id: item.subject_id,
                     subject_name: item.subject_name,
+                    subject_icon: item.subject_icon || subjects.find(s => s.id == item.subject_id)?.icon || 'BookOpen',
                     start_time: item.start_time,
                     end_time: item.end_time,
                     room: item.room,
+                    hall_ids: item.hall_ids || [],
                     proctor_ids: item.proctor_ids,
                     proctors: item.proctors,
                     syllabus: item.syllabus,
@@ -578,19 +739,31 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
         
         const conflictedRooms = new Set();
         const conflictedProctors = new Set();
+        const conflictedDivisions = new Set();
+        const groupDivisionIds = new Set(group.items.map(i => i.division_id));
 
         otherItemsOnDate.forEach(item => {
             if (!item.start_time || !item.end_time) return;
             
             // Check time overlap
             if (group.start_time < item.end_time && item.start_time < group.end_time) {
-                // Check room
-                if (group.room && item.room && group.room === item.room) {
-                    conflictedRooms.add(group.room);
+                // Check same division overlapping itself
+                if (groupDivisionIds.has(item.division_id)) {
+                    conflictedDivisions.add(item.division_name || `شعبة #${item.division_id}`);
                 }
-                
-                // Check proctors
-                if (group.proctor_ids && item.proctor_ids) {
+
+                // Only flag room conflict if a shared hall explicitly disallows mixed grades
+                const sharedHallIds = (group.hall_ids || []).filter(hid => (item.hall_ids || []).includes(hid));
+                sharedHallIds.forEach(hid => {
+                    const hallObj = halls.find(h => h.id === hid);
+                    if (hallObj && hallObj.allow_mixed_grades === false) {
+                        conflictedRooms.add(hallObj.name);
+                    }
+                });
+
+                // Check proctors only when assigned to DIFFERENT specified rooms at the same time
+                const sameRoom = group.room && item.room && group.room === item.room;
+                if (!sameRoom && group.proctor_ids && item.proctor_ids) {
                     group.proctors?.forEach(p => {
                         if (item.proctor_ids.includes(p.id)) {
                             conflictedProctors.add(p.name);
@@ -600,6 +773,9 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
             }
         });
 
+        if (conflictedDivisions.size > 0) {
+            conflicts.push(`تعارض وقت لنفس الشعبة (${[...conflictedDivisions].join('، ')}).`);
+        }
         if (conflictedRooms.size > 0) {
             conflicts.push(`القاعة (${[...conflictedRooms].join('، ')}) محجوزة.`);
         }
@@ -963,7 +1139,9 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
 
                                                                     <div className="flex items-start justify-between gap-1.5 mb-1.5">
                                                                         <div className="flex items-center gap-1.5 min-w-0">
-                                                                            <div className={`w-2 h-2 rounded-full shrink-0 ${badgeColor.split(' ')[0]}`}></div>
+                                                                            <div className={`w-5 h-5 rounded flex items-center justify-center shrink-0 ${badgeColor}`}>
+                                                                                {renderSubjectIcon(group.subject_icon, 12)}
+                                                                            </div>
                                                                             <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">{group.subject_name}</h4>
                                                                         </div>
 
@@ -1027,16 +1205,14 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                                                             );
                                                         })}
 
-                                                        {hasAvailableDivisions && (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => openDrawer(date, grade)}
-                                                                className="w-full py-2 px-2 flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-emerald-700 dark:hover:text-emerald-400 border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/10 rounded-md transition-colors"
-                                                            >
-                                                                <Plus size={13} />
-                                                                إضافة مادة
-                                                            </button>
-                                                        )}
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => openDrawer(date, grade)}
+                                                            className="w-full py-2 px-2 flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-emerald-700 dark:hover:text-emerald-400 border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/10 rounded-md transition-colors"
+                                                        >
+                                                            <Plus size={13} />
+                                                            {hasAvailableDivisions ? 'إضافة مادة' : 'إضافة فترة أخرى'}
+                                                        </button>
                                                     </div>
                                                 </td>
                                             );
@@ -1085,184 +1261,358 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                                     leaveFrom="opacity-100 translate-y-0 sm:scale-100"
                                     leaveTo="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
                                 >
-                                    <Dialog.Panel className="relative transform overflow-hidden rounded-lg bg-white/95 dark:bg-slate-900/95 backdrop-blur-3xl text-right shadow-2xl transition-all sm:my-8 w-full max-w-5xl border border-slate-200/60 dark:border-slate-700/60">
-                                        
-                                        <div className="px-8 py-6 bg-slate-50/80 dark:bg-slate-800/80 backdrop-blur-xl border-b border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between sticky top-0 z-20 shadow-sm">
-                                            <div>
-                                                <Dialog.Title className="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-l from-primary-600 to-indigo-600 dark:from-primary-400 dark:to-indigo-400 tracking-tight">
+                                    <Dialog.Panel className="relative transform overflow-hidden rounded-[10px] bg-white dark:bg-slate-900 text-right shadow-lg transition-all sm:my-6 w-full max-w-4xl border border-slate-200 dark:border-slate-700">
+                                        {/* Compact Enterprise Header */}
+                                        <div className="px-5 py-3.5 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
+                                            <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                                <Dialog.Title className="text-sm font-bold text-slate-900 dark:text-white">
                                                     {editingItemGroup ? 'تعديل الاختبار' : 'إضافة اختبار جديد'}
                                                 </Dialog.Title>
                                                 {activeCell && (
-                                                    <div className="flex items-center gap-2 mt-2 font-bold">
-                                                        <span className="bg-primary-50 text-primary-600 border border-primary-100 dark:border-primary-800/30 dark:bg-primary-900/30 dark:text-primary-400 px-3 py-1 rounded-lg text-sm">{activeCell.date}</span>
-                                                        <span className="bg-slate-100 text-slate-600 border border-slate-200 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 px-3 py-1 rounded-lg text-sm">{activeCell.grade?.name}</span>
-                                                    </div>
+                                                    <>
+                                                        <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 dark:border-emerald-700/50 dark:bg-emerald-900/30 dark:text-emerald-300 text-[11px] font-bold tabular-nums">
+                                                            {activeCell.date}
+                                                        </span>
+                                                        <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 text-[11px] font-bold">
+                                                            {activeCell.grade?.name}
+                                                        </span>
+                                                    </>
                                                 )}
                                             </div>
                                             <button
                                                 type="button"
-                                                className="rounded-full w-12 h-12 flex items-center justify-center bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 dark:hover:bg-red-900/30 dark:hover:border-red-800/50 dark:hover:text-red-400 transition-all shadow-sm focus:outline-none"
+                                                className="p-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-500 hover:text-red-600 hover:border-red-200 transition-colors"
                                                 onClick={() => setIsSlideOverOpen(false)}
                                             >
-                                                <X size={24} />
+                                                <X size={16} />
                                             </button>
                                         </div>
-                                        
-                                        <div className="relative px-8 py-8 max-h-[75vh] overflow-y-auto custom-scrollbar">
-                                            <form id="drawer-form" onSubmit={saveCellData} className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                                                
-                                                {/* Column 1: Subject & Syllabus */}
-                                                <div className="space-y-6">
-                                                    {/* Subject Selection Card */}
-                                                    <div className="bg-slate-50/50 dark:bg-slate-800/30 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-700/60 shadow-sm">
-                                                        <label className="flex items-center gap-2 text-base font-black text-slate-800 dark:text-slate-200 mb-5">
-                                                            <div className="w-10 h-10 flex items-center justify-center rounded-xl bg-primary-100 dark:bg-primary-900/50 text-primary-600 dark:text-primary-400 shadow-inner"><BookOpen size={20} /></div>
-                                                            المادة الدراسية
+
+                                        {/* Card-Based Interactive Form Body */}
+                                        <div className="p-5 max-h-[76vh] overflow-y-auto custom-scrollbar">
+                                            {drawerError && (
+                                                <div className="mb-4 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-950/60 px-3.5 py-2.5 flex items-start gap-2 text-xs font-bold text-red-800 dark:text-red-200">
+                                                    <AlertCircle size={16} className="text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                                                    <span className="flex-1 leading-relaxed">{drawerError}</span>
+                                                    <button type="button" onClick={() => setDrawerError('')} className="text-red-500 hover:text-red-700 shrink-0">
+                                                        <X size={14} />
+                                                    </button>
+                                                </div>
+                                            )}
+                                            <form id="drawer-form" onSubmit={saveCellData} className="space-y-4">
+
+                                                {/* Step 1: Subject Cards Grid (with quick search) */}
+                                                <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3.5">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                                        <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                                            <BookOpen size={14} className="text-emerald-700 dark:text-emerald-400" />
+                                                            1. اختر المادة الدراسية *
                                                         </label>
-                                                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-3 max-h-64 overflow-y-auto custom-scrollbar pr-2">
-                                                            {subjects.map(s => {
-                                                                const isSelected = formData.subject_id == s.id;
-                                                                return (
-                                                                <div 
-                                                                    key={s.id}
-                                                                    onClick={() => setFormData({...formData, subject_id: s.id})}
-                                                                    className={`cursor-pointer rounded-2xl border-2 p-3 text-center transition-all duration-300 flex items-center justify-center min-h-[4rem] ${isSelected ? 'border-primary-500 bg-gradient-to-br from-primary-50 to-primary-100/50 text-primary-700 dark:from-primary-900/60 dark:to-primary-800/30 dark:border-primary-500 dark:text-primary-200 font-black shadow-lg shadow-primary-500/10 transform scale-[1.02]' : 'border-white dark:border-slate-700/40 hover:border-slate-200 dark:hover:border-slate-600 text-slate-600 dark:text-slate-400 hover:bg-white dark:hover:bg-slate-800 font-bold bg-white/50 dark:bg-slate-800/40 shadow-sm'}`}
-                                                                >
-                                                                    {s.name}
-                                                                </div>
-                                                                )
-                                                            })}
+                                                        <div className="relative w-48">
+                                                            <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                                            <input
+                                                                type="text"
+                                                                value={subjectSearch}
+                                                                onChange={(e) => setSubjectSearch(e.target.value)}
+                                                                placeholder="بحث عن مادة..."
+                                                                className="erp-input w-full !py-1 pr-7 pl-2 text-[11px]"
+                                                            />
                                                         </div>
                                                     </div>
-
-                                                    {/* Syllabus */}
-                                                    <div className="bg-slate-50/50 dark:bg-slate-800/30 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-700/60 shadow-sm">
-                                                        <label className="flex items-center gap-2 text-base font-black text-slate-800 dark:text-slate-200 mb-4">
-                                                            <div className="w-10 h-10 flex items-center justify-center rounded-xl bg-cyan-100 dark:bg-cyan-900/50 text-cyan-600 dark:text-cyan-400 shadow-inner"><FileText size={20} /></div>
-                                                            المقرر المطلوب (اختياري)
-                                                        </label>
-                                                        <textarea 
-                                                            className="w-full bg-white dark:bg-slate-900/50 border-2 border-slate-200/60 dark:border-slate-700/60 rounded-2xl p-4 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 transition-all resize-none h-32 text-slate-800 dark:text-slate-200 font-bold placeholder-slate-400 shadow-sm custom-scrollbar" 
-                                                            placeholder="مثال: الوحدات من 1 إلى 3، والصفحات 10 إلى 50..."
-                                                            value={formData.syllabus}
-                                                            onChange={e => setFormData({...formData, syllabus: e.target.value})}
-                                                        ></textarea>
-                                                    </div>
+                                                    {(() => {
+                                                        const gradeSubIds = new Set((activeCell?.grade?.subjects || []).map(s => s.id));
+                                                        const pool = (activeCell?.grade?.subjects?.length > 0 ? activeCell.grade.subjects : subjects)
+                                                            .filter(s => !subjectSearch.trim() || s.name.toLowerCase().includes(subjectSearch.trim().toLowerCase()));
+                                                        return (
+                                                            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-0.5">
+                                                                {pool.map(s => {
+                                                                    const isSelected = String(formData.subject_id) === String(s.id);
+                                                                    const subjectIconName = s.icon || subjects.find(x => x.id === s.id)?.icon || 'BookOpen';
+                                                                    return (
+                                                                        <button
+                                                                            key={s.id}
+                                                                            type="button"
+                                                                            onClick={() => setFormData({ ...formData, subject_id: s.id })}
+                                                                            className={`group px-2.5 py-2 rounded-lg border text-right transition-colors flex items-center gap-2.5 ${
+                                                                                isSelected
+                                                                                    ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-600 ring-1 ring-emerald-600 text-emerald-900 dark:text-emerald-200'
+                                                                                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400 hover:bg-slate-50/70 dark:hover:bg-slate-800/70'
+                                                                            }`}
+                                                                        >
+                                                                            <div className={`w-8 h-8 rounded-md flex items-center justify-center shrink-0 border transition-colors ${
+                                                                                isSelected
+                                                                                    ? 'bg-emerald-700 border-emerald-700 text-white'
+                                                                                    : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-emerald-700 dark:text-emerald-400 group-hover:border-emerald-300'
+                                                                            }`}>
+                                                                                {renderSubjectIcon(subjectIconName, 15)}
+                                                                            </div>
+                                                                            <span className="text-xs font-bold truncate flex-1">{s.name}</span>
+                                                                            {isSelected && <CheckCircle2 size={14} className="text-emerald-700 dark:text-emerald-400 shrink-0" />}
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                                {pool.length === 0 && (
+                                                                    <div className="col-span-full py-3 text-center text-xs text-slate-400">
+                                                                        لا توجد مادة مطابقة للبحث
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })()}
                                                 </div>
 
-                                                {/* Column 2: Time, Divisions, Rooms */}
-                                                <div className="space-y-6">
-                                                    {/* Time Selection Card */}
-                                                    <div className="bg-slate-50/50 dark:bg-slate-800/30 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-700/60 shadow-sm">
-                                                        <div className="grid grid-cols-2 gap-6">
-                                                            <div>
-                                                                <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
-                                                                    <div className="p-2 rounded-xl bg-emerald-100 dark:bg-emerald-900/50 text-emerald-600 dark:text-emerald-400 shadow-inner"><Clock size={16} /></div> 
-                                                                    وقت البدء
-                                                                </label>
-                                                                <FlatpickrInput 
-                                                                    type="time"
-                                                                    options={{ enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true }}
-                                                                    className="w-full bg-white dark:bg-slate-900/50 border-2 border-slate-200/60 dark:border-slate-700/60 rounded-2xl p-3.5 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 text-slate-800 dark:text-slate-200 font-bold transition-all shadow-sm text-center"
-                                                                    value={formData.start_time}
-                                                                    onChange={val => setFormData({...formData, start_time: val})}
-                                                                    placeholder="00:00"
-                                                                />
-                                                            </div>
-                                                            <div>
-                                                                <label className="flex items-center gap-2 text-sm font-black text-slate-800 dark:text-slate-200 mb-3">
-                                                                    <div className="p-2 rounded-xl bg-rose-100 dark:bg-rose-900/50 text-rose-600 dark:text-rose-400 shadow-inner"><Clock size={16} /></div>
-                                                                    وقت الانتهاء
-                                                                </label>
-                                                                <FlatpickrInput 
-                                                                    type="time"
-                                                                    options={{ enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true }}
-                                                                    className="w-full bg-white dark:bg-slate-900/50 border-2 border-slate-200/60 dark:border-slate-700/60 rounded-2xl p-3.5 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 text-slate-800 dark:text-slate-200 font-bold transition-all shadow-sm text-center"
-                                                                    value={formData.end_time}
-                                                                    onChange={val => setFormData({...formData, end_time: val})}
-                                                                    placeholder="00:00"
-                                                                />
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Divisions Selection */}
-                                                    <div className="bg-slate-50/50 dark:bg-slate-800/40 rounded-3xl p-6 border-2 border-slate-200/60 dark:border-slate-700/50 relative overflow-hidden shadow-sm">
-                                                        <div className="absolute top-0 right-0 w-32 h-32 bg-primary-200/30 dark:bg-primary-900/20 rounded-full blur-3xl -mr-10 -mt-10 pointer-events-none"></div>
-                                                        <div className="relative z-10 flex justify-between items-center mb-5">
-                                                            <label className="text-base font-black text-slate-800 dark:text-slate-200">الشعب (الفصول) المستهدفة</label>
-                                                            <button 
-                                                                type="button" 
-                                                                className="text-xs font-bold text-primary-600 hover:text-white dark:text-primary-300 bg-white border border-primary-200 dark:border-primary-800 shadow-sm hover:bg-primary-600 dark:bg-slate-800 dark:hover:bg-primary-600 px-4 py-2 rounded-xl transition-all active:scale-95"
-                                                                onClick={() => setFormData({...formData, division_ids: activeCell?.grade?.divisions.map(d=>d.id) || []})}
+                                                {/* Step 2: Divisions (with live student count) + Times */}
+                                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-3">
+                                                    <div className="lg:col-span-8 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3.5">
+                                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+                                                            <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                                                <Users size={14} className="text-emerald-700 dark:text-emerald-400" />
+                                                                2. الشعب المستهدفة *
+                                                                <span className="px-2 py-0.5 rounded bg-emerald-50 dark:bg-emerald-900/30 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/50 text-[11px] tabular-nums">
+                                                                    إجمالي الطلاب: {selectedStudentsCount} طالب
+                                                                </span>
+                                                            </label>
+                                                            <button
+                                                                type="button"
+                                                                className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
+                                                                onClick={() => setFormData({ ...formData, division_ids: activeCell?.grade?.divisions.map(d => d.id) || [] })}
                                                             >
                                                                 تحديد الكل
                                                             </button>
                                                         </div>
-                                                        <div className="relative z-10 flex flex-wrap gap-2">
+                                                        <div className="flex flex-wrap gap-2">
                                                             {activeCell?.grade?.divisions.map(div => {
                                                                 const isSelected = formData.division_ids.includes(div.id);
+                                                                const count = Number(div.students_count || 0);
                                                                 return (
-                                                                    <label key={div.id} className={`flex items-center gap-2 cursor-pointer px-4 py-2.5 rounded-xl border-2 transition-all duration-200 ${isSelected ? 'border-primary-500 bg-gradient-to-r from-primary-500 to-indigo-500 text-white shadow-md shadow-primary-500/20 transform scale-[1.02]' : 'border-white dark:border-slate-700/60 bg-white dark:bg-slate-800 shadow-sm text-slate-700 dark:text-slate-300 hover:border-primary-300 font-bold'}`}>
-                                                                        <input 
-                                                                            type="checkbox" 
-                                                                            className="hidden"
-                                                                            checked={isSelected}
-                                                                            onChange={() => toggleDivisionSelection(div.id)}
-                                                                        />
-                                                                        <span className={isSelected ? 'font-black' : ''}>{div.name}</span>
-                                                                    </label>
+                                                                    <button
+                                                                        key={div.id}
+                                                                        type="button"
+                                                                        onClick={() => toggleDivisionSelection(div.id)}
+                                                                        className={`px-3 py-1.5 rounded-md border text-xs font-bold transition-colors flex items-center gap-2 ${
+                                                                            isSelected
+                                                                                ? 'bg-emerald-700 border-emerald-700 text-white'
+                                                                                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-emerald-400'
+                                                                        }`}
+                                                                    >
+                                                                        <span>{div.name}</span>
+                                                                        <span className={`px-1.5 py-0.5 rounded text-[10px] tabular-nums ${
+                                                                            isSelected ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                                                        }`}>
+                                                                            {count} طالب
+                                                                        </span>
+                                                                    </button>
                                                                 );
                                                             })}
                                                         </div>
                                                         {formData.division_ids.length === 0 && (
-                                                            <div className="relative z-10 mt-5 flex items-center gap-2 text-sm font-bold text-amber-700 bg-amber-100/80 dark:bg-amber-900/30 dark:text-amber-400 p-4 rounded-xl border border-amber-200 dark:border-amber-800/50">
-                                                                <AlertCircle size={20} /> يرجى تحديد شعبة واحدة على الأقل للاختبار
+                                                            <div className="mt-2 flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                                                                <AlertCircle size={13} /> يرجى تحديد شعبة واحدة على الأقل
                                                             </div>
                                                         )}
                                                     </div>
 
-                                                    {/* Room & Proctors Card */}
-                                                    <div className="bg-slate-50/50 dark:bg-slate-800/30 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-700/60 shadow-sm space-y-6">
-                                                        <div>
-                                                            <label className="flex items-center gap-2 text-base font-black text-slate-800 dark:text-slate-200 mb-4">
-                                                                <div className="w-10 h-10 flex items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/50 text-indigo-600 dark:text-indigo-400 shadow-inner"><MapPin size={20} /></div>
-                                                                قاعة الاختبار (اختياري)
-                                                            </label>
-                                                            <input 
-                                                                type="text" 
-                                                                placeholder="مثال: القاعة الكبرى، قاعة 101..."
-                                                                className="w-full bg-white dark:bg-slate-900/50 border-2 border-slate-200/60 dark:border-slate-700/60 rounded-2xl p-4 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 text-slate-800 dark:text-slate-200 font-bold transition-all shadow-sm text-lg"
-                                                                value={formData.room}
-                                                                onChange={e => setFormData({...formData, room: e.target.value})}
-                                                            />
+                                                    <div className="lg:col-span-4 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3.5">
+                                                        <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5 mb-2.5">
+                                                            <Clock size={14} className="text-emerald-700 dark:text-emerald-400" />
+                                                            وقت الاختبار
+                                                        </label>
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            <div>
+                                                                <span className="block text-[10px] text-slate-500 mb-1">من</span>
+                                                                <FlatpickrInput
+                                                                    type="time"
+                                                                    options={{ enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true }}
+                                                                    className="erp-input w-full text-center text-xs font-bold tabular-nums !py-1.5"
+                                                                    value={formData.start_time}
+                                                                    onChange={val => setFormData({ ...formData, start_time: val })}
+                                                                    placeholder="08:00"
+                                                                />
+                                                            </div>
+                                                            <div>
+                                                                <span className="block text-[10px] text-slate-500 mb-1">إلى</span>
+                                                                <FlatpickrInput
+                                                                    type="time"
+                                                                    options={{ enableTime: true, noCalendar: true, dateFormat: "H:i", time_24hr: true }}
+                                                                    className="erp-input w-full text-center text-xs font-bold tabular-nums !py-1.5"
+                                                                    value={formData.end_time}
+                                                                    onChange={val => setFormData({ ...formData, end_time: val })}
+                                                                    placeholder="09:30"
+                                                                />
+                                                            </div>
                                                         </div>
-                                                        <div>
-                                                            <label className="flex items-center gap-2 text-base font-black text-slate-800 dark:text-slate-200 mb-4">
-                                                                <div className="w-10 h-10 flex items-center justify-center rounded-xl bg-amber-100 dark:bg-amber-900/50 text-amber-600 dark:text-amber-400 shadow-inner"><Users size={20} /></div>
-                                                                المعلمون المراقبون (اختياري)
-                                                            </label>
-                                                            <SelectInput
-                                                                isMulti={true}
-                                                                options={teachers.map(t => ({ value: t.id, label: t.name }))}
-                                                                value={formData.proctor_ids}
-                                                                onChange={val => setFormData({...formData, proctor_ids: val})}
-                                                                placeholder="اختر المراقبين..."
-                                                                className="w-full"
-                                                            />
-                                                            {teachers.length === 0 && <div className="text-sm text-slate-500 font-bold mt-2">لا يوجد معلمون في هذا الفرع</div>}
+                                                    </div>
+                                                </div>
+
+                                                {/* Step 3: Hall Cards Grid with Real-Time Capacity Accounting */}
+                                                <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-800/30 p-3.5 space-y-3">
+                                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                                        <label className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                                            <MapPin size={14} className="text-emerald-700 dark:text-emerald-400" />
+                                                            3. اختر قاعات الاختبار (يدعم الدمج وتعدد القاعات)
+                                                        </label>
+                                                        {halls.length > 0 && (
+                                                            <div className="relative w-48">
+                                                                <Search size={13} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                                                                <input
+                                                                    type="text"
+                                                                    value={hallSearch}
+                                                                    onChange={(e) => setHallSearch(e.target.value)}
+                                                                    placeholder="بحث عن قاعة..."
+                                                                    className="erp-input w-full !py-1 pr-7 pl-2 text-[11px]"
+                                                                />
+                                                            </div>
+                                                        )}
+                                                    </div>
+
+                                                    {/* Live Capacity Status Bar */}
+                                                    {halls.length > 0 && (
+                                                        <div className={`rounded-md border px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                                                            (formData.hall_ids || []).length === 0
+                                                                ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                                                                : selectedHallsCapacity >= selectedStudentsCount
+                                                                    ? 'bg-emerald-50 dark:bg-emerald-900/25 border-emerald-200 dark:border-emerald-700/60 text-emerald-800 dark:text-emerald-300'
+                                                                    : 'bg-red-50 dark:bg-red-900/25 border-red-200 dark:border-red-700/60 text-red-700 dark:text-red-300'
+                                                        }`}>
+                                                            <div className="flex flex-wrap items-center gap-3 tabular-nums font-bold">
+                                                                <span>الطلاب المختارون: <strong>{selectedStudentsCount}</strong></span>
+                                                                <span>•</span>
+                                                                <span>السعة المتاحة المختارة: <strong>{selectedHallsCapacity}</strong> مقعد</span>
+                                                            </div>
+                                                            {(formData.hall_ids || []).length > 0 && (
+                                                                <span className="font-bold text-[11px]">
+                                                                    {selectedHallsCapacity >= selectedStudentsCount
+                                                                        ? `السعة كافية (+${selectedHallsCapacity - selectedStudentsCount} مقعد متبقي)`
+                                                                        : `عجز ${selectedStudentsCount - selectedHallsCapacity} مقعد — اختر قاعة إضافية`}
+                                                                </span>
+                                                            )}
                                                         </div>
+                                                    )}
+
+                                                    {halls.length > 0 ? (
+                                                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto custom-scrollbar pr-0.5">
+                                                            {halls
+                                                                .filter(h => !hallSearch.trim() || `${h.name} ${h.building || ''} ${h.code || ''}`.toLowerCase().includes(hallSearch.trim().toLowerCase()))
+                                                                .map(h => {
+                                                                    const isSelected = (formData.hall_ids || []).includes(h.id);
+                                                                    const usable = Number(h.effective_capacity || h.capacity || 0);
+                                                                    const booked = hallSlotOccupancy.booked[h.id] || 0;
+                                                                    const remaining = Math.max(0, usable - booked);
+                                                                    const blockedBySingleGrade = !h.allow_mixed_grades && hallSlotOccupancy.lockedSingleGrade[h.id];
+                                                                    const isFull = remaining === 0 || blockedBySingleGrade;
+                                                                    const pct = usable > 0 ? Math.min(100, Math.round((booked / usable) * 100)) : 0;
+
+                                                                    return (
+                                                                        <button
+                                                                            key={h.id}
+                                                                            type="button"
+                                                                            disabled={isFull && !isSelected}
+                                                                            onClick={() => toggleHallSelection(h.id)}
+                                                                            className={`p-2.5 rounded-md border text-right transition-colors flex flex-col gap-1.5 ${
+                                                                                isSelected
+                                                                                    ? 'bg-emerald-50 dark:bg-emerald-900/30 border-emerald-600 ring-1 ring-emerald-600'
+                                                                                    : isFull
+                                                                                        ? 'bg-slate-100 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 opacity-55 cursor-not-allowed'
+                                                                                        : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:border-emerald-400'
+                                                                            }`}
+                                                                        >
+                                                                            <div className="flex items-center justify-between gap-1.5 w-full">
+                                                                                <span className="font-bold text-xs text-slate-900 dark:text-white truncate">{h.name}</span>
+                                                                                <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                                                                                    h.allow_mixed_grades
+                                                                                        ? 'bg-emerald-100/80 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                                                                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+                                                                                }`}>
+                                                                                    {h.allow_mixed_grades ? 'مشترك' : 'صف واحد'}
+                                                                                </span>
+                                                                            </div>
+
+                                                                            <div className="flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-300 tabular-nums w-full">
+                                                                                <span>
+                                                                                    {blockedBySingleGrade
+                                                                                        ? 'محجوزة لصف آخر'
+                                                                                        : `متاح ${remaining} / ${usable} مقعد`}
+                                                                                </span>
+                                                                                {booked > 0 && !blockedBySingleGrade && (
+                                                                                    <span className="text-[10px] text-amber-700 dark:text-amber-400">محجوز {booked}</span>
+                                                                                )}
+                                                                            </div>
+
+                                                                            <div className="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded overflow-hidden">
+                                                                                <div
+                                                                                    className={`h-full transition-all ${pct >= 90 ? 'bg-red-500' : pct > 0 ? 'bg-amber-500' : 'bg-emerald-600'}`}
+                                                                                    style={{ width: `${pct}%` }}
+                                                                                />
+                                                                            </div>
+                                                                        </button>
+                                                                    );
+                                                                })}
+                                                        </div>
+                                                    ) : (
+                                                        <input
+                                                            type="text"
+                                                            placeholder="لا توجد قاعات مسجلة بعد — اكتب اسم القاعة يدوياً أو أضفها من صفحة قاعات الاختبارات"
+                                                            className="erp-input w-full text-xs"
+                                                            value={formData.room}
+                                                            onChange={e => setFormData({ ...formData, room: e.target.value })}
+                                                        />
+                                                    )}
+                                                </div>
+
+                                                {/* Step 4: Proctors + Syllabus */}
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                    <div>
+                                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                                            المعلمون المراقبون (اختياري)
+                                                        </label>
+                                                        <SelectInput
+                                                            isMulti={true}
+                                                            options={teachers.map(t => ({ value: t.id, label: t.name }))}
+                                                            value={formData.proctor_ids}
+                                                            onChange={val => setFormData({ ...formData, proctor_ids: val })}
+                                                            placeholder="اختر المراقبين..."
+                                                            className="w-full"
+                                                        />
+                                                    </div>
+                                                    <div>
+                                                        <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                                                            المقرر المطلوب (اختياري)
+                                                        </label>
+                                                        <textarea
+                                                            rows={2}
+                                                            className="erp-input w-full text-xs resize-none"
+                                                            placeholder="مثال: الوحدات من 1 إلى 3، الصفحات 10 إلى 50..."
+                                                            value={formData.syllabus}
+                                                            onChange={e => setFormData({ ...formData, syllabus: e.target.value })}
+                                                        />
                                                     </div>
                                                 </div>
                                             </form>
                                         </div>
-                                        
-                                        {/* Footer */}
-                                        <div className="p-6 border-t border-slate-200/60 dark:border-slate-800 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl sticky bottom-0 z-20 flex gap-4 shadow-[0_-10px_30px_rgba(0,0,0,0.03)] dark:shadow-[0_-10px_30px_rgba(0,0,0,0.1)]">
-                                            <button type="button" onClick={() => setIsSlideOverOpen(false)} className="flex-1 max-w-[200px] bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 py-4 rounded-2xl font-black transition-colors shadow-sm text-lg">إلغاء</button>
-                                            <button type="submit" form="drawer-form" className="flex-1 bg-gradient-to-l from-primary-600 to-indigo-600 hover:from-primary-500 hover:to-indigo-500 shadow-xl shadow-primary-500/30 text-white py-4 rounded-2xl font-black transition-all active:scale-[0.98] text-lg">
-                                                {editingItemGroup ? 'حفظ التعديلات' : 'اعتماد الاختبار'}
-                                            </button>
+
+                                        {/* Compact Footer */}
+                                        <div className="px-5 py-3.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between gap-2">
+                                            <div className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+                                                {(formData.hall_ids || []).length > 0
+                                                    ? `القاعات المختارة: ${(formData.hall_ids || []).length} (${selectedHallsCapacity} مقعد متاح)`
+                                                    : 'يمكنك اختيار القاعات الآن أو لاحقاً من شاشة التوزيع'}
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setIsSlideOverOpen(false)}
+                                                    className="erp-btn border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 px-4 py-2 text-xs font-bold"
+                                                >
+                                                    إلغاء
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    form="drawer-form"
+                                                    className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 text-xs font-bold"
+                                                >
+                                                    {editingItemGroup ? 'حفظ التعديلات' : 'اعتماد الاختبار'}
+                                                </button>
+                                            </div>
                                         </div>
                                     </Dialog.Panel>
                                 </Transition.Child>

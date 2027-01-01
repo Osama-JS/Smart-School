@@ -198,6 +198,23 @@ export default function MyExamSchedule({ schedules, isStudent, children, activeC
                                             <Calendar size={18} />
                                             الفترة المستهدفة: {schedule.period?.month_name} - {schedule.period?.semester?.name}
                                         </p>
+                                        {schedule.seat_assignment && (
+                                            <div className="mt-3 inline-flex flex-wrap items-center gap-3 px-3.5 py-2 rounded-lg border border-emerald-200 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-900/25 text-xs">
+                                                <span className="font-bold text-emerald-900 dark:text-emerald-200">
+                                                    رقم الجلوس: <strong className="text-sm tabular-nums">{schedule.seat_assignment.seat_number}</strong>
+                                                </span>
+                                                <span className="text-emerald-400">|</span>
+                                                <span className="font-bold text-emerald-800 dark:text-emerald-300 flex items-center gap-1">
+                                                    <MapPin size={14} />
+                                                    القاعة: {schedule.seat_assignment.hall_name || '-'}
+                                                    {(schedule.seat_assignment.building || schedule.seat_assignment.floor) && (
+                                                        <span className="font-normal opacity-80">
+                                                            ({[schedule.seat_assignment.building, schedule.seat_assignment.floor].filter(Boolean).join(' - ')})
+                                                        </span>
+                                                    )}
+                                                </span>
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="flex gap-3">
                                         <a 
