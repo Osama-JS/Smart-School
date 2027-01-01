@@ -77,7 +77,8 @@ class SemesterResultController extends Controller implements \Illuminate\Routing
                 ->get();
             
             $gradeSetting = Subject::find($subjectId);
-            $aggregateMax = $gradeSetting ? (float) $gradeSetting->semester_aggregate_max : 20.0;
+            $policy = \App\Models\GradingPolicy::forBranch($branchId);
+            $aggregateMax = (float) $policy->semester_aggregate_max;
 
             // Load existing semester results
             $existingResults = SemesterResult::where('semester_id', $semester->id)
@@ -86,8 +87,8 @@ class SemesterResultController extends Controller implements \Illuminate\Routing
                 ->get()->keyBy('enrollment_id');
 
             foreach ($enrollments as $enroll) {
-                // Compute aggregate from scratch (in case months were just submitted)
-                $computedAggregate = SemesterResult::computeAggregate($enroll->id, $semester->id, $subjectId, $aggregateMax);
+                // Compute aggregate from unified policy (in case months were just submitted)
+                $computedAggregate = SemesterResult::computeAggregate($enroll->id, $semester->id, $subjectId, $aggregateMax, $branchId);
                 
                 $existing = $existingResults->get($enroll->id);
                 
@@ -124,18 +125,19 @@ class SemesterResultController extends Controller implements \Illuminate\Routing
 
     public function store(Request $request)
     {
+        $branchId = auth()->user()->branch_id;
+        $policy = \App\Models\GradingPolicy::forBranch($branchId);
+
         $validated = $request->validate([
             'semester_id' => 'required|exists:semesters,id',
             'subject_id' => 'required|exists:subjects,id',
             'grades' => 'required|array',
             'grades.*.enrollment_id' => 'required|exists:enrollments,id',
-            'grades.*.monthly_aggregate' => 'required|numeric|min:0',
-            'grades.*.final_exam_score' => 'required|numeric|min:0',
+            'grades.*.monthly_aggregate' => 'required|numeric|min:0|max:' . $policy->semester_aggregate_max,
+            'grades.*.final_exam_score' => 'required|numeric|min:0|max:' . $policy->final_exam_max,
             'grades.*.notes' => 'nullable|string',
             'grades.*.attachment' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
         ]);
-
-        $branchId = auth()->user()->branch_id;
 
         DB::beginTransaction();
         try {
@@ -182,17 +184,62 @@ class SemesterResultController extends Controller implements \Illuminate\Routing
         $validated = $request->validate([
             'semester_id' => 'required|exists:semesters,id',
             'subject_id' => 'required|exists:subjects,id',
+            'division_id' => 'nullable|exists:divisions,id',
         ]);
 
-        SemesterResult::where('semester_id', $validated['semester_id'])
-            ->where('subject_id', $validated['subject_id'])
-            ->update([
-                'status' => 'locked',
-                'finalized_by' => auth()->id(),
-                'finalized_at' => now()
-            ]);
+        $user = auth()->user();
+        $query = SemesterResult::where('semester_id', $validated['semester_id'])
+            ->where('subject_id', $validated['subject_id']);
+
+        if ($user?->branch_id && $user?->role?->name !== 'مدير النظام') {
+            $query->where('branch_id', $user->branch_id);
+        }
+
+        if (!empty($validated['division_id'])) {
+            $enrollmentIds = Enrollment::where('division_id', $validated['division_id'])->pluck('id');
+            $query->whereIn('enrollment_id', $enrollmentIds);
+        }
+
+        $query->update([
+            'status' => 'locked',
+            'finalized_by' => auth()->id(),
+            'finalized_at' => now(),
+        ]);
 
         return redirect()->back()->with('success', 'تم قفل واعتماد نتائج الفصل بنجاح.');
+    }
+
+    public function unlock(Request $request)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && (($user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع'])) || $user->isChairman());
+        abort_unless($isAdmin, 403, 'إعادة فتح النتائج الفصلية متاحة للإدارة فقط.');
+
+        $validated = $request->validate([
+            'semester_id' => 'required|exists:semesters,id',
+            'subject_id' => 'required|exists:subjects,id',
+            'division_id' => 'nullable|exists:divisions,id',
+        ]);
+
+        $query = SemesterResult::where('semester_id', $validated['semester_id'])
+            ->where('subject_id', $validated['subject_id']);
+
+        if ($user?->branch_id && $user?->role?->name !== 'مدير النظام') {
+            $query->where('branch_id', $user->branch_id);
+        }
+
+        if (!empty($validated['division_id'])) {
+            $enrollmentIds = Enrollment::where('division_id', $validated['division_id'])->pluck('id');
+            $query->whereIn('enrollment_id', $enrollmentIds);
+        }
+
+        $query->update([
+            'status' => 'draft',
+            'finalized_by' => null,
+            'finalized_at' => null,
+        ]);
+
+        return redirect()->back()->with('success', 'تم إعادة فتح نتائج الفصل للتعديل بنجاح.');
     }
 
     /**

@@ -223,12 +223,14 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                                 { name: 'جدولي الدراسي', icon: Calendar, url: route('academic.my-timetable'), role: 'معلم' },
                                 { name: 'التغطية والاحتياط', icon: ShieldCheck, url: route('academic.coverage.index'), permission: 'إدارة الجداول الدراسية' },
                                 { name: 'جداول الاختبارات', icon: FileText, url: route('academic.exam-schedules.index'), permission: 'إدارة الجداول الدراسية' },
+                                { name: 'قاعات الاختبارات', icon: Building2, url: route('academic.exam-halls.index'), permission: 'إدارة الجداول الدراسية' },
                             ]
                         },
                         {
                             title: 'الدرجات والنتائج',
                             items: [
                                 { name: 'فترات الرصد', icon: Calendar, url: route('academic.result-periods.index'), permission: 'إدارة الدرجات' },
+                                { name: 'سياسة الدرجات الموحدة', icon: Sliders, url: route('academic.grading-policy.index'), permission: 'إدارة الدرجات' },
                                 { name: 'سجل الدرجات', icon: BarChart, url: route('academic.monthly-grades.index'), permission: 'عرض درجات الطلاب' },
                                 { name: 'نتائج الفصل', icon: BarChart, url: route('academic.semester-results.index'), permission: 'إدارة الدرجات' },
                                 { name: 'إصدار الشهادات', icon: Award, url: route('academic.certificates.index'), permission: 'عرض درجات الطلاب' },

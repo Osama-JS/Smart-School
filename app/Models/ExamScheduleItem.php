@@ -42,4 +42,17 @@ class ExamScheduleItem extends Model
     {
         return $this->belongsToMany(User::class, 'exam_schedule_item_user');
     }
+
+    /** القاعات المخصصة لهذا الاختبار (يدعم تعدد القاعات والقاعات المشتركة) */
+    public function hallAllocations(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ExamScheduleItemHall::class, 'schedule_item_id');
+    }
+
+    public function halls(): \Illuminate\Database\Eloquent\Relations\BelongsToMany
+    {
+        return $this->belongsToMany(ExamHall::class, 'exam_schedule_item_halls', 'schedule_item_id', 'hall_id')
+            ->withPivot('allocated_seats')
+            ->withTimestamps();
+    }
 }

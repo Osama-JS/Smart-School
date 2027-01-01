@@ -14,7 +14,7 @@ import toast from 'react-hot-toast';
 import Select from 'react-select';
 import ReportPrintLayout from '@/Components/Reports/ReportPrintLayout';
 
-export default function CustomBuilder({ auth, teachersList = [], studentsList = [], employeesList = [], supervisorsList = [], gradesList = [] }) {
+export default function CustomBuilder({ auth, teachersList = [], studentsList = [], employeesList = [], supervisorsList = [], gradesList = [], savedTemplates = [] }) {
     const { logo_url, app_name, reportDesign } = usePage().props;
     const [entity, setEntity] = useState('teachers');
     const [selectedGrade, setSelectedGrade] = useState([]);
@@ -81,11 +81,19 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
     }, []);
 
     useEffect(() => {
-        const saved = localStorage.getItem('report_templates');
-        if (saved) {
-            setTemplates(JSON.parse(saved));
-        }
-    }, []);
+        const localSaved = JSON.parse(localStorage.getItem('report_templates') || '[]');
+        const serverNormalized = (savedTemplates || []).map((t) => ({
+            id: `db_${t.id}`,
+            dbId: t.id,
+            name: t.name,
+            entity: t.entity,
+            fields: t.config?.fields || [],
+            startDate: t.config?.startDate || '',
+            endDate: t.config?.endDate || '',
+            filters: t.config?.filters || [],
+        }));
+        setTemplates([...serverNormalized, ...localSaved]);
+    }, [savedTemplates]);
 
     const teacherFields = [
         { id: 'name', label: 'الاسم' },
@@ -255,24 +263,41 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
         setFilters(filters.map(f => f.id === id ? { ...f, [key]: val } : f));
     };
 
-    const saveTemplate = () => {
+    const saveTemplate = async () => {
         const name = prompt('أدخل اسماً لهذا القالب (مثال: تقرير غياب المعلمين الشهري):');
-        if (!name) return;
+        if (!name || !name.trim()) return;
 
-        const newTemplate = {
-            id: Date.now().toString(),
-            name,
-            entity,
-            fields,
-            startDate,
-            endDate,
-            filters
-        };
+        const config = { fields, startDate, endDate, filters };
+        try {
+            const res = await axios.post(route('reports.templates.store'), {
+                name: name.trim(),
+                entity,
+                config,
+            });
+            const t = res.data?.template;
+            if (t) {
+                setTemplates((prev) => [
+                    {
+                        id: `db_${t.id}`,
+                        dbId: t.id,
+                        name: t.name,
+                        entity: t.entity,
+                        ...config,
+                    },
+                    ...prev,
+                ]);
+                toast.success('تم حفظ القالب في قاعدة البيانات بنجاح');
+                return;
+            }
+        } catch (err) {
+            console.warn('DB template save failed, falling back to localStorage:', err);
+        }
 
-        const updatedTemplates = [...templates, newTemplate];
-        setTemplates(updatedTemplates);
-        localStorage.setItem('report_templates', JSON.stringify(updatedTemplates));
-        toast.success('تم حفظ القالب بنجاح');
+        const newTemplate = { id: Date.now().toString(), name: name.trim(), entity, ...config };
+        const localOnly = JSON.parse(localStorage.getItem('report_templates') || '[]');
+        localStorage.setItem('report_templates', JSON.stringify([...localOnly, newTemplate]));
+        setTemplates((prev) => [...prev, newTemplate]);
+        toast.success('تم حفظ القالب محلياً بنجاح');
     };
 
     const loadTemplate = (e) => {
@@ -582,10 +607,38 @@ export default function CustomBuilder({ auth, teachersList = [], studentsList = 
 
     const exportToPDF = async () => {
         if (results.length === 0) return;
-        
-        toast.loading('جاري تجهيز ملف الـ PDF...', { id: 'pdf-export' });
+
+        toast.loading('جاري توليد ملف الـ PDF الرسمي من الخادم...', { id: 'pdf-export' });
         try {
-            // Fetch all data for export
+            const pdfResponse = await axios.post(
+                route('reports.custom.pdf'),
+                {
+                    entity,
+                    fields,
+                    start_date: startDate || null,
+                    end_date: endDate || null,
+                    filters,
+                    group_by: groupBy || null,
+                    title: printSettings.title || 'تقرير مخصص',
+                    orientation: printSettings.orientation || 'landscape',
+                    printSettings: JSON.stringify(printSettings),
+                },
+                { responseType: 'blob' }
+            );
+
+            const contentType = pdfResponse.headers['content-type'] || '';
+            if (contentType.includes('application/pdf')) {
+                const filename = `${printSettings.title || 'تقرير_مخصص'}_${Date.now()}.pdf`;
+                saveAs(new Blob([pdfResponse.data], { type: 'application/pdf' }), filename);
+                toast.success('تم تصدير ملف الـ PDF النصي بنجاح', { id: 'pdf-export' });
+                return;
+            }
+        } catch (serverErr) {
+            console.warn('Server PDF export failed, falling back to browser html2pdf:', serverErr);
+        }
+
+        try {
+            // Fetch all data for fallback browser export
             const response = await axios.post(route('reports.custom.generate'), {
                 entity,
                 fields,

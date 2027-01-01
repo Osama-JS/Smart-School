@@ -79,9 +79,6 @@
         </div>
 
         <div class="flex items-center gap-4" dir="ltr">
-            @if($showPageNumber)
-                <span class="font-mono text-slate-400">Page 1 of 1</span>
-            @endif
             <span class="font-mono text-slate-400">{{ date('Y-m-d H:i:s') }}</span>
         </div>
     </div>

@@ -39,6 +39,11 @@ class ResultPeriod extends Model
         return $this->hasMany(MonthlyGrade::class, 'period_id');
     }
 
+    public function examSchedules(): HasMany
+    {
+        return $this->hasMany(ExamSchedule::class, 'period_id');
+    }
+
     // ── Scopes ──
 
     /**

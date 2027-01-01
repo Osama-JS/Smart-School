@@ -376,6 +376,23 @@ Route::middleware('auth')->group(function () {
         Route::post('/academic/exam-schedules/{examSchedule}/publish', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'publish'])->name('academic.exam-schedules.publish');
         Route::patch('/academic/exam-schedules/{examSchedule}/status', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'updateStatus'])->name('academic.exam-schedules.status');
         Route::get('/academic/exam-schedules/{examSchedule}/print', [\App\Http\Controllers\Academic\ExamScheduleController::class, 'printSchedule'])->name('academic.exam-schedules.print');
+
+        // Exam Halls Management (supports shared/mixed-grade halls)
+        Route::resource('/academic/exam-halls', \App\Http\Controllers\Academic\ExamHallController::class)->names([
+            'index'   => 'academic.exam-halls.index',
+            'store'   => 'academic.exam-halls.store',
+            'update'  => 'academic.exam-halls.update',
+            'destroy' => 'academic.exam-halls.destroy',
+        ])->except(['create', 'edit', 'show']);
+
+        // Exam Seating & Seat Cards Printing
+        Route::get('/academic/exam-schedules/{examSchedule}/seating', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'index'])->name('academic.exam-schedules.seating');
+        Route::post('/academic/exam-schedules/{examSchedule}/seating/generate', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'generate'])->name('academic.exam-schedules.seating.generate');
+        Route::post('/academic/exam-schedules/{examSchedule}/seating/copy-semester', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'copyFromSemester'])->name('academic.exam-schedules.seating.copy-semester');
+        Route::patch('/academic/exam-schedules/{examSchedule}/seating/{assignment}', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'updateSeat'])->name('academic.exam-schedules.seating.update');
+        Route::post('/academic/exam-schedules/{examSchedule}/seating/card-theme', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'saveCardTheme'])->name('academic.exam-schedules.seating.card-theme');
+        Route::get('/academic/exam-schedules/{examSchedule}/print-seat-cards', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'printSeatCards'])->name('academic.exam-schedules.print-seat-cards');
+        Route::get('/academic/exam-schedules/{examSchedule}/print-hall-roster', [\App\Http\Controllers\Academic\ExamSeatingController::class, 'printHallRoster'])->name('academic.exam-schedules.print-hall-roster');
     });
 
     Route::middleware('permission:إدارة الزيارات الصفية')->group(function () {
@@ -780,6 +797,11 @@ Route::middleware('auth')->group(function () {
         Route::get('/academic/monthly-grades/division/{division}/subject/{subject_id}/period/{period}', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'gradeEntry'])->name('academic.monthly-grades.entry');
         Route::post('/academic/monthly-grades/division/{division}/subject/{subject_id}/period/{period}/save-weekly', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'saveWeeklyScores'])->name('academic.monthly-grades.save-weekly');
         Route::post('/academic/monthly-grades/division/{division}/subject/{subject_id}/period/{period}/submit-month', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'submitMonth'])->name('academic.monthly-grades.submit-month');
+        Route::post('/academic/monthly-grades/division/{division}/subject/{subject_id}/period/{period}/unlock-month', [\App\Http\Controllers\Academic\MonthlyGradeController::class, 'unlockMonth'])->name('academic.monthly-grades.unlock-month');
+
+        // Unified Grading Policy
+        Route::get('/academic/grading-policy', [\App\Http\Controllers\Academic\GradingPolicyController::class, 'index'])->name('academic.grading-policy.index');
+        Route::post('/academic/grading-policy', [\App\Http\Controllers\Academic\GradingPolicyController::class, 'save'])->name('academic.grading-policy.save');
 
         // Semester Results
         Route::get('/academic/semester-results', [\App\Http\Controllers\Academic\SemesterResultController::class, 'index'])->name('academic.semester-results.index');
@@ -787,6 +809,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/academic/semester-results/report/pdf', [\App\Http\Controllers\Academic\SemesterResultController::class, 'downloadClassReportPdf'])->name('academic.semester-results.report.pdf');
         Route::post('/academic/semester-results', [\App\Http\Controllers\Academic\SemesterResultController::class, 'store'])->name('academic.semester-results.store');
         Route::post('/academic/semester-results/lock', [\App\Http\Controllers\Academic\SemesterResultController::class, 'lock'])->name('academic.semester-results.lock');
+        Route::post('/academic/semester-results/unlock', [\App\Http\Controllers\Academic\SemesterResultController::class, 'unlock'])->name('academic.semester-results.unlock');
 
         // Student Grade Report
         Route::get('/academic/students/{student}/grade-report', [\App\Http\Controllers\Academic\StudentGradeReportController::class, 'show'])->name('academic.students.grade-report');
@@ -1079,6 +1102,9 @@ Route::middleware('auth')->group(function () {
         Route::get('/reports-center', [\App\Http\Controllers\Admin\ReportCenterController::class, 'index'])->name('reports.center');
         Route::get('/reports-center/custom', [\App\Http\Controllers\Admin\ReportCenterController::class, 'customBuilder'])->name('reports.custom');
         Route::post('/reports-center/custom/generate', [\App\Http\Controllers\Admin\ReportCenterController::class, 'generateCustomReport'])->name('reports.custom.generate');
+        Route::post('/reports-center/custom/pdf', [\App\Http\Controllers\Admin\ReportCenterController::class, 'downloadCustomReportPdf'])->name('reports.custom.pdf');
+        Route::post('/reports-center/templates', [\App\Http\Controllers\Admin\ReportCenterController::class, 'storeSavedTemplate'])->name('reports.templates.store');
+        Route::delete('/reports-center/templates/{template}', [\App\Http\Controllers\Admin\ReportCenterController::class, 'deleteSavedTemplate'])->name('reports.templates.destroy');
         Route::get('/reports-center/design-settings', [\App\Http\Controllers\Admin\ReportDesignSettingsController::class, 'index'])->name('reports.design-settings');
         Route::post('/reports-center/design-settings', [\App\Http\Controllers\Admin\ReportDesignSettingsController::class, 'update'])->name('reports.design-settings.update');
     });

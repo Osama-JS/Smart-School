@@ -14,12 +14,40 @@ class ReportCenterController extends Controller implements HasMiddleware
     {
         return [
             new Middleware(function ($request, $next) {
-                if (auth()->user()?->role?->name === 'مدير النظام') {
-                    abort(403, 'غير مصرح لمدير النظام بالوصول إلى مركز أو منشئ التقارير.');
+                $user = auth()->user();
+                if (!$user) {
+                    abort(403);
+                }
+                $allowed = $user->isChairman()
+                    || in_array($user->role?->name, ['مدير النظام', 'مدير الفرع', 'المدير العام'])
+                    || $user->hasPermission('عرض التقارير')
+                    || $user->hasPermission('إدارة التقارير');
+                if (!$allowed) {
+                    abort(403, 'لا تملك صلاحية الوصول إلى مركز التقارير.');
                 }
                 return $next($request);
             }),
         ];
+    }
+
+    /**
+     * Resolve effective branch scope (strictly enforced for branch users; selectable for global admins).
+     */
+    private function resolveBranchId(Request $request): ?int
+    {
+        $user = auth()->user();
+        $isGlobal = $user && ($user->role?->name === 'مدير النظام' || $user->isChairman());
+        if ($isGlobal) {
+            if ($request->filled('branch_id')) {
+                return (int) $request->input('branch_id');
+            }
+            $sessionBranch = session('active_branch_id') ?? session('chairman_active_branch_id');
+            if ($sessionBranch && $sessionBranch !== 'all') {
+                return (int) $sessionBranch;
+            }
+            return $user->branch_id ? (int) $user->branch_id : null;
+        }
+        return $user?->branch_id ? (int) $user->branch_id : null;
     }
 
     /**
@@ -28,10 +56,10 @@ class ReportCenterController extends Controller implements HasMiddleware
     public function index(Request $request)
     {
         $user = auth()->user();
-        $branchId = $user->branch_id;
+        $branchId = $this->resolveBranchId($request);
 
-        // Years and Semesters for the user's branch
-        $academicYears = \App\Models\AcademicYear::where('branch_id', $branchId)
+        // Years and Semesters for the scoped branch
+        $academicYears = \App\Models\AcademicYear::when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->select('id', 'name', 'is_active')
             ->orderBy('id', 'desc')
             ->get();
@@ -55,9 +83,7 @@ class ReportCenterController extends Controller implements HasMiddleware
         $today = now()->toDateString();
         
         // 1. Total Students in current branch and selected academic year (or active enrollments)
-        $totalStudents = \App\Models\Student::whereHas('user', function($q) use ($branchId) {
-                $q->where('branch_id', $branchId);
-            })
+        $totalStudents = \App\Models\Student::when($branchId, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('branch_id', $branchId)))
             ->when($selectedYearId, function($q) use ($selectedYearId) {
                 $q->whereHas('enrollments', function($eq) use ($selectedYearId) {
                     $eq->where('academic_year_id', $selectedYearId);
@@ -66,13 +92,11 @@ class ReportCenterController extends Controller implements HasMiddleware
             ->count();
 
         // 2. Total Teachers/Employees in current branch
-        $totalTeachers = \App\Models\Employee::whereHas('user', function($q) use ($branchId) {
-            $q->where('branch_id', $branchId);
-        })->count();
+        $totalTeachers = \App\Models\Employee::when($branchId, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('branch_id', $branchId)))->count();
 
         // 3. Expected Followup Books per day in this branch (number of division-subject allocations or active teachers)
         $expectedFollowups = \App\Models\DivisionSubjectTeacher::whereHas('division', function($q) use ($branchId, $selectedYearId) {
-                $q->where('branch_id', $branchId);
+                if ($branchId) $q->where('branch_id', $branchId);
                 if ($selectedYearId) $q->where('academic_year_id', $selectedYearId);
             })
             ->when($selectedSemesterId, function($q) use ($selectedSemesterId) {
@@ -84,25 +108,23 @@ class ReportCenterController extends Controller implements HasMiddleware
         }
 
         // 4. Expected Classroom Visits per week (realistic target based on teachers count)
-        $expectedVisitsPerWeek = max(round($totalTeachers * 0.25), 1); // 25% of teachers per week, at least 1
+        $expectedVisitsPerWeek = max(round($totalTeachers * 0.25), 1);
 
         // 5. غياب الطلاب اليوم (ضمن فرع المستخدم)
         $studentAbsencesToday = \App\Models\AttendanceLog::whereDate('attendance_date', $today)
             ->where('status', 'absent')
-            ->whereHas('user', function($q) use ($branchId) {
-                $q->where('branch_id', $branchId);
-            })
+            ->when($branchId, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('branch_id', $branchId)))
             ->count();
 
         // 6. غياب المعلمين/الموظفين اليوم (ضمن فرع المستخدم)
         $teacherAbsencesToday = \App\Models\Attendance::whereDate('date', $today)
             ->where('status', 'absent')
-            ->where('branch_id', $branchId)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->count();
 
         // 7. عدد دفاتر المتابعة المرفوعة اليوم (ضمن فرع المستخدم والسنة/الفصل إن وجد)
         $followupBooksToday = \App\Models\FollowupBook::whereDate('uploaded_at', $today)
-            ->where('branch_id', $branchId)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->when($selectedYearId, function($q) use ($selectedYearId) {
                 $q->where('academic_year_id', $selectedYearId);
             })
@@ -110,7 +132,7 @@ class ReportCenterController extends Controller implements HasMiddleware
 
         // 8. الزيارات الصفية المنفذة أو المجدولة هذا الأسبوع (ضمن فرع المستخدم)
         $classroomVisitsThisWeek = \App\Models\ClassroomVisit::whereBetween('visit_date', [now()->startOfWeek(), now()->endOfWeek()])
-            ->where('branch_id', $branchId)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
             ->when($selectedYearId, function($q) use ($selectedYearId) {
                 $q->where('academic_year_id', $selectedYearId);
             })
@@ -154,9 +176,9 @@ class ReportCenterController extends Controller implements HasMiddleware
     }
 
     /**
-     * Generate dynamic chart data based on selected timeframe
+     * Generate dynamic chart data using 2 grouped SQL queries instead of N+1 per-day queries.
      */
-    protected function generateAttendanceChartData(string $period, int $branchId): array
+    protected function generateAttendanceChartData(string $period, ?int $branchId): array
     {
         $daysCount = match($period) {
             'week' => 7,
@@ -164,44 +186,68 @@ class ReportCenterController extends Controller implements HasMiddleware
             default => 5,
         };
 
+        $startDate = now()->subDays($daysCount - 1)->format('Y-m-d');
+        $endDate = now()->format('Y-m-d');
+
+        $studentCounts = \App\Models\AttendanceLog::query()
+            ->selectRaw('DATE(attendance_date) as day_key, COUNT(*) as total')
+            ->whereBetween('attendance_date', [$startDate . ' 00:00:00', $endDate . ' 23:59:59'])
+            ->where('status', 'absent')
+            ->when($branchId, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->groupByRaw('DATE(attendance_date)')
+            ->pluck('total', 'day_key');
+
+        $teacherCounts = \App\Models\Attendance::query()
+            ->selectRaw('DATE(date) as day_key, COUNT(*) as total')
+            ->whereBetween('date', [$startDate, $endDate])
+            ->where('status', 'absent')
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->groupByRaw('DATE(date)')
+            ->pluck('total', 'day_key');
+
         $dates = [];
         for ($i = $daysCount - 1; $i >= 0; $i--) {
             $dates[] = now()->subDays($i)->format('Y-m-d');
         }
 
-        return collect($dates)->map(function ($date) use ($branchId, $period) {
+        return collect($dates)->map(function ($date) use ($studentCounts, $teacherCounts, $period) {
             $carbonDate = \Carbon\Carbon::parse($date)->locale('ar');
-            $label = $period === 'month' 
-                ? $carbonDate->isoFormat('D MMM') 
+            $label = $period === 'month'
+                ? $carbonDate->isoFormat('D MMM')
                 : $carbonDate->translatedFormat('l');
 
             return [
                 'name' => $label,
                 'date' => $date,
-                'student_absences' => \App\Models\AttendanceLog::whereDate('attendance_date', $date)
-                    ->where('status', 'absent')
-                    ->whereHas('user', function($q) use ($branchId) {
-                        $q->where('branch_id', $branchId);
-                    })
-                    ->count(),
-                'teacher_absences' => \App\Models\Attendance::whereDate('date', $date)
-                    ->where('status', 'absent')
-                    ->where('branch_id', $branchId)
-                    ->count(),
+                'student_absences' => (int) ($studentCounts[$date] ?? 0),
+                'teacher_absences' => (int) ($teacherCounts[$date] ?? 0),
             ];
         })->values()->toArray();
     }
 
-    public function customBuilder()
+    public function customBuilder(Request $request)
     {
-        $users = \App\Models\User::with('role:id,name')->select('id', 'name', 'role_id')->where('is_active', true)->get();
-        
+        $branchId = $this->resolveBranchId($request);
+
+        $users = \App\Models\User::with('role:id,name')
+            ->select('id', 'name', 'role_id')
+            ->where('is_active', true)
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->get();
+
         $teachers = $users->filter(fn($u) => str_contains($u->role->name ?? '', 'معلم') || str_contains($u->role->name ?? '', 'مدرس'))->values();
-
         $supervisors = $users->filter(fn($u) => str_contains($u->role->name ?? '', 'موجه') || str_contains($u->role->name ?? '', 'مشرف'))->values();
+        $employees = $users->filter(fn($u) => !str_contains($u->role->name ?? '', 'طالب') && !str_contains($u->role->name ?? '', 'ولي'))->values();
 
-        $grades = \App\Models\Grade::with('divisions:id,name,grade_id')->select('id', 'name')->get();
-        $studentData = \App\Models\Student::with(['user:id,name', 'currentEnrollment.division:id,grade_id'])->get();
+        $grades = \App\Models\Grade::with('divisions:id,name,grade_id')
+            ->when($branchId, fn ($q) => $q->where('branch_id', $branchId))
+            ->select('id', 'name')
+            ->get();
+
+        $studentData = \App\Models\Student::with(['user:id,name', 'currentEnrollment.division:id,grade_id'])
+            ->when($branchId, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('branch_id', $branchId)))
+            ->get();
+
         $students = $studentData->map(function($st) {
             return [
                 'id' => $st->user_id,
@@ -211,19 +257,26 @@ class ReportCenterController extends Controller implements HasMiddleware
             ];
         })->values();
 
-        return Inertia::render('Reports/CustomBuilder', [
-            'teachersList' => $teachers,
-            'studentsList' => $students,
+        $savedTemplates = \Illuminate\Support\Facades\Schema::hasTable('saved_report_templates')
+            ? \App\Models\SavedReportTemplate::where('user_id', auth()->id())
+                ->latest()
+                ->get(['id', 'name', 'entity', 'config', 'created_at'])
+            : collect();
 
+        return Inertia::render('Reports/CustomBuilder', [
+            'teachersList'    => $teachers,
+            'studentsList'    => $students,
+            'employeesList'   => $employees,
             'supervisorsList' => $supervisors,
-            'gradesList' => $grades,
+            'gradesList'      => $grades,
+            'savedTemplates'  => $savedTemplates,
         ]);
     }
 
     public function generateCustomReport(Request $request)
     {
         $validated = $request->validate([
-            'entity' => 'required|in:teachers,students,supervisors',
+            'entity' => 'required|in:teachers,students,supervisors,employees',
             'fields' => 'required|array',
             'start_date' => 'nullable|date',
             'end_date' => 'nullable|date',
@@ -234,14 +287,13 @@ class ReportCenterController extends Controller implements HasMiddleware
             'filters.*.logic' => 'nullable|in:and,or',
         ]);
 
+        $branchId = $this->resolveBranchId($request);
         $entity = $validated['entity'];
         $fields = $validated['fields'];
         $startDate = $validated['start_date'] ?? null;
         $endDate = $validated['end_date'] ?? null;
         $filters = $request->input('filters', []);
-        
-        \Log::info('generateCustomReport called for entity: ' . $entity, ['filters' => $filters]);
-        
+
         $isExport = filter_var($request->input('is_export', false), FILTER_VALIDATE_BOOLEAN);
         $groupBy = $request->input('group_by');
         $page = $request->input('page', 1);
@@ -250,7 +302,8 @@ class ReportCenterController extends Controller implements HasMiddleware
         $paginationMeta = null;
 
         if (in_array($entity, ['teachers', 'supervisors', 'employees'])) {
-            $query = \App\Models\Employee::with(['user', 'department']);
+            $query = \App\Models\Employee::with(['user', 'department'])
+                ->when($branchId, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('branch_id', $branchId)));
             
             $countsToLoad = [];
             
@@ -375,13 +428,26 @@ class ReportCenterController extends Controller implements HasMiddleware
                 ];
             }
             
+            $appraisalAverages = collect();
+            if (in_array('appraisal', $fields) && count($employees) > 0) {
+                $empIds = collect($employees)->pluck('id')->all();
+                $appraisalAverages = \App\Models\EmployeeAppraisal::whereIn('employee_id', $empIds)
+                    ->whereNotNull('final_score')
+                    ->selectRaw('employee_id, ROUND(AVG(final_score), 1) as avg_score')
+                    ->groupBy('employee_id')
+                    ->pluck('avg_score', 'employee_id');
+            }
+
             foreach ($employees as $emp) {
                 $row = [];
                 foreach ($fields as $field) {
                     if ($field === 'name') $row['الاسم'] = $emp->user->name ?? 'غير محدد';
                     elseif ($field === 'department') $row['القسم'] = $emp->department->name ?? 'غير محدد';
                     elseif ($field === 'absences') $row['إجمالي الغياب'] = $emp->absences_count ?? 0;
-                    elseif ($field === 'appraisal') $row['نتيجة التقييم'] = rand(80, 100) . '%';
+                    elseif ($field === 'appraisal') {
+                        $avg = $appraisalAverages->get($emp->id);
+                        $row['نتيجة التقييم'] = $avg !== null ? ($avg . '%') : 'لا يوجد تقييم';
+                    }
                     elseif ($field === 'leaves') $row['إجمالي الإجازات'] = $emp->leaves_count ?? 0;
                     elseif ($field === 'requests') $row['الطلبات الإدارية'] = $emp->requests_count ?? 0;
                     elseif ($field === 'violations') $row['إجمالي المخالفات'] = $emp->violations_count ?? 0;
@@ -397,7 +463,8 @@ class ReportCenterController extends Controller implements HasMiddleware
             }
             
         } elseif ($entity === 'students') {
-            $query = \App\Models\Student::with(['user', 'currentEnrollment.division.grade', 'medicalRecord']);
+            $query = \App\Models\Student::with(['user', 'currentEnrollment.division.grade', 'medicalRecord'])
+                ->when($branchId, fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('branch_id', $branchId)));
             
             $countsToLoad = [];
             
@@ -573,11 +640,78 @@ class ReportCenterController extends Controller implements HasMiddleware
         ]);
     }
 
+    /**
+     * Server-side native PDF export for CustomBuilder via UnifiedReportPdfService (replaces html2pdf.js canvas screenshots).
+     */
+    public function downloadCustomReportPdf(Request $request)
+    {
+        $request->merge(['is_export' => true]);
+        $jsonResp = $this->generateCustomReport($request);
+        $payload = $jsonResp->getData(true);
+        $rows = $payload['data'] ?? [];
+        $columns = !empty($rows) ? array_keys($rows[0]) : [];
+
+        $title = $request->input('title', 'تقرير مخصص');
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+
+        $summary = [
+            ['label' => 'إجمالي السجلات', 'value' => count($rows)],
+            ['label' => 'عدد الأعمدة', 'value' => count($columns)],
+            ['label' => 'تاريخ الإصدار', 'value' => now()->format('Y-m-d')],
+        ];
+
+        return \App\Services\Pdf\UnifiedReportPdfService::download(
+            'pdf.custom.report',
+            [
+                'title'     => $title,
+                'rows'      => $rows,
+                'columns'   => $columns,
+                'summary'   => $summary,
+                'startDate' => $startDate,
+                'endDate'   => $endDate,
+                'branchId'  => $this->resolveBranchId($request),
+            ],
+            'custom_report_' . now()->format('Ymd_His') . '.pdf',
+            $request,
+            ['orientation' => $request->input('orientation', 'landscape')]
+        );
+    }
+
+    public function storeSavedTemplate(Request $request)
+    {
+        $validated = $request->validate([
+            'name'   => 'required|string|max:255',
+            'entity' => 'required|in:teachers,students,supervisors,employees',
+            'config' => 'required|array',
+        ]);
+
+        $template = \App\Models\SavedReportTemplate::create([
+            'user_id'   => auth()->id(),
+            'branch_id' => $this->resolveBranchId($request),
+            'name'      => $validated['name'],
+            'entity'    => $validated['entity'],
+            'config'    => $validated['config'],
+        ]);
+
+        return response()->json(['success' => true, 'template' => $template]);
+    }
+
+    public function deleteSavedTemplate(\App\Models\SavedReportTemplate $template)
+    {
+        if ($template->user_id !== auth()->id()) {
+            abort(403);
+        }
+        $template->delete();
+
+        return response()->json(['success' => true]);
+    }
+
     private function getFieldLabel($field, $entity) {
         $labels = [
             'name' => 'الاسم',
             'department' => 'القسم',
-            'grade' => 'المرحلة',
+            'grade' => 'الصف',
             'absences' => 'إجمالي الغياب',
             'appraisal' => 'نتيجة التقييم',
             'leaves' => 'إجمالي الإجازات',

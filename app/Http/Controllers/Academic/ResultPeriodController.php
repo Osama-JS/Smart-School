@@ -43,6 +43,9 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
 
         if ($request->filled('semester_id')) {
             $query->where('semester_id', $request->semester_id);
+        } elseif ($request->filled('academic_year_id')) {
+            $yearId = $request->academic_year_id;
+            $query->whereHas('semester', fn ($q) => $q->where('academic_year_id', $yearId));
         }
 
         if ($request->filled('status')) {
@@ -62,14 +65,18 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
             ->withQueryString();
 
         $semesters = Semester::with('academicYear')->orderBy('start_date', 'desc')->get();
+        $academicYears = \App\Models\AcademicYear::when(!$isAdmin && $user?->branch_id, fn ($q) => $q->where('branch_id', $user->branch_id))
+            ->orderBy('start_date', 'desc')
+            ->get(['id', 'name', 'branch_id']);
         $branches = $isAdmin ? Branch::select('id', 'name')->get() : [];
 
         return Inertia::render('Academic/ResultPeriods/Index', [
-            'periods'   => $periods,
-            'semesters' => $semesters,
-            'branches'  => $branches,
-            'isAdmin'   => $isAdmin,
-            'filters'   => $request->only(['search', 'period_type', 'semester_id', 'status', 'branch_id']),
+            'periods'       => $periods,
+            'semesters'     => $semesters,
+            'academicYears' => $academicYears,
+            'branches'      => $branches,
+            'isAdmin'       => $isAdmin,
+            'filters'       => $request->only(['search', 'period_type', 'academic_year_id', 'semester_id', 'status', 'branch_id']),
         ]);
     }
 
@@ -81,14 +88,14 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
         $rules = [
             'semester_id'     => 'required|exists:semesters,id',
             'month_name'      => 'required|string|max:255',
-            'period_type'     => 'required|string|in:monthly,exam',
+            'period_type'     => 'required|string|in:monthly,midterm,semester_final,exam',
             'fill_start_date' => 'required|date',
             'fill_end_date'   => 'required|date|after_or_equal:fill_start_date',
-            'weeks_dates'     => 'nullable|array',
+            'weeks_dates'     => 'nullable|array|max:6',
         ];
 
-        if ($request->input('period_type') === 'monthly') {
-            $rules['weeks_dates'] = 'required|array|size:4';
+        if ($request->input('period_type') === 'monthly' && is_array($request->input('weeks_dates')) && count($request->input('weeks_dates')) > 0) {
+            $rules['weeks_dates'] = 'array|min:1|max:6';
             $rules['weeks_dates.*.start_date'] = 'required|date|after_or_equal:fill_start_date|before_or_equal:fill_end_date';
             $rules['weeks_dates.*.end_date'] = 'required|date|after_or_equal:weeks_dates.*.start_date|before_or_equal:fill_end_date';
         }
@@ -120,14 +127,14 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
         $rules = [
             'semester_id'     => 'required|exists:semesters,id',
             'month_name'      => 'required|string|max:255',
-            'period_type'     => 'required|string|in:monthly,exam',
+            'period_type'     => 'required|string|in:monthly,midterm,semester_final,exam',
             'fill_start_date' => 'required|date',
             'fill_end_date'   => 'required|date|after_or_equal:fill_start_date',
-            'weeks_dates'     => 'nullable|array',
+            'weeks_dates'     => 'nullable|array|max:6',
         ];
 
-        if ($request->input('period_type') === 'monthly') {
-            $rules['weeks_dates'] = 'required|array|size:4';
+        if ($request->input('period_type') === 'monthly' && is_array($request->input('weeks_dates')) && count($request->input('weeks_dates')) > 0) {
+            $rules['weeks_dates'] = 'array|min:1|max:6';
             $rules['weeks_dates.*.start_date'] = 'required|date|after_or_equal:fill_start_date|before_or_equal:fill_end_date';
             $rules['weeks_dates.*.end_date'] = 'required|date|after_or_equal:weeks_dates.*.start_date|before_or_equal:fill_end_date';
         }
@@ -158,6 +165,10 @@ class ResultPeriodController extends Controller implements \Illuminate\Routing\C
 
         if ($resultPeriod->monthlyGrades()->exists()) {
             return redirect()->back()->with('error', 'لا يمكن حذف هذه الفترة لوجود درجات مرصودة مرتبطة بها');
+        }
+
+        if ($resultPeriod->examSchedules()->exists()) {
+            return redirect()->back()->with('error', 'لا يمكن حذف هذه الفترة لوجود جداول اختبارات مرتبطة بها');
         }
 
         $resultPeriod->delete();

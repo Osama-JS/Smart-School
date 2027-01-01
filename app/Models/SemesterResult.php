@@ -63,27 +63,37 @@ class SemesterResult extends Model
         int $enrollmentId,
         int $semesterId,
         int $subjectId,
-        float $aggregateMax = 20.0
+        ?float $aggregateMax = null,
+        ?int $branchId = null
     ): float {
-        $submittedMonths = MonthlyGrade::where([
-            'enrollment_id' => $enrollmentId,
-            'semester_id'   => $semesterId,
-            'subject_id'    => $subjectId,
-            'is_submitted'  => true,
-        ])->get();
+        $submittedMonths = MonthlyGrade::with('period')
+            ->where([
+                'enrollment_id' => $enrollmentId,
+                'semester_id'   => $semesterId,
+                'subject_id'    => $subjectId,
+                'is_submitted'  => true,
+            ])->get();
 
         if ($submittedMonths->isEmpty()) return 0.0;
+
+        $policy = GradingPolicy::forBranch($branchId ?? $submittedMonths->first()->period?->branch_id);
+        $targetAggregateMax = $aggregateMax !== null ? $aggregateMax : $policy->semester_aggregate_max;
 
         $totalEarned = $submittedMonths->sum(function ($month) {
             $scores = $month->scores ?? [];
             return $scores['grand_total'] ?? array_sum($scores);
         });
 
-        $totalMax = $submittedMonths->count() * 100;
+        $totalMax = $submittedMonths->sum(function ($month) use ($policy) {
+            $weeksCount = is_array($month->period?->weeks_dates) && count($month->period->weeks_dates) > 0
+                ? count($month->period->weeks_dates)
+                : $policy->weeks_per_month;
+            return $policy->monthlyTotalMax($weeksCount);
+        });
 
-        if ($totalMax === 0) return 0.0;
+        if ($totalMax <= 0) return 0.0;
 
-        return round(($totalEarned / $totalMax) * $aggregateMax, 2);
+        return round(($totalEarned / $totalMax) * $targetAggregateMax, 2);
     }
 
     /**

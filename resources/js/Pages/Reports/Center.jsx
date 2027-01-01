@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
+import SelectInput from '@/Components/SelectInput';
 import {
     FileText, Users, BookOpen, Map, Star, AlertTriangle,
     CheckSquare, Clock, GraduationCap, Award, Eye, Calendar,
     BarChart3, Search, Settings, CalendarDays, ClipboardList, AlertOctagon, Trophy,
     Megaphone, UserCheck, ShieldAlert, Scale, Table, RefreshCcw, Pin, Sparkles, ChevronLeft, ChevronRight,
-    Check, X, PlayCircle, Lightbulb, ChevronDown, ChevronUp, Building2, Stethoscope, Activity, Sparkle, Palette, ArrowLeftRight
+    Check, X, PlayCircle, Lightbulb, ChevronDown, ChevronUp, Building2, Stethoscope, Activity, Sparkle, Palette, ArrowLeftRight, Wallet, Bus
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
@@ -321,7 +322,7 @@ export default function ReportsCenter({
                     description: 'متابعة التزام المشرفين برصد ورفع تقييمات المعلمين ونسبة الإنجاز لكل مشرف',
                     icon: CheckSquare,
                     url: route('academic.evaluations.index', { tab: 'teacher_upload_report' }),
-                    permission: null,
+                    permission: 'طباعة تقارير التقييم|عرض التقارير',
                 },
                 {
                     name: 'كشف تقييمات الموظفين (Appraisals)',
@@ -335,28 +336,28 @@ export default function ReportsCenter({
                     description: 'تقارير الإجازات المعتمدة (مرضي، اعتيادي، اضطراري) والرصيد المتبقي',
                     icon: CalendarDays,
                     url: route('hr.reports.employee-leaves'),
-                    permission: null,
+                    permission: 'عرض الإجازات والعطلات|إدارة الإجازات والعطلات',
                 },
                 {
                     name: 'تقرير الطلبات الإدارية',
                     description: 'سجل طلبات الاستئذان، السلف، وشهادات التعريف وحالات الموافقة',
                     icon: ClipboardList,
                     url: route('hr.reports.administrative-requests'),
-                    permission: null,
+                    permission: 'عرض الطلبات الإدارية|إدارة الطلبات الإدارية',
                 },
                 {
                     name: 'سجل مخالفات الموظفين',
                     description: 'حالات لفت النظر، التنبيهات، والإنذارات الموجهة للكادر الوظيفي',
                     icon: AlertOctagon,
                     url: route('hr.reports.employee-violations'),
-                    permission: null,
+                    permission: 'عرض المخالفات|إدارة المخالفات|إدارة الموظفين',
                 },
                 {
                     name: 'سجل إنجازات وتكريم الموظفين',
                     description: 'سجلات الدورات التدريبية، شهادات الشكر والتميز في الأداء المهني',
                     icon: Trophy,
                     url: route('hr.reports.employee-achievements'),
-                    permission: null,
+                    permission: 'عرض الإنجازات|إدارة إنجازات الموظفين',
                 }
             ]
         },
@@ -370,33 +371,33 @@ export default function ReportsCenter({
                     description: 'سجلات الحضور والغياب اليومي للطلاب حسب الشعب والصفوف',
                     icon: AlertTriangle,
                     url: route('academic.attendances.report'),
-                    permission: 'إدارة الطلاب',
+                    permission: 'إدارة الطلاب|إدارة غياب الطلاب',
                 },
                 {
                     name: 'تقرير الغياب بالحصص (Class Attendance)',
                     description: 'تقرير تفصيلي لغياب الطلاب لكل حصة دراسية مع اسم المعلم المسجل',
                     icon: FileText,
                     url: route('academic.attendances.class-report'),
-                    permission: 'إدارة الطلاب',
+                    permission: 'إدارة الطلاب|إدارة غياب الطلاب',
                 },
                 {
                     name: 'كشف الغياب الأسبوعي للطلاب',
                     description: 'كشف تفصيلي لحضور الطلاب يطبع نهاية كل أسبوع للمتابعة الدورية',
                     icon: Calendar,
                     url: route('academic.attendances.weekly-report'),
-                    permission: 'إدارة الطلاب',
+                    permission: 'إدارة الطلاب|إدارة غياب الطلاب',
                 },
                 {
                     name: 'تقرير رفع تقييم الطلاب',
                     description: 'متابعة التزام المعلمين برفع تقييمات الطلاب حسب الصف والشعبة والمادة ونسبة الإنجاز',
                     icon: Star,
                     url: route('academic.evaluations.index', { tab: 'student_upload_report' }),
-                    permission: null,
+                    permission: 'طباعة تقارير التقييم|عرض التقارير',
                 }
             ]
         },
         {
-            title: 'تقارير الشؤون الطبية والعيادة المدرسية 🩺',
+            title: 'تقارير الشؤون الطبية والعيادة المدرسية',
             icon: Stethoscope,
             color: 'from-rose-500 to-rose-700',
             reports: [
@@ -405,7 +406,7 @@ export default function ReportsCenter({
                     description: 'كشف شامل للحالات المرضية، الإسعافات الأولية، ومتابعة الأمراض المزمنة للطلاب',
                     icon: Activity,
                     url: route('clinic.report'),
-                    permission: null,
+                    permission: 'إدارة العيادة',
                 }
             ]
         },
@@ -419,26 +420,26 @@ export default function ReportsCenter({
                     description: 'كشف مخصص لطباعة ومتابعة الاستدعاءات الرسمية لأولياء الأمور مع أسبابها',
                     icon: Megaphone,
                     url: route('academic.parent-summons.report'),
-                    permission: null,
+                    permission: 'عرض الاستدعاءات|إدارة الاستدعاءات',
                 },
                 {
                     name: 'سجل زيارات أولياء الأمور',
                     description: 'سجل توثيق أولياء الأمور الذين حضروا للمدرسة لمتابعة أبنائهم وتوصيات اللقاء',
                     icon: UserCheck,
                     url: route('academic.parent-visits.report'),
-                    permission: null,
+                    permission: 'عرض زيارات أولياء الأمور|إدارة زيارات أولياء الأمور',
                 },
                 {
                     name: 'كشف تعهدات الطلاب السلوكية',
                     description: 'كشف موحد لتوثيق التعهدات السلوكية وحالة توقيع الطلاب وأولياء الأمور إلكترونياً',
                     icon: ShieldAlert,
                     url: route('academic.student-pledges.report'),
-                    permission: null,
+                    permission: 'عرض التعهدات|إدارة التعهدات',
                 }
             ]
         },
         {
-            title: 'تقارير الاختبارات والنتائج والدرجات 💯',
+            title: 'تقارير الاختبارات والنتائج والدرجات',
             icon: Award,
             color: 'from-indigo-600 to-blue-800',
             reports: [
@@ -447,19 +448,33 @@ export default function ReportsCenter({
                     description: 'تقارير تفصيلية لدرجات الطلاب خلال الفترات والشهور الدراسية',
                     icon: BarChart3,
                     url: route('academic.monthly-grades.report.index'),
-                    permission: 'إدارة الدرجات',
+                    permission: 'إدارة الدرجات|عرض درجات الطلاب',
                 },
                 {
                     name: 'كشف العلامات المجمع الفصلي',
                     description: 'كشف درجات ونتائج الطلاب الشامل لكافة المواد والنسب المئوية والترتيب',
                     icon: FileText,
                     url: route('academic.semester-results.report'),
-                    permission: 'إدارة الدرجات',
+                    permission: 'إدارة الدرجات|عرض درجات الطلاب',
+                },
+                {
+                    name: 'إصدار الشهادات وتحليل النتائج',
+                    description: 'طباعة الشهادات الشهرية والفصلية وتقارير تحليل نتائج الشعب',
+                    icon: Award,
+                    url: route('academic.certificates.index'),
+                    permission: 'عرض درجات الطلاب|إدارة الدرجات',
+                },
+                {
+                    name: 'جداول الاختبارات وتوزيع اللجان',
+                    description: 'طباعة جداول الاختبارات وبطاقات أرقام الجلوس وكشوف مناداة القاعات',
+                    icon: ClipboardList,
+                    url: route('academic.exam-schedules.index'),
+                    permission: 'إدارة الجداول الدراسية|عرض الجداول الدراسية',
                 }
             ]
         },
         {
-            title: 'تقارير الجدول المدرسي وحصص الاحتياط 🗓️',
+            title: 'تقارير الجدول المدرسي وحصص الاحتياط',
             icon: Table,
             color: 'from-slate-700 to-slate-900',
             reports: [
@@ -468,19 +483,19 @@ export default function ReportsCenter({
                     description: 'تقرير شامل يعرض نصاب كل معلم من الحصص وجداول الفصول الدراسية',
                     icon: Table,
                     url: route('academic.timetable.report'),
-                    permission: null,
+                    permission: 'عرض الجداول الدراسية|إدارة الجداول الدراسية',
                 },
                 {
                     name: 'حصص الانتظار والاحتياط (Coverage)',
                     description: 'تقرير يوضح المعلمين الذين غطوا الحصص الاحتياطية ونصاب التغطية الإضافي',
                     icon: RefreshCcw,
                     url: route('academic.coverage.report'),
-                    permission: null,
+                    permission: 'عرض حصص الاحتياط|إدارة الجداول الدراسية',
                 }
             ]
         },
         {
-            title: 'تقارير الاجتماعات والمجالس المدرسية 🤝',
+            title: 'تقارير الاجتماعات والمجالس المدرسية',
             icon: Users,
             color: 'from-cyan-600 to-blue-800',
             reports: [
@@ -489,7 +504,35 @@ export default function ReportsCenter({
                     description: 'تقرير يوثق المجالس المدرسية، حضورها وغيابها، والقرارات والتوصيات المعتمدة',
                     icon: Users,
                     url: route('meetings.report'),
-                    permission: null,
+                    permission: 'عرض الاجتماعات|إدارة الاجتماعات',
+                }
+            ]
+        },
+        {
+            title: 'التقارير المالية والمحاسبية',
+            icon: Wallet,
+            color: 'from-emerald-700 to-slate-800',
+            reports: [
+                {
+                    name: 'مركز التقارير المالية الشامل',
+                    description: 'التحصيل، أعمار الديون، غير المسددين، الصندوق والبنوك، الخصومات، الموازنات، والكفلاء (+40 تقريراً)',
+                    icon: Wallet,
+                    url: '/finance/reports',
+                    permission: 'عرض التقارير المالية',
+                }
+            ]
+        },
+        {
+            title: 'تقارير النقل والمواصلات',
+            icon: Bus,
+            color: 'from-sky-700 to-slate-800',
+            reports: [
+                {
+                    name: 'مركز تقارير النقل والمواصلات',
+                    description: 'حضور الرحلات، كشوف الخطوط، نسب الإشغال، وثائق الحافلات، وبطاقات الصعود (13 تقريراً)',
+                    icon: Bus,
+                    url: '/transport/reports',
+                    permission: 'عرض تقارير النقل',
                 }
             ]
         }
@@ -498,7 +541,8 @@ export default function ReportsCenter({
     const hasPermission = (permissionName) => {
         if (!permissionName) return true;
         if (auth?.user?.is_admin || auth?.user?.is_system_admin) return true;
-        return auth?.permissions?.includes(permissionName);
+        const required = String(permissionName).split('|').map((p) => p.trim()).filter(Boolean);
+        return required.some((p) => auth?.permissions?.includes(p));
     };
 
     return (
@@ -527,49 +571,37 @@ export default function ReportsCenter({
                             </p>
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-3">
-                            {/* Academic Year Selector */}
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            {/* Academic Year Selector (Select2) */}
                             {academicYears.length > 0 && (
-                                <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-2xl shadow-sm">
-                                    <Calendar size={15} className="text-primary-600 dark:text-primary-400" />
-                                    <select
+                                <div className="w-44">
+                                    <SelectInput
                                         value={selectedYear}
-                                        onChange={(e) => handleYearChange(e.target.value)}
-                                        className="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer p-0"
-                                    >
-                                        {academicYears.map(year => (
-                                            <option key={year.id} value={year.id} className="dark:bg-slate-800">
-                                                العام: {year.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => handleYearChange(val)}
+                                        options={academicYears.map((year) => ({ value: year.id, label: `العام: ${year.name}` }))}
+                                        placeholder="العام الدراسي"
+                                    />
                                 </div>
                             )}
 
-                            {/* Semester Selector */}
+                            {/* Semester Selector (Select2) */}
                             {semesters.length > 0 && (
-                                <div className="flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-2xl shadow-sm">
-                                    <CalendarDays size={15} className="text-primary-600 dark:text-primary-400" />
-                                    <select
+                                <div className="w-40">
+                                    <SelectInput
                                         value={selectedSemester}
-                                        onChange={(e) => handleSemesterChange(e.target.value)}
-                                        className="bg-transparent border-0 text-xs font-bold text-slate-700 dark:text-slate-200 focus:ring-0 cursor-pointer p-0"
-                                    >
-                                        {semesters.map(sem => (
-                                            <option key={sem.id} value={sem.id} className="dark:bg-slate-800">
-                                                {sem.name}
-                                            </option>
-                                        ))}
-                                    </select>
+                                        onChange={(val) => handleSemesterChange(val)}
+                                        options={semesters.map((sem) => ({ value: sem.id, label: sem.name }))}
+                                        placeholder="الفصل الدراسي"
+                                    />
                                 </div>
                             )}
 
                             {/* Search Input */}
-                            <div className="relative w-full sm:w-56 group">
-                                <Search size={18} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary-500 transition-colors pointer-events-none" />
+                            <div className="relative w-full sm:w-52 group">
+                                <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-primary-600 transition-colors pointer-events-none" />
                                 <input
                                     type="text"
-                                    className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700/60 rounded-2xl pr-10 pl-4 py-2.5 text-xs focus:ring-4 focus:ring-primary-500/10 focus:border-primary-400 dark:focus:border-primary-500 outline-none transition-all dark:text-white font-semibold placeholder:text-slate-400"
+                                    className="erp-input w-full pr-9 pl-7 text-xs"
                                     placeholder="ابحث عن تقرير..."
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
@@ -578,7 +610,7 @@ export default function ReportsCenter({
                                     <button
                                         type="button"
                                         onClick={() => setSearchQuery('')}
-                                        className="absolute left-2.5 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-400 hover:text-slate-600 transition-all"
+                                        className="absolute left-2 top-1/2 -translate-y-1/2 p-1 hover:bg-slate-200 dark:hover:bg-slate-700 rounded text-slate-400 hover:text-slate-600 transition-colors"
                                     >
                                         <X size={13} />
                                     </button>
@@ -588,29 +620,29 @@ export default function ReportsCenter({
                             {/* Report Design Settings Link */}
                             <Link
                                 href={route('reports.design-settings')}
-                                className="flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xs text-xs font-bold transition-all shrink-0"
+                                className="erp-btn bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
                                 title="تخصيص هوية وترويسة وتواقيع ملفات الـ PDF"
                             >
-                                <Palette size={16} className="text-primary-600 dark:text-primary-400" />
-                                <span className="hidden md:inline">هوية وتصميم التقارير</span>
+                                <Palette size={15} className="text-primary-600 dark:text-primary-400" />
+                                <span className="hidden md:inline">هوية التقارير</span>
                             </Link>
 
                             {/* Report Builder Link */}
                             <Link
                                 href={route('reports.custom')}
-                                className="flex items-center justify-center gap-2 px-4 py-2.5 bg-primary-500 hover:bg-primary-600 text-white rounded-2xl shadow-md shadow-primary-500/20 text-xs font-bold transition-all shrink-0 active:scale-95"
+                                className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
                             >
-                                <Settings size={16} />
+                                <Settings size={15} />
                                 <span>مُنشئ التقارير</span>
                             </Link>
 
                             {/* Guide Tour Button */}
                             <button
                                 onClick={() => { setShowTour(true); setTourStep(0); }}
-                                className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs transition-all border border-slate-200 dark:border-slate-700/60"
+                                className="erp-btn bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 px-3 py-2 text-xs font-bold inline-flex items-center gap-1.5"
                                 title="دليل استخدام مركز التقارير"
                             >
-                                <PlayCircle size={16} className="text-primary-500" />
+                                <PlayCircle size={15} className="text-primary-600" />
                                 <span className="hidden sm:inline">دليل المركز</span>
                             </button>
                         </div>

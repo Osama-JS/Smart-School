@@ -663,109 +663,135 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto xl:justify-end">
-                            <Link href={route('academic.exam-schedules.index')} className="erp-btn erp-btn-secondary !min-h-[38px] !py-1.5 !px-3 text-xs">
+                            <Link href={route('academic.exam-schedules.index')} className="erp-btn erp-btn-secondary !min-h-[36px] !py-1.5 !px-3 text-xs">
                                 <ChevronRight size={15} />
                                 <span>العودة</span>
                             </Link>
 
-                            {/* Auto Save Toggle */}
-                            <button
-                                type="button"
-                                onClick={() => setAutoSave(!autoSave)}
-                                className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-md border text-xs font-bold transition-colors ${
-                                    autoSave
-                                        ? 'bg-primary-50 dark:bg-primary-500/15 border-primary-200 dark:border-primary-500/30 text-primary-700 dark:text-primary-300'
-                                        : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                                }`}
-                                title={autoSave ? 'الحفظ التلقائي مفعل' : 'الحفظ التلقائي متوقف'}
+                            <Link
+                                href={route('academic.exam-schedules.seating', examSchedule.id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-700 hover:text-white text-xs font-bold transition-colors min-h-[36px]"
                             >
-                                <span>الحفظ التلقائي</span>
-                                {autoSave ? <ToggleRight size={20} /> : <ToggleLeft size={20} />}
-                            </button>
-
-                            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-md text-xs font-bold">
-                                <Plus size={15} className="text-primary-600" />
-                                <span className="shrink-0">إضافة يوم:</span>
-                                <FlatpickrInput
-                                    type="date"
-                                    className="!border-none !bg-transparent !focus:ring-0 !text-xs !font-bold !w-28 !p-0 !cursor-pointer dark:!text-white !shadow-none min-h-[auto]"
-                                    value={newDateValue}
-                                    onChange={handleDateInput}
-                                    placeholder="اختر..."
-                                    options={{
-                                        minDate: examSchedule.period?.fill_start_date,
-                                        maxDate: examSchedule.period?.fill_end_date
-                                    }}
-                                />
-                            </div>
+                                <Users size={15} />
+                                <span>توزيع الطلاب وأرقام الجلوس</span>
+                            </Link>
 
                             <button
-                                onClick={handleAutoSchedule}
-                                className="erp-btn erp-btn-danger !min-h-[38px] !py-1.5 !px-3.5 text-xs"
-                                title="التوزيع التلقائي العادل للمواد"
-                            >
-                                <Wand size={15} />
-                                توزيع تلقائي
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setIsImportModalOpen(true)}
-                                className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-gradient-to-r from-teal-500 to-emerald-600 hover:from-teal-600 hover:to-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-500/20 transition-all active:scale-95"
-                                title="استيراد جدول من Excel/CSV أو نسخ جدول سابق"
-                            >
-                                <Upload size={18} />
-                                استيراد ذكي
-                            </button>
-                            <button 
                                 type="button"
                                 onClick={() => saveScheduleToDatabase(null, false)}
                                 disabled={isSaving}
-                                className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-gradient-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-primary-500/20 transition-all active:scale-95 disabled:opacity-70"
+                                className="erp-btn bg-primary-600 hover:bg-primary-700 text-white !min-h-[36px] !py-1.5 !px-4 text-xs font-bold disabled:opacity-70"
                             >
-                                <Save size={18} className={isSaving ? "animate-pulse" : ""} />
-                                {isSaving ? 'جاري الحفظ...' : (examSchedule.status === 'published' ? 'حفظ التعديلات' : 'حفظ كمسودة')}
+                                <Save size={15} className={isSaving ? 'animate-pulse' : ''} />
+                                <span>{isSaving ? 'جاري الحفظ...' : (examSchedule.status === 'published' ? 'حفظ التعديلات' : 'حفظ كمسودة')}</span>
                             </button>
+
                             {examSchedule.status !== 'published' ? (
-                                <button 
+                                <button
                                     type="button"
                                     onClick={handlePublishSchedule}
                                     disabled={isSaving}
-                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-lg shadow-emerald-500/20 transition-all active:scale-95 disabled:opacity-70"
+                                    className="erp-btn bg-emerald-700 hover:bg-emerald-800 text-white !min-h-[36px] !py-1.5 !px-4 text-xs font-bold disabled:opacity-70"
                                 >
-                                    <Send size={18} />
-                                    اعتماد ونشر
+                                    <Send size={15} />
+                                    <span>اعتماد ونشر</span>
                                 </button>
                             ) : (
-                                <button 
+                                <button
                                     type="button"
                                     onClick={() => handleStatusChange('draft')}
-                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-amber-50 hover:bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 px-4 py-2.5 rounded-xl font-bold transition-all active:scale-95"
+                                    className="erp-btn bg-amber-50 hover:bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 !min-h-[36px] !py-1.5 !px-3 text-xs font-bold"
                                     title="إرجاع الجدول لحالة مسودة"
                                 >
-                                    <RotateCcw size={17} />
-                                    إرجاع لمسودة
+                                    <RotateCcw size={14} />
+                                    <span>إرجاع لمسودة</span>
                                 </button>
                             )}
-                            {examSchedule.status !== 'archived' && (
-                                <button 
-                                    type="button"
-                                    onClick={() => handleStatusChange('archived')}
-                                    className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-700 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 px-4 py-2.5 rounded-xl font-bold transition-all active:scale-95"
-                                    title="أرشفة الجدول"
-                                >
-                                    <Archive size={17} />
-                                    أرشفة
-                                </button>
-                            )}
-                            <button 
-                                type="button"
-                                onClick={() => setIsExportModalOpen(true)}
-                                className="flex-1 md:flex-none flex items-center justify-center gap-2 bg-dark-800 hover:bg-dark-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white border border-dark-900 px-6 py-2.5 rounded-xl font-bold shadow-lg shadow-dark-800/20 transition-all active:scale-95"
-                            >
-                                <Printer size={18} />
-                                تصدير ذكي
-                            </button>
                         </div>
+                    </div>
+                </div>
+
+                {/* Clean Secondary Toolbar: Day Creation & Schedule Tools */}
+                <div className="erp-card p-3 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3 py-1.5 rounded-md text-xs font-bold">
+                            <Plus size={15} className="text-emerald-700 dark:text-emerald-400 shrink-0" />
+                            <span className="shrink-0">إضافة يوم للجدول:</span>
+                            <FlatpickrInput
+                                type="date"
+                                className="!border-none !bg-transparent !focus:ring-0 !text-xs !font-bold !w-28 !p-0 !cursor-pointer dark:!text-white !shadow-none min-h-[auto]"
+                                value={newDateValue}
+                                onChange={handleDateInput}
+                                placeholder="اختر تاريخاً..."
+                                options={{
+                                    minDate: examSchedule.period?.fill_start_date,
+                                    maxDate: examSchedule.period?.fill_end_date
+                                }}
+                            />
+                        </div>
+
+                        {examSchedule.period?.fill_start_date && examSchedule.period?.fill_end_date && (
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                                الفترة المسموحة: <strong className="tabular-nums">{String(examSchedule.period.fill_start_date).slice(0, 10)}</strong> إلى <strong className="tabular-nums">{String(examSchedule.period.fill_end_date).slice(0, 10)}</strong>
+                            </span>
+                        )}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setAutoSave(!autoSave)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-semibold transition-colors ${
+                                autoSave
+                                    ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-200 dark:border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                                    : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
+                            }`}
+                            title={autoSave ? 'الحفظ التلقائي مفعل' : 'الحفظ التلقائي متوقف'}
+                        >
+                            <span>الحفظ التلقائي</span>
+                            {autoSave ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={handleAutoSchedule}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors"
+                            title="توزيع المواد تلقائياً على الأيام المضافة (يفصل المواد الأساسية بيوم فراغ ويستخدم أوقاتاً افتراضية)"
+                        >
+                            <Wand size={14} className="text-slate-500" />
+                            <span>توزيع مواد تلقائي</span>
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsImportModalOpen(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold transition-colors"
+                            title="استيراد جدول من Excel/CSV أو نسخ جدول سابق"
+                        >
+                            <Upload size={14} className="text-emerald-700 dark:text-emerald-400" />
+                            <span>استيراد Excel</span>
+                        </button>
+
+                        {examSchedule.status !== 'archived' && (
+                            <button
+                                type="button"
+                                onClick={() => handleStatusChange('archived')}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-semibold transition-colors"
+                                title="أرشفة الجدول"
+                            >
+                                <Archive size={14} />
+                                <span>أرشفة</span>
+                            </button>
+                        )}
+
+                        <button
+                            type="button"
+                            onClick={() => setIsExportModalOpen(true)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white text-xs font-bold transition-colors"
+                        >
+                            <Printer size={14} />
+                            <span>طباعة / تصدير</span>
+                        </button>
                     </div>
                 </div>
 
@@ -844,15 +870,15 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                                         </div>
                                     </th>
                                     {filteredGrades.map(grade => (
-                                        <th key={grade.id} className="p-6 border-b-2 border-l border-slate-200 dark:border-slate-700/50 align-top bg-white/50 dark:bg-slate-800/50 backdrop-blur-sm min-w-[320px]">
-                                            <div className="flex items-center gap-4">
-                                                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary-500 to-indigo-600 border border-white/20 dark:border-slate-700/50 flex items-center justify-center text-white font-black text-2xl shadow-lg shadow-primary-500/20">
+                                        <th key={grade.id} className="px-3 py-2.5 border-b border-l border-slate-200 dark:border-slate-700/80 align-middle bg-slate-50 dark:bg-slate-800/80 min-w-[205px]">
+                                            <div className="flex items-center gap-2.5">
+                                                <div className="w-7 h-7 rounded-md bg-emerald-700/10 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-500/30 flex items-center justify-center font-bold text-xs shrink-0">
                                                     {grade.name.charAt(0)}
                                                 </div>
-                                                <div>
-                                                    <div className="font-black text-slate-800 dark:text-white text-xl">{grade.name}</div>
-                                                    <div className="text-xs text-slate-500 font-bold mt-1.5 bg-white dark:bg-slate-700 px-3 py-1 rounded-lg border border-slate-200 dark:border-slate-600 shadow-sm inline-flex items-center gap-1.5">
-                                                        <Users size={12} className="text-primary-500" /> {grade.divisions.length} شعب
+                                                <div className="min-w-0">
+                                                    <div className="font-bold text-slate-800 dark:text-white text-xs truncate">{grade.name}</div>
+                                                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium inline-flex items-center gap-1">
+                                                        <Users size={10} /> {grade.divisions.length} شعب
                                                     </div>
                                                 </div>
                                             </div>
@@ -863,21 +889,20 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                             <tbody>
                                 {dates.length === 0 ? (
                                     <tr>
-                                        <td colSpan={filteredGrades.length + 1} className="p-20 relative overflow-hidden">
-                                            <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMSIgY3k9IjEiIHI9IjEiIGZpbGw9InJnYmEoMCwwLDAsMC4wNSkiLz48L3N2Zz4=')] [mask-image:linear-gradient(to_bottom,white,transparent)] opacity-40"></div>
-                                            <div className="relative z-10 flex flex-col items-center justify-center text-center">
-                                                <div className="w-28 h-28 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900 rounded-full flex items-center justify-center mb-6 border-[10px] border-white dark:border-slate-800 shadow-xl">
-                                                    <CalendarIcon size={40} className="text-slate-300 dark:text-slate-500" />
+                                        <td colSpan={filteredGrades.length + 1} className="p-10">
+                                            <div className="flex flex-col items-center justify-center text-center">
+                                                <div className="w-12 h-12 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center mb-3 border border-slate-200 dark:border-slate-700">
+                                                    <CalendarIcon size={22} className="text-slate-400" />
                                                 </div>
-                                                <h3 className="text-2xl font-black text-slate-800 dark:text-white mb-3">الجدول فارغ تماماً</h3>
-                                                <p className="text-slate-500 dark:text-slate-400 max-w-md mb-8 text-base">قم بإضافة اليوم الأول للبدء في توزيع المواد الدراسية على الفصول وإدارة اللجان بكل سهولة واحترافية.</p>
-                                                <div className="relative bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-5 py-3 rounded-2xl font-bold flex items-center gap-3 hover:border-primary-500 hover:shadow-lg transition-all mx-auto focus-within:border-primary-500 focus-within:ring-4 focus-within:ring-primary-500/20">
-                                                    <span className="text-sm">اختر اليوم للبدء:</span>
-                                                    <FlatpickrInput 
-                                                        type="date" 
-                                                        className="!border-none !bg-transparent !focus:ring-0 !text-base !font-bold !w-40 !p-1 !cursor-pointer dark:!text-white !shadow-none min-h-[auto]" 
-                                                        value={newDateValue} 
-                                                        onChange={handleDateInput} 
+                                                <h3 className="text-sm font-bold text-slate-800 dark:text-white mb-1">لا توجد أيام في الجدول بعد</h3>
+                                                <p className="text-slate-500 dark:text-slate-400 max-w-sm mb-4 text-xs">أضف اليوم الأول للبدء في توزيع المواد الدراسية على الصفوف والقاعات.</p>
+                                                <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 px-3 py-2 rounded-md text-xs font-bold flex items-center gap-2">
+                                                    <span>اختر تاريخاً:</span>
+                                                    <FlatpickrInput
+                                                        type="date"
+                                                        className="!border-none !bg-transparent !focus:ring-0 !text-xs !font-bold !w-32 !p-0 !cursor-pointer dark:!text-white !shadow-none min-h-[auto]"
+                                                        value={newDateValue}
+                                                        onChange={handleDateInput}
                                                         placeholder="حدد التاريخ..."
                                                         options={{
                                                             minDate: examSchedule.period?.fill_start_date,
@@ -889,119 +914,126 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                                         </td>
                                     </tr>
                                 ) : dates.map((date) => (
-                                    <tr key={date} className="group/row border-b border-slate-100 dark:border-slate-700/50 hover:bg-slate-50/50 dark:hover:bg-slate-800/50 transition-colors">
-                                        <td className="p-6 border-l border-slate-100 dark:border-slate-700/50 sticky right-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl z-10 align-top shadow-[4px_0_15px_-3px_rgba(0,0,0,0.02)]">
-                                            <div className="flex flex-col gap-1.5">
-                                                <span className="font-black text-slate-800 dark:text-white text-2xl tracking-tight">{dayjs(date).locale('ar').format('dddd')}</span>
-                                                <span className="text-primary-600 dark:text-primary-400 font-bold text-sm bg-primary-50 dark:bg-primary-900/30 px-3 py-1.5 rounded-lg w-fit mt-1 border border-primary-100 dark:border-primary-800/30 shadow-sm">{date}</span>
-                                                <button onClick={() => removeDate(date)} className="mt-6 text-xs font-bold text-red-500/70 hover:text-red-600 flex items-center gap-1.5 bg-white dark:bg-slate-800 border border-red-100 dark:border-red-900/30 hover:bg-red-50 hover:border-red-200 dark:hover:bg-red-900/40 px-3 py-2 rounded-xl transition-all w-fit opacity-0 group-hover/row:opacity-100 shadow-sm">
-                                                    <Trash2 size={14} /> إزالة اليوم
+                                    <tr key={date} className="group/row border-b border-slate-200/80 dark:border-slate-700/60 hover:bg-slate-50/40 dark:hover:bg-slate-800/30 transition-colors">
+                                        <td className="px-3 py-3 border-l border-slate-200 dark:border-slate-700/80 sticky right-0 bg-white dark:bg-slate-900 z-10 align-top min-w-[130px]">
+                                            <div className="flex flex-col gap-1">
+                                                <span className="font-bold text-slate-900 dark:text-white text-sm">{dayjs(date).locale('ar').format('dddd')}</span>
+                                                <span className="text-emerald-700 dark:text-emerald-400 font-semibold text-[11px] bg-emerald-50 dark:bg-emerald-900/20 px-2 py-0.5 rounded w-fit border border-emerald-200/60 dark:border-emerald-800/40 tabular-nums">{date}</span>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => removeDate(date)}
+                                                    className="mt-2 text-[11px] font-semibold text-red-600/80 hover:text-red-700 inline-flex items-center gap-1 hover:bg-red-50 dark:hover:bg-red-900/20 px-1.5 py-1 rounded transition-colors w-fit"
+                                                >
+                                                    <Trash2 size={12} /> حذف اليوم
                                                 </button>
                                             </div>
                                         </td>
-                                        
+
                                         {filteredGrades.map(grade => {
                                             const groups = getGroupedItemsForCell(date, grade.id);
                                             const scheduledDivisions = new Set();
                                             groups.forEach(g => g.items.forEach(i => scheduledDivisions.add(i.division_id)));
                                             const hasAvailableDivisions = scheduledDivisions.size < grade.divisions.length;
-                                            
+
                                             return (
-                                                <td key={grade.id} className="p-5 border-l border-slate-100 dark:border-slate-700/50 align-top">
-                                                    <div className="flex flex-col gap-4 h-full min-h-[160px]">
+                                                <td key={grade.id} className="p-2.5 border-l border-slate-200/80 dark:border-slate-700/60 align-top">
+                                                    <div className="flex flex-col gap-2">
                                                         {groups.map((group, idx) => {
                                                             const colorClass = getSubjectLightColor(group.subject_id);
                                                             const badgeColor = getSubjectColor(group.subject_id);
                                                             const isMatch = checkMatch(group);
                                                             const conflicts = getConflicts(group, date);
                                                             const hasConflict = conflicts.length > 0;
-                                                            const dimmingClasses = !isMatch && searchQuery ? 'opacity-20 grayscale scale-95 z-0' : (searchQuery ? 'ring-2 ring-primary-500 shadow-lg scale-105 z-10 bg-white dark:bg-slate-800' : '');
-                                                            const conflictClasses = hasConflict ? 'ring-4 ring-red-400/60 dark:ring-red-500/50 shadow-[0_0_20px_rgba(239,68,68,0.3)] !border-red-400 dark:!border-red-500 !bg-red-50/90 dark:!bg-red-900/30' : '';
-                                                            
+                                                            const dimmingClasses = !isMatch && searchQuery ? 'opacity-25 grayscale' : (searchQuery ? 'ring-1 ring-primary-500' : '');
+                                                            const conflictClasses = hasConflict ? '!border-red-400 dark:!border-red-500 !bg-red-50 dark:!bg-red-900/25' : '';
+
                                                             return (
-                                                                <div key={idx} className={`relative group/card rounded-3xl p-5 border-2 transition-all duration-500 ${searchQuery && !isMatch ? '' : 'hover:-translate-y-1.5 hover:shadow-xl'} ${hasConflict ? conflictClasses : colorClass} ${dimmingClasses}`}>
-                                                                    
+                                                                <div key={idx} className={`relative group/card rounded-lg p-2.5 border transition-colors ${hasConflict ? conflictClasses : colorClass} ${dimmingClasses}`}>
                                                                     {hasConflict && (
-                                                                        <div className="absolute -top-3 -right-3 z-30 flex items-center justify-center w-8 h-8 bg-red-500 text-white rounded-full shadow-lg shadow-red-500/40 group/tooltip cursor-help animate-pulse">
-                                                                            <AlertCircle size={18} />
-                                                                            <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 w-64 p-3.5 bg-slate-800 dark:bg-slate-900 text-white text-xs font-bold rounded-2xl opacity-0 scale-95 group-hover/tooltip:opacity-100 group-hover/tooltip:scale-100 pointer-events-none transition-all duration-300 shadow-xl shadow-slate-900/20 border border-slate-700 before:content-[''] before:absolute before:left-full before:top-1/2 before:-translate-y-1/2 before:-ml-1 before:border-[6px] before:border-transparent before:border-l-slate-800 dark:before:border-l-slate-900 z-50 text-right">
-                                                                                <div className="flex items-center gap-2 mb-2 text-red-400 border-b border-slate-700 pb-2">
-                                                                                    <AlertCircle size={14} /> <span className="text-sm">تعارض في الجدول!</span>
-                                                                                </div>
-                                                                                <ul className="list-disc pr-4 space-y-1.5 text-slate-200">
+                                                                        <div className="absolute -top-2 -right-2 z-30 flex items-center justify-center w-5 h-5 bg-red-600 text-white rounded-full group/tooltip cursor-help" title={conflicts.join(' | ')}>
+                                                                            <AlertCircle size={12} />
+                                                                            <div className="absolute right-full mr-2 top-1/2 -translate-y-1/2 w-56 p-2.5 bg-slate-900 text-white text-[11px] font-medium rounded-md opacity-0 group-hover/tooltip:opacity-100 pointer-events-none transition-opacity shadow-lg border border-slate-700 z-50 text-right">
+                                                                                <div className="text-red-400 font-bold mb-1">تعارض في الجدول:</div>
+                                                                                <ul className="list-disc pr-3 space-y-0.5 text-slate-200">
                                                                                     {conflicts.map((c, i) => <li key={i}>{c}</li>)}
                                                                                 </ul>
                                                                             </div>
                                                                         </div>
                                                                     )}
 
-                                                                    <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                                                                        <div className="flex items-center gap-3">
-                                                                            <div className={`w-3.5 h-3.5 rounded-full shadow-[0_0_10px_rgba(0,0,0,0.2)] ${badgeColor.split(' ')[0]}`}></div>
-                                                                            <h4 className="font-black text-xl tracking-tight text-slate-800 dark:text-white drop-shadow-sm">{group.subject_name}</h4>
+                                                                    <div className="flex items-start justify-between gap-1.5 mb-1.5">
+                                                                        <div className="flex items-center gap-1.5 min-w-0">
+                                                                            <div className={`w-2 h-2 rounded-full shrink-0 ${badgeColor.split(' ')[0]}`}></div>
+                                                                            <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">{group.subject_name}</h4>
                                                                         </div>
-                                                                        
-                                                                        <div className="flex gap-1.5 opacity-0 group-hover/card:opacity-100 transition-all duration-300 scale-90 group-hover/card:scale-100 z-10 -translate-y-2 group-hover/card:translate-y-0">
-                                                                            <button onClick={() => openDrawer(date, grade, group)} className="text-slate-600 dark:text-slate-300 bg-white dark:bg-slate-800 hover:bg-primary-50 dark:hover:bg-primary-900/30 hover:text-primary-600 p-2 rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-lg transition-all hover:scale-110" title="تعديل">
-                                                                                <Edit3 size={16} />
+
+                                                                        <div className="flex gap-1 shrink-0">
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => openDrawer(date, grade, group)}
+                                                                                className="text-slate-500 hover:text-primary-600 bg-white/80 dark:bg-slate-800 p-1 rounded border border-slate-200/70 dark:border-slate-700 transition-colors"
+                                                                                title="تعديل"
+                                                                            >
+                                                                                <Edit3 size={12} />
                                                                             </button>
-                                                                            <button onClick={() => deleteGroup(group)} className="text-red-500 bg-white dark:bg-slate-800 hover:bg-red-50 dark:hover:bg-red-900/30 hover:text-red-600 p-2 rounded-xl border border-slate-200/50 dark:border-slate-700/50 shadow-lg transition-all hover:scale-110" title="حذف">
-                                                                                <X size={16} />
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => deleteGroup(group)}
+                                                                                className="text-red-500 hover:text-red-700 bg-white/80 dark:bg-slate-800 p-1 rounded border border-slate-200/70 dark:border-slate-700 transition-colors"
+                                                                                title="حذف"
+                                                                            >
+                                                                                <X size={12} />
                                                                             </button>
                                                                         </div>
                                                                     </div>
-                                                                    
+
                                                                     {((group.start_time || group.end_time) || group.room || group.proctors?.length > 0) && (
-                                                                        <div className="grid grid-cols-2 gap-2 mb-4">
+                                                                        <div className="space-y-1 text-[11px] text-slate-700 dark:text-slate-300 mb-1.5">
                                                                             {(group.start_time || group.end_time) && (
-                                                                                <div className="col-span-1 flex items-center gap-2.5 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md p-2.5 rounded-2xl border border-white/40 dark:border-slate-700/30 shadow-sm">
-                                                                                    <div className="w-8 h-8 rounded-xl bg-blue-100/80 dark:bg-blue-900/50 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0"><Clock size={16} /></div>
-                                                                                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300">{group.start_time?.substring(0,5) || '?'} - {group.end_time?.substring(0,5) || '?'}</span>
+                                                                                <div className="flex items-center gap-1.5 tabular-nums">
+                                                                                    <Clock size={11} className="text-slate-400 shrink-0" />
+                                                                                    <span>{group.start_time?.substring(0,5) || '?'} - {group.end_time?.substring(0,5) || '?'}</span>
                                                                                 </div>
                                                                             )}
                                                                             {group.room && (
-                                                                                <div className="col-span-1 flex items-center gap-2.5 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md p-2.5 rounded-2xl border border-white/40 dark:border-slate-700/30 shadow-sm">
-                                                                                    <div className="w-8 h-8 rounded-xl bg-purple-100/80 dark:bg-purple-900/50 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0"><MapPin size={16} /></div>
-                                                                                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300 truncate">{group.room}</span>
+                                                                                <div className="flex items-center gap-1.5 min-w-0">
+                                                                                    <MapPin size={11} className="text-slate-400 shrink-0" />
+                                                                                    <span className="truncate">{group.room}</span>
                                                                                 </div>
                                                                             )}
                                                                             {group.proctors?.length > 0 && (
-                                                                                <div className="col-span-full flex items-center gap-2.5 bg-white/60 dark:bg-slate-900/40 backdrop-blur-md p-2.5 rounded-2xl border border-white/40 dark:border-slate-700/30 shadow-sm">
-                                                                                    <div className="w-8 h-8 rounded-xl bg-emerald-100/80 dark:bg-emerald-900/50 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0"><Users size={16} /></div>
-                                                                                    <span className="text-sm font-bold text-slate-700 dark:text-slate-300 leading-relaxed truncate">
-                                                                                        {group.proctors.map(p => p.name.split(' ')[0]).join('، ')}
-                                                                                    </span>
+                                                                                <div className="flex items-center gap-1.5 min-w-0">
+                                                                                    <Users size={11} className="text-slate-400 shrink-0" />
+                                                                                    <span className="truncate">{group.proctors.map(p => p.name.split(' ')[0]).join('، ')}</span>
                                                                                 </div>
                                                                             )}
                                                                         </div>
                                                                     )}
-                                                                    
-                                                                    <div className="flex flex-wrap gap-1.5 mt-auto pt-2 border-t border-current/5">
+
+                                                                    <div className="flex flex-wrap gap-1 pt-1.5 border-t border-black/5 dark:border-white/10">
                                                                         {group.items.map(i => (
-                                                                            <span key={i.id} className="text-[11px] font-black px-2.5 py-1 rounded-lg bg-white/90 dark:bg-slate-800/90 backdrop-blur-md shadow-sm border border-slate-200/50 dark:border-slate-700/50 text-slate-700 dark:text-slate-300 transition-transform hover:scale-105 cursor-default">
+                                                                            <span key={i.id} className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-white/90 dark:bg-slate-800/90 border border-slate-200/60 dark:border-slate-700/60 text-slate-700 dark:text-slate-300">
                                                                                 {i.division_name}
                                                                             </span>
                                                                         ))}
                                                                     </div>
-                                                                    
+
                                                                     {group.syllabus && (
-                                                                        <div className="mt-3 text-xs font-medium opacity-90 bg-white/60 dark:bg-slate-900/60 p-3 rounded-xl border border-current/5 leading-relaxed line-clamp-2 hover:line-clamp-none transition-all cursor-help shadow-inner" title={group.syllabus}>
-                                                                            <span className="font-bold flex items-center gap-1.5 mb-1.5 opacity-80"><BookOpen size={12}/> المقرر المطلوب:</span>
-                                                                            {group.syllabus}
+                                                                        <div className="mt-1.5 text-[10px] text-slate-600 dark:text-slate-300 bg-white/70 dark:bg-slate-900/50 px-2 py-1 rounded border border-black/5 dark:border-white/10 line-clamp-1 hover:line-clamp-none cursor-help" title={group.syllabus}>
+                                                                            <span className="font-bold">المقرر: </span>{group.syllabus}
                                                                         </div>
                                                                     )}
                                                                 </div>
                                                             );
                                                         })}
-                                                        
+
                                                         {hasAvailableDivisions && (
-                                                            <button 
+                                                            <button
+                                                                type="button"
                                                                 onClick={() => openDrawer(date, grade)}
-                                                                className="flex-1 min-h-[120px] flex flex-col items-center justify-center gap-3 text-sm font-bold text-slate-400 hover:text-primary-600 dark:hover:text-primary-400 border-2 border-dashed border-slate-200 dark:border-slate-700 hover:border-primary-400 dark:hover:border-primary-600 hover:bg-primary-50/50 dark:hover:bg-primary-900/10 rounded-3xl p-4 transition-all duration-300 hover:shadow-inner group/addbtn"
+                                                                className="w-full py-2 px-2 flex items-center justify-center gap-1.5 text-[11px] font-bold text-slate-500 hover:text-emerald-700 dark:hover:text-emerald-400 border border-dashed border-slate-300 dark:border-slate-700 hover:border-emerald-500 hover:bg-emerald-50/50 dark:hover:bg-emerald-900/10 rounded-md transition-colors"
                                                             >
-                                                                <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center group-hover/addbtn:bg-primary-100 dark:group-hover/addbtn:bg-primary-900/50 group-hover/addbtn:scale-110 transition-transform">
-                                                                    <Plus size={20} />
-                                                                </div>
+                                                                <Plus size={13} />
                                                                 إضافة مادة
                                                             </button>
                                                         )}
@@ -1265,18 +1297,19 @@ export default function Builder({ examSchedule, grades, subjects, holidays = [],
                                     leaveFrom="opacity-100 scale-100 translate-y-0"
                                     leaveTo="opacity-0 scale-95 translate-y-4"
                                 >
-                                    <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-3xl bg-white dark:bg-slate-900 text-right align-middle shadow-2xl transition-all border border-slate-200 dark:border-slate-800">
-                                        <div className="relative overflow-hidden bg-slate-50 dark:bg-slate-800/50 px-6 py-8 border-b border-slate-200 dark:border-slate-800 flex flex-col items-center justify-center text-center">
-                                            <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/20 rounded-full blur-3xl -mt-10 -mr-10 pointer-events-none"></div>
-                                            <div className="w-16 h-16 bg-gradient-to-br from-primary-100 to-indigo-100 dark:from-primary-900/40 dark:to-indigo-900/40 rounded-2xl flex items-center justify-center mb-4 shadow-inner border border-primary-200 dark:border-primary-800/50">
-                                                <Printer size={32} className="text-primary-600 dark:text-primary-400" />
+                                    <Dialog.Panel className="w-full max-w-md transform overflow-hidden rounded-[10px] bg-white dark:bg-slate-900 text-right align-middle shadow-lg transition-all border border-slate-200 dark:border-slate-700">
+                                        <div className="bg-slate-50 dark:bg-slate-800/60 px-5 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-3">
+                                            <div className="w-10 h-10 bg-white dark:bg-slate-900 rounded-md flex items-center justify-center border border-slate-200 dark:border-slate-700 shrink-0">
+                                                <Printer size={20} className="text-emerald-700 dark:text-emerald-400" />
                                             </div>
-                                            <Dialog.Title as="h3" className="text-2xl font-black text-slate-800 dark:text-white">
-                                                مركز التصدير الذكي
-                                            </Dialog.Title>
-                                            <p className="text-sm text-slate-500 dark:text-slate-400 mt-2 font-medium">
-                                                خصص مخرجات الجدول قبل الطباعة أو الحفظ كـ PDF
-                                            </p>
+                                            <div>
+                                                <Dialog.Title as="h3" className="text-sm font-bold text-slate-900 dark:text-white">
+                                                    طباعة وتصدير الجدول
+                                                </Dialog.Title>
+                                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                                    اختر الأعمدة الظاهرة في نسخة الطباعة أو ملف Excel
+                                                </p>
+                                            </div>
                                         </div>
 
                                         <div className="p-6 space-y-4 bg-white dark:bg-slate-900">

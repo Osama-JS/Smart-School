@@ -32,11 +32,11 @@ class ExamScheduleController extends Controller
         $schedules = $schedulesQuery->latest()->get();
         
         $periodsQuery = ResultPeriod::with('semester.academicYear')
-            ->where('period_type', 'exam');
+            ->whereIn('period_type', ['monthly', 'midterm', 'semester_final', 'exam']);
         if ($branchId) {
             $periodsQuery->where('branch_id', $branchId);
         }
-        $periods = $periodsQuery->get();
+        $periods = $periodsQuery->orderBy('fill_start_date', 'desc')->get();
 
         return Inertia::render('Academic/ExamSchedules/Index', [
             'schedules' => $schedules,
@@ -48,10 +48,19 @@ class ExamScheduleController extends Controller
     {
         $validated = $request->validate([
             'period_id' => 'required|exists:result_periods,id',
-            'title' => 'required|string|max:255',
-            'details' => 'nullable|string',
+            'title'     => 'required|string|max:255',
+            'exam_kind' => 'nullable|in:monthly,midterm,semester_final',
+            'seat_mode' => 'nullable|in:reuse_semester,per_schedule',
+            'details'   => 'nullable|string',
         ]);
 
+        if (empty($validated['exam_kind'])) {
+            $period = ResultPeriod::find($validated['period_id']);
+            $validated['exam_kind'] = in_array($period?->period_type, ['monthly', 'midterm', 'semester_final'])
+                ? $period->period_type
+                : 'semester_final';
+        }
+        $validated['seat_mode'] = $validated['seat_mode'] ?? 'per_schedule';
         $validated['status'] = 'draft';
         $schedule = ExamSchedule::create($validated);
 
@@ -62,8 +71,10 @@ class ExamScheduleController extends Controller
     {
         $validated = $request->validate([
             'period_id' => 'required|exists:result_periods,id',
-            'title' => 'required|string|max:255',
-            'details' => 'nullable|string',
+            'title'     => 'required|string|max:255',
+            'exam_kind' => 'nullable|in:monthly,midterm,semester_final',
+            'seat_mode' => 'nullable|in:reuse_semester,per_schedule',
+            'details'   => 'nullable|string',
         ]);
 
         $examSchedule->update($validated);
@@ -80,7 +91,14 @@ class ExamScheduleController extends Controller
             abort(403);
         }
 
-        $examSchedule->load(['period.semester.academicYear', 'items.division.grade', 'items.subject', 'items.proctors']);
+        $examSchedule->load(['period.semester.academicYear', 'items.division.grade', 'items.subject', 'items.proctors', 'items.halls'])
+            ->loadCount('seatAssignments');
+
+        $hallsQuery = \App\Models\ExamHall::active();
+        if ($branchId) {
+            $hallsQuery->where('branch_id', $branchId);
+        }
+        $halls = $hallsQuery->orderBy('building')->orderBy('floor')->orderBy('name')->get();
 
         $gradesQuery = Grade::with(['divisions', 'subjects', 'section']);
         if ($branchId) {
@@ -126,6 +144,7 @@ class ExamScheduleController extends Controller
             'subjects' => $subjects,
             'holidays' => $holidays,
             'teachers' => $teachers,
+            'halls' => $halls,
             'previousSchedules' => $previousSchedules,
         ]);
     }
@@ -246,6 +265,8 @@ class ExamScheduleController extends Controller
             'items.*.start_time' => 'nullable|date_format:H:i',
             'items.*.end_time' => 'nullable|date_format:H:i|after:items.*.start_time',
             'items.*.room' => 'nullable|string|max:255',
+            'items.*.hall_ids' => 'nullable|array',
+            'items.*.hall_ids.*' => 'exists:exam_halls,id',
             'items.*.syllabus' => 'nullable|string',
             'items.*.proctor_ids' => 'nullable|array',
             'items.*.proctor_ids.*' => [
@@ -266,6 +287,12 @@ class ExamScheduleController extends Controller
         $examSchedule->items()->delete();
 
         foreach ($items as $itemData) {
+            $hallIds = !empty($itemData['hall_ids']) ? array_values(array_unique($itemData['hall_ids'])) : [];
+            $roomSummary = $itemData['room'] ?? null;
+            if (!empty($hallIds)) {
+                $roomSummary = \App\Models\ExamHall::whereIn('id', $hallIds)->pluck('name')->implode('، ');
+            }
+
             $item = ExamScheduleItem::create([
                 'schedule_id' => $examSchedule->id,
                 'division_id' => $itemData['division_id'],
@@ -273,9 +300,13 @@ class ExamScheduleController extends Controller
                 'exam_date'   => $itemData['exam_date'],
                 'start_time'  => $itemData['start_time'] ?? null,
                 'end_time'    => $itemData['end_time'] ?? null,
-                'room'        => $itemData['room'] ?? null,
+                'room'        => $roomSummary,
                 'syllabus'    => $itemData['syllabus'] ?? '',
             ]);
+
+            if (!empty($hallIds)) {
+                $item->halls()->sync($hallIds);
+            }
 
             if (!empty($itemData['proctor_ids'])) {
                 $item->proctors()->attach($itemData['proctor_ids']);
@@ -440,7 +471,14 @@ class ExamScheduleController extends Controller
             abort(403);
         }
 
-        $examSchedule->load(['period.semester.academicYear', 'items.division.grade', 'items.subject', 'items.proctors']);
+        $examSchedule->load(['period.semester.academicYear', 'items.division.grade', 'items.subject', 'items.proctors', 'items.halls'])
+            ->loadCount('seatAssignments');
+
+        $hallsQuery = \App\Models\ExamHall::active();
+        if ($branchId) {
+            $hallsQuery->where('branch_id', $branchId);
+        }
+        $halls = $hallsQuery->orderBy('building')->orderBy('floor')->orderBy('name')->get();
 
         $gradesQuery = Grade::with(['divisions', 'section']);
         if ($branchId) {

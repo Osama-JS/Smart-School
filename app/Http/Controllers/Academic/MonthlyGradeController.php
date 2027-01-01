@@ -370,12 +370,14 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
             }
         }
 
+        $policy = \App\Models\GradingPolicy::forBranch($division->branch_id ?? $period->branch_id);
+
         $validated = $request->validate([
             'week_key' => 'required|string',
             'grades' => 'required|array',
             'grades.*.enrollment_id' => 'required|exists:enrollments,id',
-            'grades.*.oral' => 'required|numeric|min:0',
-            'grades.*.homework' => 'required|numeric|min:0',
+            'grades.*.oral' => 'required|numeric|min:0|max:' . $policy->weekly_oral_max,
+            'grades.*.homework' => 'required|numeric|min:0|max:' . $policy->weekly_homework_max,
             'grades.*.note' => 'nullable|string|max:500',
         ]);
 
@@ -423,11 +425,13 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
             return redirect()->back()->with('error', $error);
         }
 
+        $policy = \App\Models\GradingPolicy::forBranch($division->branch_id ?? $period->branch_id);
+
         $validated = $request->validate([
             'grades' => 'required|array',
             'grades.*.enrollment_id' => 'required|exists:enrollments,id',
-            'grades.*.behavior' => 'required|numeric|min:0',
-            'grades.*.monthly_exam' => 'required|numeric|min:0',
+            'grades.*.behavior' => 'required|numeric|min:0|max:' . $policy->monthly_behavior_max,
+            'grades.*.monthly_exam' => 'required|numeric|min:0|max:' . $policy->monthly_exam_max,
             'grades.*.note' => 'nullable|string|max:500',
         ]);
 
@@ -471,5 +475,25 @@ class MonthlyGradeController extends Controller implements \Illuminate\Routing\C
             DB::rollBack();
             return redirect()->back()->with('error', 'حدث خطأ أثناء الرفع: ' . $e->getMessage());
         }
+    }
+
+    public function unlockMonth(Request $request, Division $division, $subject_id, ResultPeriod $period)
+    {
+        $user = auth()->user();
+        $isAdmin = $user && (($user->role && in_array($user->role->name, ['مدير النظام', 'مدير الفرع'])) || $user->isChairman());
+        abort_unless($isAdmin, 403, 'إعادة فتح الدرجات الشهرية متاحة للإدارة فقط.');
+
+        $enrollmentIds = Enrollment::where('division_id', $division->id)->pluck('id');
+
+        MonthlyGrade::where('period_id', $period->id)
+            ->where('subject_id', $subject_id)
+            ->whereIn('enrollment_id', $enrollmentIds)
+            ->update([
+                'is_submitted' => false,
+                'submitted_at' => null,
+                'submitted_by' => null,
+            ]);
+
+        return redirect()->back()->with('success', 'تم إعادة فتح رصد درجات الشهر للتعديل بنجاح.');
     }
 }

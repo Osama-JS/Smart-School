@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Head, Link, useForm, router } from '@inertiajs/react';
 import AdminLayout from '@/Layouts/AdminLayout';
-import { Calendar, Plus, Trash2, X, ChevronLeft, CalendarClock, Settings, Layers, CalendarDays, Search, Send, Archive, RotateCcw, CheckCircle2, FileEdit, Upload } from 'lucide-react';
+import { Calendar, Plus, Trash2, X, ChevronLeft, CalendarClock, Settings, Layers, CalendarDays, Search, Send, Archive, RotateCcw, CheckCircle2, FileEdit, Upload, Users } from 'lucide-react';
 import ToastNotification from '@/Components/ToastNotification';
 import RichTextEditor from '@/Components/RichTextEditor';
 import SelectInput from '@/Components/SelectInput';
@@ -301,11 +301,18 @@ export default function Index({ schedules, periods }) {
                             <div className="p-4 border-t border-slate-100 dark:border-slate-700/50 bg-slate-50/50 dark:bg-slate-900/20 space-y-2">
                                 <Link 
                                     href={route('academic.exam-schedules.show', schedule.id)}
-                                    className="relative flex items-center justify-center gap-2 w-full py-3 px-4 bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 font-black rounded-xl ring-2 ring-primary-100 dark:ring-primary-900/50 hover:ring-primary-500 hover:text-white hover:bg-primary-600 dark:hover:bg-primary-500 dark:hover:text-white transition-all shadow-sm group/btn overflow-hidden"
+                                    className="relative flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-white dark:bg-slate-800 text-primary-600 dark:text-primary-400 font-bold rounded-md border border-primary-200 dark:border-primary-900/50 hover:border-primary-500 hover:text-white hover:bg-primary-600 dark:hover:bg-primary-500 dark:hover:text-white transition-colors text-sm"
                                 >
-                                    <div className="absolute inset-0 bg-gradient-to-r from-primary-500 to-primary-600 opacity-0 group-hover/btn:opacity-100 transition-opacity"></div>
-                                    <span className="relative z-10">إدارة وتصميم الجدول</span>
-                                    <ChevronLeft size={18} className="rtl:rotate-180 relative z-10 transition-transform group-hover/btn:-translate-x-1" />
+                                    <span>إدارة وتصميم الجدول</span>
+                                    <ChevronLeft size={16} className="rtl:rotate-180" />
+                                </Link>
+
+                                <Link
+                                    href={route('academic.exam-schedules.seating', schedule.id)}
+                                    className="flex items-center justify-center gap-2 w-full py-2 px-3 bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 hover:bg-emerald-700 hover:text-white hover:border-emerald-700 rounded-md text-xs font-bold transition-colors"
+                                >
+                                    <Users size={14} />
+                                    <span>توزيع الطلاب وأرقام الجلوس</span>
                                 </Link>
 
                                 <div className="flex items-center gap-2">

@@ -213,75 +213,78 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
 
                         <div>
                             <label className="erp-label text-xs">نوع الفترة</label>
-                            <select
+                            <SelectInput
                                 value={periodType}
-                                onChange={(e) => {
-                                    setPeriodType(e.target.value);
-                                    applyFilters({ period_type: e.target.value });
+                                onChange={(val) => {
+                                    setPeriodType(val ?? '');
+                                    applyFilters({ period_type: val ?? '' });
                                 }}
-                                className="erp-select !min-h-[38px] !py-1.5 text-sm"
-                            >
-                                <option value="">الكل</option>
-                                <option value="monthly">رصد درجات شهري</option>
-                                <option value="exam">موعد امتحانات</option>
-                            </select>
+                                options={[
+                                    { value: '', label: 'الكل' },
+                                    { value: 'monthly', label: 'رصد درجات شهري' },
+                                    { value: 'midterm', label: 'اختبار نصفي' },
+                                    { value: 'semester_final', label: 'اختبار نهاية الفصل' },
+                                    { value: 'exam', label: 'موعد امتحانات (عام)' },
+                                ]}
+                                placeholder="الكل"
+                            />
                         </div>
 
                         <div>
                             <label className="erp-label text-xs">الفصل الدراسي</label>
-                            <select
+                            <SelectInput
                                 value={semesterId}
-                                onChange={(e) => {
-                                    setSemesterId(e.target.value);
-                                    applyFilters({ semester_id: e.target.value });
+                                onChange={(val) => {
+                                    setSemesterId(val ?? '');
+                                    applyFilters({ semester_id: val ?? '' });
                                 }}
-                                className="erp-select !min-h-[38px] !py-1.5 text-sm"
-                            >
-                                <option value="">جميع الفصول</option>
-                                {semesters.map((s) => {
-                                    const yName = s.academic_year?.name || s.academic_year?.year_name;
-                                    return (
-                                        <option key={s.id} value={s.id}>
-                                            {s.name}{yName ? ` (${yName})` : ''}
-                                        </option>
-                                    );
-                                })}
-                            </select>
+                                options={[
+                                    { value: '', label: 'جميع الفصول' },
+                                    ...semesters.map((s) => {
+                                        const yName = s.academic_year?.name || s.academic_year?.year_name;
+                                        return {
+                                            value: s.id,
+                                            label: `${s.name}${yName ? ` (${yName})` : ''}`,
+                                        };
+                                    }),
+                                ]}
+                                placeholder="جميع الفصول"
+                            />
                         </div>
 
                         <div>
                             <label className="erp-label text-xs">الحالة</label>
-                            <select
+                            <SelectInput
                                 value={status}
-                                onChange={(e) => {
-                                    setStatus(e.target.value);
-                                    applyFilters({ status: e.target.value });
+                                onChange={(val) => {
+                                    setStatus(val ?? '');
+                                    applyFilters({ status: val ?? '' });
                                 }}
-                                className="erp-select !min-h-[38px] !py-1.5 text-sm"
-                            >
-                                <option value="">جميع الحالات</option>
-                                <option value="open">مفتوحة للرصد</option>
-                                <option value="scheduled">مجدولة</option>
-                                <option value="closed">مغلقة</option>
-                            </select>
+                                options={[
+                                    { value: '', label: 'جميع الحالات' },
+                                    { value: 'open', label: 'مفتوحة للرصد' },
+                                    { value: 'scheduled', label: 'مجدولة' },
+                                    { value: 'closed', label: 'مغلقة' },
+                                ]}
+                                placeholder="جميع الحالات"
+                            />
                         </div>
 
                         {isAdmin && (
                             <div>
                                 <label className="erp-label text-xs">الفرع</label>
-                                <select
+                                <SelectInput
                                     value={branchId}
-                                    onChange={(e) => {
-                                        setBranchId(e.target.value);
-                                        applyFilters({ branch_id: e.target.value });
+                                    onChange={(val) => {
+                                        setBranchId(val ?? '');
+                                        applyFilters({ branch_id: val ?? '' });
                                     }}
-                                    className="erp-select !min-h-[38px] !py-1.5 text-sm"
-                                >
-                                    <option value="">جميع الفروع</option>
-                                    {branches.map((b) => (
-                                        <option key={b.id} value={b.id}>{b.name}</option>
-                                    ))}
-                                </select>
+                                    options={[
+                                        { value: '', label: 'جميع الفروع' },
+                                        ...branches.map((b) => ({ value: b.id, label: b.name })),
+                                    ]}
+                                    placeholder="جميع الفروع"
+                                />
                             </div>
                         )}
 
@@ -339,9 +342,19 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
                                                 <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-bold border ${
                                                     period.period_type === 'monthly'
                                                         ? 'bg-primary-50 text-primary-700 border-primary-200 dark:bg-primary-500/15 dark:text-primary-300 dark:border-primary-500/25'
+                                                        : period.period_type === 'midterm'
+                                                        ? 'bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/25'
+                                                        : period.period_type === 'semester_final'
+                                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25'
                                                         : 'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-500/15 dark:text-sky-300 dark:border-sky-500/25'
                                                 }`}>
-                                                    {period.period_type === 'monthly' ? 'رصد درجات شهري' : 'موعد امتحانات'}
+                                                    {period.period_type === 'monthly'
+                                                        ? 'رصد درجات شهري'
+                                                        : period.period_type === 'midterm'
+                                                        ? 'اختبار نصفي'
+                                                        : period.period_type === 'semester_final'
+                                                        ? 'اختبار نهاية الفصل'
+                                                        : 'موعد امتحانات (عام)'}
                                                 </span>
                                             </td>
                                             <td className="whitespace-nowrap">
@@ -524,7 +537,9 @@ export default function ResultPeriods({ periods, semesters = [], branches = [], 
                                 }}
                                 options={[
                                     { value: 'monthly', label: 'رصد درجات شهري' },
-                                    { value: 'exam', label: 'موعد امتحانات' },
+                                    { value: 'midterm', label: 'اختبار نصفي' },
+                                    { value: 'semester_final', label: 'اختبار نهاية الفصل' },
+                                    { value: 'exam', label: 'موعد امتحانات (عام)' },
                                 ]}
                                 placeholder="اختر نوع الفترة..."
                             />
