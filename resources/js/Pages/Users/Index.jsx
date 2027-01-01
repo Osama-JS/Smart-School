@@ -27,7 +27,7 @@ function Modal({ isOpen, onClose, title, children }) {
 }
 
 // ── Action Menu ───────────────────────────────────────────────────────────────
-function ActionMenu({ user, onDelete, onResetPassword, currentUser }) {
+function ActionMenu({ user, onDelete, onResetPassword, currentUser, canEdit = true, canDelete = true }) {
     const [open, setOpen] = useState(false);
     const ref = useRef(null);
     useEffect(() => {
@@ -35,6 +35,8 @@ function ActionMenu({ user, onDelete, onResetPassword, currentUser }) {
         document.addEventListener('mousedown', h);
         return () => document.removeEventListener('mousedown', h);
     }, []);
+    const showDelete = canDelete && user.id !== currentUser?.id;
+    if (!canEdit && !showDelete) return null;
     return (
         <div ref={ref} className="relative">
             <button onClick={(e) => { e.stopPropagation(); setOpen(!open); }}
@@ -43,15 +45,19 @@ function ActionMenu({ user, onDelete, onResetPassword, currentUser }) {
             </button>
             {open && (
                 <div className="absolute left-0 sm:left-0 top-full mt-1.5 w-48 bg-white dark:bg-[#121820] rounded-2xl shadow-xl dark:shadow-2xl dark:shadow-black/60 border border-slate-100 dark:border-slate-800 z-20 overflow-hidden animate-scale-in">
-                    <Link href={route('users.edit', user.id)}
-                        className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-primary-50 dark:hover:bg-primary-950/30 hover:text-primary-700 dark:hover:text-primary-450 transition-colors min-h-[44px]">
-                        <Edit2 size={14} className="text-primary-500" /> تعديل الحساب
-                    </Link>
-                    <button onClick={() => { onResetPassword(user); setOpen(false); }}
-                        className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors min-h-[44px]">
-                        <Key size={14} className="text-slate-400" /> تعيين كلمة المرور
-                    </button>
-                    {user.id !== currentUser?.id && (
+                    {canEdit && (
+                        <>
+                            <Link href={route('users.edit', user.id)}
+                                className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-primary-50 dark:hover:bg-primary-950/30 hover:text-primary-700 dark:hover:text-primary-450 transition-colors min-h-[44px]">
+                                <Edit2 size={14} className="text-primary-500" /> تعديل الحساب
+                            </Link>
+                            <button onClick={() => { onResetPassword(user); setOpen(false); }}
+                                className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-900/40 transition-colors min-h-[44px]">
+                                <Key size={14} className="text-slate-400" /> تعيين كلمة المرور
+                            </button>
+                        </>
+                    )}
+                    {showDelete && (
                         <button onClick={() => { onDelete(user); setOpen(false); }}
                             className="w-full flex items-center gap-2.5 px-4 py-3 text-sm font-bold text-accent-600 dark:text-accent-400 hover:bg-accent-50 dark:hover:bg-accent-950/20 transition-colors min-h-[44px]">
                             <Trash2 size={14} /> حذف المستخدم
@@ -91,7 +97,12 @@ function Pagination({ data }) {
 
 // ── Main ─────────────────────────────────────────────────────────────────────
 export default function UsersIndex({ users, roles, branches, filters, stats, isAdmin = false }) {
-    const { flash, auth, logo_url } = usePage().props;
+    const { flash, auth, logo_url, isSystemAdmin = false, isChairman = false } = usePage().props;
+    const userPerms = auth?.permissions ?? [];
+    const isPrivileged = isSystemAdmin || isChairman || auth?.user?.role?.name === 'مدير عام' || userPerms.includes('إدارة المستخدمين');
+    const canCreate = isPrivileged || userPerms.includes('إضافة مستخدم');
+    const canEdit = isPrivileged || userPerms.includes('تعديل مستخدم');
+    const canDelete = isPrivileged || userPerms.includes('حذف مستخدم');
     const [searchValue, setSearch] = useState(filters?.search ?? '');
     const [roleFilter, setRoleFilter] = useState(filters?.role_id ?? '');
     const [statusFilter, setStatusFilter] = useState(filters?.status ?? '');
@@ -835,11 +846,13 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                                 </span>
                             )}
                         </button>
-                        <Link href={route('users.create')}
-                            className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-xl sm:rounded-2xl hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/10 text-xs sm:text-sm font-bold transition-all shrink-0 min-h-[40px] sm:min-h-0">
-                            <Plus size={16} className="sm:w-[18px] sm:h-[18px]" />
-                            <span>إضافة مستخدم</span>
-                        </Link>
+                        {canCreate && (
+                            <Link href={route('users.create')}
+                                className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-5 py-2.5 sm:py-3 bg-gradient-to-r from-primary-500 to-primary-600 text-white rounded-xl sm:rounded-2xl hover:from-primary-600 hover:to-primary-700 hover:shadow-lg hover:shadow-primary-500/10 text-xs sm:text-sm font-bold transition-all shrink-0 min-h-[40px] sm:min-h-0">
+                                <Plus size={16} className="sm:w-[18px] sm:h-[18px]" />
+                                <span>إضافة مستخدم</span>
+                            </Link>
+                        )}
                     </div>
                 </div>
             </div>
@@ -1111,7 +1124,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
 
                                                 <div className="flex items-center gap-1.5 no-print shrink-0">
                                                     {/* Quick Status Toggle inside Grid Card */}
-                                                    <button onClick={() => toggleUserStatus(user)} title="اضغط لتغيير الحالة فورياً" className="transition-all hover:scale-105 shrink-0 cursor-pointer">
+                                                    <button type="button" onClick={() => canEdit && toggleUserStatus(user)} disabled={!canEdit} title={canEdit ? 'اضغط لتغيير الحالة فورياً' : 'حالة الحساب'} className={`shrink-0 ${canEdit ? 'transition-all hover:scale-105 cursor-pointer' : 'cursor-default opacity-90'}`}>
                                                         {user.is_active ? (
                                                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-[#f0f7eb] dark:bg-primary-950/20 text-primary-700 dark:text-primary-400 border border-[#dcefd1] dark:border-primary-900/30">
                                                                 <span className="relative flex h-1.5 w-1.5 shrink-0">
@@ -1127,7 +1140,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                                                             </span>
                                                         )}
                                                     </button>
-                                                    <ActionMenu user={user} onDelete={setShowDel} onResetPassword={setResetUser} currentUser={auth?.user} />
+                                                    <ActionMenu user={user} onDelete={setShowDel} onResetPassword={setResetUser} currentUser={auth?.user} canEdit={canEdit} canDelete={canDelete} />
                                                 </div>
                                             </div>
 
@@ -1300,7 +1313,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                                                     {/* Status Badge - Clickable Status toggle */}
                                                     {visibleColumns.status && (
                                                         <td className="px-3 sm:px-6 py-3 sm:py-4.5 whitespace-nowrap">
-                                                            <button onClick={() => toggleUserStatus(user)} title="اضغط لتغيير الحالة فورياً" className="transition-all hover:scale-105 shrink-0 no-print cursor-pointer">
+                                                            <button type="button" onClick={() => canEdit && toggleUserStatus(user)} disabled={!canEdit} title={canEdit ? 'اضغط لتغيير الحالة فورياً' : 'حالة الحساب'} className={`shrink-0 no-print ${canEdit ? 'transition-all hover:scale-105 cursor-pointer' : 'cursor-default opacity-90'}`}>
                                                                 {user.is_active ? (
                                                                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-100/50 dark:border-emerald-500/20">
                                                                         <span className="relative flex h-1.5 w-1.5 shrink-0">
@@ -1325,7 +1338,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
 
                                                     {/* Action Menu */}
                                                     <td className="px-3 sm:px-6 py-3 sm:py-4.5 whitespace-nowrap text-center no-print">
-                                                        <ActionMenu user={user} onDelete={setShowDel} onResetPassword={setResetUser} currentUser={auth?.user} />
+                                                        <ActionMenu user={user} onDelete={setShowDel} onResetPassword={setResetUser} currentUser={auth?.user} canEdit={canEdit} canDelete={canDelete} />
                                                     </td>
                                                 </tr>
                                             );
@@ -1340,7 +1353,7 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
             </div>
 
             {/* Floating Bulk Actions Bar (floats above mobile bottom nav on < md) */}
-            {selectedUsers.length > 0 && (
+            {selectedUsers.length > 0 && (canEdit || canDelete) && (
                 <div className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-40 bg-dark-900 text-white px-4 sm:px-6 py-3 sm:py-4 rounded-2xl sm:rounded-3xl shadow-2xl flex flex-col sm:flex-row items-center gap-3 sm:gap-6 animate-slide-up border border-dark-800 max-w-2xl w-[calc(100%-1.5rem)] sm:w-auto" style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}>
                     <div className="flex items-center gap-2 shrink-0 sm:border-l sm:border-white/10 sm:pl-4">
                         <span className="h-6 w-6 rounded-full bg-primary-500 text-white flex items-center justify-center text-xs font-bold font-mono">
@@ -1349,28 +1362,34 @@ export default function UsersIndex({ users, roles, branches, filters, stats, isA
                         <span className="text-xs font-bold text-slate-300">محدد</span>
                     </div>
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
-                        <button onClick={() => runBulkAction('activate')}
-                            className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
-                            <Check size={14} className="text-primary-400" />
-                            <span>تفعيل</span>
-                        </button>
-                        <button onClick={() => runBulkAction('deactivate')}
-                            className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
-                            <AlertTriangle size={14} className="text-amber-400" />
-                            <span>تعطيل</span>
-                        </button>
-                        {isAdmin && branches?.length > 0 && (
-                            <button onClick={() => setBulkBranchModal(true)}
-                                className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
-                                <Store size={14} className="text-blue-400" />
-                                <span>تغيير الفرع</span>
+                        {canEdit && (
+                            <>
+                                <button onClick={() => runBulkAction('activate')}
+                                    className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
+                                    <Check size={14} className="text-primary-400" />
+                                    <span>تفعيل</span>
+                                </button>
+                                <button onClick={() => runBulkAction('deactivate')}
+                                    className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
+                                    <AlertTriangle size={14} className="text-amber-400" />
+                                    <span>تعطيل</span>
+                                </button>
+                                {isAdmin && branches?.length > 0 && (
+                                    <button onClick={() => setBulkBranchModal(true)}
+                                        className="flex items-center gap-1.5 text-xs font-bold bg-white/10 hover:bg-white/20 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
+                                        <Store size={14} className="text-blue-400" />
+                                        <span>تغيير الفرع</span>
+                                    </button>
+                                )}
+                            </>
+                        )}
+                        {canDelete && (
+                            <button onClick={() => setShowBulkDel(true)}
+                                className="flex items-center gap-1.5 text-xs font-bold bg-accent-500/20 hover:bg-accent-500/30 text-accent-400 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
+                                <Trash2 size={14} />
+                                <span>حذف جماعي</span>
                             </button>
                         )}
-                        <button onClick={() => setShowBulkDel(true)}
-                            className="flex items-center gap-1.5 text-xs font-bold bg-accent-500/20 hover:bg-accent-500/30 text-accent-400 px-3 sm:px-3.5 py-2 sm:py-2.5 rounded-xl transition-all min-h-[40px]">
-                            <Trash2 size={14} />
-                            <span>حذف جماعي</span>
-                        </button>
                     </div>
                 </div>
             )}

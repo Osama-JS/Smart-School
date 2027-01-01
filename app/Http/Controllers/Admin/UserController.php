@@ -195,6 +195,14 @@ class UserController extends Controller
 
         $ids = $validated['ids'];
         $action = $validated['action'];
+
+        $authUser = auth()->user();
+        if ($action === 'delete' && !$authUser->hasPermission('إدارة المستخدمين') && !$authUser->hasPermission('حذف مستخدم')) {
+            abort(403, 'لا تملك صلاحية حذف المستخدمين');
+        }
+        if (in_array($action, ['activate', 'deactivate', 'change_branch'], true) && !$authUser->hasPermission('إدارة المستخدمين') && !$authUser->hasPermission('تعديل مستخدم')) {
+            abort(403, 'لا تملك صلاحية تعديل المستخدمين');
+        }
         
         $isAdmin = $this->canManageAllBranches(auth()->user());
         if (!$isAdmin) {
