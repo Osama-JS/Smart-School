@@ -452,7 +452,7 @@ export default function AdminLayout({ children, activeMenu = 'المستخدمو
                         {
                             title: 'إدارة النظام',
                             items: [
-                                { name: 'المستخدمون', icon: Users, url: route('users.index'), permission: 'إدارة المستخدمين' },
+                                { name: 'المستخدمون', icon: Users, url: route('users.index'), permission: 'إدارة المستخدمين|عرض المستخدمين' },
                                 ...((isSystemAdmin || isChairman) ? [
                                     { name: 'إدارة الفروع', icon: Store, url: route('hr.branches') },
                                     { name: 'إدارة الصلاحيات', icon: Shield, url: route('admin.permissions') },

@@ -28,9 +28,19 @@ Route::middleware('web')->name('api.')->group(function () {
     // Branch Managers API
     Route::get('/branch-managers', [BranchManagerController::class, 'index'])->name('branch-managers');
 
-    // Users API (requires 'إدارة المستخدمين' permission check)
-    Route::middleware('permission:إدارة المستخدمين')->group(function () {
-        Route::apiResource('users', UserController::class);
+    // Users API (granular user permissions with 'إدارة المستخدمين' umbrella)
+    Route::middleware('permission:إدارة المستخدمين|عرض المستخدمين')->group(function () {
+        Route::get('/users', [UserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [UserController::class, 'show'])->name('users.show');
+    });
+    Route::middleware('permission:إدارة المستخدمين|إضافة مستخدم')->group(function () {
+        Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    });
+    Route::middleware('permission:إدارة المستخدمين|تعديل مستخدم')->group(function () {
+        Route::match(['put', 'patch'], '/users/{user}', [UserController::class, 'update'])->name('users.update');
+    });
+    Route::middleware('permission:إدارة المستخدمين|حذف مستخدم')->group(function () {
+        Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
     });
 });
 

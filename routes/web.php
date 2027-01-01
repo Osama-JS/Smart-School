@@ -160,16 +160,24 @@ Route::middleware('auth')->group(function () {
     });
 
     // ── Users ──
-    Route::middleware('permission:إدارة المستخدمين')->group(function () {
-        Route::post('/users/bulk', [UserController::class, 'bulk'])->name('users.bulk');
-        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
-        Route::patch('/users/{user}/quick-update', [UserController::class, 'quickUpdate'])->name('users.quick-update');
+    Route::middleware('permission:إدارة المستخدمين|عرض المستخدمين')->group(function () {
         Route::get('/users', [UserController::class, 'index'])->name('users.index');
+    });
+    Route::middleware('permission:إدارة المستخدمين|إضافة مستخدم')->group(function () {
         Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
         Route::post('/users', [UserController::class, 'store'])->name('users.store');
+    });
+    Route::middleware('permission:إدارة المستخدمين|تعديل مستخدم')->group(function () {
         Route::get('/users/{user}/edit', [UserController::class, 'edit'])->name('users.edit');
         Route::put('/users/{user}', [UserController::class, 'update'])->name('users.update');
+        Route::patch('/users/{user}/quick-update', [UserController::class, 'quickUpdate'])->name('users.quick-update');
+        Route::post('/users/{user}/reset-password', [UserController::class, 'resetPassword'])->name('users.reset-password');
+    });
+    Route::middleware('permission:إدارة المستخدمين|حذف مستخدم')->group(function () {
         Route::delete('/users/{user}', [UserController::class, 'destroy'])->name('users.destroy');
+    });
+    Route::middleware('permission:إدارة المستخدمين|تعديل مستخدم|حذف مستخدم')->group(function () {
+        Route::post('/users/bulk', [UserController::class, 'bulk'])->name('users.bulk');
     });
 
     // ── Quick Tasks ──
