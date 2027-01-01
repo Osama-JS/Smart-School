@@ -35,10 +35,18 @@ class MobileFinanceController extends Controller
             'total_paid' => 0.0,
             'total_remaining' => 0.0,
             'overdue_amount' => 0.0,
+            'overdue_count' => 0,
+            'currency_symbol' => 'ريال',
         ];
+
+        $currencyResolved = false;
 
         foreach ($children as $child) {
             $summary = $this->buildStudentSummary($child);
+            if (!$currencyResolved && !empty($summary['currency_symbol'])) {
+                $totals['currency_symbol'] = $summary['currency_symbol'];
+                $currencyResolved = true;
+            }
             $rows[] = array_merge([
                 'student_id' => $child->id,
                 'name' => $child->user?->name ?? ('طالب #' . $child->id),
@@ -50,7 +58,19 @@ class MobileFinanceController extends Controller
             $totals['total_paid'] = round($totals['total_paid'] + $summary['total_paid'], 2);
             $totals['total_remaining'] = round($totals['total_remaining'] + $summary['total_remaining'], 2);
             $totals['overdue_amount'] = round($totals['overdue_amount'] + $summary['overdue_amount'], 2);
+            $totals['overdue_count'] += (int) ($summary['overdue_count'] ?? 0);
         }
+
+        $totals['paid_percentage'] = $totals['total_billed'] > 0
+            ? round(min(100, max(0, ($totals['total_paid'] / $totals['total_billed']) * 100)), 1)
+            : 100.0;
+
+        foreach ($rows as &$row) {
+            $row['remaining_share_percentage'] = $totals['total_remaining'] > 0
+                ? round(($row['total_remaining'] / $totals['total_remaining']) * 100, 1)
+                : 0.0;
+        }
+        unset($row);
 
         return response()->json([
             'status' => 'success',
@@ -163,20 +183,40 @@ class MobileFinanceController extends Controller
             ->where('status', '!=', StudentInvoice::STATUS_CANCELLED)
             ->get();
 
-        $overdue = round((float) StudentInstallment::withoutGlobalScope('branch_isolation')
+        $overdueQuery = StudentInstallment::withoutGlobalScope('branch_isolation')
             ->where('student_id', $student->id)
             ->where('status', StudentInstallment::STATUS_OVERDUE)
+            ->where('remaining_amount', '>', 0);
+
+        $overdue = round((float) (clone $overdueQuery)->sum('remaining_amount'), 2);
+        $overdueCount = (int) (clone $overdueQuery)->count();
+
+        $nextInstallment = StudentInstallment::withoutGlobalScope('branch_isolation')
+            ->where('student_id', $student->id)
+            ->whereIn('status', [StudentInstallment::STATUS_PENDING, StudentInstallment::STATUS_PARTIAL])
             ->where('remaining_amount', '>', 0)
-            ->sum('remaining_amount'), 2);
+            ->orderBy('due_date')
+            ->first(['due_date', 'remaining_amount']);
 
         $branchId = (int) ($student->user?->branch_id ?? 0);
         $setting = $branchId > 0 ? $this->settingsService->getForBranch($branchId) : null;
 
+        $totalBilled = round((float) $invoices->sum('net_total'), 2);
+        $totalPaid = round((float) $invoices->sum('paid_total'), 2);
+        $totalRemaining = round((float) $invoices->sum('remaining_balance'), 2);
+        $paidPercentage = $totalBilled > 0
+            ? round(min(100, max(0, ($totalPaid / $totalBilled) * 100)), 1)
+            : 100.0;
+
         return [
-            'total_billed' => round((float) $invoices->sum('net_total'), 2),
-            'total_paid' => round((float) $invoices->sum('paid_total'), 2),
-            'total_remaining' => round((float) $invoices->sum('remaining_balance'), 2),
+            'total_billed' => $totalBilled,
+            'total_paid' => $totalPaid,
+            'total_remaining' => $totalRemaining,
             'overdue_amount' => $overdue,
+            'overdue_count' => $overdueCount,
+            'paid_percentage' => $paidPercentage,
+            'next_due_date' => $nextInstallment?->due_date?->format('Y-m-d'),
+            'next_due_amount' => $nextInstallment ? round((float) $nextInstallment->remaining_amount, 2) : null,
             'is_result_blocked' => (bool) ($student->currentEnrollment?->is_result_blocked ?? false),
             'currency_symbol' => $setting?->currency_symbol ?? 'ريال',
         ];

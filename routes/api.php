@@ -307,5 +307,28 @@ Route::middleware('auth:sanctum')->prefix('mobile/features')->group(function () 
         });
     Route::get('/student/transport', [\App\Http\Controllers\Api\MobileTransportController::class, 'studentTransport']);
     Route::get('/parent/children/{student_id}/transport', [\App\Http\Controllers\Api\MobileTransportController::class, 'parentChildTransport']);
+
+    // Unified Reports Center API (strictly permission-gated via ReportCenterPermissions)
+    Route::prefix('reports-center')->group(function () {
+        Route::get('/dashboard', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'dashboard']);
+        Route::get('/chart', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'chart']);
+        Route::post('/reports/{reportKey}/preview', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'previewReport']);
+        Route::post('/reports/{reportKey}/pdf', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'downloadReportPdf']);
+        Route::post('/reports/{reportKey}/signed-url', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'signedUrl']);
+
+        Route::get('/custom/meta', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'customMeta']);
+        Route::post('/custom/generate', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'generateCustom']);
+        Route::post('/custom/pdf', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'downloadCustomPdf']);
+        Route::post('/templates', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'storeTemplate']);
+        Route::delete('/templates/{template}', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'deleteTemplate']);
+
+        Route::get('/design-settings', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'getDesignSettings']);
+        Route::post('/design-settings', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'updateDesignSettings']);
+    });
 });
+
+// Signed temporary PDF stream for mobile in-app WebView/download fallback
+Route::get('/mobile/reports-center/signed-pdf/{reportKey}', [\App\Http\Controllers\Api\MobileReportCenterController::class, 'streamSignedPdf'])
+    ->middleware('signed')
+    ->name('mobile.reports.signed-pdf');
 

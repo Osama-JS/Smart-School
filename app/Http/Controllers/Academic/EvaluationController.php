@@ -561,7 +561,12 @@ class EvaluationController extends Controller
         $allowedPrintRoles = ['اداري', 'إداري'];
         $hasPrintRole = ($user?->role && in_array($user->role->name, $allowedPrintRoles, true))
             || $this->hasSupervisoryAccess($user);
-        if (!$hasPrintRole && !$user?->hasPermission('طباعة تقارير التقييم')) {
+        if (
+            !$hasPrintRole
+            && !$user?->hasPermission('طباعة تقارير التقييم')
+            && !$user?->hasPermission('تقارير الإشراف الأكاديمي')
+            && !$user?->hasPermission('تقارير الطلاب والحضور')
+        ) {
             abort(403, 'غير مصرح لك بطباعة تقارير التقييم.');
         }
 

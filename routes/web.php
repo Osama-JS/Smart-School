@@ -408,15 +408,18 @@ Route::middleware('auth')->group(function () {
         Route::get('/hr/reports/classroom-visits/pdf', [\App\Http\Controllers\Academic\ClassroomVisitReportController::class, 'downloadPdf'])->name('hr.reports.classroom-visits.pdf');
     });
 
-    Route::middleware('permission:إدارة الزيارات الصفية')->group(function () {
+    Route::middleware('permission:إدارة الزيارات الصفية|عرض الزيارات الصفية|تقارير الإشراف الأكاديمي')->group(function () {
         Route::get('/academic/classroom-visits/export-pdf', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'exportPdf'])->name('academic.classroom-visits.export-pdf');
         Route::get('/academic/classroom-visits/{classroomVisit}/pdf', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'exportSinglePdf'])->name('academic.classroom-visits.single-pdf');
+        Route::get('/academic/classroom-visits', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'index'])->name('academic.classroom-visits');
+    });
+
+    Route::middleware('permission:إدارة الزيارات الصفية')->group(function () {
         Route::resource('/academic/classroom-visits', \App\Http\Controllers\Academic\ClassroomVisitController::class)->names([
-            'index'   => 'academic.classroom-visits',
             'store'   => 'academic.classroom-visits.store',
             'update'  => 'academic.classroom-visits.update',
             'destroy' => 'academic.classroom-visits.destroy',
-        ])->except(['create', 'edit', 'show']);
+        ])->except(['create', 'edit', 'show', 'index']);
         
         Route::post('/academic/classroom-visits/{classroomVisit}/approve', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'approve'])->name('academic.classroom-visits.approve');
         Route::post('/academic/classroom-visits/{classroomVisit}/teacher-sign', [\App\Http\Controllers\Academic\ClassroomVisitController::class, 'teacherSign'])->name('academic.classroom-visits.teacher-sign');

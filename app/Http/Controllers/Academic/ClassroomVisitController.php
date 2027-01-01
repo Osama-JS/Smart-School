@@ -25,7 +25,7 @@ class ClassroomVisitController extends Controller implements \Illuminate\Routing
     public static function middleware(): array
     {
         return [
-            new \Illuminate\Routing\Controllers\Middleware('permission:عرض الزيارات الصفية', only: ['index', 'show', 'exportPdf', 'exportSinglePdf']),
+            new \Illuminate\Routing\Controllers\Middleware('permission:عرض الزيارات الصفية|تقارير الإشراف الأكاديمي', only: ['index', 'show', 'exportPdf', 'exportSinglePdf']),
             new \Illuminate\Routing\Controllers\Middleware('permission:إضافة زيارة صفية', only: ['create', 'store']),
             new \Illuminate\Routing\Controllers\Middleware('permission:تعديل زيارة صفية', only: ['edit', 'update', 'teacherSign', 'visitingTeacherSign']),
             new \Illuminate\Routing\Controllers\Middleware('permission:حذف زيارة صفية', only: ['destroy']),
